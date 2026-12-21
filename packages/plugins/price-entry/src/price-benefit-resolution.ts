@@ -1,12 +1,13 @@
 import type { RequestContext } from '@vendure/core';
 import type { PriceDecision, PriceRules } from '@mivend/plugin-commercial-policies';
 
-import { benefitUnitPrice } from './discount-benefit';
+import { benefitUnitPrice, isQuantityBenefit } from './discount-benefit';
 import type { DiscountRule } from './discount-rule.entity';
 import type { DiscountRuleService, VariantFacetValue } from './discount-rule.service';
 import { ladderCandidate } from './ladder-trace';
 import type { LookupMemo } from './lookup-memo';
 import { priceAfterBestPercent } from './price-after-percent';
+import { quantityUnitPrice, type QuantityContext } from './quantity-benefits';
 import type { PriceTraceCollector } from './price-trace';
 import type { ResolvedPrice } from './price-resolution.service';
 
@@ -19,6 +20,8 @@ export interface BenefitPricing {
     productId: string;
     facetValues: VariantFacetValue[];
     counterpartyId: string | null;
+    // Set when the order's quantities are known; without it a gift or a bundle gives nothing.
+    quantity?: QuantityContext;
 }
 
 // A final discount or a fixed price replaces the price only when it is strictly lower: it never raises a price.
@@ -40,6 +43,7 @@ export async function priceWithBenefits(
         pricing.counterpartyId,
         memo,
         trace,
+        pricing.quantity,
     );
     let result = priceAfterBestPercent(basePrice, [decision.percent]);
     const bestPercent = decision.percent;
@@ -56,7 +60,10 @@ export async function priceWithBenefits(
             rule.benefitType === 'final-discount' && rule.priceTypeCode
                 ? await listPrice(rule.priceTypeCode)
                 : null;
-        const unit = benefitUnitPrice(rule, list, ctx.currencyCode);
+        const unit =
+            isQuantityBenefit(rule) && pricing.quantity
+                ? quantityUnitPrice(rule, pricing.quantity, basePrice, byPercent)
+                : benefitUnitPrice(rule, list, ctx.currencyCode);
         if (unit === null) continue;
         const wins = !outranked && unit < byPercent;
         const price = Math.max(unit, cappedPrice ?? unit);

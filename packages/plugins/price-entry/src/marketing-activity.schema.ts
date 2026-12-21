@@ -29,6 +29,10 @@ export const marketingActivitySchema = gql`
         percent: Int!
         "The threshold steps within one order; null for a plain percent."
         ladder: LadderScale
+        "Buy the trigger goods, get free units of the gift goods; null for another mechanic."
+        gift: GiftMechanic
+        "A set of goods with minimum quantities and one percent; null for another mechanic."
+        bundle: BundleMechanic
         facetCode: String
         productGroup: String
         priceTypeCode: String!
@@ -42,6 +46,40 @@ export const marketingActivitySchema = gql`
         registryEntryId: ID!
         grantRequestNumber: String!
         template: DocumentTemplateRef
+    }
+
+    type GiftMechanic {
+        triggerProductId: ID!
+        triggerQuantity: Int!
+        giftProductId: ID!
+        giftQuantity: Int!
+    }
+
+    type BundlePart {
+        productId: ID!
+        quantity: Int!
+    }
+
+    type BundleMechanic {
+        percent: Int!
+        parts: [BundlePart!]!
+    }
+
+    input GiftMechanicInput {
+        triggerProductId: ID!
+        triggerQuantity: Int!
+        giftProductId: ID!
+        giftQuantity: Int!
+    }
+
+    input BundlePartInput {
+        productId: ID!
+        quantity: Int!
+    }
+
+    input BundleMechanicInput {
+        percent: Int!
+        parts: [BundlePartInput!]!
     }
 
     type MarketingActivityList {
@@ -106,11 +144,14 @@ export const marketingActivitySchema = gql`
         "Planned sales in the period in minor units, a whole number not below 0."
         targetSales: Float
         priceTypeCode: String!
-        facetCode: String!
-        facetValueCode: String!
-        "Exactly one of percent and ladder is given."
+        "The product group; omitted for a gift or bundle."
+        facetCode: String
+        facetValueCode: String
+        "Exactly one of percent, ladder, gift and bundle is given."
         percent: Int
         ladder: LadderScaleInput
+        gift: GiftMechanicInput
+        bundle: BundleMechanicInput
         periodFrom: DateTime!
         periodTo: DateTime!
         "Empty or omitted means all customers."

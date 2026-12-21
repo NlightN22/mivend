@@ -1,13 +1,17 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
 import type { LadderScale } from '@mivend/plugin-rebate';
+import type { BundleMechanic, GiftMechanic } from './quantity-mechanic';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 
-export type MarketingActivityKind = 'discount' | 'ladder';
+export type MarketingActivityKind = 'discount' | 'ladder' | 'gift' | 'bundle';
 // Parameters of the mechanics the registry row cannot hold; a list so that an activity may carry several later.
-export type ActivityMechanic = { type: 'volume-threshold' } & LadderScale;
+export type ActivityMechanic =
+    | ({ type: 'volume-threshold' } & LadderScale)
+    | ({ type: 'gift' } & GiftMechanic)
+    | ({ type: 'bundle' } & BundleMechanic);
 export type MarketingActivityScope = 'all' | 'customers';
 
 // A named, time-bounded promotion; its mechanic is the discount grant request it filed, whose registry entry carries the status.

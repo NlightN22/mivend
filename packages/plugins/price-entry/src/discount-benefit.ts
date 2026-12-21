@@ -7,6 +7,8 @@ export const BENEFIT_TYPES = [
     'final-discount',
     'fixed-price',
     'markup',
+    'gift',
+    'bundle',
 ] as const;
 export type BenefitType = (typeof BENEFIT_TYPES)[number];
 
@@ -28,7 +30,12 @@ export interface BenefitInput {
 export const benefitTypeOf = (input: { benefitType?: string | null }): BenefitType =>
     (input.benefitType as BenefitType | null | undefined) ?? DEFAULT_BENEFIT;
 
-export const PRICE_BENEFITS: BenefitType[] = ['final-discount', 'fixed-price'];
+export const PRICE_BENEFITS: BenefitType[] = ['final-discount', 'fixed-price', 'gift', 'bundle'];
+export const QUANTITY_BENEFITS: BenefitType[] = ['gift', 'bundle'];
+
+// A benefit counted in the order's quantities (docs/architecture/spm/adr-010-mechanics.md).
+export const isQuantityBenefit = (rule: { benefitType?: string | null }): boolean =>
+    QUANTITY_BENEFITS.includes(rule.benefitType as BenefitType);
 
 // A rule that sets the price itself instead of competing as a percent of the customer's own price.
 export const isPriceBenefit = (rule: { benefitType?: string | null }): boolean =>

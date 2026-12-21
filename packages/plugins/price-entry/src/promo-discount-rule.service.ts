@@ -3,6 +3,7 @@ import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { getManyBounded } from 'shared';
 
+import { QUANTITY_BENEFITS } from './discount-benefit';
 import { DiscountRule, DiscountRuleOperationKind } from './discount-rule.entity';
 import { DiscountGrant } from './discount-grant.entity';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
@@ -107,7 +108,10 @@ export class PromoDiscountRuleService {
                         { productErpId },
                     )
                     // NULL validTo (open-ended promo) never matches: such a rule is not applied
-                    .andWhere('dr.validFrom <= :now AND dr.validTo >= :now', { now }),
+                    .andWhere('dr.validFrom <= :now AND dr.validTo >= :now', { now })
+                    .andWhere('dr.benefitType NOT IN (:...quantityTypes)', {
+                        quantityTypes: QUANTITY_BENEFITS,
+                    }),
             ),
         );
 

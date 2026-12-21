@@ -5,7 +5,7 @@ import type { LadderScale, LadderStep } from '@mivend/plugin-rebate';
 export const isPortalOrigin = (erpId: string): boolean =>
     !!erpId && (erpId.startsWith('portal-') || erpId.startsWith('seed-grant-'));
 
-const STEP_SUFFIX = /:step-\d+$/;
+const STEP_SUFFIX = /:(step|part)-\d+$/;
 
 // The document a rule belongs to: every step of one ladder answers the same value.
 export const documentRuleErpId = (ruleErpId: string): string => ruleErpId.replace(STEP_SUFFIX, '');

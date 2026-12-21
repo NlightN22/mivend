@@ -7,6 +7,7 @@ import { DiscountGrantScopeType } from './discount-grant.entity';
 import { EXPIRING_SOON_DAYS } from './discount-registry.service';
 import type { DocumentTemplateRef } from './document-template-values';
 import type { GrantFloorLine } from './grant-floor-scan';
+import type { BundleMechanic, GiftMechanic } from './quantity-mechanic';
 
 // Returns only materialized DiscountGrant rows, never pending or rejected approval requests.
 // So there is no pending/rejected state to filter by (unlike DiscountRegistryFilterStatus).
@@ -80,6 +81,9 @@ export interface DiscountGrantInput {
     minAmount?: number | null;
     // Threshold steps of a marketing activity; `percent` is then the top step's.
     ladder?: LadderScale | null;
+    // The mechanic of a gift or bundle (benefitType gift | bundle); product ids are local.
+    gift?: GiftMechanic | null;
+    bundle?: BundleMechanic | null;
     justification: string;
     // Links a renewal to the DiscountRule it extends — the approver sees the full renewal
     // chain via this field, per docs/ai/manager-portal-concept.md §4.1.1.

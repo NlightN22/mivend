@@ -220,6 +220,13 @@ export class PriceResolutionService {
                 productId,
                 facetValues,
                 counterpartyId,
+                quantity: productErpQuantities
+                    ? {
+                          productErpId,
+                          lineQuantity: orderContext!.quantity,
+                          quantities: productErpQuantities,
+                      }
+                    : undefined,
             },
             memo,
             options?.trace,

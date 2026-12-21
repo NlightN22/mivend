@@ -1,5 +1,5 @@
 import { EXPIRING_SOON_DAYS } from './discount-registry-list-query';
-import { MarketingActivity } from './marketing-activity.entity';
+import { type ActivityMechanic, MarketingActivity } from './marketing-activity.entity';
 import type { MarketingActivityView } from './marketing-activity.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -13,6 +13,16 @@ function viewStatus(activity: MarketingActivity, now: Date): string {
     const to = entry.validTo?.getTime() ?? 0;
     if (to < now.getTime()) return 'expired';
     return to < now.getTime() + EXPIRING_SOON_DAYS * DAY_MS ? 'expiring-soon' : 'active';
+}
+
+function mechanicOf<T extends ActivityMechanic['type']>(
+    activity: MarketingActivity,
+    type: T,
+): Extract<ActivityMechanic, { type: T }> | null {
+    return (activity.mechanics?.find(m => m.type === type) ?? null) as Extract<
+        ActivityMechanic,
+        { type: T }
+    > | null;
 }
 
 export function toMarketingActivityView(
@@ -39,7 +49,9 @@ export function toMarketingActivityView(
         periodTo: activity.periodTo,
         scope: activity.scope,
         percent: entry?.percent ?? 0,
-        ladder: activity.mechanics?.find(m => m.type === 'volume-threshold') ?? null,
+        ladder: mechanicOf(activity, 'volume-threshold'),
+        gift: mechanicOf(activity, 'gift'),
+        bundle: mechanicOf(activity, 'bundle'),
         facetCode: entry?.facetCode ?? null,
         productGroup: entry?.facetValueCode ?? null,
         priceTypeCode: entry?.priceTypeCode ?? '',

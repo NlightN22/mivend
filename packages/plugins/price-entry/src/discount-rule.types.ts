@@ -15,6 +15,10 @@ export interface DiscountRuleInput {
     currencyCode?: string | null;
     productIds?: string[] | null;
     parentRuleId?: number | null;
+    triggerProductErpId?: string | null;
+    triggerQuantity?: number | null;
+    giftProductErpId?: string | null;
+    giftQuantity?: number | null;
 }
 
 export interface VariantFacetValue {

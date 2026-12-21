@@ -1,6 +1,7 @@
 import type { ID } from '@vendure/common/lib/shared-types';
 import type { LadderScale } from '@mivend/plugin-rebate';
 
+import type { BundleMechanic, GiftMechanic } from './quantity-mechanic';
 import type { DocumentTemplateRef } from './document-template-values';
 import type {
     MarketingActivityFilter,
@@ -23,11 +24,14 @@ export interface CreateMarketingActivityInput {
     budget?: number | null;
     targetSales?: number | null;
     priceTypeCode: string;
-    facetCode: string;
-    facetValueCode: string;
-    // Exactly one of percent and ladder.
+    // Required except for a gift or bundle, which name products instead.
+    facetCode?: string | null;
+    facetValueCode?: string | null;
+    // Exactly one of percent, ladder, gift and bundle.
     percent?: number | null;
     ladder?: LadderScale | null;
+    gift?: GiftMechanic | null;
+    bundle?: BundleMechanic | null;
     periodFrom: string;
     periodTo: string;
     counterpartyIds?: ID[] | null;
@@ -63,6 +67,8 @@ export interface MarketingActivityView {
     scope: string;
     percent: number;
     ladder: LadderScale | null;
+    gift: GiftMechanic | null;
+    bundle: BundleMechanic | null;
     facetCode: string | null;
     productGroup: string | null;
     priceTypeCode: string;

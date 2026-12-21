@@ -31,6 +31,8 @@ import {
     validateTitle,
 } from './marketing-activity-validate';
 import { toMarketingActivityView } from './marketing-activity-view';
+import { mechanicsOf } from './marketing-mechanics';
+import { validateQuantityMechanic } from './quantity-mechanic';
 
 const ENTRY_JOIN = '"entry"."id" = "activity"."registryEntryId"';
 
@@ -53,11 +55,26 @@ export class MarketingActivityService {
         const input = await this.templates.apply(
             ctx,
             'marketing-activity',
-            { ...requested, benefitType: requested.ladder ? 'ladder' : null },
+            {
+                ...requested,
+                benefitType: requested.gift
+                    ? 'gift'
+                    : requested.bundle
+                      ? 'bundle'
+                      : requested.ladder
+                        ? 'ladder'
+                        : null,
+            },
             'submit',
             !!requested.applicability,
         );
-        const { percent, ladder } = validateMechanic(input.percent, input.ladder);
+        const quantity = validateQuantityMechanic(input);
+        const { percent, ladder } = quantity
+            ? { percent: quantity.percent, ladder: null }
+            : validateMechanic(input.percent, input.ladder);
+        if (!quantity && !(input.facetCode && input.facetValueCode)) {
+            throw new UserInputError('A product group is required');
+        }
         const title = validateTitle(input.title);
         const goal = validateGoal(input.goal);
         const budget = validateBudget(input.budget);
@@ -73,6 +90,9 @@ export class MarketingActivityService {
                 facetValueCode: input.facetValueCode,
                 percent,
                 ladder,
+                gift: input.gift ?? null,
+                bundle: input.bundle ?? null,
+                benefitType: quantity?.kind,
                 validFrom: input.periodFrom,
                 validTo: input.periodTo,
                 justification: input.justification,
@@ -94,8 +114,8 @@ export class MarketingActivityService {
                 goal,
                 budget,
                 targetSales,
-                kind: ladder ? 'ladder' : 'discount',
-                mechanics: ladder ? [{ type: 'volume-threshold', ...ladder }] : [],
+                kind: quantity?.kind ?? (ladder ? 'ladder' : 'discount'),
+                mechanics: mechanicsOf(input.gift, input.bundle, ladder),
                 periodFrom: new Date(input.periodFrom),
                 periodTo: new Date(input.periodTo),
                 scope: counterpartyIds.length ? 'customers' : 'all',

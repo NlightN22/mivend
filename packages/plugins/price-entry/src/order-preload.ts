@@ -8,6 +8,7 @@ import {
 import { getManyBounded } from 'shared';
 import { In } from 'typeorm';
 
+import { QUANTITY_BENEFITS } from './discount-benefit';
 import { DiscountRule } from './discount-rule.entity';
 import { VariantFacetValue } from './discount-rule.service';
 import { LookupMemo, memoized } from './lookup-memo';
@@ -132,7 +133,10 @@ export async function preloadOrderLookups(
                     },
                 )
                 // NULL validTo (open-ended promo) never matches: such a rule is not applied
-                .andWhere('dr.validFrom <= :now AND dr.validTo >= :now', { now }),
+                .andWhere('dr.validFrom <= :now AND dr.validTo >= :now', { now })
+                .andWhere('dr.benefitType NOT IN (:...quantityTypes)', {
+                    quantityTypes: QUANTITY_BENEFITS,
+                }),
         );
         for (const erpId of erpIds) {
             memo.set(

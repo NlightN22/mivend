@@ -4,8 +4,9 @@ import { In, IsNull } from 'typeorm';
 import { ctxQuery } from 'shared';
 
 import { fixedPriceApprovalPercent } from './benefit-approval-percent';
-import { benefitTypeOf } from './discount-benefit';
+import { benefitTypeOf, isQuantityBenefit } from './discount-benefit';
 import type { DiscountGrantInput } from './discount-grant.types';
+import { mechanicProductIds, productErpIds } from './quantity-mechanic';
 import { GrantFloorScanService } from './grant-floor-scan.service';
 
 // The parts of a filing that only terms setting a price have.
@@ -28,10 +29,21 @@ export class GrantBenefitService {
         if (known !== ids.length) throw new UserInputError('A chosen product is unknown');
     }
 
+    // A gift or bundle names products by id; each must exist and carry the ERP id orders are counted by.
+    async assertQuantityMechanic(ctx: RequestContext, input: DiscountGrantInput): Promise<void> {
+        const mechanic = input.gift ?? input.bundle;
+        if (mechanic) await productErpIds(this.connection, ctx, mechanicProductIds(mechanic));
+    }
+
     // The price a customer pays is derived from the list, so it is never the purchase type, and a final discount takes only a customer list.
     async assertPriceList(ctx: RequestContext, input: DiscountGrantInput): Promise<void> {
         const type = benefitTypeOf(input);
-        if (type === 'additional-discount' || type === 'markup') return;
+        if (
+            type === 'additional-discount' ||
+            type === 'markup' ||
+            isQuantityBenefit({ benefitType: type })
+        )
+            return;
         const [list] = await ctxQuery<Array<{ isPurchase: boolean; visibility: string }>>(
             this.connection,
             ctx,

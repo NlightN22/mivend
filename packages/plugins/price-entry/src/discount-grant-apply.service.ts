@@ -14,6 +14,8 @@ import { DiscountRule } from './discount-rule.entity';
 import { DiscountRuleService } from './discount-rule.service';
 import type { DiscountGrantPayload } from './discount-grant.types';
 import { ladderRules } from './ladder-rules';
+import { mechanicProductIds, productErpIds } from './quantity-mechanic';
+import { quantityRules } from './quantity-rules';
 import { loggerCtx } from './types';
 
 export type GrantOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
@@ -172,6 +174,31 @@ export class DiscountGrantApplyService {
             validFrom: new Date(payload.validFrom),
             validTo: new Date(payload.validTo),
         };
+        const mechanic = payload.gift ?? payload.bundle;
+        if (mechanic) {
+            const erpIds = await productErpIds(
+                this.connection,
+                txCtx,
+                mechanicProductIds(mechanic),
+            );
+            const [root, ...rest] = quantityRules(ruleErpId, mechanic, erpIds);
+            const saved = await this.rules.upsert(txCtx, {
+                ...base,
+                ...root,
+                minWeightKg: null,
+                minAmount: null,
+            });
+            for (const part of rest) {
+                await this.rules.upsert(txCtx, {
+                    ...base,
+                    ...part,
+                    minWeightKg: null,
+                    minAmount: null,
+                    parentRuleId: Number(saved.id),
+                });
+            }
+            return saved;
+        }
         if (!payload.ladder) {
             return this.rules.upsert(txCtx, {
                 ...base,
