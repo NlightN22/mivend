@@ -33,14 +33,12 @@ describe('analyticsReports access', () => {
             'sales',
             'discounts-bonuses',
         ]);
+        expect(list.filter(r => r.status === 'in_development').map(r => r.key)).toEqual([
+            'overdue-receivables-month-end',
+        ]);
         expect(
             list
-                .filter(
-                    r =>
-                        !['fading-customers', 'orders', 'sales', 'discounts-bonuses'].includes(
-                            r.key,
-                        ),
-                )
+                .filter(r => !['available', 'in_development'].includes(r.status))
                 .every(r => r.status === 'planned'),
         ).toBe(true);
     });
