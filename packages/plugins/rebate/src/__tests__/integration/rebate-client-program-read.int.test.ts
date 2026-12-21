@@ -207,6 +207,7 @@ describe('RebateClientProgramReadService on real Postgres', () => {
                 unweighedAmount: null,
                 dataDate: new Date('2027-06-01T00:00:00Z'),
                 assortment: null,
+                growth: null,
             },
         });
         expect(asked).toEqual([P1]);
