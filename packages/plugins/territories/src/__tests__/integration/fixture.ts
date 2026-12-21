@@ -82,7 +82,11 @@ export async function createFixture(
     const administrators = { findOneByUserId: async () => null } as never;
     const counterparties = {
         visibleFilteredQb: async () => {
-            const qb = dataSource.getRepository(Counterparty).createQueryBuilder('c');
+            // Ordered like the real list builder, so an aggregate over it has to clear the order.
+            const qb = dataSource
+                .getRepository(Counterparty)
+                .createQueryBuilder('c')
+                .orderBy('c.shortName', 'ASC');
             if (state.visible) {
                 qb.where(state.visible.length ? 'c.id IN (:...visibleIds)' : '1 = 0', {
                     visibleIds: state.visible,

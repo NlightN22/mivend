@@ -244,6 +244,7 @@ export class TerritoryFillService {
         const row = await qb
             .clone()
             .select('COUNT(DISTINCT fp.id)', 'n')
+            .orderBy()
             .getRawOne<{ n: string }>();
         return Number(row?.n ?? 0);
     }
