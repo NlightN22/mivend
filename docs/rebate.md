@@ -101,7 +101,7 @@ rate; nothing is paid below 100%, nothing more above it. Code: `rebate-fulfilmen
 - Interval `end` only. Progress is read live; below 100% no slice is booked. A return that drops the fact below 100%
   reclaims the whole rebate. The price floor reserves the rate; without own scope conditions it reserves on all goods.
 - The approval request sends `metric: commitment-fulfilment`, the commitment id and its target (kg with `unit`). The Work
-  contract (6.46.0) does not list this metric yet, so publish the template only after Work takes it.
+  contract takes this metric since 6.48.0.
 - Migration `1791838000000-rebate-commitment-terms`.
 
 ## Settlement

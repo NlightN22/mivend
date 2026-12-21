@@ -103,6 +103,23 @@ describe('buildRebateAgreementBody', () => {
         expect(approvalBodyViolations(body)).toHaveLength(2);
     });
 
+    it('passes the contract for a weight commitment only with one step at 100 percent', () => {
+        const body = buildRebateAgreementBody(
+            {
+                ...facts,
+                metric: 'commitment-fulfilment',
+                scale: [{ threshold: 100, ratePercent: 3 }],
+                goalAmount: null,
+                goalPartnerCommitmentUuid: '77777777-7777-4777-8777-777777777777',
+                commitmentTarget: { value: 1_250.5, unit: 'kg' },
+            },
+            options,
+        );
+        expect(approvalBodyViolations(body)).toEqual([]);
+        body.rebateAgreement.scale = [{ threshold: 90, ratePercent: 3 }];
+        expect(approvalBodyViolations(body)).toHaveLength(1);
+    });
+
     it('sends the recipient in its own field and omits it when unnamed', () => {
         const sent = buildRebateAgreementBody(facts, options);
         expect(sent.rebateAgreement.recipient).toEqual({ id: 'cp-1', name: 'Office' });

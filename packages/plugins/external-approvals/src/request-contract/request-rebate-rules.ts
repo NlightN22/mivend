@@ -29,6 +29,14 @@ function targetProblems(rebate: Rec): string[] {
     return problems;
 }
 
+function fulfilmentProblems(rebate: Rec): string[] {
+    if (rebate.metric !== 'commitment-fulfilment') return [];
+    const steps = list(rebate.scale);
+    return steps.length === 1 && steps[0].threshold === 100
+        ? []
+        : ['rebateAgreement.scale of commitment-fulfilment must be one step at 100 percent'];
+}
+
 function goodsProblems(rebate: Rec): string[] {
     const goods = rec(rebate.productConditions);
     const conditions = [...list(goods.include), ...list(goods.exclude)];
@@ -130,7 +138,11 @@ export function rebateRules(body: Rec): string[] {
     if (rebate.goalAmount != null && rebate.goalCommitmentId != null) {
         problems.push('rebateAgreement has both goalAmount and goalCommitmentId');
     }
-    problems.push(...targetProblems(rebate), ...goodsProblems(rebate));
+    problems.push(
+        ...targetProblems(rebate),
+        ...goodsProblems(rebate),
+        ...fulfilmentProblems(rebate),
+    );
     problems.push(...assortmentProblems(rebate, 'rebateAgreement'), ...growthProblems(rebate));
     const thresholds = scale.map(step => num(step.threshold));
     if (thresholds.some((value, i) => i > 0 && value <= thresholds[i - 1])) {
