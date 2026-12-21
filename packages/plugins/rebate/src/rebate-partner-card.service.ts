@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { RebateGrowthBaseService } from './rebate-growth-base.service';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { amountToDate } from './rebate-forecast';
-import type { GrowthProgress } from './rebate-growth';
+import type { GrowthProgress, GrowthTerms } from './rebate-growth';
 import { RebateFactPort } from './rebate-fact-source';
 import { currentWindow, measureRebate } from './rebate-measure';
 import { partnerTakenSql } from './rebate-participant-limit';
@@ -43,6 +44,7 @@ export type ProgramCheck =
 
 interface ParticipationRow {
     metric: string;
+    participationUuid: string;
     programUuid: string;
     number: string;
     status: string;
@@ -52,6 +54,7 @@ interface ParticipationRow {
     factTo: string;
     scale: RebateScaleStep[];
     assortment: AssortmentTerms | null;
+    growth: GrowthTerms | null;
     settlementInterval: string;
     limitPerParticipant: number | null;
     goalAmount: number | null;
@@ -69,6 +72,7 @@ export class RebatePartnerCardService {
         private readonly reads: RebateReadService,
         private readonly facts: RebateFactPort,
         private readonly scopes: RebateScopePort,
+        private readonly bases?: RebateGrowthBaseService,
     ) {}
 
     async card(ctx: RequestContext, partnerUuid: string): Promise<Record<string, unknown>> {
@@ -209,7 +213,7 @@ export class RebatePartnerCardService {
             ctx,
             `SELECT p.uuid AS "programUuid", p.number, p.status, p.currency, p."periodFrom"::text AS "periodFrom",
                     p."periodTo"::text AS "periodTo", LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo",
-                    p.metric, p.scale, p.assortment, p."settlementInterval", CASE WHEN p."limitPerParticipant" IS NOT NULL THEN GREATEST(p."limitPerParticipant" - ${partnerTakenSql('p.uuid', 'x."partnerUuid"', 'x.uuid')}, 0) END::float8 AS "limitPerParticipant", x."goalAmount"::float8 AS "goalAmount",
+                    p.metric, p.scale, p.assortment, p.growth, x.uuid AS "participationUuid", p."settlementInterval", CASE WHEN p."limitPerParticipant" IS NOT NULL THEN GREATEST(p."limitPerParticipant" - ${partnerTakenSql('p.uuid', 'x."partnerUuid"', 'x.uuid')}, 0) END::float8 AS "limitPerParticipant", x."goalAmount"::float8 AS "goalAmount",
                     x."joinedAt", x.status AS "participationStatus", x."exitedOn"::text AS "exitedOn", x."countedFrom"::text AS "countedFrom"
                FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
               WHERE x."partnerUuid" = $1 ORDER BY (x.status = 'joined') DESC, x.id DESC LIMIT $2`,
@@ -222,13 +226,23 @@ export class RebatePartnerCardService {
                 if (!live)
                     return { ...row, progress: null, forecastAmount: null, outsideScope: false };
                 const window = currentWindow(row, row.factTo);
-                const key = `${row.programUuid}|${row.currency}|${window.from}|${window.to}`;
+                // A growth participant has a base of its own, so its fact is read per participation.
+                const owned = row.growth ? row.participationUuid : row.programUuid;
+                const key = `${owned}|${row.currency}|${window.from}|${window.to}`;
+                const growthBase = row.growth
+                    ? ((await this.bases?.stored(
+                          ctx,
+                          row.participationUuid,
+                          window.from,
+                          window.to,
+                      )) ?? null)
+                    : undefined;
                 const read =
                     facts.get(key) ??
                     measureRebate(
                         this.facts,
                         ctx,
-                        { ...row, partnerUuid },
+                        { ...row, partnerUuid, growthBase },
                         window.from,
                         window.to,
                         { kind: 'program', uuid: String(row.programUuid) },

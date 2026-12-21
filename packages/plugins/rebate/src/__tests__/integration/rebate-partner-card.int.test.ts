@@ -207,6 +207,41 @@ describe('RebatePartnerCardService on real Postgres', () => {
         expect((await service.card(ctx, P2)).settlements).toEqual([]);
     });
 
+    it('judges a growth participation against its own fixed base, never as whole turnover', async () => {
+        await db.query(
+            `UPDATE rebate_program SET growth = '{}', "settlementInterval" = 'quarter' WHERE uuid = $1`,
+            [JOINED],
+        );
+        const bases: string[] = [];
+        const growing = new RebatePartnerCardService(
+            createTestConnection(db),
+            new RebateReadService(createTestConnection(db), new RebateFactPort()),
+            { turnover: async () => ({ amount: 600, dataDate: new Date() }) } as never,
+            { evaluatePartner: async () => verdict } as never,
+            {
+                stored: async (_ctx: unknown, uuid: string) => {
+                    bases.push(uuid);
+                    return {
+                        base: 500,
+                        effective: 500,
+                        baseFrom: '2026-01-01',
+                        baseTo: '2026-03-31',
+                        basePeriod: 'year-ago',
+                    };
+                },
+            } as never,
+        );
+        const card = (await growing.card(ctx, P1)) as {
+            programs: Array<{ programUuid: string; progress: { growth: unknown } }>;
+        };
+        const [participation] = await db.query(`SELECT uuid FROM rebate_program_participation`);
+        expect(bases).toContain(participation.uuid);
+        expect(card.programs.find(p => p.programUuid === JOINED)?.progress.growth).toMatchObject({
+            state: 'fixed',
+            growthPercent: 20,
+        });
+    });
+
     it('checks a partner against the program scope', async () => {
         expect(await service.check(ctx, OPEN, P1)).toBe('scope_missing');
         await db.query(

@@ -77,6 +77,20 @@ query RebatePartnerCard($partnerUuid: String!) {
                 unweighedAmount
                 factBase
                 dataDate
+                growth {
+                    state
+                    growthPercent
+                    base {
+                        base
+                        minimumBase
+                        effective
+                        baseFrom
+                        baseTo
+                        basePeriod
+                        dataDate
+                        source
+                    }
+                }
                 assortment {
                     bought
                     target

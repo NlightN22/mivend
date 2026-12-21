@@ -4,6 +4,8 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
+import { clientGrowth, type ClientGrowthProgress } from './rebate-client-read.service';
+import type { GrowthTerms } from './rebate-growth';
 import { clientPartnerUuid } from './rebate-client-partner';
 import {
     isInScope,
@@ -32,6 +34,7 @@ export interface ClientRebateProgramProgress {
     volumeKg: number | null;
     unweighedAmount: number | null;
     assortment: AssortmentProgress | null;
+    growth: ClientGrowthProgress | null;
 }
 
 export interface ClientRebateProgram {
@@ -47,6 +50,7 @@ export interface ClientRebateProgram {
     started: boolean;
     deadline: string;
     assortment: AssortmentTerms | null;
+    growth: GrowthTerms | null;
     requiresAcceptance: boolean;
     termsVersion: number;
     acceptedTermsVersion: number | null;
@@ -98,7 +102,7 @@ export class RebateClientProgramReadService {
             this.connection,
             ctx,
             `SELECT p.uuid, p.number, p.status, p.currency, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo",
-                    p."settlementInterval", p.metric, p.scale, p.assortment, p."goalKind", t.definition -> 'joiningModes' AS "joiningModes",
+                    p."settlementInterval", p.metric, p.scale, p.assortment, p.growth, p."goalKind", t.definition -> 'joiningModes' AS "joiningModes",
                     x.status AS participation, x."exitedOn"::text AS "exitedOn", x."previousExitDate"::text AS "previousExitDate",
                     CASE WHEN x.status = 'declined' THEN x."updatedAt" END AS "declinedAt",
                     x."goalAmount"::float8 AS "goalAmount",
@@ -185,6 +189,7 @@ export class RebateClientProgramReadService {
             volumeKg: p.volumeKg,
             unweighedAmount: p.unweighedAmount,
             assortment: p.assortment,
+            growth: clientGrowth(p.growth ?? null),
         };
     }
 }

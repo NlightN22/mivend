@@ -53,7 +53,7 @@ export interface ClientGrowthProgress {
     growthPercent: number | null;
 }
 
-const clientGrowth = (growth: GrowthProgress | null): ClientGrowthProgress | null =>
+export const clientGrowth = (growth: GrowthProgress | null): ClientGrowthProgress | null =>
     growth && {
         state: growth.state,
         growthPercent: growth.growthPercent,

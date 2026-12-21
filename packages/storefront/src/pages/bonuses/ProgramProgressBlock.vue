@@ -6,6 +6,7 @@ import { formatKilograms } from '../../i18n/format';
 import { formatMinor } from '../account/balanceFormat';
 import { formatDay, formatRate, ladderOf } from './bonusView';
 import BonusAssortment from './BonusAssortment.vue';
+import BonusGrowth from './BonusGrowth.vue';
 import BonusLadder from './BonusLadder.vue';
 import BonusSettlements from './BonusSettlements.vue';
 import ProgramAcceptance from './ProgramAcceptance.vue';
@@ -96,6 +97,13 @@ const badge = (p: BonusProgram): string =>
                         {{ t('bonuses.progress.unknown') }}
                     </p>
                 </template>
+                <BonusGrowth
+                    v-else-if="p.growth && p.participation === 'joined'"
+                    :card="{
+                        agreement: { growth: p.growth, scale: p.scale, currency: p.currency },
+                        progress: p.progress,
+                    }"
+                />
                 <template v-else-if="p.progress">
                     <p class="prog__line">
                         {{
@@ -157,7 +165,7 @@ const badge = (p: BonusProgram): string =>
                     {{ t('bonuses.progress.unknown') }}
                 </p>
                 <BonusLadder
-                    v-if="detailed && !p.assortment"
+                    v-if="detailed && !p.assortment && !p.growth"
                     :steps="ladderOf(p.scale, p.progress ?? null)"
                     :currency="p.currency"
                     :metric="p.metric"

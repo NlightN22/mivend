@@ -336,6 +336,7 @@ type ClientRebateProgram {
   deadline: String!
   exitedOn: String
   goalAmount: Float
+  growth: ClientRebateGrowth
 
   """Cap of the bonus of the partner in this program; null when none."""
   limitAmount: Float
@@ -391,6 +392,7 @@ type ClientRebateProgramProgress {
   dataDate: DateTime!
   factAmount: Float!
   goalPercent: Int
+  growth: ClientRebateGrowthProgress
   missingToNext: Float
   nextRatePercent: Float
   nextStep: Int

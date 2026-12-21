@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { RebateGrowthBaseService } from './rebate-growth-base.service';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampTake, ctxQuery, ownershipClause, partnerOwnerSql } from 'shared';
 
 import { RebateFactPort } from './rebate-fact-source';
 import { type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
-import type { GrowthTerms } from './rebate-growth';
+import type { GrowthProgress, GrowthTerms } from './rebate-growth';
 import { currentWindow, measureRebate } from './rebate-measure';
 import { measuredProgress } from './rebate-volume';
 
@@ -34,10 +35,12 @@ type ProgramProgress = RebateProgress & {
     factBase: number;
     dataDate: Date;
     assortment: AssortmentProgress | null;
+    growth: GrowthProgress | null;
 };
 
 interface ProgressRow {
     metric: string;
+    participationUuid: string;
     scale: RebateScaleStep[];
     assortment: AssortmentTerms | null;
     growth: GrowthTerms | null;
@@ -55,6 +58,7 @@ export class RebateProgramReadService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly facts: RebateFactPort,
+        private readonly bases?: RebateGrowthBaseService,
     ) {}
 
     async program(ctx: RequestContext, uuid: string): Promise<Record<string, unknown> | null> {
@@ -138,7 +142,7 @@ export class RebateProgramReadService {
             this.connection,
             ctx,
             `SELECT p.metric, p.scale, p.assortment, p.growth, p.currency, p."settlementInterval", p."periodFrom"::text AS "periodFrom",
-                    p."periodTo"::text AS "periodTo",
+                    x.uuid AS "participationUuid", p."periodTo"::text AS "periodTo",
                     LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo", x."goalAmount"::text AS "goalAmount",
                     x."countedFrom"::text AS "countedFrom"
                FROM rebate_program p JOIN rebate_program_participation x ON x."programUuid" = p.uuid
@@ -151,7 +155,18 @@ export class RebateProgramReadService {
         const fact = await measureRebate(
             this.facts,
             ctx,
-            { ...row, partnerUuid },
+            {
+                ...row,
+                partnerUuid,
+                growthBase: row.growth
+                    ? ((await this.bases?.stored(
+                          ctx,
+                          row.participationUuid,
+                          window.from,
+                          window.to,
+                      )) ?? null)
+                    : undefined,
+            },
             window.from,
             window.to,
             { kind: 'program', uuid: programUuid },
@@ -163,6 +178,7 @@ export class RebateProgramReadService {
             factBase: fact.amount,
             dataDate: fact.dataDate,
             assortment: fact.assortment,
+            growth: fact.growth,
         };
     }
 }

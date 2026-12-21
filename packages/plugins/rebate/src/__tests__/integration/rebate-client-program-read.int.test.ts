@@ -182,6 +182,7 @@ describe('RebateClientProgramReadService on real Postgres', () => {
             started: true,
             deadline: day(100),
             assortment: null,
+            growth: null,
             requiresAcceptance: false,
             termsVersion: 1,
             acceptedTermsVersion: null,

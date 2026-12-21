@@ -103,6 +103,7 @@ export const rebateShopSchema: DocumentNode = gql`
         started: Boolean!
         deadline: String!
         assortment: ClientRebateAssortment
+        growth: ClientRebateGrowth
         "The program pays only after the partner accepted its terms."
         requiresAcceptance: Boolean!
         "Rises whenever the approved terms change; the acceptance is of one version."
@@ -165,6 +166,7 @@ export const rebateShopSchema: DocumentNode = gql`
         goalPercent: Int
         dataDate: DateTime!
         assortment: ClientRebateAssortmentProgress
+        growth: ClientRebateGrowthProgress
     }
 
     type RebateScaleStep {

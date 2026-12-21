@@ -8,7 +8,13 @@ import type { BonusCard } from './useBonuses';
 
 const percent = (value: number): string => formatNumber(value, { maximumFractionDigits: 2 });
 
-const props = defineProps<{ card: BonusCard }>();
+// What an agreement card and a program participation both provide.
+const props = defineProps<{
+    card: {
+        agreement: Pick<BonusCard['agreement'], 'growth' | 'scale' | 'currency'>;
+        progress?: Pick<NonNullable<BonusCard['progress']>, 'growth' | 'ratePercent'> | null;
+    };
+}>();
 const { t, te } = useI18n();
 const terms = computed(() => props.card.agreement.growth);
 const growth = computed(() => props.card.progress?.growth ?? null);

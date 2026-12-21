@@ -115,6 +115,10 @@ query RebateProgramsForMe {
             amount
             status
         }
+        growth {
+            basePeriod
+            minimumBase
+        }
         assortment {
             target
             items {
@@ -133,6 +137,17 @@ query RebateProgramsForMe {
             missingToNext
             goalPercent
             dataDate
+            growth {
+                state
+                growthPercent
+                base {
+                    base
+                    effective
+                    baseFrom
+                    baseTo
+                    basePeriod
+                }
+            }
             assortment {
                 bought
                 target
