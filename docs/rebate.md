@@ -276,7 +276,7 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
   one can always be named.
 - A filed agreement changes its recipient only through `requestRebateRecipientChange`: the whole agreement with the new
   recipient goes to approval under its own document id (`rebate_recipient_change`), one at a time; the agreement keeps the
-  old recipient until it is approved. Settlements not sent yet then go to the new one.
+  old recipient until it is approved. A settlement not yet filed for approval then goes to the new one; one already on approval keeps the recipient of its request.
 - A named recipient that left the partner is never replaced automatically (owner, 2026-12-15): the settlement is not sent, shows the reason, and the replacement is a new approval.
   Such a settlement is not submitted for approval (`RECIPIENT_LEFT_PARTNER`), not resent, and not handed to the ERP (the
   event is skipped as above); the card shows `sendBlockedReason` (`RECIPIENT_LEFT_PARTNER`, translated) until the recipient
