@@ -302,5 +302,6 @@ Choices made in implementing the activity budget (#487), open to change by the o
 4. Decided for the progressive scale (2026-12-20, below); open: revaluation for the whole-turnover scale.
 5. The MVP template list; (budget policy decided 2026-12-20); freshness of metrics; the client right to see group-of-counterparties data; legal acceptance and settlement rules.
 6. Migration of the four rule shapes onto the shared scope; the end of the ERP setup documents.
+7. A contract change refused by the ERP (for example another counterparty, rejection `COUNTERPARTY_MISMATCH`) stays in mivend as the local value; nothing rolls it back to the value the ERP holds. Found in the contract command check; decide whether a refused version must be reverted or flagged.
 
 Not verified: the decision tables in Work, the exact DTOs and navigation of the code, the claim that order-level discounts use exactly one Vendure promotion.
