@@ -23,6 +23,7 @@ class TestRule {
     @Column({ type: 'double precision', nullable: true }) triggerQuantity!: number | null;
     @Column({ type: 'varchar', nullable: true }) giftProductErpId!: string | null;
     @Column({ type: 'double precision', nullable: true }) giftQuantity!: number | null;
+    @Column({ type: 'varchar', default: 'additional-discount' }) benefitType!: string;
     @Column({ type: 'varchar', nullable: true }) operationKind!: string | null;
     @Column({ type: 'varchar', nullable: true }) priceTypeCode!: string | null;
     @Column({ type: 'varchar', nullable: true }) facetCode!: string | null;

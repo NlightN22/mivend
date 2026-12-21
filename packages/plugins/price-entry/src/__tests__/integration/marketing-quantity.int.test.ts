@@ -149,11 +149,15 @@ describe('marketing activity with a gift or a bundle', () => {
         expect([gift.kind, gift.percent, gift.gift, gift.bundle]).toEqual([
             'gift',
             100,
-            GIFT,
+            { ...GIFT, type: 'gift' },
             null,
         ]);
         const bundle = await create({ bundle: BUNDLE });
-        expect([bundle.kind, bundle.percent, bundle.bundle]).toEqual(['bundle', 7, BUNDLE]);
+        expect([bundle.kind, bundle.percent, bundle.bundle]).toEqual([
+            'bundle',
+            7,
+            { ...BUNDLE, type: 'bundle' },
+        ]);
         expect(await dataSource.getRepository(MarketingActivity).count()).toBe(2);
     });
 
@@ -187,7 +191,7 @@ describe('marketing activity with a gift or a bundle', () => {
         const rules = await stored();
         const root = rules.find(r => !r.erpId.includes(':part-'))!;
         expect(rules.map(r => r.triggerProductErpId).sort()).toEqual(['erp-a', 'erp-b', 'erp-c']);
-        expect(rules.filter(r => r.erpId.includes(':part-')).map(r => r.erpId.slice(-6))).toEqual([
+        expect(rules.filter(r => r.erpId.includes(':part-')).map(r => r.erpId.slice(-7))).toEqual([
             ':part-2',
             ':part-3',
         ]);
