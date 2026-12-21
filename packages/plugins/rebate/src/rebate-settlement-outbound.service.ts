@@ -116,14 +116,22 @@ export class RebateSettlementOutboundService {
         );
         if (counterparties.length > MAX_COUNTERPARTIES)
             throw new Error('Too many counterparties for one settlement');
+        // An agreement names its contracts; a program has none, so all contracts of the counterparties decide.
         const organizations =
             counterparties.length === 0
                 ? []
                 : await ctxQuery<Array<{ organizationId: string }>>(
                       this.connection,
                       ctx,
-                      `SELECT DISTINCT "organizationId" FROM contract WHERE "counterpartyId" = ANY($1::text[]) LIMIT 100`,
-                      [counterparties.map(c => String(c.id))],
+                      `WITH covered AS (
+                           SELECT ac."contractId" FROM rebate_settlement s
+                             JOIN rebate_agreement_contract ac ON ac."agreementUuid" = s."agreementUuid"
+                            WHERE s.uuid = $2 AND s."programUuid" IS NULL)
+                       SELECT DISTINCT "organizationId" FROM contract
+                        WHERE CASE WHEN EXISTS (SELECT 1 FROM covered) THEN id IN (SELECT "contractId" FROM covered)
+                                   ELSE "counterpartyId" = ANY($1::text[]) END
+                        LIMIT 100`,
+                      [counterparties.map(c => String(c.id)), settlementUuid],
                   );
         const recipientContracts =
             !recipient || organizations.length !== 1

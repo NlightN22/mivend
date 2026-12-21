@@ -262,7 +262,7 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
   before it sends.
 - The ERP event carries it as `recipientCounterpartyId`. Without a recipient that is a counterparty of the partner today
   the event is skipped with that reason and built again by the hourly republish once the cause is fixed.
-- The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
+- The organization of the settlement is that of the agreement's covered contracts (a program: of all contracts of the\n  partner's counterparties); more than one organization is a recorded skip, so one agreement covers one organization.\n- The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
   without one the event is skipped with that reason.
 - The approver reads it on the card: `rebate.agreement` and `rebate.settlement` send `recipient {id, name}` (Work 6.30.0),
   the id being the counterparty's ERP id.

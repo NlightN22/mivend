@@ -71,6 +71,9 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar)`,
     );
+    await db.query(
+        `CREATE TABLE rebate_agreement_contract ("agreementUuid" uuid, "contractId" int)`,
+    );
     await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
         "recipientCounterpartyId" int, "updatedAt" timestamp default now())`);
     await db.query(
@@ -103,7 +106,7 @@ afterAll(async () => {
 beforeEach(async () => {
     draft = true;
     await db.query(`TRUNCATE partner, partner_counterparty, counterparty, contract, rebate_agreement, rebate_program,
-        rebate_program_participation, rebate_settlement RESTART IDENTITY`);
+        rebate_program_participation, rebate_settlement, rebate_agreement_contract RESTART IDENTITY`);
     await db.query(`INSERT INTO partner (uuid) VALUES ($1)`, [PARTNER]);
     await db.query(
         `INSERT INTO counterparty VALUES (10, 'erp-10', 'Counted'), (11, 'erp-11', 'Office'), (99, 'erp-99', 'Foreign')`,
@@ -201,6 +204,33 @@ describe('recipient contract with the organization of the settlement', () => {
             `INSERT INTO contract ("counterpartyId", "organizationId", "erpId") VALUES ('11', 'org-1', 'k11')`,
         );
         expect(await has()).toBe('k11');
+    });
+});
+
+describe('organization of the settlement', () => {
+    const organizations = async () =>
+        (await outbound.load(ctx, SETTLEMENT))?.organizationIds.sort();
+    const contracts = () =>
+        db.query(
+            `INSERT INTO contract ("counterpartyId", "organizationId", "erpId")
+             VALUES ('10', 'org-1', 'k1'), ('11', 'org-2', 'k2')`,
+        );
+
+    it('is that of the covered contracts of an agreement, of all contracts without them', async () => {
+        await contracts();
+        await settle();
+        await db.query(`UPDATE rebate_settlement SET "programUuid" = NULL, "agreementUuid" = $1`, [
+            AGREEMENT,
+        ]);
+        expect(await organizations()).toEqual(['org-1', 'org-2']);
+        await db.query(`INSERT INTO rebate_agreement_contract VALUES ($1, 2)`, [AGREEMENT]);
+        expect(await organizations()).toEqual(['org-2']);
+    });
+
+    it('is taken from all contracts for a program', async () => {
+        await contracts();
+        await settle();
+        expect(await organizations()).toEqual(['org-1', 'org-2']);
     });
 });
 
