@@ -70,6 +70,7 @@ const changeJournal: typeof en = {
         PlanningModel: 'Модель планирования',
         PlanningModelDimension: 'Измерение модели планирования',
         RebateOverlapApproval: 'Согласование пересечения ретробонусов',
+        RebateRecipientChange: 'Замена получателя ретробонуса',
     },
     source: {
         adminApi: 'Админ-API',

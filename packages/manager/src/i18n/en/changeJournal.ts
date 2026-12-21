@@ -68,6 +68,7 @@ export default {
         PlanningModel: 'Planning model',
         PlanningModelDimension: 'Planning model dimension',
         RebateOverlapApproval: 'Retro bonus overlap approval',
+        RebateRecipientChange: 'Retro bonus recipient change',
     },
     source: {
         adminApi: 'Admin API',

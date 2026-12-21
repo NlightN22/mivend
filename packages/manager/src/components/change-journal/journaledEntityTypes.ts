@@ -230,6 +230,7 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'RebateSettlement',
     'RebateSettlementAdjustment',
     'RebateOverlapApproval',
+    'RebateRecipientChange',
     'PartnerOwnerAssignment',
     'StaffPosition',
     'StaffPositionHolder',
