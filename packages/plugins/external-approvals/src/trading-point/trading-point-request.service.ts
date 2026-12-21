@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { TradingPointDecisionService } from '@mivend/plugin-counterparty';
@@ -7,7 +7,7 @@ import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
 import { ExternalTradingPointApprovalRequest } from '../entities/external-trading-point-approval-request.entity';
-import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
+import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import { buildTradingPointBody, changedFields } from './trading-point-request-body';
 import type { PointValues, ProposedValues } from './trading-point-request-body';
@@ -70,7 +70,14 @@ export class TradingPointApprovalRequestService {
         const rows = await ctxQuery<FactsRow[]>(this.connection, ctx, UNREQUESTED_SQL, []);
         let queued = 0;
         for (const row of rows) {
-            if (await this.enqueue(ctx, row)) queued += 1;
+            try {
+                if (await this.enqueue(ctx, row)) queued += 1;
+            } catch (error) {
+                Logger.error(
+                    `Trading point change ${row.changeId} not queued: ${String(error)}`,
+                    loggerCtx,
+                );
+            }
         }
         return { queued };
     }
@@ -143,15 +150,17 @@ export class TradingPointApprovalRequestService {
         await ctxQuery(
             this.connection,
             ctx,
-            `UPDATE external_trading_point_approval_request
+            `UPDATE external_trading_point_approval_request r
                 SET status = 'queued', "idempotencyKey" = gen_random_uuid(), "retryCount" = 0,
                     "firstFailedAt" = NULL, "nextRetryAt" = now(), "updatedAt" = now()
-              WHERE status = 'failed' AND "updatedAt" < now() - interval '1 hour'`,
+               FROM trading_point_change ch
+              WHERE ch.id = r."changeId" AND ch.status = 'pending'
+                AND r.status = 'failed' AND r."updatedAt" < now() - interval '1 hour'`,
             [],
         );
     }
 
-    // A superseded change whose request never reached the service ends locally.
+    // Ends locally only what never reached the service; an unknown send outcome is resent, then cancelled.
     private async endUnsent(ctx: RequestContext): Promise<void> {
         await ctxQuery(
             this.connection,
@@ -161,7 +170,8 @@ export class TradingPointApprovalRequestService {
                     "nextRetryAt" = NULL, "updatedAt" = now()
                FROM trading_point_change ch
               WHERE ch.id = r."changeId" AND ch.status <> 'pending'
-                AND r.status IN ('queued', 'failed') AND r."sentAt" IS NULL AND r."approvalId" IS NULL`,
+                AND r."approvalId" IS NULL
+                AND (r.status = 'failed' OR (r.status = 'queued' AND r."retryCount" = 0))`,
             [],
         );
     }

@@ -49,11 +49,19 @@ export class TradingPointRequestSenderService {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
         const rows = await this.claimDue(ctx, new Date());
         for (const row of rows) {
-            const plan = planPlanOutcome(row, await this.send(row), new Date());
-            await this.record(ctx, row, plan);
+            try {
+                const plan = planPlanOutcome(row, await this.send(row), new Date());
+                await this.record(ctx, row, plan);
+            } catch (error) {
+                Logger.error(`Trading point request ${row.id} failed: ${String(error)}`, loggerCtx);
+            }
         }
         const cancels = await this.claimCancels(ctx, new Date());
-        for (const row of cancels) await this.cancel(ctx, row);
+        for (const row of cancels) {
+            await this.cancel(ctx, row).catch(error =>
+                Logger.error(`Cancel of request ${row.id} failed: ${String(error)}`, loggerCtx),
+            );
+        }
         return { claimed: rows.length, cancelled: cancels.length };
     }
 

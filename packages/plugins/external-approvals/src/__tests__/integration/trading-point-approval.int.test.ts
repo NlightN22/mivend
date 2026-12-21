@@ -156,4 +156,33 @@ describe('TradingPointApprovalRequestService (real Postgres)', () => {
             { status: 'queued', outcome: null },
         ]);
     });
+
+    it('keeps queueing the other changes when one of them throws', async () => {
+        await dataSource.query(
+            `INSERT INTO trading_point (uuid, name, address, latitude, longitude) VALUES ('p-2', 'Depot', 'Test Street 1', 1, 2)`,
+        );
+        await propose('Site');
+        await dataSource.query(
+            `INSERT INTO trading_point_change ("tradingPointId", "counterpartyId", payload, status)
+             SELECT '2', "counterpartyId", payload, status FROM trading_point_change`,
+        );
+        decide.mockRejectedValueOnce(new Error('invalid patch'));
+
+        await service.sweep(ctx);
+
+        expect(await requests()).toHaveLength(1);
+    });
+
+    it('does not end locally a superseded request whose send outcome is unknown', async () => {
+        await propose('First');
+        await service.sweep(ctx);
+        await dataSource.query(
+            `UPDATE external_trading_point_approval_request SET "retryCount" = 1`,
+        );
+        await dataSource.query(`UPDATE trading_point_change SET status = 'rejected'`);
+
+        await service.sweep(ctx);
+
+        expect(await requests()).toEqual([{ status: 'queued', outcome: null }]);
+    });
 });
