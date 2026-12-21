@@ -197,5 +197,10 @@ export default {
         EXIT_DATE_INVALID: 'the exit date is not valid',
         EXIT_DATE_OUT_OF_RANGE: 'the exit date must lie between the join date and the program end',
         BASE_AMOUNT_INVALID: 'the base amount is not valid',
+        BASE_FROM_FACT:
+            'this program takes the base from the sales of its base period; leave the base empty',
+        BASE_UNKNOWN: 'the sales of the base period are not known yet; try later',
+        ZERO_BASE_NOT_ALLOWED:
+            'the partner had no sales in the base period, which this program does not allow',
     },
 };

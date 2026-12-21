@@ -184,10 +184,12 @@ export async function startProgramHarness(name: string): Promise<void> {
         },
     });
     const accessScope = { getActorErpId: async () => actorErpId };
+    const joinFacts = new RebateFactPort();
+    joinFacts.register(facts as never);
     joins = new RebateProgramJoinService(
         connection,
         scopes as never,
-        new RebateFactPort(),
+        joinFacts,
         approval,
         accessScope as never,
         new ReportingHierarchyService(connection),

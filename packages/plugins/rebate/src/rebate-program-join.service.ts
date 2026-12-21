@@ -21,6 +21,7 @@ import { RebateScopePort } from './rebate-scope-port';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
 import { programScope } from './rebate-program-scope';
 import { goalKindIssues, validateJoin } from './rebate-program-validate';
+import { scopeOwnerOf } from './rebate-turnover-filter';
 import { VOLUME_METRIC } from './rebate-volume';
 
 export interface JoinInput {
@@ -43,6 +44,9 @@ interface ProgramRow {
     metric: string;
     goalAmount: string | null;
     joiningModes: string[] | null;
+    basePeriodFrom: string | null;
+    basePeriodTo: string | null;
+    zeroBaseAllowed: boolean;
 }
 
 const MODE = 'manager';
@@ -191,6 +195,7 @@ export class RebateProgramJoinService {
                     periodTo: program.periodTo,
                 });
                 if (clash) throw new RebateProgramError('OVERLAP', [clash]);
+                const base = await this.baseOf(txCtx, input, program);
                 const linked = await snapshotGoalCommitment(
                     this.connection,
                     txCtx,
@@ -210,7 +215,7 @@ export class RebateProgramJoinService {
                         programUuid: input.programUuid,
                         programVersion: program.version,
                         partnerUuid: input.partnerUuid,
-                        baseAmount: input.baseAmount,
+                        baseAmount: base,
                         goalAmount: goal,
                         joinedByUserId: userId,
                         goalPartnerCommitmentUuid: input.goalPartnerCommitmentUuid ?? null,
@@ -279,6 +284,30 @@ export class RebateProgramJoinService {
         });
     }
 
+    // With a base period the base is the fact over it, fixed at joining; a typed figure only without one.
+    private async baseOf(
+        ctx: RequestContext,
+        input: JoinInput,
+        program: ProgramRow,
+    ): Promise<number | null> {
+        const { basePeriodFrom: from, basePeriodTo: to } = program;
+        if (!from || !to) return input.baseAmount;
+        if (input.baseAmount !== null) throw new RebateProgramError('INVALID', ['BASE_FROM_FACT']);
+        const turnover = await this.facts.turnover(
+            ctx,
+            input.partnerUuid,
+            program.currency,
+            from,
+            to,
+            scopeOwnerOf({ uuid: input.programUuid, programUuid: input.programUuid }),
+        );
+        if (!turnover) throw new RebateProgramError('INVALID', ['BASE_UNKNOWN']);
+        if (turnover.amount <= 0 && !program.zeroBaseAllowed) {
+            throw new RebateProgramError('INVALID', ['ZERO_BASE_NOT_ALLOWED']);
+        }
+        return Math.max(0, Math.round(turnover.amount));
+    }
+
     private async assertInsideScope(
         ctx: RequestContext,
         programUuid: string,
@@ -306,7 +335,7 @@ export class RebateProgramJoinService {
         const [row] = await ctxQuery<ProgramRow[]>(
             this.connection,
             ctx,
-            `SELECT p.currency, p.version, p.status, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo", p.metric, p."goalKind", p."goalAmount"::text AS "goalAmount", t.definition -> 'joiningModes' AS "joiningModes"
+            `SELECT p.currency, p.version, p.status, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo", p.metric, p."goalKind", p."goalAmount"::text AS "goalAmount", p."basePeriodFrom"::text AS "basePeriodFrom", p."basePeriodTo"::text AS "basePeriodTo", p."zeroBaseAllowed", t.definition -> 'joiningModes' AS "joiningModes"
                FROM rebate_program p LEFT JOIN rebate_template t ON t.uuid = p."templateUuid" WHERE p.uuid = $1 LIMIT 1`,
             [uuid],
         );

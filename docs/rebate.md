@@ -433,7 +433,7 @@ One `rebate_program` serves many partners; there is no copy of an agreement per 
 - `rebate_program`: uuid, number, version, template (`rebate-program-turnover` v1, definition `kind: 'program'`, which also lists
   the allowed goal kinds, budget policies and joining modes as data), currency, period, settlement interval, metric, scale
   (rate on the whole turnover), `limitPerParticipant` and `limitProgram` (null = explicitly none), goal kind and figure,
-  base period and zero-base flag (stored, not enforced yet), `budgetPolicy` (required, stored), status
+  base period and zero-base flag (enforced at joining, see "Base period and zero base"), `budgetPolicy` (required, stored), status
   draft, active, suspended, ended. Only a draft is edited in place.
 - Participant rules are an `applicability_scope` with `ownerType = 'rebate-program'`, owner uuid the program uuid, subject
   `partner`, saved through the existing `saveApplicabilityScope` (fixed or dynamic, exclusions). Activation needs the scope.
@@ -468,7 +468,7 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   the source; the partner is the one of the participation.
 - Client view and application: section "Client portal of mass programmes".
 
-Not built (later): base period and zero-base logic, client
+Not built (later): client
 confirmation and automatic joining, the approval kind in Work (see below).
 
 - **Goal kinds (6.45.0).** `threshold`: one figure of the programme. `commitment`: each participant links a partner
@@ -494,7 +494,13 @@ confirmation and automatic joining, the approval kind in Work (see below).
   save, freeze and unfreeze refuse with `SCOPE_OWNER_LOCKED` otherwise (under the program lock, taken before the scope lock).
   A repeat save of the same rules is a no-op. Other conditions need a new program; participations stay. A dynamic scope
   still follows the data: the rules are approved, not a member list.
-- **Participant base and goal.** `baseAmount` and `goalAmount` of a participation are typed by a manager; before accrual exists they must come from the analytics fact of the base period or be approved.
+- **Participant base and goal.** `goalAmount` of a participation is typed by a manager. The base follows "Base period and zero base".
+- **Base period and zero base (#486, owner: best option taken 2026-12-22).** A program with a base period (before its own
+  period) fixes each participant's `baseAmount` at joining from the sales fact of that period, over the program's rules;
+  it is not retyped and not recomputed. A typed base is refused (`BASE_FROM_FACT`), an unknown fact fails closed
+  (`BASE_UNKNOWN`), and a partner with no sales in the base period joins only when `zeroBaseAllowed` is set
+  (`ZERO_BASE_NOT_ALLOWED`; the base is then 0). A program without a base period keeps the optional typed figure. The base
+  is information and a goal reference: the scale still decides the money. No migration.
 - **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
 - **Rejoining after an exit (6.45.0)** is a new application with a new approval; progress is not restored.
   `joinRebateProgram` of an exited partner adds a participation row in status `approval` (only rows that are not `exited`

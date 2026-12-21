@@ -18,6 +18,7 @@ import {
     resetProgramHarness,
     rows,
     setActorErpId,
+    setTurnover,
     setVerdict,
     startProgramHarness,
     stopProgramHarness,
@@ -359,5 +360,45 @@ describe('a portal application of the client', () => {
             [first],
         );
         expect(await code(apply(uuid))).toBe('ok');
+    });
+
+    describe('base period', () => {
+        const withBase = (patch: object = {}): Promise<string> =>
+            activeProgram(
+                input({ basePeriodFrom: '2026-01-01', basePeriodTo: '2026-12-31', ...patch }),
+            );
+        const base = async (uuid: string): Promise<number | null | undefined> =>
+            (await reads.participation(ctx, uuid, PARTNER_A))?.baseAmount as
+                | number
+                | null
+                | undefined;
+
+        it('fixes the base from the sales of the base period at joining', async () => {
+            const uuid = await withBase();
+            setTurnover({ amount: 4200.4, dataDate: new Date() });
+            await join(uuid);
+            setTurnover({ amount: 9999, dataDate: new Date() });
+            expect(await base(uuid)).toBe(4200);
+        });
+
+        it('refuses a typed base, an unknown base and a zero base unless allowed', async () => {
+            const uuid = await withBase();
+            setTurnover({ amount: 100, dataDate: new Date() });
+            await expect(
+                joins.join(
+                    ctx,
+                    { programUuid: uuid, partnerUuid: PARTNER_A, goalAmount: null, baseAmount: 5 },
+                    1,
+                ),
+            ).rejects.toMatchObject({ issues: ['BASE_FROM_FACT'] });
+            setTurnover(null);
+            await expect(join(uuid)).rejects.toMatchObject({ issues: ['BASE_UNKNOWN'] });
+            setTurnover({ amount: 0, dataDate: new Date() });
+            await expect(join(uuid)).rejects.toMatchObject({ issues: ['ZERO_BASE_NOT_ALLOWED'] });
+            expect(await rows()).toBe(0);
+            const open = await withBase({ zeroBaseAllowed: true });
+            await join(open);
+            expect(await base(open)).toBe(0);
+        });
     });
 });
