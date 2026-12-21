@@ -9,6 +9,9 @@ export interface GrantBenefitFacts {
     // Names of the chosen products; empty when the terms cover a product group.
     productNames: string[];
     productGroup: string | null;
+    // Gift and bundle name their products by name, with the quantities.
+    gift?: { triggerName: string; triggerQuantity: number; giftName: string; giftQuantity: number };
+    bundle?: { percent: number; parts: Array<{ name: string; quantity: number }> };
     ladder?: { metric: string; steps: Array<{ threshold: number; percent: number }> } | null;
 }
 
@@ -34,6 +37,18 @@ const ladderNote = (benefit: GrantBenefitFacts): string => {
 
 export function grantBenefitNote(benefit: GrantBenefitFacts, requestPercent: number): string {
     if (benefit.ladder) return ladderNote(benefit);
+    if (benefit.gift) {
+        const g = benefit.gift;
+        return (
+            `ПОДАРОК: при покупке ${g.triggerQuantity} x ${g.triggerName} - ${g.giftQuantity} x ${g.giftName} бесплатно / ` +
+            `GIFT: buy ${g.triggerQuantity} x ${g.triggerName}, get ${g.giftQuantity} x ${g.giftName} free`
+        );
+    }
+    if (benefit.bundle) {
+        const b = benefit.bundle;
+        const set = b.parts.map(p => `${p.name} x ${p.quantity}`).join(' + ');
+        return `НАБОР: ${set} вместе - скидка ${b.percent}% / BUNDLE: ${set} together, ${b.percent}% off`;
+    }
     if (benefit.type === 'final-discount') {
         return (
             `ИТОГОВАЯ скидка ${benefit.percent}% от прайс-листа ${benefit.priceTypeCode} (не дополнительная скидка) / ` +

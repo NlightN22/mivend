@@ -6,6 +6,7 @@ import { GrantRequestPort } from '@mivend/plugin-price-entry';
 import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
+import { quantityFacts } from './grant-quantity-facts';
 import { ExternalGrantApprovalRequest } from '../entities/external-grant-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
@@ -215,6 +216,16 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
     ): Promise<GrantBenefitFacts | undefined> {
         const type = payload.benefitType;
         if (!payload.ladder && (!type || type === 'additional-discount')) return undefined;
+        if (payload.gift || payload.bundle) {
+            return {
+                type: type as string,
+                priceTypeCode: payload.priceTypeCode,
+                percent: payload.percent,
+                productNames: [],
+                productGroup: null,
+                ...(await quantityFacts(this.connection, ctx, payload)),
+            };
+        }
         const ids = payload.productIds ?? [];
         const products = ids.length
             ? await ctxQuery<Array<{ name: string }>>(

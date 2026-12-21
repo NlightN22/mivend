@@ -50,6 +50,60 @@ describe('buildGrantRequestBody', () => {
         expect(long.discountGrant.justification.length).toBeLessThanOrEqual(4000);
     });
 
+    it('sends a gift and a bundle as an additional discount that names the products', () => {
+        const base = {
+            priceTypeCode: 'price-type-wholesale',
+            productNames: [],
+            productGroup: null,
+        };
+        const gift = buildGrantRequestBody(
+            {
+                ...facts,
+                percent: 100,
+                benefit: {
+                    ...base,
+                    type: 'gift',
+                    percent: 100,
+                    gift: {
+                        triggerName: 'Product A',
+                        triggerQuantity: 10,
+                        giftName: 'Product B',
+                        giftQuantity: 2,
+                    },
+                },
+            },
+            { sourceId: 'mivend' },
+        );
+        const bundle = buildGrantRequestBody(
+            {
+                ...facts,
+                percent: 7,
+                benefit: {
+                    ...base,
+                    type: 'bundle',
+                    percent: 7,
+                    bundle: {
+                        percent: 7,
+                        parts: [
+                            { name: 'Product A', quantity: 2 },
+                            { name: 'Product B', quantity: 3 },
+                        ],
+                    },
+                },
+            },
+            { sourceId: 'mivend' },
+        );
+        expect(gift.discountGrant.benefitKind).toBe('additional-discount');
+        expect(gift.discountGrant.justification).toContain(
+            'buy 10 x Product A, get 2 x Product B free',
+        );
+        expect(bundle.discountGrant.justification).toContain(
+            'Product A x 2 + Product B x 3 together, 7% off',
+        );
+        expect(approvalBodyViolations(gift)).toEqual([]);
+        expect(approvalBodyViolations(bundle)).toEqual([]);
+    });
+
     it('sends the kind of benefit, the price of a fixed price and the consequence', () => {
         const benefit = {
             type: 'fixed-price',

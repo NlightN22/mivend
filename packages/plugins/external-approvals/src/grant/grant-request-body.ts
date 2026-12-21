@@ -22,6 +22,10 @@ export interface GrantFacts {
     approverFacts?: GrantApproverFacts;
 }
 
+// The contract has no gift or bundle kind; they are an additional discount whose note says what is granted.
+const contractKind = (type: string | undefined): string =>
+    !type || type === 'gift' || type === 'bundle' ? 'additional-discount' : type;
+
 export const ALL_CUSTOMERS_SCOPE = 'all-customers';
 
 const UNMET_CONSEQUENCES = {
@@ -86,7 +90,7 @@ export function buildGrantRequestBody(
             number: facts.number,
             discountRuleId: facts.ruleErpId,
             percent: facts.percent,
-            benefitKind: type ?? 'additional-discount',
+            benefitKind: contractKind(type),
             ...(type === 'fixed-price' && {
                 fixedPrice: { amount: fixedPrice as number, currency: currencyCode as string },
             }),
