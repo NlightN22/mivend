@@ -126,7 +126,26 @@ describe('counterparty card facts', () => {
         });
     });
 
-    it('has no term without a main contract', async () => {
+    it('shows the days every running contract shares when none is the main one', async () => {
+        await dataSource
+            .getRepository(TestContract)
+            .save({
+                erpId: 'one',
+                number: '200-1',
+                name: 'Supply',
+                counterpartyId: '3',
+                paymentDelayDays: 7,
+            });
+
+        const term = await findContractPaymentTerm(connection, ctx, {
+            id: 3,
+            mainContractId: null,
+        });
+
+        expect(term).toMatchObject({ days: 7, contractNumber: null });
+    });
+
+    it('has no term without a main contract when the contracts differ', async () => {
         const term = await findContractPaymentTerm(connection, ctx, {
             id: 1,
             mainContractId: null,

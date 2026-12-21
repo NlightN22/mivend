@@ -60,7 +60,7 @@ export async function findInnTwins(
     }));
 }
 
-// The main contract decides (ADR-008); "differ" says another running contract has other days.
+// The main contract decides (ADR-008); without one, days shared by every running contract are shown.
 export async function findContractPaymentTerm(
     connection: TransactionalConnection,
     ctx: RequestContext,
@@ -74,7 +74,9 @@ export async function findContractPaymentTerm(
               WHERE "counterpartyId" = $1 AND "isActive" = true AND "finishedOn" IS NULL
                 AND "isCustomerContract" IS NOT FALSE
          ), main AS (SELECT * FROM running WHERE "erpId" = $2 LIMIT 1)
-         SELECT (SELECT days FROM main) AS days,
+         SELECT COALESCE((SELECT days FROM main),
+                    (SELECT min(days) FROM running HAVING NOT EXISTS (SELECT 1 FROM main)
+                        AND count(DISTINCT days) = 1 AND count(*) = count(days))) AS days,
                 (SELECT number FROM main) AS "contractNumber",
                 (SELECT name FROM main) AS "contractName",
                 EXISTS (SELECT 1 FROM running r, main m

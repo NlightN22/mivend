@@ -183,7 +183,7 @@ watch(
         </MvStatusBadge>
         <CustomerInnDuplicateNotice
             v-else-if="customer.innStatus === 'duplicate'"
-            :twins="facts?.innTwins ?? []"
+            :twins="facts?.innTwins ?? null"
             class="customer-detail__notice"
         />
 

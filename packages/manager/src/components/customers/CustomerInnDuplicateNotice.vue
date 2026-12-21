@@ -4,7 +4,8 @@ import { MvNotice } from '@mivend/ui-kit';
 
 import type { CustomerCardFacts } from '../../api/customerCardFacts';
 
-defineProps<{ twins: CustomerCardFacts['innTwins'] }>();
+// Null while unknown (loading or failed): nothing is said about visibility then.
+defineProps<{ twins: CustomerCardFacts['innTwins'] | null }>();
 
 const { t } = useI18n();
 </script>
@@ -12,7 +13,7 @@ const { t } = useI18n();
 <template>
     <MvNotice variant="warning" class="inn-duplicate">
         <span>{{ t('customers.detail.innDuplicate') }}</span>
-        <ul v-if="twins.length" class="inn-duplicate__list">
+        <ul v-if="twins?.length" class="inn-duplicate__list">
             <li v-for="twin in twins" :key="twin.id">
                 <RouterLink :to="{ name: 'customer-detail', params: { id: twin.id } }">
                     {{ twin.shortName }}
@@ -22,7 +23,7 @@ const { t } = useI18n();
                 </span>
             </li>
         </ul>
-        <span v-else>{{ t('customers.detail.innTwinsHidden') }}</span>
+        <span v-else-if="twins">{{ t('customers.detail.innTwinsHidden') }}</span>
     </MvNotice>
 </template>
 
