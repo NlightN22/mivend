@@ -127,15 +127,13 @@ describe('counterparty card facts', () => {
     });
 
     it('shows the days every running contract shares when none is the main one', async () => {
-        await dataSource
-            .getRepository(TestContract)
-            .save({
-                erpId: 'one',
-                number: '200-1',
-                name: 'Supply',
-                counterpartyId: '3',
-                paymentDelayDays: 7,
-            });
+        await dataSource.getRepository(TestContract).save({
+            erpId: 'one',
+            number: '200-1',
+            name: 'Supply',
+            counterpartyId: '3',
+            paymentDelayDays: 7,
+        });
 
         const term = await findContractPaymentTerm(connection, ctx, {
             id: 3,
