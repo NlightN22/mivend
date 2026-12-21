@@ -69,6 +69,16 @@ export class PartnerScopeService {
         return this.accessScope.assertCounterpartyWritable(ctx, counterparty);
     }
 
+    // Creating a partner writes partner rows only, so a subordinate's client is enough, whatever its branch (#467).
+    async assertCanCreateFrom(
+        ctx: RequestContext,
+        counterparty: Parameters<PartnerScopeService['assertCounterpartyWritable']>[1],
+    ): Promise<void> {
+        const { teamManagerIds } = await this.accessScope.resolveCounterpartyScope(ctx, true);
+        if (teamManagerIds?.includes(String(counterparty.assignedManagerId))) return;
+        await this.assertCounterpartyWritable(ctx, counterparty);
+    }
+
     async assertCanWrite(ctx: RequestContext, partner: { id: number | string }): Promise<void> {
         await this.assertCanWriteAll(ctx, [partner]);
     }

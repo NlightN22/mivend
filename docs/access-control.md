@@ -731,7 +731,7 @@ branch field. The second check is by name only, so review covers the rest (`acce
 
 ### Branch scope gates counterparties, orders and documents; the hierarchy adds people — `departmentId` never gates anything
 
-> Built (#467): the hierarchy adds read-only visibility of the customers of the reporting team across branches (queries only), see "Reporting hierarchy is the axis" above. Everything below is the branch rule that still gates writes, exchange and routing, and it is the whole rule for a mutation.
+> Built (#467): the hierarchy adds read-only visibility of the customers of the reporting team across branches (queries only), see "Reporting hierarchy is the axis" above. Everything below is the branch rule that still gates writes, exchange and routing, and it is the whole rule for a mutation, except the two hierarchy opt-ins: territory member add/fill and manual partner creation (`createPartner`: the chosen counterparty and sites may belong to a subordinate's client of any branch; only partner rows are written, never the customer).
 
 **`departmentId` (the ERP's own "Подразделение") is pure display/informational data — it must never
 gate visibility of anything, in any resource, full stop.** `branchId` (mivend's own `Branch`

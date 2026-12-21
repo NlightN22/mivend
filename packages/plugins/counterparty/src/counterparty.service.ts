@@ -230,9 +230,13 @@ export class CounterpartyService {
     }
 
     // Returns null, not ForbiddenError, for out-of-scope ids: don't leak that the id exists
-    async findOneVisible(ctx: RequestContext, id: ID): Promise<Counterparty | null> {
+    async findOneVisible(
+        ctx: RequestContext,
+        id: ID,
+        withTeam = false,
+    ): Promise<Counterparty | null> {
         let qb = this.baseVisibleQb(ctx).andWhere('c.id = :id', { id: String(id) });
-        qb = await this.applyVisibilityScope(ctx, qb);
+        qb = await this.applyVisibilityScope(ctx, qb, withTeam);
         return qb.getOne();
     }
 

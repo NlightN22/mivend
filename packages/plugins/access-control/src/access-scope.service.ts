@@ -210,7 +210,7 @@ export class AccessScopeService {
         return [...own, ...(scope.grantedManagerIds ?? [])];
     }
 
-    // Subordinates at any depth, whatever branch; read-only visibility (#467), never a write right.
+    // Subordinates at any depth, whatever branch; read visibility (#467); a write may use it only to write its own rows, never the customer.
     private async teamManagerIds(ctx: RequestContext, administratorId: ID): Promise<string[]> {
         if (!this.hierarchy) return [];
         const own = String(administratorId);

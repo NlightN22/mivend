@@ -37,9 +37,9 @@ export class PartnerWriteService {
 
     async create(ctx: RequestContext, input: PartnerCreateInput): Promise<Partner> {
         const counterpartyId = entityId(input.counterpartyId);
-        const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId);
+        const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId, true);
         if (!counterparty) throw new EntityNotFoundError('Counterparty', counterpartyId);
-        await this.scopes.assertCounterpartyWritable(ctx, counterparty);
+        await this.scopes.assertCanCreateFrom(ctx, counterparty);
         if (!hasValidTaxId(counterparty.inn)) {
             throw new PartnerRefusalError('taxIdInvalid', {
                 defect: taxIdDefect(counterparty.inn),

@@ -228,7 +228,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         assertCounterpartyWritable: async (_ctx: unknown, row: { id: number }) => {
             if (state.unwritableCounterparties.includes(row.id)) throw new ForbiddenError();
         },
-    } as never;
+    };
     const administrators = {
         findOneByUserId: async () => ({ id: state.scope.administratorId ?? 1 }),
     } as never;
@@ -239,7 +239,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         }),
     } as never;
     const lookup = new PartnerOwnerLookupService(connection);
-    const scopes = new PartnerScopeService(accessScope, administrators, hierarchy, lookup);
+    const scopes = new PartnerScopeService(accessScope as never, administrators, hierarchy, lookup);
     const log = new PartnerStructureLogService(connection, scopes);
     const owners = new PartnerOwnerService(
         connection,
@@ -364,7 +364,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         scopes,
         owners,
         lookup,
-        accessScope,
+        accessScope: accessScope as never,
         connection,
         numbering,
         counterparty: async name => {

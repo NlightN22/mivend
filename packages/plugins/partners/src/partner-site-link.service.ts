@@ -63,7 +63,7 @@ export class PartnerSiteLinkService {
         );
     }
 
-    // Sites of the first counterparty are derived already; the others need a direct link. Visibility is the caller's own.
+    // Sites of the first counterparty are derived already; the others need a direct link. Visibility includes the reporting team (#467).
     async directIdsForCreate(
         ctx: RequestContext,
         siteIds: string[],
@@ -85,12 +85,11 @@ export class PartnerSiteLinkService {
             if (!site) throw new EntityNotFoundError('Site', id);
             const ownerId = Number(site.counterpartyId);
             if (!owners.has(ownerId)) {
-                owners.set(ownerId, await this.counterparties.findOneVisible(ctx, ownerId));
+                owners.set(ownerId, await this.counterparties.findOneVisible(ctx, ownerId, true));
             }
             const owner = owners.get(ownerId);
             if (!owner) throw new EntityNotFoundError('Site', id);
-            if (ownerId !== counterpartyId)
-                await this.scopes.assertCounterpartyWritable(ctx, owner);
+            if (ownerId !== counterpartyId) await this.scopes.assertCanCreateFrom(ctx, owner);
         }
         return unique.filter(
             id =>
