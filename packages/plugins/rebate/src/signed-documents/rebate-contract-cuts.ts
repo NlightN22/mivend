@@ -8,11 +8,10 @@ export const liveContractSql = (alias: string, day: string): string =>
     `(${alias}."isActive" AND ${alias}."finishedOn" IS NULL
         AND (${alias}."autoRenewal" OR ${alias}."validTo" IS NULL OR ${alias}."validTo" >= ${day}))`;
 
-// The last day of a covered contract that is no longer live; a termination without a term takes the recorded day.
+// The earliest end known for a covered contract that is no longer live, so a term passing later never moves it forward.
 export const contractEndSql = (alias: string, covered: string, day: string): string =>
-    `COALESCE(${alias}."finishedOn",
-        CASE WHEN NOT ${alias}."autoRenewal" AND ${alias}."validTo" < ${day} THEN ${alias}."validTo" END,
-        ${covered}."endedOn", ${day})`;
+    `COALESCE(LEAST(${alias}."finishedOn", ${covered}."endedOn",
+        CASE WHEN NOT ${alias}."autoRenewal" AND ${alias}."validTo" < ${day} THEN ${alias}."validTo" END), ${day})`;
 
 // Records the day once and drops it when the contract is live again; run by the daily contract closer.
 export async function recordContractEnds(

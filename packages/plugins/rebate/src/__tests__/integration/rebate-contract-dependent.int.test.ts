@@ -188,6 +188,17 @@ describe('an agreement left without a live covered contract', () => {
         await expect(cuts()).resolves.toEqual({});
     });
 
+    it('keeps an early termination day after the term of the contract has passed', async () => {
+        await insert('approval', '2027-12-31');
+        await contract(5, '1', null);
+        await db.query(`UPDATE contract SET "isActive" = false, "validTo" = '2020-12-31'`);
+        await dependent.closeExpired(testRequestContext, '2020-03-01');
+        await db.query(`UPDATE contract SET "finishedOn" = "validTo"`);
+        await expect(
+            countedUntil(createTestConnection(db), testRequestContext, AGREEMENT),
+        ).resolves.toEqual({ '1': '2020-03-01' });
+    });
+
     it('is left alone without a covered contracts list', async () => {
         await insert('active', '2027-12-31');
         await expect(dependent.closeExpired(testRequestContext, TODAY)).resolves.toBe(0);
