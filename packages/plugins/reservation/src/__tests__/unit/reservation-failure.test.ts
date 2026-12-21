@@ -135,10 +135,14 @@ describe('ReservationFailureService.record notification', () => {
             if (sendError) throw sendError;
             return null;
         });
+        const txCtx = { inTransaction: true };
+        const withTransaction = vi.fn(async (_ctx: unknown, work: (c: unknown) => unknown) =>
+            work(txCtx),
+        );
         const connection = {
+            withTransaction,
             getRepository: () => ({
                 update,
-                query: vi.fn(async () => undefined),
                 find: vi.fn(async () => [{ id: 9, sku: '574726' }]),
                 findOne: vi.fn(async () => ({ id: 5, code: '1000-5' })),
             }),
@@ -150,7 +154,7 @@ describe('ReservationFailureService.record notification', () => {
                 managerOf: vi.fn(async () => managerId),
             } as never,
         );
-        return { service, send, update };
+        return { service, send, update, txCtx };
     };
     const refusal = new InvalidMultiplicityError([
         { orderLineId: '1', productVariantId: '9', quantity: 25, multiplicity: 10 },
@@ -169,6 +173,13 @@ describe('ReservationFailureService.record notification', () => {
         });
         expect(input.message).toContain('SKU 574726: quantity 25, pack 10');
         expect(input.message.split('\n')[0]).toMatch(/^\S+ [A-Z_]+$/);
+    });
+
+    // The payment path records outside a transaction, where a bare SAVEPOINT is refused (#204).
+    it('sends inside a transaction of its own, whatever the caller holds', async () => {
+        const { service, send, txCtx } = setup('42');
+        await service.record(ctx, '5', refusal);
+        expect(send.mock.calls[0][0]).toBe(txCtx);
     });
 
     it('goes to every staff member who sees the order when it has no manager', async () => {

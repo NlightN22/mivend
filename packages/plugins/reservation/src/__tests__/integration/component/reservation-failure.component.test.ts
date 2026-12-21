@@ -61,6 +61,7 @@ beforeAll(async () => {
     });
     await dataSource.initialize();
     const connection = {
+        withTransaction: async (c: unknown, work: (tx: unknown) => unknown) => work(c),
         getRepository: (_ctx: unknown, entity: unknown) =>
             dataSource.getRepository(
                 entity === Order

@@ -10,7 +10,6 @@ import {
 import { GraphQLError } from 'graphql';
 import { Logger } from '@nestjs/common';
 import { NotificationSender } from '@mivend/plugin-notification';
-import { withSavepoint } from 'shared';
 import { In } from 'typeorm';
 
 import {
@@ -68,12 +67,13 @@ export class ReservationFailureService {
         await this.connection.getRepository(ctx, Order).update(orderId, { customFields });
         if (!isExpectedReservationError(error)) return;
         try {
-            await withSavepoint(this.connection, ctx, () =>
+            // Callers come with or without a transaction; nested this is a savepoint of theirs.
+            await this.connection.withTransaction(ctx, txCtx =>
                 notifyReservationRefused(
                     this.connection,
                     this.sender,
                     this.managers,
-                    ctx,
+                    txCtx,
                     String(orderId),
                     failure,
                 ),
