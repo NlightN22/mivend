@@ -42,7 +42,8 @@ export interface TradingPointFacts {
     changes: FieldChange[];
 }
 
-const text = (value: string | null | undefined): string | null => value?.slice(0, 1000) || null;
+const text = (value: string | null | undefined): string | null =>
+    value?.trim() ? value.slice(0, 1000) : null;
 
 const coordinates = (p: Pick<PointValues, 'latitude' | 'longitude'>): string | null =>
     p.latitude === null || p.longitude === null ? null : `${p.latitude}, ${p.longitude}`;
