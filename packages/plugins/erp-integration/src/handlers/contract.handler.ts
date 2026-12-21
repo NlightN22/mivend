@@ -20,7 +20,8 @@ const loggerCtx = 'IntegrationContractHandler';
 
 const day = (value: unknown): string | null => {
     const at = time(value);
-    return at ? localIsoDay(at) : null;
+    // ERP typos such as year 0019 are not a date: Postgres rejects the unpadded year.
+    return at && at.getFullYear() >= 1900 ? localIsoDay(at) : null;
 };
 
 // Applies Integration Service's `contract` stream (ContractChanged, issue #105). Field-by-field

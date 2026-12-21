@@ -75,6 +75,21 @@ describe('ContractStreamHandler', () => {
         expect(second).toMatchObject({ contractDate: null, validTo: null });
     });
 
+    it('drops a date with a mistyped year instead of failing the contract', async () => {
+        const { handler, contractService } = makeHandler();
+        await handler.apply(ctx, 'contract-1', {
+            name: 'General contract',
+            isActive: true,
+            contractDate: '0019-12-31T12:00:00Z',
+            validUntil: '0027-05-25T12:00:00Z',
+        });
+
+        expect(contractService.upsertActiveState.mock.calls[0]![2]).toMatchObject({
+            contractDate: null,
+            validTo: null,
+        });
+    });
+
     it('stores the currency code resolved from currencyId and keeps the stored one when the event omits it', async () => {
         const { handler, contractService } = makeHandler();
         const named = {
