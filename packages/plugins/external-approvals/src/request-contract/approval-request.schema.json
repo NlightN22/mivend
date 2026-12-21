@@ -515,7 +515,16 @@
             "additionalProperties": false,
             "properties": {
                 "tradingPoint": { "$ref": "#/$defs/namedRef" },
-                "client": { "$ref": "#/$defs/namedRef" },
+                "client": {
+                    "type": "object",
+                    "required": ["id", "erpId", "name"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "id": { "$ref": "#/$defs/t128" },
+                        "erpId": { "$ref": "#/$defs/t128" },
+                        "name": { "$ref": "#/$defs/t200" }
+                    }
+                },
                 "changes": {
                     "type": "array",
                     "minItems": 1,
@@ -550,7 +559,7 @@
         },
         "portalUserRef": {
             "type": "object",
-            "required": ["system", "id"],
+            "required": ["system", "id", "name"],
             "additionalProperties": false,
             "properties": {
                 "system": { "const": "mivend" },

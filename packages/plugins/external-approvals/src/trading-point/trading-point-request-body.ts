@@ -38,7 +38,7 @@ export interface TradingPointFacts {
     initiator: { id: string; name: string | null };
     managerErpId: string | null;
     point: { id: string; name: string };
-    client: { id: number; erpId: string; name: string };
+    client: { id: number; uuid: string; erpId: string; name: string };
     changes: FieldChange[];
 }
 
@@ -82,7 +82,7 @@ export function buildTradingPointBody(
         initiator: {
             system: 'mivend',
             id: facts.initiator.id,
-            ...(facts.initiator.name && { name: facts.initiator.name.slice(0, 200) }),
+            name: (facts.initiator.name || facts.client.name).slice(0, 200),
         },
         ...(documentUrl && { documentUrl }),
         ...(manager && { participants: { manager } }),
@@ -90,6 +90,7 @@ export function buildTradingPointBody(
             tradingPoint: { id: facts.point.id, name: facts.point.name.slice(0, 200) },
             client: {
                 id: facts.client.erpId.slice(0, 128),
+                erpId: facts.client.erpId.slice(0, 128),
                 name: facts.client.name.slice(0, 200),
             },
             changes: facts.changes,
