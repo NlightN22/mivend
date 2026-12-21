@@ -5,13 +5,20 @@ import { OrderStatusReferenceService } from '@mivend/plugin-erp-order';
 import { findBounded } from 'shared';
 
 import { erpStageFacts, isOrderCancellable } from './order-cancellation.decision';
+import { ReservationSettings } from './reservation-settings';
 
 @Resolver('Order')
 export class OrderCancellableResolver {
     constructor(
         private connection: TransactionalConnection,
         private statuses: OrderStatusReferenceService,
+        private settings: ReservationSettings,
     ) {}
+
+    @ResolveField()
+    confirmationExpiryDays(): number {
+        return this.settings.defaultReservationDays();
+    }
 
     @ResolveField()
     async cancellable(@Ctx() ctx: RequestContext, @Parent() order: Order): Promise<boolean> {

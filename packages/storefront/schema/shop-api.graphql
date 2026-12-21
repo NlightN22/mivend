@@ -2957,6 +2957,11 @@ type Order implements Node {
   """A unique code for the Order"""
   code: String!
 
+  """
+  Days after placement when an unconfirmed, unpaid order is cancelled automatically.
+  """
+  confirmationExpiryDays: Int!
+
   """An array of all coupon codes applied to the Order"""
   couponCodes: [String!]!
   createdAt: DateTime!
@@ -3111,6 +3116,11 @@ input OrderFilterParameter {
 
   """A unique code for the Order"""
   code: StringOperators
+
+  """
+  Days after placement when an unconfirmed, unpaid order is cancelled automatically.
+  """
+  confirmationExpiryDays: NumberOperators
   createdAt: DateOperators
   currencyCode: StringOperators
   deliveryAddress: StringOperators
@@ -3369,6 +3379,11 @@ input OrderSortParameter {
 
   """A unique code for the Order"""
   code: SortOrder
+
+  """
+  Days after placement when an unconfirmed, unpaid order is cancelled automatically.
+  """
+  confirmationExpiryDays: SortOrder
   createdAt: SortOrder
   deliveryAddress: SortOrder
   erpContractId: SortOrder

@@ -96,6 +96,11 @@ const customerName = computed(() => {
                 :order-id="order.id"
                 :order-code="order.code"
                 :cancelled="order.state === 'Cancelled'"
+                :awaiting-confirmation="
+                    order.state !== 'Cancelled' &&
+                    order.customFields?.reservationState === 'AWAITING_CONFIRMATION'
+                "
+                :confirmation-expiry-days="order.confirmationExpiryDays"
                 :documents="documents"
                 :commands="commands"
                 :reservation="reservation"

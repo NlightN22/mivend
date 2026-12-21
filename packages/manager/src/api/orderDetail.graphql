@@ -5,6 +5,7 @@ query OrderDetail($code: String!) {
             code
             state
             cancellable
+            confirmationExpiryDays
             orderPlacedAt
             createdAt
             creditLimitExceeded

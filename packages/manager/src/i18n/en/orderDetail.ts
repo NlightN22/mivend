@@ -15,6 +15,12 @@ export default {
         manager: 'Manager:',
         created: 'Created:',
     },
+    confirmHint: {
+        label: 'About confirming the order',
+        confirms: 'This button confirms the order. The stock is then reserved for the chosen term.',
+        autoCancel:
+            'An unpaid order that is not confirmed is cancelled automatically {days} days after placement. It is not cancelled while an approval or a reservation term request waits for a decision.',
+    },
     actions: {
         confirm: 'Confirm',
         confirmOrder: 'Confirm order',

@@ -8876,6 +8876,11 @@ type Order implements Node {
   """A unique code for the Order"""
   code: String!
 
+  """
+  Days after placement when an unconfirmed, unpaid order is cancelled automatically.
+  """
+  confirmationExpiryDays: Int!
+
   """The order's own counterparty, else its customer's"""
   counterparty: Counterparty
 
@@ -9306,6 +9311,11 @@ input OrderFilterParameter {
 
   """A unique code for the Order"""
   code: StringOperators
+
+  """
+  Days after placement when an unconfirmed, unpaid order is cancelled automatically.
+  """
+  confirmationExpiryDays: NumberOperators
   counterpartyId: StringOperators
   createdAt: DateOperators
   creditLimitExceeded: BooleanOperators
@@ -9883,6 +9893,11 @@ input OrderSortParameter {
 
   """A unique code for the Order"""
   code: SortOrder
+
+  """
+  Days after placement when an unconfirmed, unpaid order is cancelled automatically.
+  """
+  confirmationExpiryDays: SortOrder
   counterpartyId: SortOrder
   createdAt: SortOrder
   customerLastName: SortOrder

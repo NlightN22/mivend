@@ -29,6 +29,8 @@ const resultTypes = gql`
     extend type Order {
         "True while the customer or staff may still cancel this order."
         cancellable: Boolean!
+        "Days after placement when an unconfirmed, unpaid order is cancelled automatically."
+        confirmationExpiryDays: Int!
     }
 `;
 

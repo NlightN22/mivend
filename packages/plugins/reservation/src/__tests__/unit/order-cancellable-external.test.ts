@@ -10,6 +10,7 @@ describe('OrderCancellableResolver for external orders', () => {
         const resolver = new OrderCancellableResolver(
             { getRepository: () => ({ find }) } as never,
             { dictionary: async () => testOrderStatusDictionary() } as never,
+            {} as never,
         );
         const order = {
             state: 'PaymentAuthorized',

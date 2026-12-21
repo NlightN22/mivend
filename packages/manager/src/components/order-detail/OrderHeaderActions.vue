@@ -6,6 +6,7 @@ import type { RelatedDocument } from '../../api/orderDetail';
 import type { OrderHeaderCommands } from '../../composables/useOrderHeaderCommands';
 import type { useReservationActions } from '../../composables/useReservationActions';
 import OrderConfirmForm from './OrderConfirmForm.vue';
+import OrderConfirmHint from './OrderConfirmHint.vue';
 import OrderDocumentsModal from './OrderDocumentsModal.vue';
 import OrderExtendForm from './OrderExtendForm.vue';
 import OrderProformaModal from './OrderProformaModal.vue';
@@ -15,6 +16,8 @@ const props = defineProps<{
     orderId: string;
     orderCode: string;
     cancelled: boolean;
+    awaitingConfirmation: boolean;
+    confirmationExpiryDays: number;
     documents: RelatedDocument[];
     commands: OrderHeaderCommands;
     reservation: ReturnType<typeof useReservationActions>;
@@ -85,6 +88,7 @@ function onMenu(key: string): void {
             >
                 {{ t('orderDetail.actions.cancel') }}
             </MvButton>
+            <OrderConfirmHint v-if="awaitingConfirmation" :days="confirmationExpiryDays" />
             <MvActionMenu :items="actions.menu" @select="onMenu" />
         </div>
         <div v-if="actions.notes.length" id="order-actions-notes" data-testid="actions-notes">
