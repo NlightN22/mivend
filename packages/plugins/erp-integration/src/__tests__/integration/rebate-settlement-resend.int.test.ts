@@ -4,6 +4,7 @@ import type { RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
     RebateReviewError,
+    RebateAgreementContract,
     RebateSettlement,
     RebateSettlementResendPort,
     RebateSettlementResendService,
@@ -49,7 +50,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [RebateSettlement, IntegrationOutboxEntry],
+        entities: [RebateSettlement, RebateAgreementContract, IntegrationOutboxEntry],
         synchronize: true,
     });
     await db.initialize();
@@ -62,6 +63,9 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
     await db.query(
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
+    );
+    await db.query(
+        `CREATE TABLE contract (id serial primary key, "erpId" varchar, "counterpartyId" varchar, "organizationId" varchar, "isActive" boolean default true, "autoRenewal" boolean default false, "finishedOn" date, "validTo" date, "isCustomerContract" boolean default true, "updatedAt" timestamp default now())`,
     );
     const connection = createTestConnection(db);
     const port = new RebateSettlementResendPort();

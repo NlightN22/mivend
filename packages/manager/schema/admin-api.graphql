@@ -7403,7 +7403,6 @@ type MultipleOrderError implements ErrorResult {
 }
 
 type Mutation {
-  acceptTradingPointChange(id: ID!): TradingPointChange!
   activateCounterpartyPortalAccess(counterpartyId: ID!): Customer!
   activatePartnerCommitment(expectedVersion: Int!, id: ID!, reason: String): PartnerCommitment!
   addCounterpartyTeamMember(administratorId: ID!, counterpartyId: ID!, phone: String, role: String!): CounterpartyTeamMember!
@@ -8046,7 +8045,6 @@ type Mutation {
   refreshSalesPlanComposition(confirmDrop: String, versionId: ID!): SalesPlanVersion!
   refundOrder(input: RefundOrderInput!): RefundOrderResult!
   reindex: Job!
-  rejectTradingPointChange(comment: String, id: ID!): TradingPointChange!
   releaseOrderReservation(orderId: ID!): Int!
 
   """Removes Collections from the specified Channel"""

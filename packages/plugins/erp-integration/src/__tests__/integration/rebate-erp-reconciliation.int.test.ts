@@ -3,6 +3,7 @@ import { AutoIncrementIdStrategy } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
+    RebateAgreementContract,
     RebateSettlement,
     RebateSettlementResendPort,
     RebateSettlementResendService,
@@ -46,7 +47,12 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [RebateSettlement, IntegrationOutboxEntry, IntegrationInboxEvent],
+        entities: [
+            RebateSettlement,
+            RebateAgreementContract,
+            IntegrationOutboxEntry,
+            IntegrationInboxEvent,
+        ],
         synchronize: true,
     });
     await db.initialize();
@@ -56,6 +62,7 @@ beforeAll(async () => {
         `CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', id serial primary key, uuid uuid, number varchar, currency varchar)`,
         `CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
+        `CREATE TABLE contract (id serial primary key, "erpId" varchar, "counterpartyId" varchar, "organizationId" varchar, "isActive" boolean default true, "autoRenewal" boolean default false, "finishedOn" date, "validTo" date, "isCustomerContract" boolean default true, "updatedAt" timestamp default now())`,
         `CREATE TABLE staff_position (id serial primary key, "administratorId" varchar)`,
         `CREATE TABLE partner_owner_assignment (id serial primary key, "partnerId" int, "positionId" int, "validFrom" date, "validTo" date)`,
         `CREATE TABLE territory (id serial primary key, "headAdministratorId" varchar)`,
