@@ -1832,6 +1832,11 @@ type Counterparty implements Node {
   branchId: String
 
   """
+  Payment delay of the main contract; null when the counterparty is hidden
+  """
+  contractPaymentTerm: CounterpartyContractPaymentTerm
+
+  """
   Null for a caller without ReadCounterpartyCredit — see CounterpartyCreditResolver
   """
   creditBalance: Int
@@ -1870,6 +1875,11 @@ type Counterparty implements Node {
   ok | missing | duplicate (another active counterparty has the same normalized inn) — issue #225
   """
   innStatus: String!
+
+  """
+  Active counterparties with the same normalized inn that the caller may see (at most 20)
+  """
+  innTwins: [CounterpartyInnTwin!]!
   isActive: Boolean!
 
   """
@@ -2002,6 +2012,13 @@ type CounterpartyContractPage {
   totalItems: Int!
 }
 
+type CounterpartyContractPaymentTerm {
+  contractName: String
+  contractNumber: String
+  days: Int
+  otherContractsDiffer: Boolean!
+}
+
 type CounterpartyDiscountCount {
   count: Int!
   counterpartyId: ID!
@@ -2098,6 +2115,12 @@ type CounterpartyGroup {
   Names of the ancestor groups, root first, joined by a separator; empty for a root group.
   """
   path: String!
+}
+
+type CounterpartyInnTwin {
+  hasPortalAccess: Boolean!
+  id: ID!
+  shortName: String!
 }
 
 type CounterpartyLastOrder {
