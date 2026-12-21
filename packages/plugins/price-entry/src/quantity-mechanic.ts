@@ -1,10 +1,5 @@
-import {
-    UserInputError,
-    Product,
-    type RequestContext,
-    type TransactionalConnection,
-} from '@vendure/core';
-import { In, IsNull } from 'typeorm';
+import { UserInputError, type RequestContext, type TransactionalConnection } from '@vendure/core';
+import { ctxQuery } from 'shared';
 
 export const MAX_QUANTITY = 1_000_000;
 export const MAX_BUNDLE_PARTS = 10;
@@ -89,14 +84,14 @@ export async function productErpIds(
     productIds: string[],
 ): Promise<Map<string, string>> {
     const ids = [...new Set(productIds.map(Number))];
-    const products = await connection
-        .getRepository(ctx, Product)
-        .find({ where: { id: In(ids), deletedAt: IsNull() } });
-    const erpIds = new Map<string, string>();
-    for (const p of products) {
-        const erpId = p.customFields?.externalId;
-        if (erpId) erpIds.set(String(p.id), erpId);
-    }
+    const rows = await ctxQuery<Array<{ id: string; erpId: string | null }>>(
+        connection,
+        ctx,
+        `SELECT id::text AS id, "customFieldsExternalid" AS "erpId" FROM product
+          WHERE id = ANY($1::int[]) AND "deletedAt" IS NULL`,
+        [ids],
+    );
+    const erpIds = new Map(rows.filter(r => r.erpId).map(r => [r.id, r.erpId as string]));
     if (erpIds.size !== ids.length) throw new UserInputError('A chosen product is unknown');
     return erpIds;
 }
