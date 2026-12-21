@@ -41,7 +41,7 @@ query DashboardOrders(
         totalItems
     }
     recentOrdersList: visibleOrders(
-        options: {
+        list: {
             take: 20
             sort: { orderPlacedAt: DESC }
             filter: { state: { notIn: ["AddingItems", "Draft", "Cancelled"] } }
