@@ -12,6 +12,12 @@ mutation SetRebateAgreementRecipient($uuid: String!, $counterpartyId: ID!) {
     }
 }
 
+mutation RequestRebateRecipientChange($uuid: String!, $counterpartyId: ID!) {
+    requestRebateRecipientChange(uuid: $uuid, counterpartyId: $counterpartyId) {
+        recipientChangePending
+    }
+}
+
 mutation SetRebateParticipationRecipient(
     $programUuid: String!
     $partnerUuid: String!

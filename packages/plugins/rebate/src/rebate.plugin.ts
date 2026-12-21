@@ -4,6 +4,8 @@ import type { RuntimeVendureConfig } from '@vendure/core';
 
 import { RebateAccrualSlice } from './entities/rebate-accrual-slice.entity';
 import { RebateAgreement } from './entities/rebate-agreement.entity';
+import { RebateRecipientChange } from './entities/rebate-recipient-change.entity';
+import { RebateRecipientChangeService } from './rebate-recipient-change.service';
 import { RebateSettlement } from './entities/rebate-settlement.entity';
 import { RebateSettlementAdjustment } from './entities/rebate-settlement-adjustment.entity';
 import { RebateGrowthBase } from './entities/rebate-growth-base.entity';
@@ -125,7 +127,7 @@ import {
     controllers: [RebateAgreementDocumentController],
     entities: [
         MechanismTemplate,
-        RebateAgreement,
+        RebateAgreement, RebateRecipientChange,
         RebateAccrualSlice,
         RebateSettlement,
         RebateSettlementAdjustment,
@@ -177,6 +179,7 @@ import {
         RebateSettlementOutboundService,
         RebateAgreementService,
         RebateApprovalService,
+        RebateRecipientChangeService,
         RebateVersionService,
         RebateApprovalPort,
         RebateReadService,
@@ -204,6 +207,7 @@ import {
         RebatePublicationService,
     ],
     exports: [
+        RebateRecipientChangeService,
         RebateDocumentRenderPort,
         MechanismTemplateReadService,
         RebateAccrualService,
@@ -216,6 +220,7 @@ import {
         RebateGoodsScopePort,
         RebateReserveRateService,
         RebateApprovalService,
+        RebateRecipientChangeService,
         RebateApprovalPort,
         RebateProgramApprovalService,
         RebateProgramApprovalPort,

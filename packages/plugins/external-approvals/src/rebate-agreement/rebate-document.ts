@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import {
     RebateApprovalService,
+    RebateRecipientChangeService,
     RebateOverlapService,
     RebateParticipationApprovalService,
     RebateProgramApprovalService,
@@ -44,6 +45,7 @@ export class RebateDocuments {
         private readonly settlements: RebateSettlementApprovalService,
         private readonly overlaps: RebateOverlapService,
         private readonly participations: RebateParticipationApprovalService,
+        private readonly recipientChanges: RebateRecipientChangeService,
     ) {}
 
     of(request: RebateDocumentRequest): RebateDocument {
@@ -103,14 +105,22 @@ export class RebateDocuments {
         }
         return {
             label: 'rebate agreement',
-            withLock: (ctx, work) => this.agreements.withAgreementLock(ctx, uuid, work),
-            apply: (ctx, outcome, approvalId) =>
-                this.agreements.applyDecision(ctx, {
+            // The id is the agreement itself, or a request to replace its recipient.
+            withLock: async (ctx, work) => {
+                const agreement = await this.recipientChanges.agreementOf(ctx, uuid);
+                return this.agreements.withAgreementLock(ctx, agreement ?? uuid, work);
+            },
+            apply: async (ctx, outcome, approvalId) => {
+                if (await this.recipientChanges.agreementOf(ctx, uuid)) {
+                    return this.recipientChanges.decide(ctx, uuid, outcome === 'approved');
+                }
+                return this.agreements.applyDecision(ctx, {
                     agreementUuid: uuid,
                     version,
                     outcome,
                     approvalId,
-                }),
+                });
+            },
         };
     }
 }

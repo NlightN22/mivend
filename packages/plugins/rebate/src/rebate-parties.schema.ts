@@ -39,6 +39,8 @@ export const rebatePartiesSchema: DocumentNode = gql`
 
     extend type Mutation {
         setRebateAgreementRecipient(uuid: String!, counterpartyId: ID!): RebateAgreement!
+        "A new recipient for a filed agreement, taken once its approval passes."
+        requestRebateRecipientChange(uuid: String!, counterpartyId: ID!): RebateAgreement!
         setRebateParticipationRecipient(
             programUuid: String!
             partnerUuid: String!

@@ -274,7 +274,10 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
   with the approved version.
 - A participation recipient can be named or changed until a settlement exists for it (then `RECIPIENT_LOCKED`); an empty
   one can always be named.
-- A named recipient that left the partner is never replaced automatically (owner, 2026-12-15): the settlement is not sent, shows the reason, and the replacement is a new approval (not built yet).
+- A filed agreement changes its recipient only through `requestRebateRecipientChange`: the whole agreement with the new
+  recipient goes to approval under its own document id (`rebate_recipient_change`), one at a time; the agreement keeps the
+  old recipient until it is approved. Settlements not sent yet then go to the new one.
+- A named recipient that left the partner is never replaced automatically (owner, 2026-12-15): the settlement is not sent, shows the reason, and the replacement is a new approval.
   Such a settlement is not submitted for approval (`RECIPIENT_LEFT_PARTNER`), not resent, and not handed to the ERP (the
   event is skipped as above); the card shows `sendBlockedReason` (`RECIPIENT_LEFT_PARTNER`, translated) until the recipient
   is a counterparty of the partner again.
@@ -326,7 +329,7 @@ contract id, unique per pair). One signed document per covered contract. Annex 1
 4. No live covered contract left: the agreement ends, with settlement of the elapsed period. **Implemented (#484):** the
    contract closer ends it and cuts its period at the last contract end.
 5. The recipient has no live contract: the payout is held until another recipient is named. **Implemented (#484):** approval
-   and resend refuse with `RECIPIENT_NO_CONTRACT`. Naming another recipient is not built yet.
+   and resend refuse with `RECIPIENT_NO_CONTRACT` until another recipient is approved.
 6. An agreement whose own period is over is ended by the contract closer. **Implemented (#497).**
 
 A running agreement holds no contract open; one still in checking or on approval holds its last live covered contract.

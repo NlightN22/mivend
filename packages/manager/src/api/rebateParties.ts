@@ -3,6 +3,7 @@ import {
     PublishRebateParticipationDocument,
     PublishRebateProgramDocument,
     SetRebateAgreementRecipientDocument,
+    RequestRebateRecipientChangeDocument,
     SetRebateParticipationRecipientDocument,
     type RebateRecipientFieldsFragment,
 } from './generated/graphql';
@@ -46,4 +47,8 @@ export async function publishParticipation(
         published,
     });
     return data.publishRebateParticipation.publishedToClient;
+}
+
+export async function requestRecipientChange(uuid: string, counterpartyId: string): Promise<void> {
+    await adminApi(RequestRebateRecipientChangeDocument, { uuid, counterpartyId });
 }

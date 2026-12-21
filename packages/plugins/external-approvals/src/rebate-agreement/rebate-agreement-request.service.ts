@@ -1,7 +1,12 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { type CommitmentTerms, RebateApprovalPort, RebateFactPort } from '@mivend/plugin-rebate';
+import {
+    type CommitmentTerms,
+    RebateApprovalPort,
+    RebateFactPort,
+    type RecipientChangeFiling,
+} from '@mivend/plugin-rebate';
 import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
@@ -48,7 +53,7 @@ const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.curr
     FROM rebate_agreement a
     JOIN partner p ON p.uuid = a."partnerUuid"
     JOIN rebate_template t ON t.uuid = a."templateUuid"
-    LEFT JOIN counterparty r ON r.id = a."recipientCounterpartyId"
+    LEFT JOIN counterparty r ON r.id = COALESCE($2::int, a."recipientCounterpartyId")
     WHERE a.uuid = $1`;
 
 // The snapshot copied into the filed version, in minor units of the agreement currency.
@@ -75,7 +80,9 @@ export class RebateAgreementApprovalRequestService implements OnApplicationBoots
 
     onApplicationBootstrap(): void {
         if (this.options.instanceType !== 'central') return;
-        this.port.register({ enqueue: (ctx, uuid, erpId) => this.enqueue(ctx, uuid, erpId) });
+        this.port.register({
+            enqueue: (ctx, uuid, erpId, change) => this.enqueue(ctx, uuid, erpId, change),
+        });
     }
 
     // One row per agreement version: a repeat of the same filing is a no-op.
@@ -83,8 +90,12 @@ export class RebateAgreementApprovalRequestService implements OnApplicationBoots
         ctx: RequestContext,
         agreementUuid: string,
         initiatorErpId: string,
+        change?: RecipientChangeFiling,
     ): Promise<void> {
-        const [row] = await ctxQuery<FactsRow[]>(this.connection, ctx, FACTS_SQL, [agreementUuid]);
+        const [row] = await ctxQuery<FactsRow[]>(this.connection, ctx, FACTS_SQL, [
+            agreementUuid,
+            change?.counterpartyId ?? null,
+        ]);
         if (!row) throw new Error(`Rebate agreement ${agreementUuid} not found`);
         const { goods, counterparties } = await this.rebateFacts.describeScopes(
             ctx,
@@ -127,9 +138,11 @@ export class RebateAgreementApprovalRequestService implements OnApplicationBoots
             .insert()
             .values({
                 uuid: randomUUID(),
-                documentUuid: row.agreementUuid,
-                documentVersion: row.version,
-                requestBody: body as never,
+                documentUuid: change?.uuid ?? row.agreementUuid,
+                documentVersion: change ? 1 : row.version,
+                requestBody: (change
+                    ? { ...body, documentId: change.uuid, documentVersion: 1 }
+                    : body) as never,
                 idempotencyKey: randomUUID(),
                 status: 'queued',
                 nextRetryAt: new Date(),

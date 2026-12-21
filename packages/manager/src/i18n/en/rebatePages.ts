@@ -30,6 +30,8 @@ export default {
     },
     version: {
         noRight: 'You have no right to manage rebate agreements.',
+        recipientHint: 'Another recipient takes effect only after its approval.',
+        recipientPending: 'Another recipient is on approval.',
         open: 'New version',
         create: 'Create the draft',
         from: 'New terms from',

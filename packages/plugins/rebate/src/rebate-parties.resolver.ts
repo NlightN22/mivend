@@ -9,6 +9,7 @@ import { guarded } from './rebate-program-guarded';
 import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebatePublicationService } from './rebate-publication.service';
 import { RebateReadService } from './rebate-read.service';
+import { RebateRecipientChangeService } from './rebate-recipient-change.service';
 import { RebateRecipientService } from './rebate-recipient.service';
 
 const MANAGE_AGREEMENT = CustomPermission.ManageRebateAgreement.Permission;
@@ -31,6 +32,7 @@ function counterpartyKey(id: ID): number {
 export class RebatePartiesResolver {
     constructor(
         private readonly recipients: RebateRecipientService,
+        private readonly changes: RebateRecipientChangeService,
         private readonly publications: RebatePublicationService,
         private readonly agreements: RebateReadService,
         private readonly programs: RebateProgramReadService,
@@ -49,6 +51,24 @@ export class RebatePartiesResolver {
                 args.uuid,
                 counterpartyKey(args.counterpartyId),
             );
+        } catch (error) {
+            if (error instanceof RebateAgreementError) {
+                throw new UserInputError(`rebate.${error.code}`);
+            }
+            throw error;
+        }
+        return this.agreements.agreement(ctx, args.uuid);
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(MANAGE_AGREEMENT)
+    async requestRebateRecipientChange(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string; counterpartyId: ID },
+    ): Promise<Row> {
+        try {
+            await this.changes.request(ctx, args.uuid, counterpartyKey(args.counterpartyId));
         } catch (error) {
             if (error instanceof RebateAgreementError) {
                 throw new UserInputError(`rebate.${error.code}`);

@@ -93,6 +93,8 @@ export const rebateSchema: DocumentNode = gql`
         uuid: String!
         "The running agreement these terms replace from their start."
         supersedesUuid: String
+        "Another recipient is on approval."
+        recipientChangePending: Boolean!
         number: String!
         version: Int!
         partnerUuid: String!

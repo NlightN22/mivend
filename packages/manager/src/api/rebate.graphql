@@ -1,6 +1,7 @@
 fragment RebateAgreementFields on RebateAgreement {
     uuid
     supersedesUuid
+    recipientChangePending
     number
     version
     status
