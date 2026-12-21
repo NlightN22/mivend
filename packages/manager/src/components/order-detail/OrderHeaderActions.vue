@@ -88,7 +88,10 @@ function onMenu(key: string): void {
             >
                 {{ t('orderDetail.actions.cancel') }}
             </MvButton>
-            <OrderConfirmHint v-if="awaitingConfirmation" :days="confirmationExpiryDays" />
+            <OrderConfirmHint
+                v-if="awaitingConfirmation && confirm.offered"
+                :days="confirmationExpiryDays"
+            />
             <MvActionMenu :items="actions.menu" @select="onMenu" />
         </div>
         <div v-if="actions.notes.length" id="order-actions-notes" data-testid="actions-notes">
