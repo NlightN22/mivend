@@ -3,6 +3,7 @@ import { MAX_GOAL_LENGTH, parseBudgetMinor } from './marketingBudget';
 import type { DocumentTemplate } from '../api/documentTemplates';
 import { templateErrors, type TemplateKeys } from './documentTemplate';
 import { ladderErrors, type LadderForm } from './ladderForm';
+import { toMinorUnits } from '../components/special-terms/benefit';
 import { bundleValid, giftValid, type BundleForm, type GiftForm } from './giftBundleForm';
 
 export const MARKETING_TEMPLATE_KEYS: TemplateKeys = {
@@ -56,6 +57,8 @@ export interface MarketingFormValues {
     ladder?: LadderForm;
     gift?: GiftForm;
     bundle?: BundleForm;
+    fixedPrice?: string;
+    productIds?: string[];
 }
 
 // Values are `marketing.form.errors.*` keys, in field order of the page.
@@ -77,11 +80,16 @@ export function validateMarketingForm(
     if (parseBudgetMinor(v.targetSales) === 'invalid') errors.targetSales = 'targetSalesInvalid';
     if (!v.priceTypeCode) errors.priceTypeCode = 'priceType';
     const quantityKind = v.benefitType === 'gift' || v.benefitType === 'bundle';
-    if (!quantityKind && !v.facetCode) errors.facetCode = 'productGroup';
-    if (!quantityKind && !v.facetValueCode) errors.facetValueCode = 'value';
+    const fixed = v.benefitType === 'fixed-price';
+    const byProducts = fixed && !!v.productIds?.length;
+    if (!quantityKind && !byProducts && !v.facetCode) errors.facetCode = 'productGroup';
+    if (!quantityKind && !byProducts && !v.facetValueCode) errors.facetValueCode = 'value';
     const isLadder = v.benefitType === 'ladder';
     const percent = Number(v.percent);
-    if (quantityKind) {
+    if (fixed) {
+        if (toMinorUnits(v.fixedPrice ?? '') === null)
+            errors.quantityMechanic = 'fixedPriceInvalid';
+    } else if (quantityKind) {
         const ok =
             v.benefitType === 'gift'
                 ? !!v.gift && giftValid(v.gift)

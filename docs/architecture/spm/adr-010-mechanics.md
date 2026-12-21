@@ -19,7 +19,8 @@ column in the change that moves it.
 | --- | --- |
 | Discount percent | built |
 | Markup (negative percent) | in progress |
-| Fixed price, fixed amount | in progress |
+| Fixed price | built: special terms and marketing activity (a price per unit for chosen products or a product group; open mechanic list, not in a mechanism template yet) |
+| Fixed amount | in progress |
 | Total discount from the price list | planned |
 | Volume or threshold discount (ladder) | built: marketing activity and mechanism template |
 | Rebate with a threshold scale | built (single threshold goal) |

@@ -12,7 +12,13 @@ export default {
         pending: 'Pending approval',
         rejected: 'Rejected',
     },
-    kind: { discount: 'Discount', ladder: 'Threshold discount', gift: 'Gift', bundle: 'Bundle' },
+    kind: {
+        discount: 'Discount',
+        ladder: 'Threshold discount',
+        gift: 'Gift',
+        bundle: 'Bundle',
+        'fixed-price': 'Fixed price',
+    },
     scope: { all: 'All customers', customers: 'Selected customers' },
     columns: {
         partner: 'Partner',
@@ -61,6 +67,11 @@ export default {
             range: 'Outside the template range',
         },
     },
+    fixedPrice: {
+        summary: 'Fixed price {price} per unit: {target}',
+        price: 'Price per unit',
+        products: 'Products',
+    },
     gift: {
         summary: 'Buy {triggerQuantity} x {trigger}: {giftQuantity} x {gift} free',
         triggerProduct: 'Product to buy',
@@ -87,6 +98,7 @@ export default {
             ladder: 'Steps by weight or amount',
             gift: 'Gift for a purchase',
             bundle: 'Bundle of products',
+            'fixed-price': 'Fixed price on products',
         },
         title: 'New marketing activity',
         name: 'Name',
@@ -114,6 +126,8 @@ export default {
         errorSummary: 'Check the highlighted fields',
         errors: {
             giftInvalid: 'Pick both products and enter whole quantities above 0',
+            fixedPriceInvalid: 'Enter a price above 0, for example 120.50',
+            fixedPriceTarget: 'Choose products or a product group for the fixed price',
             bundleInvalid:
                 'Enter a percent from 1 to 100 and 2 to 10 different products with whole quantities',
             ladderInvalid: 'Check the discount steps',

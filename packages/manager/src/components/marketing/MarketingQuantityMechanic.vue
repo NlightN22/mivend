@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { productsByIds } from '../../api/territoryProduct';
+import { fromMinorUnits } from '../special-terms/benefit';
 import type { MarketingActivityDetail } from '../../api/marketing';
 
 const props = defineProps<{ activity: MarketingActivityDetail }>();
@@ -10,10 +11,12 @@ const names = ref<Record<string, string>>({});
 const name = (id: string): string => names.value[id] ?? `#${id}`;
 
 onMounted(async () => {
-    const { gift, bundle } = props.activity;
-    const ids = gift
-        ? [gift.triggerProductId, gift.giftProductId]
-        : (bundle?.parts.map(p => p.productId) ?? []);
+    const { gift, bundle, fixedPriceProductIds } = props.activity;
+    const ids = fixedPriceProductIds
+        ? fixedPriceProductIds
+        : gift
+          ? [gift.triggerProductId, gift.giftProductId]
+          : (bundle?.parts.map(p => p.productId) ?? []);
     if (!ids.length) return;
     try {
         for (const p of await productsByIds(ids)) names.value[p.id] = p.label;
@@ -24,7 +27,20 @@ onMounted(async () => {
 </script>
 
 <template>
-    <template v-if="activity.gift">
+    <template v-if="activity.fixedPrice != null">
+        <dt>{{ t('marketing.form.mechanics.fixed-price') }}</dt>
+        <dd data-testid="marketing-fixed-price">
+            {{
+                t('marketing.fixedPrice.summary', {
+                    price: fromMinorUnits(activity.fixedPrice),
+                    target: activity.fixedPriceProductIds
+                        ? activity.fixedPriceProductIds.map(name).join(', ')
+                        : activity.productGroup,
+                })
+            }}
+        </dd>
+    </template>
+    <template v-else-if="activity.gift">
         <dt>{{ t('marketing.form.mechanics.gift') }}</dt>
         <dd data-testid="marketing-gift">
             {{

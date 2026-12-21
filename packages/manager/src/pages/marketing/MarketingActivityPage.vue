@@ -112,7 +112,7 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
             >
                 <dl class="marketing-card__facts">
                     <MarketingQuantityMechanic
-                        v-if="activity.gift || activity.bundle"
+                        v-if="activity.gift || activity.bundle || activity.fixedPrice != null"
                         :activity="activity"
                     />
                     <template v-else-if="activity.ladder">

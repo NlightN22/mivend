@@ -63,16 +63,26 @@ export class MarketingActivityService {
                       ? 'bundle'
                       : requested.ladder
                         ? 'ladder'
-                        : null,
+                        : requested.fixedPrice != null
+                          ? 'fixed-price'
+                          : null,
             },
             'submit',
             !!requested.applicability,
         );
+        const fixed = input.fixedPrice != null;
+        if (fixed && (input.percent != null || input.ladder || input.gift || input.bundle)) {
+            throw new UserInputError(
+                'Give exactly one of percent, steps, gift, bundle and fixed price',
+            );
+        }
         const quantity = validateQuantityMechanic(input);
-        const { percent, ladder } = quantity
-            ? { percent: quantity.percent, ladder: null }
-            : validateMechanic(input.percent, input.ladder);
-        if (!quantity && !(input.facetCode && input.facetValueCode)) {
+        const { percent, ladder } =
+            quantity || fixed
+                ? { percent: quantity?.percent ?? 0, ladder: null }
+                : validateMechanic(input.percent, input.ladder);
+        const hasProducts = fixed && !!input.productIds?.length;
+        if (!quantity && !hasProducts && !(input.facetCode && input.facetValueCode)) {
             throw new UserInputError('A product group is required');
         }
         const title = validateTitle(input.title);
@@ -92,7 +102,12 @@ export class MarketingActivityService {
                 ladder,
                 gift: input.gift ?? null,
                 bundle: input.bundle ?? null,
-                benefitType: quantity?.kind,
+                benefitType: fixed ? 'fixed-price' : quantity?.kind,
+                ...(fixed && {
+                    fixedPrice: input.fixedPrice,
+                    currencyCode: ctx.channel.defaultCurrencyCode,
+                    productIds: hasProducts ? input.productIds!.map(String) : null,
+                }),
                 validFrom: input.periodFrom,
                 validTo: input.periodTo,
                 justification: input.justification,
@@ -114,7 +129,7 @@ export class MarketingActivityService {
                 goal,
                 budget,
                 targetSales,
-                kind: quantity?.kind ?? (ladder ? 'ladder' : 'discount'),
+                kind: fixed ? 'fixed-price' : (quantity?.kind ?? (ladder ? 'ladder' : 'discount')),
                 mechanics: mechanicsOf(input.gift, input.bundle, ladder),
                 periodFrom: new Date(input.periodFrom),
                 periodTo: new Date(input.periodTo),

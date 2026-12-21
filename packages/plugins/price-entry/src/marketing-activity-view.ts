@@ -52,6 +52,8 @@ export function toMarketingActivityView(
         ladder: mechanicOf(activity, 'volume-threshold'),
         gift: mechanicOf(activity, 'gift'),
         bundle: mechanicOf(activity, 'bundle'),
+        fixedPrice: entry?.benefitType === 'fixed-price' ? entry.fixedPrice : null,
+        fixedPriceProductIds: entry?.benefitType === 'fixed-price' ? entry.productIds : null,
         facetCode: entry?.facetCode ?? null,
         productGroup: entry?.facetValueCode ?? null,
         priceTypeCode: entry?.priceTypeCode ?? '',

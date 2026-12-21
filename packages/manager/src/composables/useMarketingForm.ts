@@ -59,6 +59,8 @@ export interface MarketingFormState {
         QuantityForm & {
             benefitType: string;
             ladder: LadderForm;
+            fixedPrice: string;
+            productIds: string[];
             contractCommitmentId: string;
             commitmentExceptionReason: string;
         };
@@ -79,6 +81,7 @@ export interface MarketingFormState {
     mechanics: ComputedRef<string[]>;
     pickMechanic: (value: string) => void;
     quantityKind: ComputedRef<'gift' | 'bundle' | null>;
+    byProducts: ComputedRef<boolean>;
     quantityLocked: ComputedRef<boolean>;
     ladderLocked: ComputedRef<boolean>;
     stepErrors: ComputedRef<Record<string, LadderError>>;
@@ -114,6 +117,8 @@ export function useMarketingForm(
         benefitType: 'additional-discount',
         ladder: emptyLadder(),
         ...quantityDefaults(),
+        fixedPrice: '',
+        productIds: [] as string[],
         periodFrom: '',
         periodTo: '',
         justification: '',
@@ -156,7 +161,7 @@ export function useMarketingForm(
         () => clearError('templateUuid'),
     );
     // Without a template the mechanics are open; a template offers only its own.
-    const { mechanics, quantityKind, quantityLocked, input } = useMarketingMechanic(
+    const { mechanics, quantityKind, quantityLocked, byProducts, input } = useMarketingMechanic(
         form,
         templates,
     );
@@ -282,8 +287,8 @@ export function useMarketingForm(
                 budget: parseBudgetMinor(form.budget) as number | null,
                 targetSales: parseBudgetMinor(form.targetSales) as number | null,
                 priceTypeCode: form.priceTypeCode,
-                facetCode: quantityKind.value ? null : form.facetCode,
-                facetValueCode: quantityKind.value ? null : form.facetValueCode,
+                facetCode: quantityKind.value || byProducts.value ? null : form.facetCode,
+                facetValueCode: quantityKind.value || byProducts.value ? null : form.facetValueCode,
                 ...input(),
                 periodFrom: new Date(form.periodFrom).toISOString(),
                 periodTo: new Date(form.periodTo).toISOString(),
@@ -326,6 +331,7 @@ export function useMarketingForm(
         updateCustomers,
         pickFacet,
         mechanics,
+        byProducts,
         pickMechanic,
         quantityKind,
         quantityLocked,

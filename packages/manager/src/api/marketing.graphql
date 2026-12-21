@@ -29,6 +29,8 @@ fragment MarketingActivityFields on MarketingActivity {
         giftProductId
         giftQuantity
     }
+    fixedPrice
+    fixedPriceProductIds
     bundle {
         percent
         parts {

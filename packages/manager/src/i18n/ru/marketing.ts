@@ -12,7 +12,13 @@ export default {
         pending: 'На согласовании',
         rejected: 'Отклонены',
     },
-    kind: { discount: 'Скидка', ladder: 'Пороговая скидка', gift: 'Подарок', bundle: 'Набор' },
+    kind: {
+        discount: 'Скидка',
+        ladder: 'Пороговая скидка',
+        gift: 'Подарок',
+        bundle: 'Набор',
+        'fixed-price': 'Фиксированная цена',
+    },
     scope: { all: 'Все клиенты', customers: 'Выбранные клиенты' },
     columns: {
         partner: 'Партнёр',
@@ -61,6 +67,11 @@ export default {
             range: 'Вне диапазона шаблона',
         },
     },
+    fixedPrice: {
+        summary: 'Фиксированная цена {price} за единицу: {target}',
+        price: 'Цена за единицу',
+        products: 'Товары',
+    },
     gift: {
         summary: 'Купите {triggerQuantity} x {trigger}: {giftQuantity} x {gift} бесплатно',
         triggerProduct: 'Товар для покупки',
@@ -87,6 +98,7 @@ export default {
             ladder: 'Пороги по весу или сумме',
             gift: 'Подарок за покупку',
             bundle: 'Набор товаров',
+            'fixed-price': 'Фиксированная цена на товары',
         },
         title: 'Новая маркетинговая активность',
         name: 'Название',
@@ -114,6 +126,8 @@ export default {
         errorSummary: 'Проверьте отмеченные поля',
         errors: {
             giftInvalid: 'Выберите оба товара и укажите целые количества больше 0',
+            fixedPriceInvalid: 'Укажите цену больше 0, например 120,50',
+            fixedPriceTarget: 'Выберите товары или группу товаров для фиксированной цены',
             bundleInvalid:
                 'Укажите процент от 1 до 100 и от 2 до 10 разных товаров с целыми количествами',
             ladderInvalid: 'Проверьте ступени скидки',

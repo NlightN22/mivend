@@ -6,7 +6,7 @@ import { Column, Entity, Index } from 'typeorm';
 
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 
-export type MarketingActivityKind = 'discount' | 'ladder' | 'gift' | 'bundle';
+export type MarketingActivityKind = 'discount' | 'ladder' | 'gift' | 'bundle' | 'fixed-price';
 // Parameters of the mechanics the registry row cannot hold; a list so that an activity may carry several later.
 export type ActivityMechanic =
     | ({ type: 'volume-threshold' } & LadderScale)

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvFormField, MvNotice, MvSelect } from '@mivend/ui-kit';
 import type { MarketingFormState } from '../../composables/useMarketingForm';
 import TemplateRangeHint from '../document-template/TemplateRangeHint.vue';
+import FixedPriceFields from './FixedPriceFields.vue';
 import GiftBundleFields from './GiftBundleFields.vue';
 import LadderFields from './LadderFields.vue';
 
@@ -54,6 +55,14 @@ const quantityError = computed(() =>
     <div v-if="m.quantityKind.value" class="mechanic-fields" data-field="quantityMechanic">
         <MvNotice v-if="quantityError" variant="error">{{ quantityError }}</MvNotice>
         <GiftBundleFields :kind="m.quantityKind.value" :gift="form.gift" :bundle="form.bundle" />
+    </div>
+    <div
+        v-if="form.benefitType === 'fixed-price'"
+        class="mechanic-fields"
+        data-field="quantityMechanic"
+    >
+        <MvNotice v-if="quantityError" variant="error">{{ quantityError }}</MvNotice>
+        <FixedPriceFields v-model:price="form.fixedPrice" v-model:product-ids="form.productIds" />
     </div>
 </template>
 

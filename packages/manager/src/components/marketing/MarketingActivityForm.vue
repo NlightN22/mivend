@@ -112,7 +112,7 @@ async function submit(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
-                v-if="!m.quantityKind.value"
+                v-if="!m.quantityKind.value && !m.byProducts.value"
                 data-field="facetCode"
                 :label="t('marketing.form.productGroup')"
                 :error="err('facetCode')"
@@ -129,7 +129,7 @@ async function submit(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
-                v-if="!m.quantityKind.value"
+                v-if="!m.quantityKind.value && !m.byProducts.value"
                 data-field="facetValueCode"
                 :label="t('marketing.form.value')"
                 :error="err('facetValueCode')"

@@ -33,6 +33,10 @@ export const marketingActivitySchema = gql`
         gift: GiftMechanic
         "A set of goods with minimum quantities and one percent; null for another mechanic."
         bundle: BundleMechanic
+        "Price per unit in minor units of the chosen products or the product group; null for another mechanic."
+        fixedPrice: Int
+        "The products a fixed price applies to; null for a product group."
+        fixedPriceProductIds: [ID!]
         facetCode: String
         productGroup: String
         priceTypeCode: String!
@@ -144,14 +148,17 @@ export const marketingActivitySchema = gql`
         "Planned sales in the period in minor units, a whole number not below 0."
         targetSales: Float
         priceTypeCode: String!
-        "The product group; omitted for a gift or bundle."
+        "The product group; omitted for a gift, a bundle or a fixed price on chosen products."
         facetCode: String
         facetValueCode: String
-        "Exactly one of percent, ladder, gift and bundle is given."
+        "Exactly one of percent, ladder, gift, bundle and fixedPrice is given."
         percent: Int
         ladder: LadderScaleInput
         gift: GiftMechanicInput
         bundle: BundleMechanicInput
+        fixedPrice: Int
+        "Chosen products of a fixed price; the product group stays empty then."
+        productIds: [ID!]
         periodFrom: DateTime!
         periodTo: DateTime!
         "Empty or omitted means all customers."

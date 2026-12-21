@@ -24,7 +24,7 @@ export interface CreateMarketingActivityInput {
     budget?: number | null;
     targetSales?: number | null;
     priceTypeCode: string;
-    // Required except for a gift or bundle, which name products instead.
+    // Required except for a gift, bundle or fixed price on chosen products.
     facetCode?: string | null;
     facetValueCode?: string | null;
     // Exactly one of percent, ladder, gift and bundle.
@@ -32,6 +32,9 @@ export interface CreateMarketingActivityInput {
     ladder?: LadderScale | null;
     gift?: GiftMechanic | null;
     bundle?: BundleMechanic | null;
+    // Minor units per unit for the chosen products or the product group; the sixth mechanic.
+    fixedPrice?: number | null;
+    productIds?: ID[] | null;
     periodFrom: string;
     periodTo: string;
     counterpartyIds?: ID[] | null;
@@ -69,6 +72,8 @@ export interface MarketingActivityView {
     ladder: LadderScale | null;
     gift: GiftMechanic | null;
     bundle: BundleMechanic | null;
+    fixedPrice: number | null;
+    fixedPriceProductIds: string[] | null;
     facetCode: string | null;
     productGroup: string | null;
     priceTypeCode: string;

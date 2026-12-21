@@ -81,4 +81,23 @@ describe('validateMarketingForm', () => {
         );
         expect(validateMarketingForm({ ...valid, targetSales: '2500,5' })).toEqual({});
     });
+
+    it('judges a fixed price by its price and by products or a group', () => {
+        const fixed = { ...valid, benefitType: 'fixed-price', percent: '', fixedPrice: '120,50' };
+        expect(validateMarketingForm(fixed)).toEqual({});
+        expect(
+            validateMarketingForm({
+                ...fixed,
+                facetCode: '',
+                facetValueCode: '',
+                productIds: ['4'],
+            }),
+        ).toEqual({});
+        expect(
+            validateMarketingForm({ ...fixed, facetCode: '', facetValueCode: '' }).facetCode,
+        ).toBe('productGroup');
+        expect(validateMarketingForm({ ...fixed, fixedPrice: '0' }).quantityMechanic).toBe(
+            'fixedPriceInvalid',
+        );
+    });
 });

@@ -2674,9 +2674,12 @@ input CreateMarketingActivityInput {
   """Empty or omitted means all customers."""
   counterpartyIds: [ID!]
 
-  """The product group; omitted for a gift or bundle."""
+  """
+  The product group; omitted for a gift, a bundle or a fixed price on chosen products.
+  """
   facetCode: String
   facetValueCode: String
+  fixedPrice: Int
   gift: GiftMechanicInput
   goal: String
   justification: String!
@@ -2687,11 +2690,14 @@ input CreateMarketingActivityInput {
   """
   partnerId: ID
 
-  """Exactly one of percent, ladder, gift and bundle is given."""
+  """Exactly one of percent, ladder, gift, bundle and fixedPrice is given."""
   percent: Int
   periodFrom: DateTime!
   periodTo: DateTime!
   priceTypeCode: String!
+
+  """Chosen products of a fixed price; the product group stays empty then."""
+  productIds: [ID!]
 
   """
   Planned sales in the period in minor units, a whole number not below 0.
@@ -7063,6 +7069,14 @@ type MarketingActivity {
   createdAt: DateTime!
   createdBy: String!
   facetCode: String
+
+  """
+  Price per unit in minor units of the chosen products or the product group; null for another mechanic.
+  """
+  fixedPrice: Int
+
+  """The products a fixed price applies to; null for a product group."""
+  fixedPriceProductIds: [ID!]
 
   """
   Buy the trigger goods, get free units of the gift goods; null for another mechanic.
