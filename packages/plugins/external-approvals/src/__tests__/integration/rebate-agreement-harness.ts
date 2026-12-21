@@ -107,9 +107,6 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         `CREATE TABLE rebate_overlap_approval (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar, items jsonb, mode varchar, "capPercent" numeric, priority jsonb, currency varchar, "totalPayout" bigint, "approvalRequestId" varchar, "createdByUserId" int, "createdAt" timestamp default now(), "updatedAt" timestamp default now())`,
     );
     await dataSource.query(
-        `CREATE TABLE rebate_agreement_contract (uuid uuid, "agreementUuid" uuid, "contractId" int)`,
-    );
-    await dataSource.query(
         `CREATE TABLE rebate_recipient_change (uuid uuid primary key, "agreementUuid" uuid, "counterpartyId" int, status varchar DEFAULT 'approval', "updatedAt" timestamp)`,
     );
     await dataSource.query(`CREATE TABLE rebate_agreement ("supersedesUuid" uuid, "commitmentTerms" jsonb, "scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
