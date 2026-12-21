@@ -10,6 +10,7 @@ const option = (over: Partial<CommitmentOption> = {}): CommitmentOption => ({
     uuid: 'c1',
     number: '512',
     scope: 'brand',
+    kind: 'volume',
     scopeName: 'brand-a',
     target: '5000',
     currency: 'RUB',
