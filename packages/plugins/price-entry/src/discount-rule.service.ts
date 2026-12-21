@@ -6,14 +6,14 @@ import { getPageAndCount, readAllByKeysetWarned } from 'shared';
 import { DEFAULT_LIST_TAKE, type ReadLimits } from './read-batches';
 import { LookupMemo, memoized } from './lookup-memo';
 import { isPriceBenefit, isQuantityBenefit, PRICE_BENEFITS } from './discount-benefit';
-import { concernsLine, quantityMiss, type QuantityContext } from './quantity-benefits';
+import { quantityCovers, type QuantityContext } from './quantity-benefits';
 import { DiscountRule } from './discount-rule.entity';
 import type { DiscountRuleInput, DiscountTierVM, VariantFacetValue } from './discount-rule.types';
 import { DiscountRegistryService } from './discount-registry.service';
 import { DocumentScopePort } from './document-scope.port';
 import { filterByGrantScope, traceUnmetRungs } from './grant-scope-filter';
 import { isPortalOrigin } from './ladder-rules';
-import { ladderCandidate, thresholdProgress } from './ladder-trace';
+import { thresholdProgress } from './ladder-trace';
 import type { PriceTraceCollector } from './price-trace';
 import { publishedRungs } from './rule-publication';
 
@@ -219,20 +219,7 @@ export class DiscountRuleService {
         const rules = await this.activeRules(ctx, priceTypeCode, now, memo);
         const covering = rules.filter(rule => {
             if (!isPriceBenefit(rule)) return false;
-            if (isQuantityBenefit(rule)) {
-                if (!quantity || !concernsLine(rule, quantity)) return false;
-                const miss = quantityMiss(rule, rules, quantity);
-                if (miss) {
-                    trace?.add(
-                        ladderCandidate(rule, 'grant', false, 'trigger-quantity-not-reached', {
-                            met: false,
-                            ...miss,
-                            metric: 'quantity',
-                        }),
-                    );
-                }
-                return !miss;
-            }
+            if (isQuantityBenefit(rule)) return quantityCovers(rule, rules, quantity, trace);
             if (rule.productIds?.length) return rule.productIds.includes(productId);
             return (
                 rule.facetCode === null ||

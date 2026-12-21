@@ -38,18 +38,11 @@ import {
     emptyLadder,
     ladderErrors,
     ladderFromValue,
-    ladderToValue,
     type LadderError,
     type LadderForm,
 } from '../utils/ladderForm';
-import {
-    bundleToValue,
-    emptyBundle,
-    emptyGift,
-    giftToValue,
-    type BundleForm,
-    type GiftForm,
-} from '../utils/giftBundleForm';
+import { quantityDefaults, type QuantityForm } from '../utils/giftBundleForm';
+import { useMarketingMechanic } from './useMarketingMechanic';
 import type { PartyOption } from '../api/specialTermsParties';
 import { usePartnerCounterpartyOptions } from './usePartnerCounterpartyOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
@@ -62,14 +55,13 @@ export interface MarketingFormState {
     namesClients: boolean;
     scope: DocumentScopeState;
     templates: DocumentTemplateState;
-    form: MarketingFormValues & {
-        benefitType: string;
-        ladder: LadderForm;
-        gift: GiftForm;
-        bundle: BundleForm;
-        contractCommitmentId: string;
-        commitmentExceptionReason: string;
-    };
+    form: MarketingFormValues &
+        QuantityForm & {
+            benefitType: string;
+            ladder: LadderForm;
+            contractCommitmentId: string;
+            commitmentExceptionReason: string;
+        };
     priceTypes: Ref<string[]>;
     facets: Ref<FacetOption[]>;
     facetValueOptions: ComputedRef<{ value: string; label: string }[]>;
@@ -87,6 +79,7 @@ export interface MarketingFormState {
     mechanics: ComputedRef<string[]>;
     pickMechanic: (value: string) => void;
     quantityKind: ComputedRef<'gift' | 'bundle' | null>;
+    quantityLocked: ComputedRef<boolean>;
     ladderLocked: ComputedRef<boolean>;
     stepErrors: ComputedRef<Record<string, LadderError>>;
     clearError: (field: MarketingFormField) => void;
@@ -120,8 +113,7 @@ export function useMarketingForm(
         percent: '',
         benefitType: 'additional-discount',
         ladder: emptyLadder(),
-        gift: emptyGift(),
-        bundle: emptyBundle(),
+        ...quantityDefaults(),
         periodFrom: '',
         periodTo: '',
         justification: '',
@@ -163,18 +155,10 @@ export function useMarketingForm(
         () => form.templateUuid,
         () => clearError('templateUuid'),
     );
-    // Without a template both mechanics are open; a template offers only its own.
-    const mechanics = computed(
-        () =>
-            templates.selected.value?.benefitTypes ?? [
-                'additional-discount',
-                'ladder',
-                'gift',
-                'bundle',
-            ],
-    );
-    const quantityKind = computed(() =>
-        form.benefitType === 'gift' || form.benefitType === 'bundle' ? form.benefitType : null,
+    // Without a template the mechanics are open; a template offers only its own.
+    const { mechanics, quantityKind, quantityLocked, input } = useMarketingMechanic(
+        form,
+        templates,
     );
     watch(
         () => templates.selected.value,
@@ -272,13 +256,6 @@ export function useMarketingForm(
         }
     });
 
-    function mechanicInput(): Record<string, unknown> {
-        if (form.benefitType === 'gift') return { gift: giftToValue(form.gift) };
-        if (form.benefitType === 'bundle') return { bundle: bundleToValue(form.bundle) };
-        if (form.benefitType === 'ladder') return { ladder: ladderToValue(form.ladder) };
-        return { percent: Number(form.percent) };
-    }
-
     async function submit(): Promise<string | null> {
         serverError.value = '';
         errors.value = validateMarketingForm(form, {
@@ -307,7 +284,7 @@ export function useMarketingForm(
                 priceTypeCode: form.priceTypeCode,
                 facetCode: quantityKind.value ? null : form.facetCode,
                 facetValueCode: quantityKind.value ? null : form.facetValueCode,
-                ...mechanicInput(),
+                ...input(),
                 periodFrom: new Date(form.periodFrom).toISOString(),
                 periodTo: new Date(form.periodTo).toISOString(),
                 justification: form.justification.trim(),
@@ -351,6 +328,7 @@ export function useMarketingForm(
         mechanics,
         pickMechanic,
         quantityKind,
+        quantityLocked,
         ladderLocked,
         stepErrors,
         clearError,

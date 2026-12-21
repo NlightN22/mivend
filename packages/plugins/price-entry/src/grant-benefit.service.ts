@@ -20,19 +20,17 @@ export class GrantBenefitService {
     async assertProducts(
         ctx: RequestContext,
         productIds: string[] | null | undefined,
+        // A gift or bundle names its products by id; each must carry the ERP id orders are counted by.
+        mechanic?: DiscountGrantInput,
     ): Promise<void> {
+        const named = mechanic?.gift ?? mechanic?.bundle;
+        if (named) await productErpIds(this.connection, ctx, mechanicProductIds(named));
         const ids = [...new Set((productIds ?? []).map(Number))];
         if (ids.length === 0) return;
         const known = await this.connection
             .getRepository(ctx, Product)
             .count({ where: { id: In(ids), deletedAt: IsNull() } });
         if (known !== ids.length) throw new UserInputError('A chosen product is unknown');
-    }
-
-    // A gift or bundle names products by id; each must exist and carry the ERP id orders are counted by.
-    async assertQuantityMechanic(ctx: RequestContext, input: DiscountGrantInput): Promise<void> {
-        const mechanic = input.gift ?? input.bundle;
-        if (mechanic) await productErpIds(this.connection, ctx, mechanicProductIds(mechanic));
     }
 
     // The price a customer pays is derived from the list, so it is never the purchase type, and a final discount takes only a customer list.

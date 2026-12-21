@@ -18,6 +18,11 @@ export interface BundleForm {
     parts: BundlePartForm[];
 }
 
+export interface QuantityForm {
+    gift: GiftForm;
+    bundle: BundleForm;
+}
+
 export const emptyGift = (): GiftForm => ({
     triggerProductId: '',
     triggerQuantity: '',
@@ -65,3 +70,5 @@ export const bundleToValue = (b: BundleForm) => ({
     percent: Number(b.percent),
     parts: b.parts.map(p => ({ productId: p.productId, quantity: Number(p.quantity) })),
 });
+
+export const quantityDefaults = (): QuantityForm => ({ gift: emptyGift(), bundle: emptyBundle() });

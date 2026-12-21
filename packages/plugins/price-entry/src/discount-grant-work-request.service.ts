@@ -153,8 +153,7 @@ export class DiscountGrantWorkRequestService {
         if (isMarkup(input) && ids.length === 0) {
             throw new UserInputError('A markup is given to named counterparties only');
         }
-        await this.benefits.assertProducts(ctx, input.productIds);
-        await this.benefits.assertQuantityMechanic(ctx, input);
+        await this.benefits.assertProducts(ctx, input.productIds, input);
         await this.benefits.assertPriceList(ctx, input);
         const commitment = await this.resolveCommitment(ctx, input.contractCommitmentId, ids);
         await this.assertCounterparties(ctx, ids);

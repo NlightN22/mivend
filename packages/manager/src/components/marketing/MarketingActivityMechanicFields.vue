@@ -23,6 +23,9 @@ const quantityError = computed(() =>
 </script>
 
 <template>
+    <MvNotice v-if="m.quantityLocked.value" variant="info" data-testid="quantity-locked">
+        {{ t('marketing.form.quantityLocked') }}
+    </MvNotice>
     <MvFormField v-if="m.mechanics.value.length > 1" :label="t('marketing.form.mechanic')">
         <MvSelect
             data-testid="marketing-mechanic"

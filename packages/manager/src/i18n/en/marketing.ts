@@ -67,7 +67,7 @@ export default {
         triggerQuantity: 'Quantity to buy',
         giftProduct: 'Gift product',
         giftQuantity: 'Free units',
-        hint: 'The customer adds the gift product to the order; its free units are priced at zero, the rest at the usual price.',
+        hint: 'The customer adds the gift product to the order; the free units lower the unit price of that line. Buying more than the trigger quantity does not add free units.',
     },
     bundle: {
         summary: '{percent}% off when all are in the order: {parts}',
@@ -80,6 +80,8 @@ export default {
     },
     form: {
         mechanic: 'Mechanic',
+        quantityLocked:
+            'A gift or a bundle cannot be made from a template yet; they are offered when no template is required or chosen.',
         mechanics: {
             'additional-discount': 'Percent discount',
             ladder: 'Steps by weight or amount',

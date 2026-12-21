@@ -47,7 +47,7 @@ describe('gift arithmetic', () => {
         expect(quantityUnitPrice(gift(), at('Y', { X: 10, Y: 3 }, 3), 1000, 1000)).toBe(334);
     });
 
-    it('gives only what the line holds and what is secured', () => {
+    it('gives only what the line holds and what the order has', () => {
         expect(quantityUnitPrice(gift(), at('Y', { X: 10, Y: 1 }, 1), 1000, 1000)).toBe(0);
         expect(quantityUnitPrice(gift(), at('Y', { X: 10, Y: 1 }, 5), 1000, 1000)).toBe(800);
         expect(quantityUnitPrice(gift(), at('Y', { X: 10, Y: 0 }, 5), 1000, 1000)).toBeNull();

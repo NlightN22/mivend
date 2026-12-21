@@ -16,6 +16,7 @@ import type { PriceTraceCollector } from './price-trace';
 import { buildAggregates } from './order-aggregates';
 import { QualifyingLine, QualifyingLinesService } from './qualifying-lines';
 import { priceWithBenefits } from './price-benefit-resolution';
+import { quantityContextOf } from './quantity-benefits';
 import './types';
 
 export interface ResolvedPrice {
@@ -220,13 +221,7 @@ export class PriceResolutionService {
                 productId,
                 facetValues,
                 counterpartyId,
-                quantity: productErpQuantities
-                    ? {
-                          productErpId,
-                          lineQuantity: orderContext!.quantity,
-                          quantities: productErpQuantities,
-                      }
-                    : undefined,
+                quantity: quantityContextOf(productErpId, orderContext, productErpQuantities),
             },
             memo,
             options?.trace,

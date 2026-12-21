@@ -68,8 +68,8 @@ Chosen by the lead session as the simplest option that needs no contract change;
   `giftProductErpId`, `giftQuantity`, percent 100 for the approval route), a bundle is one rule per part (`triggerProductErpId`,
   `triggerQuantity`, the shared percent), the first keeping the document's rule id and the others `:part-N` with `parentRuleId`.
   No migration. Both are price benefits: read for every price type, never a percent source, scoped by the grant.
-- **Evaluation (built).** Counted quantities are the secured quantities of the order, as for every threshold. A gift gives
-  `min(giftQuantity, secured gift quantity, line quantity)` free units: the unit price is the customer's price after the decided
+- **Evaluation (built).** Counted quantities are the order's line quantities, as for the promo triggers. A gift gives
+  `min(giftQuantity, ordered gift quantity, line quantity)` free units: the unit price is the customer's price after the decided
   percent, times the paying units over the line quantity, rounded up. A bundle applies to a part's line when every part has
   its minimum; its price is the percent off the base price. Both compete with the other price benefits by the resulting price
   and are then under the cap, the floor and the budget like any discount; the trace shows the rule and, when not met, the

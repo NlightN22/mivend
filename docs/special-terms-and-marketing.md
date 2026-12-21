@@ -90,7 +90,9 @@ lower price of lines the customer put in the order; mechanics and rules are desc
   product are free; the gift line's unit price falls by the free amount over its quantity, rounded up.
 - Bundle: 2 to 10 products with minimum quantities and one percent; the percent applies to the lines of those products
   only while every one of them has its minimum. A fixed set price and free delivery are not built.
-- Quantities count what is secured in the order. The budget, the cap, the floor and the decision trace treat the result
+- Quantities count the order's line quantities. The number of free units is flat: buying twice the trigger quantity does not
+  double the gift.
+- Gifts and bundles are template-less for now: while a document template is required or chosen, the form does not offer them. The budget, the cap, the floor and the decision trace treat the result
   as any discount; the trace shows the missing quantity when a trigger is not reached.
 
 ## Filter by partner
