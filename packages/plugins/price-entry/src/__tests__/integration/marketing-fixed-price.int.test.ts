@@ -173,7 +173,13 @@ describe('marketing activity with a fixed price', () => {
             /exactly one/,
         );
         await expect(create({ fixedPrice: 900 })).rejects.toThrow(/product group/);
-        await expect(create({ fixedPrice: 0, productIds: ['1'] })).rejects.toThrow();
+        for (const fixedPrice of [0, -500, 2_147_483_648]) {
+            await expect(create({ fixedPrice, productIds: ['1'] })).rejects.toThrow(
+                /fixed price must be above zero/,
+            );
+        }
+        const many = Array.from({ length: 101 }, (_, i) => String(i + 1));
+        await expect(create({ fixedPrice: 900, productIds: many })).rejects.toThrow(/At most 100/);
         expect(await dataSource.getRepository(DiscountGrantRequest).count()).toBe(0);
         expect(await dataSource.getRepository(MarketingActivity).count()).toBe(0);
     });
