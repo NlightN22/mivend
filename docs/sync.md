@@ -436,8 +436,9 @@ Service's own `GET /api/reconciliation/v1/summary?aggregateType=<type>` endpoint
   read-only, listing only).
 - **Moderation (#328)**: a customer edit of an ERP-confirmed point (`customerOwned = false`) is stored as a
   `trading_point_change` (one pending change per point, a newer edit supersedes it) and does not touch the record
-  until a manager accepts it (`acceptTradingPointChange`, scope-checked like a staff edit; acceptance runs the staff
-  edit path with its row lock and version history). `rejectTradingPointChange` leaves the record as it was. The
+  until the approvals service decides it (approval `trading-point.change`, `docs/external-approvals.md`); there is no
+  accept or reject in the portal. Approval runs the edit path with its row lock and version history, rejection leaves
+  the record as it was. The
   delivery comment is the customer's own note and applies at once; points a customer created (`cust_…`) and staff
   edits apply directly. Checkout and the storefront keep reading the current record while a change is pending.
   Every committed change of a point (staff edit, accepted customer edit, customer-added point, hide/restore, active

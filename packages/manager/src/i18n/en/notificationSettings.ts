@@ -89,6 +89,11 @@ export default {
             description:
                 'Staff broadcast when an order passed its validity period while its delivery site is unconfirmed and could not be cancelled automatically.',
         },
+        'trading-point-change': {
+            label: 'Trading point change awaits a decision',
+            description:
+                'A portal user asked to change a trading point; the request is sent for approval.',
+        },
         'payment-reconciliation': {
             label: 'Payment and ERP drift',
             description:

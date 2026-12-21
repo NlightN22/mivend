@@ -154,3 +154,4 @@ export { assertValidCommitment, commitmentFigure, sumDecimals } from './src/cont
 export type { CommitmentScope } from './src/contract-commitment';
 export { suggestGroupTokens } from './src/counterparty-group-suggest';
 export * from './src/commitment-consumed';
+export { TradingPointDecisionService } from './src/trading-point-decision.service';

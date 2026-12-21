@@ -152,18 +152,6 @@ query PendingTradingPointChanges {
     }
 }
 
-mutation AcceptTradingPointChange($id: ID!) {
-    acceptTradingPointChange(id: $id) {
-        id
-    }
-}
-
-mutation RejectTradingPointChange($id: ID!, $comment: String) {
-    rejectTradingPointChange(id: $id, comment: $comment) {
-        id
-    }
-}
-
 query CustomerIdForCounterparty($counterpartyId: String!) {
     customers(options: { take: 1, filter: { counterpartyId: { eq: $counterpartyId } } }) {
         items {

@@ -1,5 +1,5 @@
 import { concatAST } from 'graphql';
-import { NotificationPlugin } from '@mivend/plugin-notification';
+import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import type { RuntimeVendureConfig, Type } from '@vendure/core';
 import { ChecksPlugin } from '@mivend/plugin-checks';
@@ -90,6 +90,13 @@ import { GrantFactsService } from './grant/grant-facts.service';
 import { GrantRequestSenderService } from './grant/grant-request-sender.service';
 import { GrantResultHandler } from './grant/grant-result.handler';
 import { ExternalCreditTermApprovalRequest } from './entities/external-credit-term-approval-request.entity';
+import { ExternalTradingPointApprovalRequest } from './entities/external-trading-point-approval-request.entity';
+import { TradingPointRequestSenderService } from './trading-point/trading-point-request-sender.service';
+import {
+    TRADING_POINT_NOTIFICATION_TYPE,
+    TradingPointApprovalRequestService,
+} from './trading-point/trading-point-request.service';
+import { TradingPointResultHandler } from './trading-point/trading-point-result.handler';
 import { CreditTermApprovalRequestService } from './credit-term/credit-term-request.service';
 import { ContractLimitContextResolver } from './contract-limit/contract-limit-context.resolver';
 import { contractLimitContextSchema } from './contract-limit/contract-limit-context.schema';
@@ -194,6 +201,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalTransferApprovalRequest,
         ExternalGrantApprovalRequest,
         ExternalCreditTermApprovalRequest,
+        ExternalTradingPointApprovalRequest,
         ...creditLimitEntities,
         ExternalRebateAgreementApprovalRequest,
         ExternalReservationApprovalRequest,
@@ -286,6 +294,10 @@ import type { ExternalApprovalsOptions } from './types';
         CreditTermApprovalRequestService,
         CreditTermRequestSenderService,
         CreditTermResultHandler,
+        TradingPointApprovalRequestService,
+        TradingPointRequestSenderService,
+        TradingPointResultHandler,
+        registerNotificationTypes([TRADING_POINT_NOTIFICATION_TYPE]),
         ...creditLimitProviders,
         RebateAgreementApprovalRequestService,
         RebateAgreementRequestSenderService,

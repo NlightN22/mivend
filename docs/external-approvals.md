@@ -794,3 +794,16 @@ Kind `partner.followup` (contract 6.21.0, shaped like the commitment decision ta
 - Cancel: the same call with `closed: true` and the next revision when the partner's state becomes `recovered`, the partner is merged away, or the record has no follow-up any more; a task Work never received is closed locally without a call. A closed task is never reopened. Records are append-only and never removed.
 - Close from Work: event `action-task.closed` with outcome `completed` or `not-needed` marks the task and sets `followUpOutcome` and `followUpClosedAt` on the record; `auto-closed` (our own cancel) closes the task and leaves the record unmarked.
 - Not gated by a notification type enabling date; the exchange health counts rows that are not idle.
+
+## Trading point changes (#520)
+
+A portal user's edit of an ERP-confirmed trading point is approval `trading-point.change`: `documentId` is the change uuid,
+`documentVersion` 1, `initiator` `{system: "mivend", id: <portal user id>}`, `participants.manager` the client's ERP manager,
+`tradingPointChange` with the point, the client and only the changed fields. The service decides who approves (the manager or a
+sales operator) and escalates; all or nothing.
+
+- A one-minute task writes one request row per pending change (changes pending before the release included), sends it and
+  notifies the assigned manager (notification type `trading-point-change`, off until its enabling date is set).
+- `approved` applies the proposal and `rejected` or `cancelled` leaves the point unchanged, with the approver's comment.
+- A newer edit supersedes the change: the unsent request ends locally, a sent one is cancelled in the service.
+- A refused send keeps the change pending and is retried as a new request after an hour.

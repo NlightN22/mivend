@@ -29,7 +29,7 @@ const authStore = useAuthStore();
 const canReadJournal = computed(() => authStore.hasPermission('ReadChangeJournal'));
 const reactivating = ref<string | null>(null);
 const reactivateError = ref<{ id: string; key: string } | null>(null);
-const pending = usePendingTradingPointChanges(() => emit('changed'));
+const pending = usePendingTradingPointChanges();
 
 function siblingOf(tp: TradingPointInfo): { latitude: number; longitude: number } | null {
     const other = props.customer.tradingPoints.find(
@@ -74,10 +74,6 @@ async function reactivate(tp: TradingPointInfo): Promise<void> {
                     <TradingPointPendingChange
                         v-if="pending.byPoint.value.get(tp.id)"
                         :change="pending.byPoint.value.get(tp.id)!"
-                        :busy="false"
-                        locked
-                        @accept="pending.accept(pending.byPoint.value.get(tp.id)!)"
-                        @reject="pending.reject(pending.byPoint.value.get(tp.id)!)"
                     />
                     <TradingPointEditForm
                         :trading-point="tp"
@@ -149,15 +145,11 @@ async function reactivate(tp: TradingPointInfo): Promise<void> {
                     <TradingPointPendingChange
                         v-if="pending.byPoint.value.get(tp.id)"
                         :change="pending.byPoint.value.get(tp.id)!"
-                        :busy="pending.busyId.value !== null"
-                        @accept="pending.accept(pending.byPoint.value.get(tp.id)!)"
-                        @reject="pending.reject(pending.byPoint.value.get(tp.id)!)"
                     />
                 </template>
             </li>
         </ul>
-        <p v-if="pending.error.value" class="tp-list__warn">{{ pending.error.value }}</p>
-        <p v-else-if="!customer.tradingPoints.length" class="tp-list__empty">
+        <p v-if="!customer.tradingPoints.length" class="tp-list__empty">
             {{ t('customers.tradingPoints.empty') }}
         </p>
     </div>

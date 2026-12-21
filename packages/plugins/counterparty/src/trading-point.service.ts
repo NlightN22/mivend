@@ -116,6 +116,24 @@ export class TradingPointService {
         id: ID,
         patch: TradingPointDetailsPatch,
     ): Promise<TradingPoint> {
+        return this.patchDetails(ctx, id, patch, record => this.assertStaffCanEdit(ctx, record));
+    }
+
+    // The approvals service already decided who may accept, so no caller scope applies here.
+    async applyApprovedChange(
+        ctx: RequestContext,
+        id: ID,
+        patch: TradingPointDetailsPatch,
+    ): Promise<TradingPoint> {
+        return this.patchDetails(ctx, id, patch, async () => {});
+    }
+
+    private async patchDetails(
+        ctx: RequestContext,
+        id: ID,
+        patch: TradingPointDetailsPatch,
+        authorize: (record: TradingPoint) => Promise<void>,
+    ): Promise<TradingPoint> {
         const repo = this.connection.getRepository(ctx, TradingPoint);
         // Raw lock: FOR UPDATE through find() would join the eager contacts (nullable side of an outer join).
         await ctxQuery(
@@ -126,7 +144,7 @@ export class TradingPointService {
         );
         const record = await repo.findOne({ where: { id: String(id) }, relations: ['contacts'] });
         if (!record) throw new UserInputError(`TradingPoint not found: id=${id}`);
-        await this.assertStaffCanEdit(ctx, record);
+        await authorize(record);
         const invalid = tradingPointPatchError(patch, record);
         if (invalid) throw new UserInputError(invalid);
 

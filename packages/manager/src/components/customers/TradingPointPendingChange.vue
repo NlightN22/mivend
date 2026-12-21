@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { MvButton } from '@mivend/ui-kit';
 
 import type { PendingTradingPointChange } from '../../api/customers';
 
-defineProps<{ change: PendingTradingPointChange; busy: boolean; locked?: boolean }>();
-defineEmits<{ accept: []; reject: [] }>();
+defineProps<{ change: PendingTradingPointChange }>();
 const { t } = useI18n();
 </script>
 
@@ -34,26 +32,7 @@ const { t } = useI18n();
                 <dd>{{ change.contactName }} {{ change.contactPhone }}</dd>
             </div>
         </dl>
-        <div class="tp-pending__actions">
-            <MvButton
-                size="sm"
-                :loading="busy"
-                :disabled="locked"
-                data-testid="tp-pending-accept"
-                @click="$emit('accept')"
-            >
-                {{ t('customers.tradingPoints.pending.accept') }}
-            </MvButton>
-            <MvButton
-                size="sm"
-                variant="secondary"
-                :disabled="busy || locked"
-                data-testid="tp-pending-reject"
-                @click="$emit('reject')"
-            >
-                {{ t('customers.tradingPoints.pending.reject') }}
-            </MvButton>
-        </div>
+        <p class="tp-pending__note">{{ t('customers.tradingPoints.pending.note') }}</p>
     </div>
 </template>
 
@@ -88,8 +67,7 @@ const { t } = useI18n();
     margin: 0;
 }
 
-.tp-pending__actions {
-    display: flex;
-    gap: 8px;
+.tp-pending__note {
+    margin: 0;
 }
 </style>

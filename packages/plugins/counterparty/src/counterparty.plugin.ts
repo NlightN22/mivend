@@ -133,6 +133,7 @@ import { TradingPointService } from './trading-point.service';
 import { TradingPointContactFactsService } from './trading-point-contact-facts.service';
 import { TradingPointChangeAdminResolver } from './trading-point-change.resolver';
 import { TradingPointChangeService } from './trading-point-change.service';
+import { TradingPointDecisionService } from './trading-point-decision.service';
 import { TradingPointCustomerService } from './trading-point-customer.service';
 import { TradingPointVersionService } from './trading-point-version.service';
 import { TradingPointLocationReportService } from './trading-point-location-report.service';
@@ -326,6 +327,7 @@ const adminResolvers = [
         TradingPointService,
         TradingPointContactFactsService,
         TradingPointChangeService,
+        TradingPointDecisionService,
         TradingPointVersionService,
         TradingPointCustomerService,
         TradingPointLocationReportService,
@@ -409,6 +411,7 @@ const adminResolvers = [
         TradingPointService,
         TradingPointContactFactsService,
         TradingPointChangeService,
+        TradingPointDecisionService,
         TradingPointVersionService,
         TradingPointCustomerService,
         TradingPointLocationReportService,

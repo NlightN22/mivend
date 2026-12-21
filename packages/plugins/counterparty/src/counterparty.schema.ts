@@ -319,8 +319,6 @@ export const adminApiSchema = gql`
         # Permission.UpdateCustomer; see TradingPointAdminResolver.
         updateTradingPointDetails(id: ID!, input: TradingPointDetailsInput!): TradingPoint!
         setTradingPointActive(id: ID!, isActive: Boolean!): TradingPoint!
-        acceptTradingPointChange(id: ID!): TradingPointChange!
-        rejectTradingPointChange(id: ID!, comment: String): TradingPointChange!
 
         requestCreditTermExtension(input: CreditTermRequestInput!): CreditTermExtensionRequest!
     }

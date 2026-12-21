@@ -1,6 +1,8 @@
 import { RequestContextService, ScheduledTask } from '@vendure/core';
 import { cronEveryMs } from 'shared';
 
+import { createTradingPointApprovalTask } from './trading-point/trading-point-task';
+
 import { OrderApprovalFlowService } from './order-approval-flow.service';
 import { ResultRetentionService } from './result-retention';
 import { RequestCancelSenderService } from './request-cancel-sender.service';
@@ -393,6 +395,7 @@ export function externalApprovalTasks(options: ExternalApprovalsOptions): Schedu
         createTransferApprovalSenderTask(options),
         createGrantApprovalSenderTask(options),
         createCreditTermApprovalSenderTask(options),
+        createTradingPointApprovalTask(options),
         createContractLimitApprovalSenderTask(options),
         createPartnerCreditApprovalSenderTask(options),
         createRebateAgreementApprovalSenderTask(options),

@@ -24,7 +24,7 @@ import { TradingPoint } from '../../entities/trading-point.entity';
 import { TradingPointChange } from '../../entities/trading-point-change.entity';
 import { TestTradingPointChange } from './trading-point-test-entities';
 import { savePendingChange } from '../../trading-point-change';
-import { TradingPointChangeService } from '../../trading-point-change.service';
+import { TradingPointDecisionService } from '../../trading-point-decision.service';
 import { TradingPointService } from '../../trading-point.service';
 import { TradingPointVersionService } from '../../trading-point-version.service';
 
@@ -68,7 +68,7 @@ const recordChange = vi.fn();
 let dataSource: DataSource;
 let service: TradingPointService;
 let customers: TradingPointCustomerService;
-let changeService: TradingPointChangeService;
+let decisions: TradingPointDecisionService;
 let pointId: number;
 
 function connection(): TransactionalConnection {
@@ -106,9 +106,7 @@ beforeAll(async () => {
         {} as never,
         versions,
     );
-    changeService = new TradingPointChangeService(connection(), service, {
-        findOneVisible: async () => ({}),
-    } as never);
+    decisions = new TradingPointDecisionService(connection(), service);
 });
 
 afterAll(async () => {
@@ -232,9 +230,12 @@ describe('TradingPointService.updateDetails (real Postgres, concurrent writers)'
                     { name: 'Newer', address: 'Test Street 12' },
                 );
             });
-        const decide = (kind: 'accept' | 'reject'): Promise<unknown> =>
+        const decide = (kind: 'accept' | 'reject'): Promise<boolean> =>
             dataSource.transaction(em =>
-                changeService[kind]({ em } as unknown as RequestContext, changeId),
+                decisions.decide({ em } as unknown as RequestContext, {
+                    changeId: Number(changeId),
+                    approved: kind === 'accept',
+                }),
             );
 
         it.each(['accept', 'reject'] as const)(
@@ -248,7 +249,7 @@ describe('TradingPointService.updateDetails (real Postgres, concurrent writers)'
                 for (const r of results) {
                     if (r.status === 'rejected') {
                         expect((r.reason as { code?: string }).code).not.toBe('40P01');
-                        expect((r.reason as Error).message).toMatch(/already decided|not found/);
+                        expect((r.reason as Error).message).toMatch(/not found/);
                     }
                 }
                 const pending = await dataSource
@@ -261,7 +262,8 @@ describe('TradingPointService.updateDetails (real Postgres, concurrent writers)'
         it('accept racing reject decides the change exactly once', async () => {
             const results = await Promise.allSettled([decide('accept'), decide('reject')]);
 
-            expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+            const decided = results.filter(r => r.status === 'fulfilled' && r.value);
+            expect(decided).toHaveLength(1);
             const rows = await dataSource.getRepository(TestTradingPointChange).find();
             expect(rows.filter(r => r.status === 'pending')).toHaveLength(0);
         });

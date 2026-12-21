@@ -142,8 +142,7 @@ export default {
             location: 'Location',
             workingHours: 'Working hours',
             contact: 'Contact',
-            accept: 'Accept',
-            reject: 'Reject',
+            note: 'Sent for approval; the decision is made in Work.',
         },
         form: {
             name: 'Name',

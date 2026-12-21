@@ -2,7 +2,6 @@ import type { StatusBadgeVariant } from '@mivend/ui-kit';
 import { adminApi } from './client';
 import { fetchCounterpartyParties } from './counterpartyParties';
 import {
-    AcceptTradingPointChangeDocument,
     ActiveDiscountCountsDocument,
     CreditByCounterpartyIdDocument,
     CreditForCounterpartyDocument,
@@ -17,7 +16,6 @@ import {
     HighUsageCustomersDocument,
     PendingTradingPointChangesDocument,
     ReassignCounterpartyManagerDocument,
-    RejectTradingPointChangeDocument,
     SetTradingPointActiveDocument,
     UnassignedCounterpartyCountDocument,
     UpdateTradingPointDetailsDocument,
@@ -185,14 +183,6 @@ export type PendingTradingPointChange = PendingTradingPointChangeFieldsFragment;
 export async function fetchPendingTradingPointChanges(): Promise<PendingTradingPointChange[]> {
     const result = await adminApi(PendingTradingPointChangesDocument);
     return result.pendingTradingPointChanges;
-}
-
-export async function acceptTradingPointChange(id: string): Promise<void> {
-    await adminApi(AcceptTradingPointChangeDocument, { id });
-}
-
-export async function rejectTradingPointChange(id: string, comment?: string): Promise<void> {
-    await adminApi(RejectTradingPointChangeDocument, { id, comment: comment || null });
 }
 
 // Vendure's Customer.id is a different id from Counterparty.id, which this page is keyed by

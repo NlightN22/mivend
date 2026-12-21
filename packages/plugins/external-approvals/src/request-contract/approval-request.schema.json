@@ -21,6 +21,7 @@
                 "territory.product-transfer",
                 "discount.above-limit",
                 "discount.grant",
+                "trading-point.change",
                 "credit.term-extension",
                 "contract.credit-change",
                 "partner.credit-change",
@@ -38,7 +39,10 @@
         "documentVersion": { "type": "integer", "minimum": 0 },
         "documentNumber": { "$ref": "#/$defs/t100" },
         "documentKind": { "enum": ["order", "discount-grant"] },
-        "initiator": { "$ref": "#/$defs/userRef" },
+        "initiator": {
+            "anyOf": [{ "$ref": "#/$defs/userRef" }, { "$ref": "#/$defs/portalUserRef" }]
+        },
+        "tradingPointChange": { "$ref": "#/$defs/tradingPointChange" },
         "counterparty": {
             "type": "object",
             "additionalProperties": false,
@@ -87,6 +91,10 @@
         "sliceSet": { "$ref": "#/$defs/sliceSet" }
     },
     "allOf": [
+        {
+            "if": { "properties": { "approvalType": { "const": "trading-point.change" } } },
+            "then": { "required": ["tradingPointChange"] }
+        },
         {
             "if": { "properties": { "approvalType": { "const": "credit.limit-exceeded" } } },
             "then": {
@@ -500,6 +508,55 @@
             "required": ["system", "id"],
             "additionalProperties": false,
             "properties": { "system": { "const": "erp" }, "id": { "$ref": "#/$defs/t128" } }
+        },
+        "tradingPointChange": {
+            "type": "object",
+            "required": ["tradingPoint", "client", "changes"],
+            "additionalProperties": false,
+            "properties": {
+                "tradingPoint": { "$ref": "#/$defs/namedRef" },
+                "client": { "$ref": "#/$defs/namedRef" },
+                "changes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "items": {
+                        "type": "object",
+                        "required": ["field", "old", "new"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "field": {
+                                "enum": [
+                                    "name",
+                                    "address",
+                                    "coordinates",
+                                    "workingHours",
+                                    "contactName",
+                                    "contactPhone"
+                                ]
+                            },
+                            "old": { "type": ["string", "null"], "maxLength": 1000 },
+                            "new": { "type": ["string", "null"], "maxLength": 1000 }
+                        }
+                    }
+                }
+            }
+        },
+        "namedRef": {
+            "type": "object",
+            "required": ["id", "name"],
+            "additionalProperties": false,
+            "properties": { "id": { "$ref": "#/$defs/t128" }, "name": { "$ref": "#/$defs/t200" } }
+        },
+        "portalUserRef": {
+            "type": "object",
+            "required": ["system", "id"],
+            "additionalProperties": false,
+            "properties": {
+                "system": { "const": "mivend" },
+                "id": { "$ref": "#/$defs/t128" },
+                "name": { "$ref": "#/$defs/t200" }
+            }
         },
         "credit": {
             "type": "object",

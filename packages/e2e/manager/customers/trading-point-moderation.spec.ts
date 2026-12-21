@@ -57,29 +57,8 @@ test.describe('Trading point moderation', () => {
         id = await pointId(page);
     });
 
-    test.afterEach(async ({ page }) => {
-        const pending = await adminApi<{
-            pendingTradingPointChanges: { id: string; tradingPointId: string }[];
-        }>(page, `query { pendingTradingPointChanges { id tradingPointId } }`);
-        for (const change of pending.pendingTradingPointChanges.filter(
-            c => c.tradingPointId === id,
-        )) {
-            await adminApi(
-                page,
-                `mutation($id: ID!) { rejectTradingPointChange(id: $id) { id } }`,
-                {
-                    id: change.id,
-                },
-            );
-        }
-        await adminApi(
-            page,
-            `mutation($id: ID!, $input: TradingPointDetailsInput!) { updateTradingPointDetails(id: $id, input: $input) { id } }`,
-            { id, input: { name: POINT_NAME, address: POINT_ADDRESS, ...SEED_LOCATION } },
-        );
-    });
-
-    test('a customer edit of an ERP point waits and a rejection leaves the point untouched @on:manager-department-head', async ({
+    // The decision is made in the approvals service, which the e2e stack does not run.
+    test('a customer edit of an ERP point waits for approval and leaves the point untouched @on:manager-department-head', async ({
         page,
     }) => {
         await customerProposesRename(id);
@@ -88,29 +67,7 @@ test.describe('Trading point moderation', () => {
         const item = page.locator('li', { hasText: POINT_NAME });
         const pending = item.getByTestId('tp-pending-change');
         await expect(pending).toContainText(PROPOSED_NAME);
-        await pending.getByTestId('tp-pending-reject').click();
-        await expect(pending).toBeHidden({ timeout: 15000 });
-        await expect(page.locator('li', { hasText: PROPOSED_NAME })).toHaveCount(0);
+        await expect(pending.getByRole('button')).toHaveCount(0);
         await expect(item.getByText(POINT_NAME, { exact: true })).toBeVisible();
-    });
-
-    test('accepting the change applies it to the point @on:manager-department-head', async ({
-        page,
-    }) => {
-        await customerProposesRename(id);
-        await openCustomer(page);
-
-        const pending = page
-            .locator('li', { hasText: POINT_NAME })
-            .getByTestId('tp-pending-change');
-        await pending.getByTestId('tp-pending-accept').click();
-        await expect(
-            page
-                .locator('li', { hasText: PROPOSED_NAME })
-                .getByText(PROPOSED_NAME, { exact: true }),
-        ).toBeVisible({
-            timeout: 15000,
-        });
-        await expect(page.getByTestId('tp-pending-change')).toHaveCount(0);
     });
 });

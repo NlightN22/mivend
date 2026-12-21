@@ -9,6 +9,7 @@ export const NOTIFICATION_SOURCE_PERMISSIONS: Record<string, Permission> = {
     'reservation-erp-owned': Permission.ReadOrder,
     'reservation-rejected-release': Permission.ReadOrder,
     'point-confirmation-expired': Permission.ReadOrder,
+    'trading-point-change': CustomPermission.ReadCounterparty.Permission,
     'payment-reconciliation': CustomPermission.ReadPayment.Permission,
 };
 

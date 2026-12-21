@@ -22,6 +22,7 @@ import { ContractLimitResultHandler } from './contract-limit/contract-limit-resu
 import { PartnerCreditResultHandler } from './partner-credit/partner-credit-result.handler';
 import { RebateAgreementResultHandler } from './rebate-agreement/rebate-agreement-result.handler';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
+import { TradingPointResultHandler } from './trading-point/trading-point-result.handler';
 import { ReservationTermResultHandler } from './reservation-term/reservation-term-result.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
 import { SqlResultStore } from './sql-result-store';
@@ -63,6 +64,7 @@ export class ApprovalResultService {
         private readonly transferResults: TransferResultHandler,
         private readonly grantResults: GrantResultHandler,
         private readonly creditTermResults: CreditTermResultHandler,
+        private readonly tradingPointResults: TradingPointResultHandler,
         private readonly limitResults: ContractLimitResultHandler,
         private readonly partnerCreditResults: PartnerCreditResultHandler,
         private readonly rebateResults: RebateAgreementResultHandler,
@@ -99,6 +101,8 @@ export class ApprovalResultService {
         if (transfer) return transfer;
         const grant = await this.grantResults.tryHandle(ctx, message.value);
         if (grant) return grant;
+        const point = await this.tradingPointResults.tryHandle(ctx, message.value);
+        if (point) return point;
         const term = await this.creditTermResults.tryHandle(ctx, message.value);
         if (term) return term;
         const limit = await this.limitResults.tryHandle(ctx, message.value);

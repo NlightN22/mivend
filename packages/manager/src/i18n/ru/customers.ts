@@ -143,8 +143,7 @@ const customers: typeof en = {
             location: 'Местоположение',
             workingHours: 'Часы работы',
             contact: 'Контакт',
-            accept: 'Принять',
-            reject: 'Отклонить',
+            note: 'Отправлено на согласование, решение принимается в Work.',
         },
         form: {
             name: 'Название',
