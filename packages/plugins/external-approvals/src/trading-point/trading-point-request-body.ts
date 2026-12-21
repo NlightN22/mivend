@@ -38,7 +38,7 @@ export interface TradingPointFacts {
     initiator: { id: string; name: string | null };
     managerErpId: string | null;
     point: { id: string; name: string };
-    client: { id: number; uuid: string; erpId: string; name: string };
+    client: { id: number; erpId: string; name: string };
     changes: FieldChange[];
 }
 
