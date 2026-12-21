@@ -339,7 +339,9 @@ payout has to be split by purchases, with only the scale shared.
 Approved terms never change in place. `newRebateAgreementVersion` makes a successor draft of an active or suspended
 agreement with the same terms, covered contracts, conditions and recipient, linked by `supersedesUuid`; it is edited,
 signed and approved like any agreement. Its start is at least 10 working days ahead (Monday to Friday, no holiday
-calendar), checked when it is made and filed; a later approval moves the start accordingly. On activation the replaced
+calendar), checked when it is made and filed; an approval that comes too late for the notice returns it to draft, so the
+signed start never moves by itself. The successor keeps the partner and currency of the replaced agreement and starts
+after it began (checked on save, filing and activation). On activation the replaced
 agreement gets the day before as its last one.
 
 Owner decision 2026-12-21: each version counts its own turnover, with no carry-over; the new scale does not revalue

@@ -14,7 +14,7 @@ import { RebateFactPort } from './rebate-fact-source';
 import { FULFILMENT_METRIC } from './rebate-fulfilment';
 import { resolveGoal } from './rebate-fulfilment-snapshot';
 import { overlappingRebate, sameMetricRebates } from './rebate-live-overlap';
-import { noRoomForNotice, startsTooSoon, supersede, supersededBy } from './rebate-supersede';
+import { replacesAnother, startsTooSoon, supersede, supersededBy } from './rebate-supersede';
 import { overlapCovered } from './overlap/rebate-overlap-coverage';
 import { keepRecipient } from './rebate-recipient';
 import { RebateSignedDocumentsService } from './signed-documents/rebate-signed-documents.service';
@@ -175,6 +175,9 @@ export class RebateApprovalService {
             if (await startsTooSoon(this.connection, txCtx, agreementUuid)) {
                 issues.push('NOTICE_PERIOD');
             }
+            if (await replacesAnother(this.connection, txCtx, agreementUuid)) {
+                issues.push('VERSION_MISMATCH');
+            }
             if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
             const clash = await this.overlapWith(txCtx, agreementUuid);
             if (clash) throw new RebateAgreementError('OVERLAP', [clash]);
@@ -250,7 +253,9 @@ export class RebateApprovalService {
                 input.outcome === 'approved' &&
                 (await this.overlapWith(txCtx, input.agreementUuid)) === null &&
                 !(await this.signed.blocksActivation(txCtx, input.agreementUuid)) &&
-                !(await noRoomForNotice(this.connection, txCtx, input.agreementUuid));
+                !(await startsTooSoon(this.connection, txCtx, input.agreementUuid)) &&
+                // Late for the notice: back to draft, the signed start never moves by itself.
+                !(await replacesAnother(this.connection, txCtx, input.agreementUuid));
             await ctxQuery(
                 this.connection,
                 txCtx,

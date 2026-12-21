@@ -10,7 +10,7 @@ import {
 } from 'shared';
 
 import { earliestStart } from '../../rebate-notice';
-import { supersede } from '../../rebate-supersede';
+import { replacesAnother, supersede } from '../../rebate-supersede';
 import { RebateVersionService } from '../../rebate-version.service';
 
 const OLD = '00000000-0000-4000-8000-000000000001';
@@ -115,16 +115,27 @@ describe('a new version of a running agreement', () => {
         expect([old.to, next.from]).toEqual([day(39), day(40)]);
     });
 
-    it('moves a start that a late approval left within the notice period', async () => {
+    it('is not the successor of another partner, another currency or an earlier start', async () => {
         const made = await service.create(ctx, OLD, day(40), null);
+        const check = () => replacesAnother(createTestConnection(db), ctx, made);
+        const reset = () =>
+            db.query(
+                `UPDATE rebate_agreement SET "partnerUuid" = $1, currency = 'RUB', "periodFrom" =
+                    CASE WHEN uuid = $2 THEN $3::date ELSE $4::date END`,
+                [PARTNER, made, day(40), day(-30)],
+            );
+        await reset();
+        await expect(check()).resolves.toBe(false);
+        for (const change of [`"partnerUuid" = '${OLD}'`, `currency = 'USD'`]) {
+            await db.query(`UPDATE rebate_agreement SET ${change} WHERE uuid = $1`, [made]);
+            await expect(check()).resolves.toBe(true);
+            await reset();
+        }
         await db.query(`UPDATE rebate_agreement SET "periodFrom" = $2 WHERE uuid = $1`, [
             made,
-            day(1),
+            day(-30),
         ]);
-        await supersede(createTestConnection(db), ctx, made);
-        const [old, next] = await rows();
-        expect(next.from).toBe(earliestStart(day(0)));
-        expect(old.to).not.toBe(day(300));
+        await expect(check()).resolves.toBe(true);
     });
 });
 

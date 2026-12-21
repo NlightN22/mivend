@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvNotice } from '@mivend/ui-kit';
+import { MvButton, MvDateField, MvFormField, MvNotice } from '@mivend/ui-kit';
 import { newRebateVersion, rebateErrorParts } from '../../api/rebate';
 
-const props = defineProps<{ uuid: string }>();
+const props = defineProps<{ uuid: string; canManage: boolean }>();
 const emit = defineEmits<{ created: [uuid: string] }>();
 const { t } = useI18n();
 
@@ -33,19 +33,27 @@ async function create(): Promise<void> {
 
 <template>
     <div class="rebate-version" data-testid="rebate-new-version">
-        <MvButton v-if="!open" variant="secondary" native-type="button" @click="open = true">{{
-            t('rebatePages.version.open')
-        }}</MvButton>
+        <template v-if="!open || !canManage">
+            <MvButton
+                variant="secondary"
+                native-type="button"
+                :disabled="!canManage"
+                @click="open = true"
+                >{{ t('rebatePages.version.open') }}</MvButton
+            >
+            <span v-if="!canManage" class="rebate-version__note">{{
+                t('rebatePages.version.noRight')
+            }}</span>
+        </template>
         <form v-else class="rebate-version__form" @submit.prevent="create">
             <MvNotice variant="info">{{ t('rebatePages.version.hint') }}</MvNotice>
-            <label class="rebate-version__field">
-                <span>{{ t('rebatePages.version.from') }}</span>
-                <input v-model="from" type="date" required />
-            </label>
+            <MvFormField id="rebate-version-from" :label="t('rebatePages.version.from')">
+                <MvDateField v-model="from" />
+            </MvFormField>
             <MvButton variant="secondary" native-type="button" :disabled="busy" @click="open = false">{{
                 t('partners.rebate.form.close')
             }}</MvButton>
-            <MvButton native-type="submit" :loading="busy">{{
+            <MvButton native-type="submit" :loading="busy" :disabled="!from">{{
                 t('rebatePages.version.create')
             }}</MvButton>
         </form>
@@ -66,10 +74,8 @@ async function create(): Promise<void> {
     margin: 12px 0;
 }
 
-.rebate-version__field {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+.rebate-version__note {
     font-size: 13px;
+    color: var(--app-text-grey);
 }
 </style>

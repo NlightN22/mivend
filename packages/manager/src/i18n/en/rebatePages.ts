@@ -29,10 +29,11 @@ export default {
         goalCommitment: 'Goal: {amount}, copied from the partner commitment № {number}',
     },
     version: {
+        noRight: 'You have no right to manage rebate agreements.',
         open: 'New version',
         create: 'Create the draft',
         from: 'New terms from',
-        hint: 'New terms are prepared as a draft and approved again. They start no earlier than 10 working days ahead; this agreement ends the day before.',
+        hint: 'New terms are prepared as a draft and approved again. They start no earlier than 10 working days ahead; this agreement ends the day before. Leave room for the approval: a later one returns the draft.',
         tooSoon:
             'The start has to be at least 10 working days ahead and within the period of this agreement.',
         failed: 'The new version could not be created. Try again.',

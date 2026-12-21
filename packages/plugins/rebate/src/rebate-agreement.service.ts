@@ -19,6 +19,7 @@ import { resolveGoal } from './rebate-fulfilment-snapshot';
 import type { ScaleMethod } from './rebate-scale';
 import { applyTerms, termIssues } from './templates/document-terms';
 import type { FieldRule } from './templates/mechanism-template.types';
+import { replacesAnother } from './rebate-supersede';
 import { mayUseTemplate } from './templates/template-roles';
 
 export class RebateAgreementError extends Error {
@@ -139,6 +140,9 @@ export class RebateAgreementService {
                     jsonOrNull(input.commitmentTerms),
                 ],
             );
+            if (await replacesAnother(this.connection, txCtx, input.uuid as string)) {
+                throw new RebateAgreementError('INVALID', ['VERSION_MISMATCH']);
+            }
             return input.uuid as string;
         });
     }

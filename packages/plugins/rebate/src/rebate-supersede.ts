@@ -43,17 +43,24 @@ export async function startsTooSoon(
     return next !== null && next.periodFrom < earliestStart(today());
 }
 
-// A late approval moves the start; when nothing of the period would be left, the successor goes back to draft.
-export async function noRoomForNotice(
+// A successor replaces its own predecessor only: same partner and currency, starting after it began.
+export async function replacesAnother(
     connection: TransactionalConnection,
     ctx: RequestContext,
     uuid: string,
 ): Promise<boolean> {
-    const next = await successor(connection, ctx, uuid);
-    return next !== null && earliestStart(today()) > next.periodTo;
+    const rows = await ctxQuery<unknown[]>(
+        connection,
+        ctx,
+        `SELECT 1 FROM rebate_agreement a JOIN rebate_agreement p ON p.uuid = a."supersedesUuid"
+          WHERE a.uuid = $1 AND (a."partnerUuid" <> p."partnerUuid" OR a.currency <> p.currency
+             OR a."periodFrom" <= p."periodFrom") LIMIT 1`,
+        [uuid],
+    );
+    return rows.length > 0;
 }
 
-// Call under the partner lock, after the successor became active.
+// Call under the partner lock, after the successor became active; its start is the signed one.
 export async function supersede(
     connection: TransactionalConnection,
     ctx: RequestContext,
@@ -61,19 +68,11 @@ export async function supersede(
 ): Promise<void> {
     const next = await successor(connection, ctx, uuid);
     if (!next) return;
-    const notice = earliestStart(today());
-    const from = next.periodFrom < notice ? notice : next.periodFrom;
-    await ctxQuery(
-        connection,
-        ctx,
-        `UPDATE rebate_agreement SET "periodFrom" = $2, "updatedAt" = now() WHERE uuid = $1`,
-        [uuid, from],
-    );
     await ctxQuery(
         connection,
         ctx,
         `UPDATE rebate_agreement SET "periodTo" = $2::date - 1, "updatedAt" = now()
           WHERE uuid = $1 AND status IN ('active', 'suspended') AND "periodTo" >= $2`,
-        [next.supersedesUuid, from],
+        [next.supersedesUuid, next.periodFrom],
     );
 }

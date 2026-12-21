@@ -148,9 +148,10 @@ const open = (id: string): void => {
                     @changed="page.reload"
                 />
                 <RebateNewVersion
-                    v-if="canManage && ['active', 'suspended'].includes(agreement.status)"
+                    v-if="['active', 'suspended'].includes(agreement.status)"
                     :key="`version-${agreement.uuid}`"
                     :uuid="agreement.uuid"
+                    :can-manage="canManage"
                     @created="open"
                 />
                 <RebateAgreementView
