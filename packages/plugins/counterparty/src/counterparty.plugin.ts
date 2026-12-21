@@ -173,6 +173,7 @@ import { ContractFileController } from './contract-file/contract-file.controller
 import { ContractFileReadService } from './contract-file/contract-file-read.service';
 import { ContractFileService } from './contract-file/contract-file.service';
 import { ContractFileStorageService } from './contract-file/contract-file-storage.service';
+import { ContractStreamFileService } from './contract-file/contract-stream-file.service';
 import { createObjectStore, OBJECT_STORE } from 'shared';
 import {
     ContractFileAdminResolver,
@@ -376,6 +377,7 @@ const adminResolvers = [
         SignedDocumentCheck,
         ContractFileService,
         ContractFileReadService,
+        ContractStreamFileService,
         PowerOfAttorneyErpService,
         PowerOfAttorneyListService,
         CreditLimitCheckService,
@@ -411,6 +413,7 @@ const adminResolvers = [
         TradingPointCustomerService,
         TradingPointLocationReportService,
         ContractService,
+        ContractStreamFileService,
         ContractEditService,
         ContractMovementsPort,
         ContractDependentRegistry,

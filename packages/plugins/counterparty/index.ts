@@ -9,6 +9,10 @@ export { TradingPointLocationReportService } from './src/trading-point-location-
 export type { TradingPointUpsertPayload } from './src/trading-point.service';
 export { ErpIdLookupService } from './src/erp-id-lookup.service';
 export { ContractService } from './src/contract.service';
+export { ContractFileStorageService } from './src/contract-file/contract-file-storage.service';
+export { ContractStreamFileService } from './src/contract-file/contract-stream-file.service';
+export { detectErpFileMime } from './src/contract-file/contract-file-signature';
+export { MAX_CONTRACT_FILE_BYTES } from './src/contract-file/contract-file.constants';
 export { ContractAmendmentService } from './src/contract-amendment.service';
 export { addDays, localIsoDay } from './src/contract-term';
 export { ContractEditService } from './src/contract-edit.service';

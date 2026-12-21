@@ -146,6 +146,8 @@ export type InboundStream =
     // Bank directory and bank accounts (owner = counterparty/organization by owner_type); soft links only.
     | 'bank'
     | 'bank-account'
+    // Contract scans (ContractFileChanged): metadata + pre-signed download URL.
+    | 'contract-file'
     // Issue #181: normalized product photos (ProductPhotoChanged); metadata + pre-signed download URL.
     | 'product-photo'
     // Issue #290: one event per ERP discount setup document (DiscountSetupChanged), see DiscountSetupStreamHandler.
@@ -292,6 +294,7 @@ const ALL_INBOUND_STREAMS_MAP = {
     bank: true,
     'bank-account': true,
     'product-photo': true,
+    'contract-file': true,
     'discount-setup': true,
     'granted-discount': true,
     'retro-bonus-setup': true,

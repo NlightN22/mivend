@@ -39,6 +39,7 @@ function makeOptions(
                 bank: 'bank',
                 'bank-account': 'bank-account',
                 'product-photo': 'product-photo',
+                'contract-file': 'contract-file',
                 'order-registration-result': 'orr',
                 'order-changed': 'oc',
                 'order-cancel-result': 'ocr',

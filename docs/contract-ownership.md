@@ -92,6 +92,11 @@ Contract type is chosen at creation and never edited in mivend, so a non-empty E
   The amendment record is append-only but its attachment can be deleted by anyone holding `ManageContractFiles` (the same
   right as for the other contract files); a deletion leaves a trace only in the change journal, so a soft delete for
   amendment files is a candidate for a later change.
+- **Scans from the ERP** (`contract-file` stream, `docs/ai/erp-streams-map.md`). Stored as ordinary `scan` files with no
+  uploader, so they count for `hasScan`/`hasUnscannedActiveContract`, show in the portal and in the customer's
+  `myContractFiles`, and may be TIFF (portal uploads may not). The stream adds beside portal scans and removes only its
+  own file; a portal scan upload replaces every contract scan, ERP ones included, and an unchanged ERP file does not
+  come back.
 - Not done: limit-change amendments (slice 5). Commitments are slice 3 below.
 
 ## Commitments and consumption (#469 slice 3)

@@ -94,6 +94,7 @@ export const NOT_COMPARABLE_STREAMS: Readonly<Partial<Record<InboundStream, stri
     'contact-person': NO_SUMMARY,
     'personal-contact': NO_SUMMARY,
     setting: NO_SUMMARY,
+    'contract-file': NO_SUMMARY,
     'customer-claim': STORED_AS_RECEIVED,
     'sales-correction': STORED_AS_RECEIVED,
     'order-correction': STORED_AS_RECEIVED,

@@ -56,6 +56,7 @@ import { StockOrganizationStreamHandler } from './handlers/stock-organization.ha
 import { StorageLocationStreamHandler } from './handlers/storage-location.handler';
 import { ManufacturerStreamHandler } from './handlers/manufacturer.handler';
 import { ProductPhotoStreamHandler } from './handlers/product-photo.handler';
+import { ContractFileStreamHandler } from './handlers/contract-file.handler';
 import { UnitStreamHandler } from './handlers/unit.handler';
 import { BankStreamHandler } from './handlers/bank.handler';
 import { BankAccountStreamHandler } from './handlers/bank-account.handler';
@@ -121,6 +122,7 @@ export class IntegrationInboxProcessorService {
         orderChangedHandler: OrderChangedStreamHandler,
         orderCancelResultHandler: OrderCancelResultHandler,
         rebateSettlementHandler: RebateSettlementHandler,
+        contractFileHandler: ContractFileStreamHandler,
         userHandler: UserStreamHandler,
         promoRuleHandler: PromoRuleStreamHandler,
         vatRateHandler: VatRateStreamHandler,
@@ -182,6 +184,7 @@ export class IntegrationInboxProcessorService {
             'order-changed': orderChangedHandler,
             'order-cancel-result': orderCancelResultHandler,
             'rebate-settlement': rebateSettlementHandler,
+            'contract-file': contractFileHandler,
             user: userHandler,
             'promo-rule': promoRuleHandler,
             'vat-rate': vatRateHandler,

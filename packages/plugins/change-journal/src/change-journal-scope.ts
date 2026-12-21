@@ -33,6 +33,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ContractTypeSetting: 'seeded reference row, no write path',
     ContractFile:
         'uploaded file record; it carries its own uploader and time, a replacement is a new row',
+    ContractFileErp:
+        'ERP file mirror written only by the inbox and the download job; holds a temporary signed link',
     RoleDefaultGrant: 'config table written only by migrate and the CLI, never by a user action',
     Session: AUTH,
     AnonymousSession: AUTH,

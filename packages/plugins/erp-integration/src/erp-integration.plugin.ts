@@ -15,6 +15,8 @@ import { ChecksPlugin } from '@mivend/plugin-checks';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
 
 import { ProductPhotoSyncService } from './product-photo-sync.service';
+import { ContractFileSyncService } from './contract-file-sync.service';
+import { createContractFileRecoveryTask } from './contract-file-recovery.scheduled-task';
 import { ProductPhotoRecoveryService } from './product-photo-recovery.service';
 import { createProductPhotoRecoveryTask } from './product-photo-recovery.scheduled-task';
 import { ProductPhotoResolver } from './product-photo.resolver';
@@ -211,6 +213,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         ...STREAM_HANDLERS,
         ProductPhotoSyncService,
         ProductPhotoRecoveryService,
+        ContractFileSyncService,
         ResyncReplayClient,
         UnitLookupService,
         CurrencyResolver,
@@ -348,6 +351,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
                 createKafkaLagPollTask(ErpIntegrationPlugin.options),
                 createExchangeHealthPollTask(ErpIntegrationPlugin.options),
                 createProductPhotoRecoveryTask(ErpIntegrationPlugin.options),
+                createContractFileRecoveryTask(ErpIntegrationPlugin.options),
             ];
         }
         return config;

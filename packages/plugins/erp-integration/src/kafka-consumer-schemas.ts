@@ -1,6 +1,7 @@
 import type { fromBinary } from '@bufbuild/protobuf';
 import {
     CategoryChangedSchema,
+    ContractFileChangedSchema,
     ContactInfoSetEventSchema,
     MultiplePropertyValueChangedSchema,
     ObjectPropertyChangedSchema,
@@ -112,6 +113,7 @@ export const SCHEMA_BY_STREAM: Record<
     'vat-rate': VatRateChangedSchema,
     'point-of-sale': PointOfSaleChangedSchema,
     contract: ContractChangedSchema,
+    'contract-file': ContractFileChangedSchema,
     unit: UnitChangedSchema,
     manufacturer: ManufacturerChangedSchema,
     region: RegionChangedSchema,

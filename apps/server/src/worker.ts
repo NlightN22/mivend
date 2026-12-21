@@ -12,6 +12,7 @@ const ALL_QUEUES_EXCEPT_EMAIL = [
     'update-search-index', // Vendure core (DefaultSearchPlugin), listed so it's never orphaned
     'generate-document', // this project's own (plugin-documents, PdfGeneratorService)
     'product-photo-sync', // this project's own (plugin-erp-integration, ProductPhotoSyncService)
+    'contract-file-sync', // this project's own (plugin-erp-integration, ContractFileSyncService)
     'bulk-batch-run', // this project's own (plugin-bulk-operations, BulkRunQueue)
 ];
 

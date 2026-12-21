@@ -10,6 +10,7 @@ import { ProductTaxCodeFlag } from './entities/product-tax-code-flag.entity';
 import { ProductCategoryFlag } from './entities/product-category-flag.entity';
 import { Manufacturer } from './entities/manufacturer.entity';
 import { ProductPhoto } from './entities/product-photo.entity';
+import { ContractFileErp } from './entities/contract-file-erp.entity';
 import { ProductVariantBarcode } from './entities/product-variant-barcode.entity';
 import { ErpProperty } from './entities/erp-property.entity';
 import { ErpPropertyValue } from './entities/erp-property-value.entity';
@@ -45,6 +46,7 @@ export const PLUGIN_ENTITIES = [
     ProductCategoryFlag,
     Manufacturer,
     ProductPhoto,
+    ContractFileErp,
     ProductVariantBarcode,
     ErpProperty,
     ErpPropertyValue,

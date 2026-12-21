@@ -36,6 +36,7 @@ import { LegalFormStreamHandler } from './handlers/legal-form.handler';
 import { BankStreamHandler } from './handlers/bank.handler';
 import { BankAccountStreamHandler } from './handlers/bank-account.handler';
 import { ProductPhotoStreamHandler } from './handlers/product-photo.handler';
+import { ContractFileStreamHandler } from './handlers/contract-file.handler';
 import { SettlementDocumentStreamHandler } from './handlers/settlement-document.handler';
 import { SettlementDocumentTypeStreamHandler } from './handlers/settlement-document-type.handler';
 import { OrderStatusStreamHandler } from './handlers/order-status.handler';
@@ -120,4 +121,5 @@ export const STREAM_HANDLERS = [
     ObjectPropertyValueStreamHandler,
     MultiplePropertyValueStreamHandler,
     RebateSettlementHandler,
+    ContractFileStreamHandler,
 ];

@@ -55,6 +55,7 @@ function makeOptions(instanceType: 'central' | 'branch'): ErpIntegrationPluginOp
                 bank: 'bank',
                 'bank-account': 'bank-account',
                 'product-photo': 'product-photo',
+                'contract-file': 'contract-file',
                 'order-registration-result': 'erp.order.events.v1',
                 'order-changed': 'erp.order.events.v1',
                 'order-cancel-result': 'erp.order.events.v1',

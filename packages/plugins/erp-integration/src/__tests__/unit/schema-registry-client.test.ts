@@ -34,6 +34,7 @@ const OPTIONS: ErpIntegrationPluginOptions = {
             bank: 'bank',
             'bank-account': 'bank-account',
             'product-photo': 't-product-photo',
+            'contract-file': 't-contract-file',
             'order-registration-result': 't-order-registration-result',
             'order-changed': 'oc',
             'order-cancel-result': 'ocr',
