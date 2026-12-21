@@ -19,11 +19,14 @@ export async function downloadContractFile(
     if (!URL.canParse(url) || new URL(url).protocol !== 'https:') {
         throw new PermanentFileError('download link is not https');
     }
-    // A redirect could leave https, and a presigned link never needs one.
+    // A redirect could leave https, and a presigned link never needs one: retrying cannot help.
     const response = await fetchImpl(url, {
         signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-        redirect: 'error',
+        redirect: 'manual',
     });
+    if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+        throw new PermanentFileError('download link redirects');
+    }
     if ([403, 404, 410].includes(response.status)) {
         throw new PermanentFileError(`download refused with HTTP ${response.status}`);
     }

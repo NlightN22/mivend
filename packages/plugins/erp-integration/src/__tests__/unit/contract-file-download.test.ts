@@ -34,6 +34,19 @@ describe('downloadContractFile', () => {
         );
     });
 
+    it.each([301, 302, 307])('treats a redirect (HTTP %s) as permanent', async status => {
+        const fetchImpl = answering(
+            () => new Response(null, { status, headers: { location: 'https://files.example/x' } }),
+        );
+        await expect(downloadContractFile(URL_OK, SHA256, fetchImpl)).rejects.toThrow(
+            PermanentFileError,
+        );
+        expect(fetchImpl).toHaveBeenCalledWith(
+            URL_OK,
+            expect.objectContaining({ redirect: 'manual' }),
+        );
+    });
+
     it('keeps a server error retryable', async () => {
         const failing = answering(() => new Response('', { status: 503 }));
         const error = await downloadContractFile(URL_OK, SHA256, failing).catch(e => e);

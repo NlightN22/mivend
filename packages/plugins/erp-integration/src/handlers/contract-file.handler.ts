@@ -69,7 +69,10 @@ export class ContractFileStreamHandler implements InboundStreamHandler {
             existing?.status === 'downloaded' &&
             existing.contentHash === contentHash &&
             existing.contractErpId === contractErpId &&
-            existing.fileName === fileName;
+            existing.fileName === fileName &&
+            // A portal upload or delete may have removed the scan; the same content then comes back.
+            existing.contractFileUuid !== null &&
+            (await this.files.exists(ctx, existing.contractFileUuid));
         const refusal =
             sizeBytes > MAX_CONTRACT_FILE_BYTES
                 ? 'file exceeds the size limit'

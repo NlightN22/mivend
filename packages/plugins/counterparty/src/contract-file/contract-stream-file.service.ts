@@ -33,6 +33,13 @@ export class ContractStreamFileService {
         return contract ? Number(contract.id) : null;
     }
 
+    async exists(ctx: RequestContext, uuid: string): Promise<boolean> {
+        const file = await this.connection
+            .getRepository(ctx, ContractFile)
+            .findOne({ where: { uuid } });
+        return file !== null;
+    }
+
     // The bytes go in before any row refers to them; an unused uuid is dropped with discard().
     async writeBytes(uuid: string, data: Buffer): Promise<void> {
         await this.storage.write(uuid, data);

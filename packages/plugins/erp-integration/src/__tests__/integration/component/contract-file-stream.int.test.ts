@@ -239,6 +239,16 @@ describe('contract-file stream against real Postgres', () => {
         expect(await dataSource.getRepository(mirrorSchema).count()).toBe(1);
     });
 
+    it('brings a scan removed in the portal back when the same content is delivered again', async () => {
+        await download();
+        await dataSource.getRepository(fileSchema).clear();
+
+        await download();
+
+        expect(await files()).toHaveLength(1);
+        expect(enqueued).toEqual(['f-1', 'f-1']);
+    });
+
     it('drops a download overtaken by a deletion', async () => {
         await deliver(event());
         const job = sync.syncFile(ctx, 'f-1');
