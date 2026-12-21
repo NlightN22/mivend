@@ -6,7 +6,9 @@ withDefaults(defineProps<{ badge: string; placeholder?: string }>(), { placehold
 
 <template>
     <span class="mv-in-development">
-        <span class="mv-in-development__value" aria-hidden="true">{{ placeholder }}</span>
+        <span v-if="placeholder" class="mv-in-development__value" aria-hidden="true">{{
+            placeholder
+        }}</span>
         <MvStatusBadge variant="neutral">{{ badge }}</MvStatusBadge>
     </span>
 </template>
