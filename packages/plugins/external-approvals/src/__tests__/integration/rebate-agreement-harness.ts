@@ -13,6 +13,7 @@ import {
     RebateProgramApprovalPort,
     RebateProgramApprovalService,
     RebateProgramService,
+    RebateAgreementContract,
     RebateSettlement,
     RebateSettlementAdjustment,
     RebateSettlementApprovalPort,
@@ -44,6 +45,7 @@ export const TEMPLATE = '44444444-4444-4444-8444-444444444444';
 const ENTITIES = [
     ExternalRebateAgreementApprovalRequest,
     ExternalApprovalResult,
+    RebateAgreementContract,
     RebateSettlement,
     RebateSettlementAdjustment,
 ];
@@ -83,7 +85,9 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     });
     await dataSource.initialize();
     await dataSource.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
-    await dataSource.query(`CREATE TABLE contract (id serial primary key, currency varchar)`);
+    await dataSource.query(
+        `CREATE TABLE contract (id serial primary key, currency varchar, "erpId" varchar, "counterpartyId" varchar, "organizationId" varchar, "isActive" boolean default true, "autoRenewal" boolean default false, "finishedOn" date, "validTo" date, "isCustomerContract" boolean default true, "updatedAt" timestamp default now())`,
+    );
     await dataSource.query(
         `CREATE TABLE counterparty (id int primary key, "erpId" varchar, "shortName" varchar)`,
     );
