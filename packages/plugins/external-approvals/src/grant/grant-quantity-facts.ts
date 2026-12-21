@@ -3,7 +3,7 @@ import { ctxQuery } from 'shared';
 
 import type { GrantBenefitFacts } from './grant-benefit-note';
 
-interface QuantityPayload {
+export interface QuantityPayload {
     gift?: {
         triggerProductId: string;
         triggerQuantity: number;

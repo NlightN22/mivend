@@ -283,7 +283,10 @@ describe('DiscountRuleService', () => {
 
             expect(mockQb.where).toHaveBeenCalledWith(
                 '(dr.priceTypeCode = :priceTypeCode OR dr.benefitType IN (:...priced))',
-                { priceTypeCode: 'WHOLESALE', priced: ['final-discount', 'fixed-price'] },
+                {
+                    priceTypeCode: 'WHOLESALE',
+                    priced: ['final-discount', 'fixed-price', 'gift', 'bundle'],
+                },
             );
             expect(mockQb.andWhere).toHaveBeenCalledWith(
                 'dr.validFrom <= :now AND dr.validTo >= :now',

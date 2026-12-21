@@ -7,6 +7,7 @@ import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
 import { quantityFacts } from './grant-quantity-facts';
+import type { QuantityPayload } from './grant-quantity-facts';
 import { ExternalGrantApprovalRequest } from '../entities/external-grant-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
@@ -38,6 +39,8 @@ interface FactsRow {
         justification: string;
         commitmentMissAction?: string | null;
         ladder?: GrantBenefitFacts['ladder'];
+        gift?: QuantityPayload['gift'];
+        bundle?: QuantityPayload['bundle'];
         counterpartyIds: string[] | null;
         supersedesDiscountRuleId: string | null;
         floorLines?: FloorLine[];
