@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { MvNotice } from '@mivend/ui-kit';
 import RebateScopeSection from './RebateScopeSection.vue';
 
-defineProps<{ ownerUuid?: string }>();
+// Barred conditions stay mounted, and visible while some are saved, so they can be cleared.
+defineProps<{ ownerUuid?: string; barred?: boolean }>();
 const { t } = useI18n();
 const goods = ref<InstanceType<typeof RebateScopeSection> | null>(null);
 const counterparties = ref<InstanceType<typeof RebateScopeSection> | null>(null);
@@ -36,6 +37,7 @@ defineExpose({ check, save, state });
 
 <template>
     <details
+        v-show="!barred || state.goods || state.counterparties"
         class="agreement-scopes"
         :open="opened"
         data-testid="agreement-scopes"

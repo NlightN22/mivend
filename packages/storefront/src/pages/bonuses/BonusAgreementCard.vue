@@ -97,7 +97,11 @@ const moneyScale = computed(
                             : t('bonuses.progress.purchases', { fact: money(progress.factAmount) })
                     }}
                 </p>
-                <p v-if="progress.volumeKg != null" class="bon-fact" data-testid="bonus-volume">
+                <p
+                    v-if="progress.volumeKg != null && !commitment"
+                    class="bon-fact"
+                    data-testid="bonus-volume"
+                >
                     {{
                         t('bonuses.progress.shipped', {
                             volume: formatKilograms(progress.volumeKg),

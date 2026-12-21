@@ -33,13 +33,13 @@ const view = computed(() =>
 <template>
     <div v-if="view && progress" class="rebate-progress">
         <div
-            v-if="!growthPending(progress)"
+            v-if="!growthPending(progress) && !progress.commitment"
             class="rebate-progress__rate"
             data-testid="partner-rebate-rate"
         >
             {{ t('partners.rebate.rate', { rate: formatPercent(view.ratePercent) }) }}
             <span
-                v-if="view.stepLabel.current && !progress.assortment && !progress.commitment"
+                v-if="view.stepLabel.current && !progress.assortment"
                 class="rebate-progress__step"
                 >{{ t('partners.rebate.step', view.stepLabel) }}</span
             >
@@ -125,7 +125,7 @@ const view = computed(() =>
             {{ t('partners.rebate.topStep') }}
         </p>
         <p
-            v-if="progress.volumeKg != null"
+            v-if="progress.volumeKg != null && !progress.commitment"
             class="rebate-progress__meta"
             data-testid="partner-rebate-volume"
         >

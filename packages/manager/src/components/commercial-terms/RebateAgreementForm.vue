@@ -245,7 +245,7 @@ async function send(): Promise<void> {
                 </MvFormField>
             </div>
         </details>
-        <RebateAgreementScopes ref="scopes" :owner-uuid="editing?.uuid" />
+        <RebateAgreementScopes ref="scopes" :owner-uuid="editing?.uuid" :barred="fulfilling" />
         <RebateTermsSummary
             v-if="confirming"
             :rows="summaryRows"

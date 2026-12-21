@@ -61,7 +61,7 @@ const { t } = useI18n();
                 })
             }}
         </p>
-        <div class="rebate-view__scopes">
+        <div v-if="!agreement.commitmentTerms" class="rebate-view__scopes">
             <RebateScopeSummary
                 :title="t('rebateTerms.scope.goods')"
                 subject-type="product"

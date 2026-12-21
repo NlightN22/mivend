@@ -19,7 +19,11 @@ const { t, te } = useI18n();
 </script>
 
 <template>
-    <div v-if="commitmentTerms" class="assortment-terms" data-testid="rebate-fulfilment-terms">
+    <div
+        v-if="commitmentTerms"
+        class="assortment-terms assortment-terms--quiet"
+        data-testid="rebate-fulfilment-terms"
+    >
         <p class="assortment-terms__rule">
             {{
                 t('rebateFulfilment.target', {
@@ -57,7 +61,7 @@ const { t, te } = useI18n();
     </div>
     <div
         v-else-if="growth"
-        class="assortment-terms assortment-terms--growth"
+        class="assortment-terms assortment-terms--growth assortment-terms--quiet"
         data-testid="rebate-growth-terms"
     >
         <p class="assortment-terms__rule">{{ t('rebateGrowth.formula') }}</p>
@@ -121,7 +125,7 @@ const { t, te } = useI18n();
     margin-top: 8px;
 }
 
-.assortment-terms--growth .assortment-terms__rule {
+.assortment-terms--quiet .assortment-terms__rule {
     font-size: 13px;
     color: var(--app-text-grey);
 }
