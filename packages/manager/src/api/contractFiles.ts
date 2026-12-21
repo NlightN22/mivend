@@ -1,4 +1,6 @@
 import { signInHeaders, signInUrl } from '@mivend/ui-kit/src/composables/signIn/signInRequest';
+import { MAX_UPLOAD_BYTES } from 'shared/src/upload-limits';
+
 import { i18n } from '../i18n';
 import { adminApi, AdminApiError } from './client';
 import {
@@ -47,9 +49,6 @@ export async function countContractsWithoutScan(counterpartyId: string): Promise
 export async function deleteContractFile(uuid: string): Promise<void> {
     await adminApi(DeleteContractFileDocument, { uuid });
 }
-
-// Mirrors the server's upload limit (contract-file.constants.ts); the portal nginx allows a bit more.
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 function tooLargeError(): AdminApiError {
     const limitMb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));

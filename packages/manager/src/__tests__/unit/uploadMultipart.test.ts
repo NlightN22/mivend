@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { MAX_UPLOAD_BYTES, uploadMultipart } from '../../api/contractFiles';
+import { MAX_UPLOAD_BYTES } from 'shared/src/upload-limits';
+
+import { uploadMultipart } from '../../api/contractFiles';
 
 const file = (size: number): File => {
     const f = new File(['x'], 'scan.pdf', { type: 'application/pdf' });
@@ -19,7 +21,7 @@ describe('uploadMultipart size limit', () => {
             uploadMultipart('mutation X { x }', {}, file(MAX_UPLOAD_BYTES + 1)),
         ).rejects.toMatchObject({
             code: 'CONTRACT_FILE_TOO_LARGE',
-            message: expect.stringContaining('5'),
+            message: expect.stringContaining('20'),
         });
         expect(fetchMock).not.toHaveBeenCalled();
     });
