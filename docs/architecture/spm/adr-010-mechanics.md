@@ -65,7 +65,7 @@ Chosen by the lead session as the simplest option that needs no contract change;
 - **Storage (built).** The activity has `kind` `gift` or `bundle` and the mechanic in `mechanics` (product ids, quantities, and for a
   bundle the percent); the grant request payload carries the same. The settled approval writes the rules like ladder steps, with
   `benefitType` `gift` or `bundle` and the products' ERP ids: a gift is one rule (`triggerProductErpId`, `triggerQuantity`,
-  `giftProductErpId`, `giftQuantity`, percent 100 for the approval route), a bundle is one rule per part (`triggerProductErpId`,
+  `giftProductErpId`, `giftQuantity`, percent 100 for the approval route: approval thresholds see 100, not the real money; the budget counts the real spend), a bundle is one rule per part (`triggerProductErpId`,
   `triggerQuantity`, the shared percent), the first keeping the document's rule id and the others `:part-N` with `parentRuleId`.
   No migration. Both are price benefits: read for every price type, never a percent source, scoped by the grant.
 - **Evaluation (built).** Counted quantities are the order's line quantities, as for the promo triggers. A gift gives
