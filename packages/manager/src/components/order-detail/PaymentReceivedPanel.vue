@@ -27,7 +27,7 @@ const label = computed(() =>
 </script>
 
 <template>
-    <MvPopover v-if="allowed && pending">
+    <MvPopover v-if="pending">
         <template #trigger>
             <button
                 type="button"
@@ -40,7 +40,10 @@ const label = computed(() =>
             </button>
         </template>
         <span>{{ t('orderDetail.payment.hint') }}</span>
-        <MvButton :loading="confirming" @click="confirm">{{ label }}</MvButton>
+        <MvButton :loading="confirming" :disabled="!allowed" @click="confirm">{{ label }}</MvButton>
+        <span v-if="!allowed" data-testid="payment-rights-note">{{
+            t('orderDetail.rights.payment')
+        }}</span>
         <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
     </MvPopover>
 </template>

@@ -78,12 +78,19 @@ function onMenu(key: string): void {
             <MvButton
                 v-if="actions.cancel"
                 variant="secondary"
+                :disabled="actions.cancelDisabled"
                 :aria-label="t('orderDetail.actions.cancelOrder')"
+                aria-describedby="order-actions-notes"
                 @click="cancelOpen = true"
             >
                 {{ t('orderDetail.actions.cancel') }}
             </MvButton>
             <MvActionMenu :items="actions.menu" @select="onMenu" />
+        </div>
+        <div v-if="actions.notes.length" id="order-actions-notes" data-testid="actions-notes">
+            <p v-for="note in actions.notes" :key="note" class="header-actions__reason">
+                {{ note }}
+            </p>
         </div>
         <p
             v-if="confirm.offered && !confirm.allowed"

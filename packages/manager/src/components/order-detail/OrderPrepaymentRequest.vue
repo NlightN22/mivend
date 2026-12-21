@@ -28,9 +28,8 @@ async function load(): Promise<void> {
 }
 watch(() => [props.orderId, props.approvalState] as const, load, { immediate: true });
 
-const showButton = computed(() =>
-    isPrepaymentRequestShown(view.value, authStore.hasPermission('ConfirmOrder')),
-);
+const canConfirm = computed(() => authStore.hasPermission('ConfirmOrder'));
+const showButton = computed(() => isPrepaymentRequestShown(view.value));
 const stateKey = computed(() => prepaymentStateKey(view.value?.state ?? null));
 
 async function request(): Promise<void> {
@@ -56,9 +55,12 @@ async function request(): Promise<void> {
         </p>
         <template v-else>
             <p class="prepayment__hint">{{ t('externalApprovals.prepayment.hint') }}</p>
-            <MvButton :disabled="saving" @click="request">{{
+            <MvButton :disabled="saving || !canConfirm" @click="request">{{
                 t('externalApprovals.prepayment.request')
             }}</MvButton>
+            <p v-if="!canConfirm" class="prepayment__hint" data-testid="prepayment-rights-note">
+                {{ t('orderDetail.rights.credit') }}
+            </p>
         </template>
     </MvPanel>
 </template>

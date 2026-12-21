@@ -33,9 +33,6 @@ export function prepaymentStateVariant(state: string | null): StatusBadgeVariant
     return state === 'rejected' ? 'danger' : 'warning';
 }
 
-export function isPrepaymentRequestShown(
-    view: PrepaymentApproval | null,
-    canConfirm: boolean,
-): boolean {
-    return !!view && view.canRequest && !view.state && canConfirm;
+export function isPrepaymentRequestShown(view: PrepaymentApproval | null): boolean {
+    return !!view && view.canRequest && !view.state;
 }

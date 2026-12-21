@@ -100,3 +100,8 @@ Use `components/pickers/FacetValuePicker.vue` (search the property, then search 
 Never query `facets { values }`; labels of stored ids are read by id (`facetValuesByIds`).
 
 5. **Problem colours follow the policy consequence.** Never write a tone by hand; see `docs/ui-standards.md` "Problem tones".
+
+5. **A right controls a button's activity, never a viewer's knowledge (owner, 2026-12-20).** Badges, reason panels and
+   hints are shown to everyone who can open the page; an action the caller may not take stays visible, inactive, with a
+   short note naming who can (`orderDetail.rights.*`, `OrderRightsNote`). Hide a button only when the page state makes
+   the action impossible (a cancelled order, no reservation yet), never because of a missing right; data scope still applies.

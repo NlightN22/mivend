@@ -35,9 +35,7 @@ export function useOrderHeaderCommands(deps: {
         () => deps.order.value?.id ?? '',
         () => deps.onCancelled(),
     );
-    const cancelVisible = computed(
-        () => cancelFlow.allowed.value && !!deps.order.value?.cancellable,
-    );
+    const cancelOffered = computed(() => !!deps.order.value?.cancellable);
     const answer = useOrderConfirmability(deps.order, () => deps.reservation.canConfirm.value);
     const confirm = computed(() =>
         confirmControl(
@@ -58,7 +56,8 @@ export function useOrderHeaderCommands(deps: {
                 canExtend: deps.reservation.canExtend.value,
                 termPending: deps.reservation.pending.value,
                 canSeeChecks: deps.canSeeChecks(),
-                cancelVisible: cancelVisible.value,
+                cancelOffered: cancelOffered.value,
+                cancelAllowed: cancelFlow.allowed.value,
                 canCut: deps.canCut(),
             },
             mobile.value,
@@ -73,7 +72,7 @@ export function useOrderHeaderCommands(deps: {
         cancelFlow,
         actions,
         confirm,
-        canCancel: cancelVisible,
+        canCancel: computed(() => cancelOffered.value && cancelFlow.allowed.value),
     };
 }
 

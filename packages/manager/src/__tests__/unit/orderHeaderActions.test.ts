@@ -8,7 +8,8 @@ const base: HeaderActionInputs = {
     termPending: false,
     canExtend: true,
     canSeeChecks: true,
-    cancelVisible: true,
+    cancelOffered: true,
+    cancelAllowed: true,
     canCut: false,
 };
 // The order's own proforma invoices and documents are reachable from the menu in every state.
@@ -26,18 +27,20 @@ describe('header action gating', () => {
         expect(headerActions({ ...base, confirm: hidden }, false).confirm).toBe(false);
     });
 
-    it('offers release to a confirmer and extend only with an extension limit, after confirming', () => {
+    it('keeps release and extend visible after confirming and disables what the caller may not do', () => {
+        const disabled = (i: Partial<HeaderActionInputs>): string[] =>
+            headerActions({ ...base, ...i }, false)
+                .menu.filter(m => m.disabled)
+                .map(m => m.key);
         expect(keys({})).toEqual(['recompute', ...LISTS]);
         expect(keys({ reserved: true })).toEqual(['recompute', ...LISTS, 'release', 'extend']);
-        expect(keys({ reserved: true, canExtend: false })).toEqual([
+        expect(disabled({ reserved: true })).toEqual([]);
+        expect(disabled({ reserved: true, canExtend: false })).toEqual(['extend']);
+        expect(disabled({ reserved: true, canConfirm: false })).toEqual(['recompute', 'release']);
+        expect(keys({ reserved: true, termPending: true })).toEqual([
             'recompute',
             ...LISTS,
             'release',
-        ]);
-        expect(keys({ reserved: true, canConfirm: false })).toEqual([
-            'recompute',
-            ...LISTS,
-            'extend',
         ]);
     });
 
@@ -50,19 +53,31 @@ describe('header action gating', () => {
         expect(keys({ canSeeChecks: false })).toEqual(LISTS);
     });
 
-    it('shows cancel only when the caller may and the order is cancellable', () => {
-        expect(headerActions({ ...base, cancelVisible: false }, false).cancel).toBe(false);
-        expect(headerActions(base, false).cancel).toBe(true);
+    it('shows cancel for a cancellable order, inactive and explained without the right', () => {
+        expect(headerActions({ ...base, cancelOffered: false }, false).cancel).toBe(false);
+        const allowed = headerActions(base, false);
+        expect([allowed.cancel, allowed.cancelDisabled, allowed.notes]).toEqual([true, false, []]);
+        const refused = headerActions({ ...base, cancelAllowed: false }, false);
+        expect([refused.cancel, refused.cancelDisabled]).toEqual([true, true]);
+        expect(refused.notes).toHaveLength(1);
+    });
+
+    it('explains an inactive release or extend', () => {
+        const none = headerActions({ ...base, reserved: true, canExtend: false }, false);
+        expect(none.notes).toHaveLength(1);
+        expect(headerActions({ ...base, reserved: true }, false).notes).toEqual([]);
     });
 
     it('moves confirm and cancel into the menu on mobile, with the same gates', () => {
         const m = headerActions(base, true);
         expect([m.confirm, m.cancel]).toEqual([false, false]);
         expect(m.menu.map(i => i.key)).toEqual(['confirm', 'recompute', ...LISTS, 'cancel']);
-        expect(keys({ cancelVisible: false, confirm: hidden }, true)).toEqual([
+        expect(keys({ cancelOffered: false, confirm: hidden }, true)).toEqual([
             'recompute',
             ...LISTS,
         ]);
         expect(headerActions({ ...base, confirm: refused }, true).menu[0]?.disabled).toBe(true);
+        const cancel = headerActions({ ...base, cancelAllowed: false }, true).menu.at(-1);
+        expect([cancel?.key, cancel?.disabled]).toEqual(['cancel', true]);
     });
 });

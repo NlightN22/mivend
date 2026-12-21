@@ -26,7 +26,8 @@ const saving = ref(false);
 const error = ref('');
 
 const selected = computed(() => options.value.find(o => o.isSelected) ?? null);
-const canChange = computed(() => authStore.hasPermission('UpdateOrder') && !props.locked);
+const hasRight = computed(() => authStore.hasPermission('UpdateOrder'));
+const canChange = computed(() => hasRight.value && !props.locked);
 const selectOptions = computed(() =>
     options.value.map(o => ({
         value: o.erpId,
@@ -74,6 +75,12 @@ watch(() => props.orderId, load, { immediate: true });
                     :disabled="!canChange || saving"
                     @update:model-value="change"
                 />
+                <span
+                    v-if="!hasRight"
+                    class="order-contract__note"
+                    data-testid="contract-rights-note"
+                    >{{ t('orderDetail.rights.contract') }}</span
+                >
                 <MvPopover v-if="blockedSkus.length">
                     <template #trigger>
                         <MvFlagChip
@@ -116,6 +123,7 @@ watch(() => props.orderId, load, { immediate: true });
     gap: 10px;
 }
 
+.order-contract__note,
 .order-contract__hint {
     font-size: 13px;
     color: var(--el-text-color-secondary);

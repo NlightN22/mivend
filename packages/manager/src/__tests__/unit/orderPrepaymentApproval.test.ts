@@ -10,11 +10,10 @@ import {
 describe('prepayment credit request view', () => {
     it('shows the button only for a requestable order without a request and a staff right', () => {
         const open = { canRequest: true, state: null };
-        expect(isPrepaymentRequestShown(open, true)).toBe(true);
-        expect(isPrepaymentRequestShown(open, false)).toBe(false);
-        expect(isPrepaymentRequestShown({ canRequest: false, state: null }, true)).toBe(false);
-        expect(isPrepaymentRequestShown({ canRequest: true, state: 'waiting' }, true)).toBe(false);
-        expect(isPrepaymentRequestShown(null, true)).toBe(false);
+        expect(isPrepaymentRequestShown(open)).toBe(true);
+        expect(isPrepaymentRequestShown({ canRequest: false, state: null })).toBe(false);
+        expect(isPrepaymentRequestShown({ canRequest: true, state: 'waiting' })).toBe(false);
+        expect(isPrepaymentRequestShown(null)).toBe(false);
     });
 
     it('maps each state to a translated key in both languages and a badge variant', () => {

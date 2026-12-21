@@ -40,7 +40,7 @@ const notAcceptedReason = computed(() =>
         ? rejectedRequestReason(props.detail)
         : null,
 );
-const canResend = computed(() => requestFailed.value && authStore.hasPermission('ConfirmOrder'));
+const canResend = computed(() => authStore.hasPermission('ConfirmOrder'));
 const resending = ref(false);
 
 async function resend(): Promise<void> {
@@ -94,10 +94,13 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
                 </template>
             </span>
         </p>
-        <p v-if="canResend" class="external-approval__reason">
-            <MvButton :disabled="resending" @click="resend">{{
+        <p v-if="requestFailed" class="external-approval__reason">
+            <MvButton :disabled="resending || !canResend" @click="resend">{{
                 t('externalApprovals.order.resend')
             }}</MvButton>
+            <span v-if="!canResend" data-testid="resend-rights-note">{{
+                t('orderDetail.rights.resend')
+            }}</span>
         </p>
     </MvPanel>
 </template>

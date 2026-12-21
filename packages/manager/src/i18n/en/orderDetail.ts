@@ -36,6 +36,14 @@ export default {
         period: 'Reservation period (days)',
     },
     rights: {
+        proforma: 'Proforma invoices are requested and withdrawn by a manager or operator.',
+        resend: 'The approval request is resent by a manager with the right to confirm orders.',
+        cancel: 'Orders are cancelled by a manager with the right to cancel orders.',
+        reservation:
+            'The reservation is released or extended by a manager with the right to confirm orders or to extend reservations.',
+        payment: 'Receipt of payment is confirmed by a manager with the right to confirm payments.',
+        credit: 'The credit limit is requested by a manager with the right to confirm orders.',
+        contract: 'The contract of the order is changed by a manager or operator.',
         confirm: 'Orders are confirmed by a manager or operator.',
         lines: 'Order lines are changed by a manager or operator.',
         price: 'Prices are changed by a manager or operator.',

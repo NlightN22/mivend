@@ -108,9 +108,10 @@ onMounted(() => void load());
                 }}
             </div>
             <MvButton
-                v-if="allowed && proformaInvoice.displayStatus === 'current'"
+                v-if="proformaInvoice.displayStatus === 'current'"
                 variant="secondary"
                 size="sm"
+                :disabled="!allowed"
                 @click="withdraw(proformaInvoice.id)"
                 >{{ t('orderDetail.proformaPanel.withdraw') }}</MvButton
             >
@@ -126,17 +127,27 @@ onMounted(() => void load());
             </MvNotice>
         </div>
         <MvButton
-            v-if="allowed && !cancelled"
+            v-if="!cancelled"
             variant="secondary"
             :loading="requesting"
+            :disabled="!allowed"
             @click="request"
             >{{ t('orderDetail.proformaPanel.request') }}</MvButton
         >
+        <p v-if="!allowed && !cancelled" class="pi-note" data-testid="proforma-rights-note">
+            {{ t('orderDetail.rights.proforma') }}
+        </p>
         <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
     </MvPanel>
 </template>
 
 <style scoped>
+.pi-note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+}
+
 .pi-row {
     display: grid;
     gap: 4px;
