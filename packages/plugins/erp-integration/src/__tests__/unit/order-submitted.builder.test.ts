@@ -9,7 +9,7 @@ import { PAYMENT_SKIP_REASON } from '../../order-checks/payment-send-hold';
 import { APPROVAL_SKIP_REASON } from '../../order-checks/approval-send-hold';
 import { HELD_SKIP_REASON } from '../../order-checks/order-send-hold.service';
 import { OrderReservationSource } from '../../order-reservation-source';
-import { OrderSubmittedBuilder } from '../../order-submitted.builder';
+import { linePrices, OrderSubmittedBuilder } from '../../order-submitted.builder';
 import type { OutboundBuildResult } from '../../outbound-gateway';
 import { ORDER_EVENTS_SCHEMA } from '../../schemas/order-events.schema';
 
@@ -423,7 +423,7 @@ describe('OrderSubmittedBuilder', () => {
             productVariant: { productId: 'variant-product-1' },
         };
         const builder = makeBuilder({
-            order: { ...makeOrder([line]), shippingWithTax: 0 },
+            order: { ...makeOrder([line]), totalWithTax: 9000, shippingWithTax: 0 },
             reservations: [
                 {
                     orderLineId: 'line-1',
@@ -472,7 +472,7 @@ describe('OrderSubmittedBuilder', () => {
                 lineDiscountAmountWithTax: 1000,
             },
         ]);
-        expect(payload).toMatchObject({ shippingWithTax: 0, totalWithTax: 10000 });
+        expect(payload).toMatchObject({ shippingWithTax: 0, totalWithTax: 9000 });
     });
 
     it('ignores a released/expired reservation: it falls back like an unreserved order', async () => {
@@ -955,6 +955,31 @@ describe('OrderSubmittedBuilder', () => {
         it('skips a courier order whose point is unknown instead of sending it as pickup', async () => {
             const result = await buildDeliveryResult('freight-delivery', null);
             expect(result.kind).toBe('skip');
+        });
+    });
+});
+
+describe('linePrices', () => {
+    const line = (amount: number, net: number, list: number, rate = 20): never =>
+        ({
+            proratedLinePriceWithTax: amount,
+            proratedLinePrice: net,
+            linePriceWithTax: list,
+            taxRate: rate,
+        }) as never;
+
+    it('keeps the line amounts of an order discount spread over two lines summing to the total', () => {
+        const a = linePrices(line(3333, 2778, 3500), 3);
+        const b = linePrices(line(6667, 5556, 7000), 7);
+        expect((a.lineAmountWithTax ?? 0) + (b.lineAmountWithTax ?? 0)).toBe(10000);
+        expect(a).toMatchObject({ lineTaxAmount: 555, lineDiscountAmountWithTax: 167 });
+        expect(b.unitPriceWithTax).toBe(952);
+    });
+
+    it('prices a pack line per pack and never reports a negative discount', () => {
+        expect(linePrices(line(1000, 833, 900), 4)).toMatchObject({
+            unitPriceWithTax: 250,
+            lineDiscountAmountWithTax: 0,
         });
     });
 });

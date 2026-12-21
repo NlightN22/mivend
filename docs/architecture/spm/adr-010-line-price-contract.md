@@ -1,6 +1,6 @@
 # ADR-010: line prices in the order event (design note, not built)
 
-Status: decided 2026-12-21 (owner: mivend is the source of truth for orders, 1C takes prices and discounts from us as final). Contract 0.126.0; the mivend producer sends the fields once the Integration Service and the 1C handlers confirm support.
+Status: decided 2026-12-21 (owner: mivend is the source of truth for orders, 1C takes prices and discounts from us as final). Contract 0.126.0; the mivend producer always sends the fields (no switch, owner rule); an old consumer ignores them and 1C keeps today's behaviour until its handlers use them.
 
 ## Problem
 
@@ -27,7 +27,7 @@ Order level: optional `shippingWithTax` (zero today). The contract text holds th
 
 Rounding: the line amount is computed once per line (as the order does today) and is never recomputed from the unit
 price; the unit price is its quotient rounded half up, informational for 1C. A gift or bundle is already a lower line
-amount (ADR-010 mechanics), so it needs no field of its own. The discount against the catalog list price is sent as the informational `lineDiscountAmountWithTax`; the trace stays here.
+amount (ADR-010 mechanics), so it needs no field of its own. `linePriceWithTax` is the line at the unit price resolved before promotions, so the discount covers promotions and special terms, not the customer's price type. It is sent as the informational `lineDiscountAmountWithTax`; the trace stays here.
 
 Same fields on every re-send after an order change. Absent fields mean "price as today", so the change is
 forward-compatible; the version is a minor bump of event-contracts, published by us after the Integration Service has
