@@ -50,9 +50,13 @@ async function create(): Promise<void> {
             <MvFormField id="rebate-version-from" :label="t('rebatePages.version.from')">
                 <MvDateField v-model="from" />
             </MvFormField>
-            <MvButton variant="secondary" native-type="button" :disabled="busy" @click="open = false">{{
-                t('partners.rebate.form.close')
-            }}</MvButton>
+            <MvButton
+                variant="secondary"
+                native-type="button"
+                :disabled="busy"
+                @click="open = false"
+                >{{ t('partners.rebate.form.close') }}</MvButton
+            >
             <MvButton native-type="submit" :loading="busy" :disabled="!from">{{
                 t('rebatePages.version.create')
             }}</MvButton>
