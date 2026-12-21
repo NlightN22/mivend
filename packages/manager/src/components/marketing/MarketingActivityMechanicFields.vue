@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvFormField, MvNotice, MvSelect } from '@mivend/ui-kit';
 import type { MarketingFormState } from '../../composables/useMarketingForm';
 import TemplateRangeHint from '../document-template/TemplateRangeHint.vue';
+import GiftBundleFields from './GiftBundleFields.vue';
 import LadderFields from './LadderFields.vue';
 
 const props = defineProps<{ state: MarketingFormState }>();
@@ -13,6 +14,11 @@ const { form } = m;
 const percentRule = computed(() => m.templates.state('discountPercent'));
 const error = computed(() =>
     m.errors.value.ladder ? t(`marketing.form.errors.${m.errors.value.ladder}`) : '',
+);
+const quantityError = computed(() =>
+    m.errors.value.quantityMechanic
+        ? t(`marketing.form.errors.${m.errors.value.quantityMechanic}`)
+        : '',
 );
 </script>
 
@@ -40,6 +46,11 @@ const error = computed(() =>
             :disabled="m.ladderLocked.value"
         />
         <TemplateRangeHint :state="percentRule" />
+    </div>
+
+    <div v-if="m.quantityKind.value" class="mechanic-fields" data-field="quantityMechanic">
+        <MvNotice v-if="quantityError" variant="error">{{ quantityError }}</MvNotice>
+        <GiftBundleFields :kind="m.quantityKind.value" :gift="form.gift" :bundle="form.bundle" />
     </div>
 </template>
 

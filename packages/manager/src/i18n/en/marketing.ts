@@ -12,7 +12,7 @@ export default {
         pending: 'Pending approval',
         rejected: 'Rejected',
     },
-    kind: { discount: 'Discount', ladder: 'Threshold discount' },
+    kind: { discount: 'Discount', ladder: 'Threshold discount', gift: 'Gift', bundle: 'Bundle' },
     scope: { all: 'All customers', customers: 'Selected customers' },
     columns: {
         partner: 'Partner',
@@ -61,11 +61,30 @@ export default {
             range: 'Outside the template range',
         },
     },
+    gift: {
+        summary: 'Buy {triggerQuantity} x {trigger}: {giftQuantity} x {gift} free',
+        triggerProduct: 'Product to buy',
+        triggerQuantity: 'Quantity to buy',
+        giftProduct: 'Gift product',
+        giftQuantity: 'Free units',
+        hint: 'The customer adds the gift product to the order; its free units are priced at zero, the rest at the usual price.',
+    },
+    bundle: {
+        summary: '{percent}% off when all are in the order: {parts}',
+        percent: 'Discount on the set, %',
+        part: 'Product {n}',
+        quantity: 'Minimum quantity',
+        add: 'Add a product',
+        remove: 'Remove',
+        hint: 'The discount applies to these products only when every one of them is in the order in the minimum quantity.',
+    },
     form: {
         mechanic: 'Mechanic',
         mechanics: {
             'additional-discount': 'Percent discount',
             ladder: 'Steps by weight or amount',
+            gift: 'Gift for a purchase',
+            bundle: 'Bundle of products',
         },
         title: 'New marketing activity',
         name: 'Name',
@@ -92,6 +111,9 @@ export default {
         justificationHint: 'Required',
         errorSummary: 'Check the highlighted fields',
         errors: {
+            giftInvalid: 'Pick both products and enter whole quantities above 0',
+            bundleInvalid:
+                'Enter a percent from 1 to 100 and 2 to 10 different products with whole quantities',
             ladderInvalid: 'Check the discount steps',
             templateRequired: 'The template requires this',
             templateRange: 'Outside the range of the template',

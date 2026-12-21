@@ -112,6 +112,7 @@ async function submit(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
+                v-if="!m.quantityKind.value"
                 data-field="facetCode"
                 :label="t('marketing.form.productGroup')"
                 :error="err('facetCode')"
@@ -128,6 +129,7 @@ async function submit(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
+                v-if="!m.quantityKind.value"
                 data-field="facetValueCode"
                 :label="t('marketing.form.value')"
                 :error="err('facetValueCode')"
@@ -147,7 +149,7 @@ async function submit(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
-                v-if="form.benefitType !== 'ladder' && !percentRule.hidden"
+                v-if="form.benefitType === 'additional-discount' && !percentRule.hidden"
                 data-field="percent"
                 :label="t('marketing.form.percent')"
                 :error="err('percent')"

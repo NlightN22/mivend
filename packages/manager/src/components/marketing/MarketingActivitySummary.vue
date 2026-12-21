@@ -38,12 +38,17 @@ const lines = computed(() => {
                   },
               ]
             : []),
-        f.benefitType === 'ladder'
+        f.benefitType === 'gift' || f.benefitType === 'bundle'
             ? {
-                  label: t('marketing.ladder.scale'),
-                  value: ladderText(ladderToValue(f.ladder)),
+                  label: t('marketing.form.mechanic'),
+                  value: t(`marketing.form.mechanics.${f.benefitType}`),
               }
-            : { label: t('marketing.columns.percent'), value: f.percent ? `${f.percent}%` : '' },
+            : f.benefitType === 'ladder'
+              ? {
+                    label: t('marketing.ladder.scale'),
+                    value: ladderText(ladderToValue(f.ladder)),
+                }
+              : { label: t('marketing.columns.percent'), value: f.percent ? `${f.percent}%` : '' },
         {
             label: t('marketing.columns.productGroup'),
             value: facet ? [facet.name, value?.label].filter(Boolean).join(': ') : '',

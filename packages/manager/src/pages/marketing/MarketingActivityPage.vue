@@ -13,6 +13,7 @@ import { useLadderText } from '../../composables/useLadderText';
 import { formatDate } from '../../i18n/format';
 import MarketingPublishButton from './MarketingPublishButton.vue';
 import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
+import MarketingQuantityMechanic from '../../components/marketing/MarketingQuantityMechanic.vue';
 import MarketingCardSection from '../../components/marketing/MarketingCardSection.vue';
 import MarketingParticipantsSection from '../../components/marketing/MarketingParticipantsSection.vue';
 import MarketingResultsSection from '../../components/marketing/MarketingResultsSection.vue';
@@ -110,7 +111,11 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
                 data-section="mechanics"
             >
                 <dl class="marketing-card__facts">
-                    <template v-if="activity.ladder">
+                    <MarketingQuantityMechanic
+                        v-if="activity.gift || activity.bundle"
+                        :activity="activity"
+                    />
+                    <template v-else-if="activity.ladder">
                         <dt>{{ t('marketing.ladder.scale') }}</dt>
                         <dd data-testid="marketing-ladder">{{ ladderText(activity.ladder) }}</dd>
                     </template>
@@ -118,8 +123,10 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
                         <dt>{{ t('marketing.columns.percent') }}</dt>
                         <dd>{{ activity.percent }}%</dd>
                     </template>
-                    <dt>{{ t('marketing.columns.productGroup') }}</dt>
-                    <dd>{{ groupName || '—' }}</dd>
+                    <template v-if="!activity.gift && !activity.bundle">
+                        <dt>{{ t('marketing.columns.productGroup') }}</dt>
+                        <dd>{{ groupName || '—' }}</dd>
+                    </template>
                     <dt>{{ t('marketing.columns.priceType') }}</dt>
                     <dd>{{ activity.priceTypeCode }}</dd>
                     <dt>{{ t('marketing.card.compatibility') }}</dt>

@@ -23,6 +23,19 @@ fragment MarketingActivityFields on MarketingActivity {
             percent
         }
     }
+    gift {
+        triggerProductId
+        triggerQuantity
+        giftProductId
+        giftQuantity
+    }
+    bundle {
+        percent
+        parts {
+            productId
+            quantity
+        }
+    }
     facetCode
     productGroup
     priceTypeCode

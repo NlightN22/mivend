@@ -3,6 +3,7 @@ import { MAX_GOAL_LENGTH, parseBudgetMinor } from './marketingBudget';
 import type { DocumentTemplate } from '../api/documentTemplates';
 import { templateErrors, type TemplateKeys } from './documentTemplate';
 import { ladderErrors, type LadderForm } from './ladderForm';
+import { bundleValid, giftValid, type BundleForm, type GiftForm } from './giftBundleForm';
 
 export const MARKETING_TEMPLATE_KEYS: TemplateKeys = {
     discountPercent: 'percent',
@@ -28,6 +29,7 @@ export const MARKETING_FORM_FIELDS = [
     'facetValueCode',
     'percent',
     'ladder',
+    'quantityMechanic',
     'period',
     'justification',
 ] as const;
@@ -52,6 +54,8 @@ export interface MarketingFormValues {
     // 'ladder' replaces the percent with threshold steps.
     benefitType?: string;
     ladder?: LadderForm;
+    gift?: GiftForm;
+    bundle?: BundleForm;
 }
 
 // Values are `marketing.form.errors.*` keys, in field order of the page.
@@ -72,11 +76,19 @@ export function validateMarketingForm(
     if (parseBudgetMinor(v.budget) === 'invalid') errors.budget = 'budgetInvalid';
     if (parseBudgetMinor(v.targetSales) === 'invalid') errors.targetSales = 'targetSalesInvalid';
     if (!v.priceTypeCode) errors.priceTypeCode = 'priceType';
-    if (!v.facetCode) errors.facetCode = 'productGroup';
-    if (!v.facetValueCode) errors.facetValueCode = 'value';
+    const quantityKind = v.benefitType === 'gift' || v.benefitType === 'bundle';
+    if (!quantityKind && !v.facetCode) errors.facetCode = 'productGroup';
+    if (!quantityKind && !v.facetValueCode) errors.facetValueCode = 'value';
     const isLadder = v.benefitType === 'ladder';
     const percent = Number(v.percent);
-    if (isLadder) {
+    if (quantityKind) {
+        const ok =
+            v.benefitType === 'gift'
+                ? !!v.gift && giftValid(v.gift)
+                : !!v.bundle && bundleValid(v.bundle);
+        if (!ok)
+            errors.quantityMechanic = v.benefitType === 'gift' ? 'giftInvalid' : 'bundleInvalid';
+    } else if (isLadder) {
         const rule = template.selected?.fieldRules.find(r => r.field === 'discountPercent');
         const range = { min: rule?.min ?? null, max: rule?.max ?? null };
         if (!v.ladder || Object.keys(ladderErrors(v.ladder, range)).length > 0) {

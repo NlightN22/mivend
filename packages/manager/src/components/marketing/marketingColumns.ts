@@ -78,7 +78,10 @@ export function buildMarketingColumns(): AdvancedDataTableColumn[] {
             priority: 4,
             filterConfig: NOT_FILTERED,
             filterType: 'select',
-            filterOptions: [{ value: 'discount', label: tr('marketing.kind.discount') }],
+            filterOptions: ['discount', 'ladder', 'gift', 'bundle'].map(value => ({
+                value,
+                label: tr(`marketing.kind.${value}`),
+            })),
             mobile: { hidden: true },
         },
         {

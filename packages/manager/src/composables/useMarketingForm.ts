@@ -42,6 +42,14 @@ import {
     type LadderError,
     type LadderForm,
 } from '../utils/ladderForm';
+import {
+    bundleToValue,
+    emptyBundle,
+    emptyGift,
+    giftToValue,
+    type BundleForm,
+    type GiftForm,
+} from '../utils/giftBundleForm';
 import type { PartyOption } from '../api/specialTermsParties';
 import { usePartnerCounterpartyOptions } from './usePartnerCounterpartyOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
@@ -57,6 +65,8 @@ export interface MarketingFormState {
     form: MarketingFormValues & {
         benefitType: string;
         ladder: LadderForm;
+        gift: GiftForm;
+        bundle: BundleForm;
         contractCommitmentId: string;
         commitmentExceptionReason: string;
     };
@@ -76,6 +86,7 @@ export interface MarketingFormState {
     pickFacet: (code: string) => void;
     mechanics: ComputedRef<string[]>;
     pickMechanic: (value: string) => void;
+    quantityKind: ComputedRef<'gift' | 'bundle' | null>;
     ladderLocked: ComputedRef<boolean>;
     stepErrors: ComputedRef<Record<string, LadderError>>;
     clearError: (field: MarketingFormField) => void;
@@ -109,6 +120,8 @@ export function useMarketingForm(
         percent: '',
         benefitType: 'additional-discount',
         ladder: emptyLadder(),
+        gift: emptyGift(),
+        bundle: emptyBundle(),
         periodFrom: '',
         periodTo: '',
         justification: '',
@@ -152,7 +165,16 @@ export function useMarketingForm(
     );
     // Without a template both mechanics are open; a template offers only its own.
     const mechanics = computed(
-        () => templates.selected.value?.benefitTypes ?? ['additional-discount', 'ladder'],
+        () =>
+            templates.selected.value?.benefitTypes ?? [
+                'additional-discount',
+                'ladder',
+                'gift',
+                'bundle',
+            ],
+    );
+    const quantityKind = computed(() =>
+        form.benefitType === 'gift' || form.benefitType === 'bundle' ? form.benefitType : null,
     );
     watch(
         () => templates.selected.value,
@@ -170,6 +192,7 @@ export function useMarketingForm(
         form.benefitType = value;
         clearError('percent');
         clearError('ladder');
+        clearError('quantityMechanic');
     }
     // A commitment belongs to the named counterparties, so a new set starts without one.
     watch(
@@ -249,6 +272,13 @@ export function useMarketingForm(
         }
     });
 
+    function mechanicInput(): Record<string, unknown> {
+        if (form.benefitType === 'gift') return { gift: giftToValue(form.gift) };
+        if (form.benefitType === 'bundle') return { bundle: bundleToValue(form.bundle) };
+        if (form.benefitType === 'ladder') return { ladder: ladderToValue(form.ladder) };
+        return { percent: Number(form.percent) };
+    }
+
     async function submit(): Promise<string | null> {
         serverError.value = '';
         errors.value = validateMarketingForm(form, {
@@ -275,11 +305,9 @@ export function useMarketingForm(
                 budget: parseBudgetMinor(form.budget) as number | null,
                 targetSales: parseBudgetMinor(form.targetSales) as number | null,
                 priceTypeCode: form.priceTypeCode,
-                facetCode: form.facetCode,
-                facetValueCode: form.facetValueCode,
-                ...(form.benefitType === 'ladder'
-                    ? { ladder: ladderToValue(form.ladder) }
-                    : { percent: Number(form.percent) }),
+                facetCode: quantityKind.value ? null : form.facetCode,
+                facetValueCode: quantityKind.value ? null : form.facetValueCode,
+                ...mechanicInput(),
                 periodFrom: new Date(form.periodFrom).toISOString(),
                 periodTo: new Date(form.periodTo).toISOString(),
                 justification: form.justification.trim(),
@@ -322,6 +350,7 @@ export function useMarketingForm(
         pickFacet,
         mechanics,
         pickMechanic,
+        quantityKind,
         ladderLocked,
         stepErrors,
         clearError,

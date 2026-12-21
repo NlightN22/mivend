@@ -12,7 +12,7 @@ export default {
         pending: 'На согласовании',
         rejected: 'Отклонены',
     },
-    kind: { discount: 'Скидка', ladder: 'Пороговая скидка' },
+    kind: { discount: 'Скидка', ladder: 'Пороговая скидка', gift: 'Подарок', bundle: 'Набор' },
     scope: { all: 'Все клиенты', customers: 'Выбранные клиенты' },
     columns: {
         partner: 'Партнёр',
@@ -61,11 +61,30 @@ export default {
             range: 'Вне диапазона шаблона',
         },
     },
+    gift: {
+        summary: 'Купите {triggerQuantity} x {trigger}: {giftQuantity} x {gift} бесплатно',
+        triggerProduct: 'Товар для покупки',
+        triggerQuantity: 'Сколько купить',
+        giftProduct: 'Товар в подарок',
+        giftQuantity: 'Бесплатных единиц',
+        hint: 'Клиент кладет товар-подарок в заказ; его бесплатные единицы считаются по нулевой цене, остальные по обычной.',
+    },
+    bundle: {
+        summary: 'Скидка {percent}%, когда в заказе есть все: {parts}',
+        percent: 'Скидка на набор, %',
+        part: 'Товар {n}',
+        quantity: 'Минимальное количество',
+        add: 'Добавить товар',
+        remove: 'Убрать',
+        hint: 'Скидка действует на эти товары, только когда каждый из них есть в заказе в минимальном количестве.',
+    },
     form: {
         mechanic: 'Механика',
         mechanics: {
             'additional-discount': 'Скидка в процентах',
             ladder: 'Пороги по весу или сумме',
+            gift: 'Подарок за покупку',
+            bundle: 'Набор товаров',
         },
         title: 'Новая маркетинговая активность',
         name: 'Название',
@@ -92,6 +111,9 @@ export default {
         justificationHint: 'Обязательно',
         errorSummary: 'Проверьте отмеченные поля',
         errors: {
+            giftInvalid: 'Выберите оба товара и укажите целые количества больше 0',
+            bundleInvalid:
+                'Укажите процент от 1 до 100 и от 2 до 10 разных товаров с целыми количествами',
             ladderInvalid: 'Проверьте ступени скидки',
             templateRequired: 'Шаблон требует заполнить',
             templateRange: 'Вне диапазона шаблона',
