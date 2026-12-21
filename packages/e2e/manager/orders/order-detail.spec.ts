@@ -301,6 +301,8 @@ test('a department head sees the order actions inactive, with who can do them @o
     await expect(page.getByText('Orders are confirmed by a manager or operator.')).toBeVisible();
     const note = page.getByTestId('order-rights-note');
     await expect(note.getByRole('button', { name: 'Add position' })).toBeDisabled();
-    await expect(note).toContainText('Order lines are changed by a manager or operator.');
+    await expect(note).toContainText(
+        'Order lines are changed by a manager with the right to change orders.',
+    );
     await expect(note).toContainText('Prices are changed by a manager or operator.');
 });

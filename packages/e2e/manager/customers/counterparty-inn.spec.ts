@@ -56,7 +56,7 @@ test.describe('counterparty INN guard (#225) @on:manager-general-director', () =
     });
 
     for (const [who, badge] of [
-        [INN_TWIN_B, 'INN duplicate (ERP)'],
+        [INN_TWIN_B, 'Other counterparties have the same INN'],
         [INN_MISSING, 'INN missing'],
         [INN_UNIQUE, null],
     ] as const) {
@@ -69,7 +69,7 @@ test.describe('counterparty INN guard (#225) @on:manager-general-director', () =
             await listRow.getByRole('link', { name: who.shortName }).click();
             await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
             await expect(page.getByRole('heading', { name: who.shortName })).toBeVisible();
-            const notice = page.getByText(/INN (duplicate \(ERP\)|missing) —/);
+            const notice = page.getByText(/Other counterparties have the same INN|INN missing —/);
             if (badge) await expect(notice).toContainText(badge);
             else await expect(notice).toHaveCount(0);
         });
