@@ -705,6 +705,26 @@ input BulkSelectionInput {
   matching: JSON
 }
 
+type BundleMechanic {
+  parts: [BundlePart!]!
+  percent: Int!
+}
+
+input BundleMechanicInput {
+  parts: [BundlePartInput!]!
+  percent: Int!
+}
+
+type BundlePart {
+  productId: ID!
+  quantity: Int!
+}
+
+input BundlePartInput {
+  productId: ID!
+  quantity: Int!
+}
+
 """
 Returned if an attempting to cancel lines from an Order which is still active
 """
@@ -2620,6 +2640,7 @@ input CreateMarketingActivityInput {
 
   """Planned spend in minor units, a whole number not below 0."""
   budget: Float
+  bundle: BundleMechanicInput
   commitmentExceptionReason: String
 
   """
@@ -2629,8 +2650,11 @@ input CreateMarketingActivityInput {
 
   """Empty or omitted means all customers."""
   counterpartyIds: [ID!]
-  facetCode: String!
-  facetValueCode: String!
+
+  """The product group; omitted for a gift or bundle."""
+  facetCode: String
+  facetValueCode: String
+  gift: GiftMechanicInput
   goal: String
   justification: String!
   ladder: LadderScaleInput
@@ -2640,7 +2664,7 @@ input CreateMarketingActivityInput {
   """
   partnerId: ID
 
-  """Exactly one of percent and ladder is given."""
+  """Exactly one of percent, ladder, gift and bundle is given."""
   percent: Int
   periodFrom: DateTime!
   periodTo: DateTime!
@@ -5512,6 +5536,20 @@ type GeoProviderInfo {
   publicKey: String
 }
 
+type GiftMechanic {
+  giftProductId: ID!
+  giftQuantity: Int!
+  triggerProductId: ID!
+  triggerQuantity: Int!
+}
+
+input GiftMechanicInput {
+  giftProductId: ID!
+  giftQuantity: Int!
+  triggerProductId: ID!
+  triggerQuantity: Int!
+}
+
 enum GlobalFlag {
   FALSE
   INHERIT
@@ -6993,10 +7031,20 @@ A named, time-bounded promotion. Its mechanic (percent on a product group) is a 
 type MarketingActivity {
   """Planned spend in minor units."""
   budget: Float
+
+  """
+  A set of goods with minimum quantities and one percent; null for another mechanic.
+  """
+  bundle: BundleMechanic
   counterpartyIds: [String!]
   createdAt: DateTime!
   createdBy: String!
   facetCode: String
+
+  """
+  Buy the trigger goods, get free units of the gift goods; null for another mechanic.
+  """
+  gift: GiftMechanic
 
   """Short free-text goal of the activity."""
   goal: String
