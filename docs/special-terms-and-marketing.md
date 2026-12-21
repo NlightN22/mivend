@@ -80,6 +80,19 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   grant per step), but the approval request, the customer's terms and the catalog tier badges (which ignore grant scope)
   do not carry them.
 
+### Gift and bundle
+
+The form offers percent, steps, gift and bundle. Both new mechanics name products (no product group) and are always a
+lower price of lines the customer put in the order; mechanics and rules are described in
+[ADR-010 mechanics](architecture/spm/adr-010-mechanics.md).
+
+- Gift: when the order holds the trigger quantity of the trigger product, up to the given number of units of the gift
+  product are free; the gift line's unit price falls by the free amount over its quantity, rounded up.
+- Bundle: 2 to 10 products with minimum quantities and one percent; the percent applies to the lines of those products
+  only while every one of them has its minimum. A fixed set price and free delivery are not built.
+- Quantities count what is secured in the order. The budget, the cap, the floor and the decision trace treat the result
+  as any discount; the trace shows the missing quantity when a trigger is not reached.
+
 ## Filter by partner
 
 - The registry's `partner` filter matches the partners snapshotted when the request was filed; the marketing list's
