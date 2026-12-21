@@ -3,7 +3,7 @@ import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { MvErrorState, MvNotice, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
+import { MvErrorState, MvInDevelopment, MvNotice, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
 import { REPORT_STATUS_VARIANT } from '../../api/analytics';
 import { useAnalyticsReports } from '../../composables/useAnalyticsReports';
 import OrderAnalyticsReport from '../../components/analytics/OrderAnalyticsReport.vue';
@@ -37,7 +37,12 @@ const report = computed(() => reports.value.find(r => r.key === key) ?? null);
                 {{ report.title }}
                 <GlossaryHint term="analyticsReport" />
             </h1>
-            <MvStatusBadge :variant="REPORT_STATUS_VARIANT[report.status] ?? 'neutral'">
+            <MvInDevelopment
+                v-if="report.status === 'in_development'"
+                :badge="t('common.inDevelopment')"
+                placeholder=""
+            />
+            <MvStatusBadge v-else :variant="REPORT_STATUS_VARIANT[report.status] ?? 'neutral'">
                 {{ t(`analytics.status.${report.status}`) }}
             </MvStatusBadge>
             <p class="report-page__text">{{ report.description }}</p>
@@ -57,7 +62,9 @@ const report = computed(() => reports.value.find(r => r.key === key) ?? null);
                 storage-key="discount-bonus-report"
             />
             <template v-else>
-                <MvNotice variant="info">{{ t('analytics.report.notBuilt') }}</MvNotice>
+                <MvNotice v-if="report.status === 'planned'" variant="info">{{
+                    t('analytics.report.notBuilt')
+                }}</MvNotice>
                 <h2 class="report-page__subtitle">{{ t('analytics.report.notes') }}</h2>
                 <p class="report-page__text">{{ report.note }}</p>
             </template>

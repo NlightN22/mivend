@@ -14,11 +14,13 @@ describe('analytics report registry', () => {
             for (const field of [r.key, r.title, r.description, r.area, r.permission, r.note]) {
                 expect(field.trim(), r.key).not.toBe('');
             }
-            expect(r.status, r.key).toBe(
-                ['orders', 'sales', 'fading-customers', 'discounts-bonuses'].includes(r.key)
-                    ? 'available'
-                    : 'planned',
-            );
+            const expected =
+                r.key === 'overdue-receivables-month-end'
+                    ? 'in_development'
+                    : ['orders', 'sales', 'fading-customers', 'discounts-bonuses'].includes(r.key)
+                      ? 'available'
+                      : 'planned';
+            expect(r.status, r.key).toBe(expected);
         }
     });
 

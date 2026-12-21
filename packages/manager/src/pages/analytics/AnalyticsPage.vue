@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
-import { MvStatusBadge } from '@mivend/ui-kit';
+import { MvInDevelopment, MvStatusBadge } from '@mivend/ui-kit';
 import { REPORT_STATUS_VARIANT } from '../../api/analytics';
 import CatalogList from '../../components/catalog/CatalogList.vue';
 import { useAnalyticsReports } from '../../composables/useAnalyticsReports';
@@ -25,7 +25,12 @@ const { reports, loading, failed, load } = useAnalyticsReports();
             @retry="load"
         >
             <template #meta="{ entry }">
-                <MvStatusBadge :variant="REPORT_STATUS_VARIANT[entry.status] ?? 'neutral'">
+                <MvInDevelopment
+                    v-if="entry.status === 'in_development'"
+                    :badge="t('common.inDevelopment')"
+                    placeholder=""
+                />
+                <MvStatusBadge v-else :variant="REPORT_STATUS_VARIANT[entry.status] ?? 'neutral'">
                     {{ t(`analytics.status.${entry.status}`) }}
                 </MvStatusBadge>
             </template>

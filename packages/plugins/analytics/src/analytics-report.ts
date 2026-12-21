@@ -1,4 +1,4 @@
-export type ReportStatus = 'planned' | 'available';
+export type ReportStatus = 'planned' | 'in_development' | 'available';
 
 export interface AnalyticsReport {
     key: string;

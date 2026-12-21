@@ -26,6 +26,8 @@ A catalog entry is not data. Once a report returns rows, the rows stay inside th
 manager are scoped twice: only the managers the viewer may see, and only their customers inside the viewer's scope. A
 partial view must say so (visible against total), as the manager card does.
 
+Month-end overdue receivables feed manager and department KPIs; a report is planned (source: the analytics service).
+
 ## Orders report (#389)
 
 The first report, `orders`, reads order amounts from the analytics service over gRPC
@@ -195,6 +197,7 @@ Same client, key and scope rules as the orders report.
 | `churned-customers-by-brand` | customers | Customers whose purchases of a brand fell | same as above, plus brands | Line-level sales with the brand |
 | `assortment-churn` | customers | Per customer, the items it used to buy and stopped buying. Future: no data yet | window of "used to buy", silent days | Purchase history per customer and item (not held today) |
 | `new-customers-funnel` | customers | Registered, first order, repeat order | cohort period | Portal registration date, order history |
+| `overdue-receivables-month-end` | receivables | Month-end overdue receivables, feeding manager and department KPIs (in development; source: analytics service) | month | none yet |
 | `receivables-aging` | receivables | Overdue receivables of each customer in aging buckets | bucket borders, as-of date | Settlement plugin aging (`manager-card-aging`) |
 | `customer-concentration` | sales | Share of the top customers, ABC split | top N, class borders, period | Sales per counterparty |
 | `order-frequency` | sales | Orders per customer and average order value | period | Orders and sales documents |

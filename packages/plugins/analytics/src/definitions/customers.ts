@@ -52,6 +52,16 @@ export const CUSTOMER_REPORTS: AnalyticsReport[] = [
         note: 'Stage dates come from portal registration and the order history; cohort by registration month. Proposed by the first iteration, to be confirmed by the owner.',
     },
     {
+        key: 'overdue-receivables-month-end',
+        title: 'Overdue receivables at month end',
+        description:
+            'Overdue receivables as of the end of each month, for manager and department KPIs.',
+        area: 'receivables',
+        permission,
+        status: 'in_development',
+        note: 'Source: the analytics service. No data yet.',
+    },
+    {
         key: 'receivables-aging',
         title: 'Receivables aging by customer',
         description: 'Overdue receivables of each customer split into aging buckets.',

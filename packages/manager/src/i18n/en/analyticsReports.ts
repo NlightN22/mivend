@@ -68,6 +68,12 @@ export default {
         description: 'Counterparties by stage: registered, first order, repeat order.',
         note: 'Stage dates come from portal registration and the order history; cohort by registration month. Proposed by the first iteration, to be confirmed by the owner.',
     },
+    'overdue-receivables-month-end': {
+        title: 'Overdue receivables at month end',
+        description:
+            'Overdue receivables as of the end of each month, for manager and department KPIs.',
+        note: 'Source: the analytics service. No data yet.',
+    },
     'receivables-aging': {
         title: 'Receivables aging by counterparty',
         description: 'Overdue receivables of each counterparty split into aging buckets.',
