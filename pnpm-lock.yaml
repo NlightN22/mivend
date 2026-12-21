@@ -1272,8 +1272,8 @@ importers:
         specifier: ^11.0.0
         version: 11.4.5(@nestjs/common@11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(reflect-metadata@0.2.2)
       '@nlightn22/event-contracts':
-        specifier: ^0.127.0
-        version: 0.127.0
+        specifier: ^0.128.0
+        version: 0.128.0
       dataloader:
         specifier: 2.2.3
         version: 2.2.3
@@ -4863,8 +4863,8 @@ packages:
       rxjs: ^7.2.0
       typeorm: ^0.3.0 || ^1.0.0-dev
 
-  '@nlightn22/event-contracts@0.127.0':
-    resolution: {integrity: sha512-LvTmAWmlMf3aLQGuBz3KJXLEd+FQNwfNwT0iDvHKXRJt7MHxDzW7b9bbKWjkXRA6Ijg5rxpglN5Gb39MfVVpOQ==, tarball: https://npm.pkg.github.com/download/@nlightn22/event-contracts/0.127.0/5fefae2b296cceb130ceebfeed388bd1a305bcd4}
+  '@nlightn22/event-contracts@0.128.0':
+    resolution: {integrity: sha512-BugqZTablhCEGLUqsMbgXBOOBra04N75KZpVpAQwRZNmKG+K/9OGAkl9a5PUk6guQjBHQ4R11PhaKZDQJVoEfg==, tarball: https://npm.pkg.github.com/download/@nlightn22/event-contracts/0.128.0/5fbb5b33c8ed9709fe5970a706c59238b3f5058b}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -11425,8 +11425,8 @@ packages:
   vue-component-type-helpers@3.3.7:
     resolution: {integrity: sha512-Skkhw9agYSgsWqv7bxSOGJZa9SaiJbZVGdXuFWnrzKaQYHnw9qbjD630rw6RyMqDbp54nfLCLw5SZA55if7JLg==}
 
-  vue-component-type-helpers@3.4.2:
-    resolution: {integrity: sha512-DP2/UIb/9INV26+rFzy0PBZmxpjfEP84h32bNJIUmxwHqHlx2PoC09TZLUVWnU+jYIrVJViAnGUMIGPUC9srOQ==}
+  vue-component-type-helpers@3.4.3:
+    resolution: {integrity: sha512-TBhm70HDTWAZTKZbVbpckGA1toMRHzKQVSpqMmHGzCwhpRDlU8CBNwOeVlzW/6kPeAockfru2c3juh3l/k8XMQ==}
 
   vue-demi@0.14.10:
     resolution: {integrity: sha512-nMZBOwuzabUO0nLgIcc6rycZEebF6eeUfaiQx9+WSk8e29IbLvPU9feI6tqW4kTo3hvoYAJkMh8n8D0fuISphg==}
@@ -14000,7 +14000,7 @@ snapshots:
       rxjs: 7.8.2
       typeorm: 0.3.30(pg@8.22.0)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@22.20.5)(typescript@5.9.3))
 
-  '@nlightn22/event-contracts@0.127.0':
+  '@nlightn22/event-contracts@0.128.0':
     dependencies:
       '@bufbuild/protobuf': 2.13.0
 
@@ -14592,7 +14592,7 @@ snapshots:
       ts-dedent: 2.3.0
       type-fest: 2.19.0
       vue: 3.5.39(typescript@5.9.3)
-      vue-component-type-helpers: 3.4.2
+      vue-component-type-helpers: 3.4.3
 
   '@stryker-mutator/api@9.6.1':
     dependencies:
@@ -21250,7 +21250,7 @@ snapshots:
 
   vue-component-type-helpers@3.3.7: {}
 
-  vue-component-type-helpers@3.4.2: {}
+  vue-component-type-helpers@3.4.3: {}
 
   vue-demi@0.14.10(vue@3.5.39(typescript@5.9.3)):
     dependencies:
