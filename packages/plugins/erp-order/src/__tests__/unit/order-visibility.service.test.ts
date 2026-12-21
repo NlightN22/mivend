@@ -57,6 +57,19 @@ describe('OrderVisibilityService', () => {
         );
     });
 
+    it('a count-only request joins no lines or fulfillments and runs a plain COUNT', async () => {
+        accessScopeService.resolveOrderScope.mockResolvedValue({ kind: 'all' });
+        qb.orderBy = vi.fn(() => qb);
+        qb.select = vi.fn(() => qb);
+        qb.getRawOne = vi.fn(async () => ({ total: '7' }));
+
+        const result = await service.findVisible(mockCtx, { take: 0 });
+
+        expect(result).toEqual({ items: [], totalItems: 7 });
+        expect(listQueryBuilder.build.mock.calls[0][2].relations).toEqual([]);
+        expect(qb.getManyAndCount).not.toHaveBeenCalled();
+    });
+
     it('filters by assignedManagerId OR team membership for "own" scope', async () => {
         accessScopeService.resolveOrderScope.mockResolvedValue({
             kind: 'own',

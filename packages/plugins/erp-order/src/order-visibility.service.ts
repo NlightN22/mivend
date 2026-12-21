@@ -41,17 +41,20 @@ export class OrderVisibilityService {
         customerId?: string,
         search?: string,
         relations: string[] = [],
+        countOnly = false,
     ): Promise<SelectQueryBuilder<Order>> {
         // Vendure's Order.totalQuantity resolver throws unless lines and fulfillments are joined here.
         const qb = this.listQueryBuilder.build(Order, options, {
             ctx,
-            relations: [
-                ...new Set([
-                    'lines',
-                    'fulfillments',
-                    ...relations.filter(r => !r.startsWith('customer')),
-                ]),
-            ],
+            relations: countOnly
+                ? []
+                : [
+                      ...new Set([
+                          'lines',
+                          'fulfillments',
+                          ...relations.filter(r => !r.startsWith('customer')),
+                      ]),
+                  ],
         });
         qb.leftJoinAndSelect(`${qb.alias}.customer`, 'customer').leftJoin(
             Counterparty,
@@ -188,6 +191,7 @@ export class OrderVisibilityService {
         search?: string,
         relations?: string[],
     ): Promise<PaginatedList<Order>> {
+        const countOnly = options?.take === 0;
         const qb = await this.buildVisibleOrdersQuery(
             ctx,
             options,
@@ -195,7 +199,16 @@ export class OrderVisibilityService {
             customerId,
             search,
             relations,
+            countOnly,
         );
+        if (countOnly) {
+            // All joins left are to-one, so COUNT(*) is exact and needs no COUNT(DISTINCT) sort.
+            const counted = await qb
+                .orderBy()
+                .select('COUNT(*)', 'total')
+                .getRawOne<{ total: string }>();
+            return { items: [], totalItems: Number(counted?.total ?? 0) };
+        }
         return getPageAndCount(qb, options?.take, options?.skip);
     }
 }
