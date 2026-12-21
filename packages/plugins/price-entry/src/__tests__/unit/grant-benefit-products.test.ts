@@ -4,9 +4,12 @@ import { GrantBenefitService } from '../../grant-benefit.service';
 
 const ctx = {} as never;
 const serviceKnowing = (known: number): GrantBenefitService =>
-    new GrantBenefitService({
-        getRepository: () => ({ count: async () => known }),
-    } as never);
+    new GrantBenefitService(
+        {
+            getRepository: () => ({ count: async () => known }),
+        } as never,
+        {} as never,
+    );
 
 describe('GrantBenefitService.assertProducts', () => {
     it('refuses a product that does not exist, counting each id once', async () => {
