@@ -6,6 +6,7 @@ import { useCurrency } from '../../composables/useCurrency';
 import type { CustomerListItem, CustomerCredit } from '../../api/customers';
 import type { ManagerOption, BranchOption } from '../../api/orders';
 import type { CounterpartyTeamMember } from '../../api/counterpartyTeam';
+import type { CustomerCardFacts } from '../../api/customerCardFacts';
 
 // Info-only row: reassigning managers or changing the credit limit belongs on the Team tab / approval flows.
 const props = defineProps<{
@@ -14,10 +15,22 @@ const props = defineProps<{
     managers: ManagerOption[];
     branches: BranchOption[];
     teamMembers: CounterpartyTeamMember[];
+    paymentTerm: CustomerCardFacts['contractPaymentTerm'] | null;
 }>();
 
 const { t } = useI18n();
 const { formatWhole } = useCurrency();
+
+const termSource = computed(() => {
+    const term = props.paymentTerm;
+    if (!term) return '';
+    const source = term.contractNumber
+        ? t('customers.detail.paymentTermFromMain', { number: term.contractNumber })
+        : t('customers.detail.paymentTermNoMain');
+    return term.otherContractsDiffer
+        ? `${source}. ${t('customers.detail.paymentTermDiffers')}`
+        : source;
+});
 
 function managerName(id: string | null): string | null {
     if (!id) return null;
@@ -68,7 +81,7 @@ function initials(name: string | null): string {
                 }}</span>
             </div>
         </div>
-        <template v-if="credit && credit.paymentDelayDays > 0">
+        <template v-if="paymentTerm">
             <span class="customer-detail__info-divider" />
             <div class="customer-detail__info-item">
                 <Wallet class="customer-detail__info-icon" />
@@ -77,12 +90,15 @@ function initials(name: string | null): string {
                         t('customers.detail.paymentTerms')
                     }}</span>
                     <span class="customer-detail__info-value">{{
-                        t(
-                            'customers.overview.days',
-                            { count: credit.paymentDelayDays },
-                            credit.paymentDelayDays,
-                        )
+                        paymentTerm.days === null
+                            ? t('customers.detail.paymentTermNotSet')
+                            : t(
+                                  'customers.overview.days',
+                                  { count: paymentTerm.days },
+                                  paymentTerm.days,
+                              )
                     }}</span>
+                    <span class="customer-detail__info-label">{{ termSource }}</span>
                 </div>
             </div>
         </template>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import CustomerInnDuplicateNotice from '../../components/customers/CustomerInnDuplicateNotice.vue';
+import { useCustomerCardFacts } from '../../composables/useCustomerCardFacts';
 import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -42,6 +44,7 @@ const { activeTab, primaryTabs, overflowTabs, selectTab } = useCustomerDetailTab
 
 const customer = ref<CustomerListItem | null>(null);
 const credit = ref<CustomerCredit | null>(null);
+const { facts } = useCustomerCardFacts(() => customer.value?.id ?? '');
 const outstandingBalance = ref<OutstandingBalance | null>(null);
 const managers = ref<ManagerOption[]>([]);
 const branches = ref<BranchOption[]>([]);
@@ -178,13 +181,11 @@ watch(
         >
             {{ t('customers.detail.innMissing') }}
         </MvStatusBadge>
-        <MvStatusBadge
+        <CustomerInnDuplicateNotice
             v-else-if="customer.innStatus === 'duplicate'"
-            variant="warning"
+            :twins="facts?.innTwins ?? []"
             class="customer-detail__notice"
-        >
-            {{ t('customers.detail.innDuplicate') }}
-        </MvStatusBadge>
+        />
 
         <CustomerInfoRow
             :customer="customer"
@@ -192,6 +193,7 @@ watch(
             :managers="managers"
             :branches="branches"
             :team-members="teamMembers"
+            :payment-term="facts?.contractPaymentTerm ?? null"
         />
 
         <CustomerMetricsKpis

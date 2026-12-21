@@ -1,0 +1,15 @@
+query CustomerCardFacts($id: ID!) {
+    counterparty(id: $id) {
+        innTwins {
+            id
+            shortName
+            hasPortalAccess
+        }
+        contractPaymentTerm {
+            days
+            contractNumber
+            contractName
+            otherContractsDiffer
+        }
+    }
+}

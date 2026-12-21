@@ -10,6 +10,7 @@ import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { CounterpartySearchProvider } from './counterparty-search.provider';
 import { CounterpartyBatchLoaders } from './counterparty-batch-loaders.service';
+import { CounterpartyCardResolver } from './counterparty-card.resolver';
 import { CounterpartyLastOrderResolver } from './counterparty-last-order.resolver';
 import {
     LanguageCode,
@@ -217,6 +218,7 @@ const adminResolvers = [
     CounterpartyResolver,
     CounterpartyCreditResolver,
     CounterpartyChosenContactResolver,
+    CounterpartyCardResolver,
     CounterpartyLastOrderResolver,
     CounterpartyCustomerLinkResolver,
     TradingPointAdminResolver,

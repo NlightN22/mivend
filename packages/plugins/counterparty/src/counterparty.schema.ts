@@ -14,6 +14,19 @@ export const adminApiSchema = gql`
         name: String
     }
 
+    type CounterpartyInnTwin {
+        id: ID!
+        shortName: String!
+        hasPortalAccess: Boolean!
+    }
+
+    type CounterpartyContractPaymentTerm {
+        days: Int
+        contractNumber: String
+        contractName: String
+        otherContractsDiffer: Boolean!
+    }
+
     type Counterparty implements Node {
         id: ID!
         erpId: String!
@@ -39,6 +52,10 @@ export const adminApiSchema = gql`
         linkedCustomerId: ID
         "ok | missing | duplicate (another active counterparty has the same normalized inn) — issue #225"
         innStatus: String!
+        "Active counterparties with the same normalized inn that the caller may see (at most 20)"
+        innTwins: [CounterpartyInnTwin!]!
+        "Payment delay of the main contract; null when the counterparty is hidden"
+        contractPaymentTerm: CounterpartyContractPaymentTerm
         "ready | missing-data | no-partner | inn-duplicate | erp-inactive | activated, the same rule the activation executor applies"
         portalReadiness: String!
         "Null when the counterparty has no current partner or is hidden from the viewer"
