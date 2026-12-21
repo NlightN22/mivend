@@ -17,6 +17,8 @@ export interface RebateGoodsCondition {
 export interface RebateTurnoverFilter {
     // Counterparty ids whose sales count; null means all of the partner's.
     counterpartyIds: number[] | null;
+    // Last counted day per counterparty id; one absent is not cut.
+    countedUntil?: Record<string, string>;
     // A line has to match any of these (when given) and none of the excluded ones.
     include: RebateGoodsCondition[];
     exclude: RebateGoodsCondition[];

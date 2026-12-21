@@ -9,6 +9,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { countedUntil } from '../../signed-documents/rebate-contract-cuts';
 import { RebateContractDependent } from '../../signed-documents/rebate-contract-dependent';
 
 const AGREEMENT = '00000000-0000-4000-8000-000000000001';
@@ -28,13 +29,13 @@ beforeAll(async () => {
     });
     await db.initialize();
     await db.query(
-        `CREATE TABLE rebate_agreement (id serial, uuid uuid, status varchar, "periodTo" date, "updatedAt" timestamp)`,
+        `CREATE TABLE rebate_agreement (id serial, uuid uuid, status varchar, "periodFrom" date DEFAULT '2027-01-01', "periodTo" date, "updatedAt" timestamp)`,
     );
     await db.query(
         `CREATE TABLE rebate_agreement_contract ("agreementUuid" uuid, "contractId" int)`,
     );
     await db.query(`CREATE TABLE contract (id int, "isActive" boolean, "autoRenewal" boolean,
-        "finishedOn" date, "validTo" date)`);
+        "finishedOn" date, "validTo" date, "updatedAt" timestamp DEFAULT now(), "counterpartyId" varchar DEFAULT '1')`);
     dependent = new RebateContractDependent(
         createTestConnection(db),
         {} as never,
@@ -45,6 +46,7 @@ beforeAll(async () => {
                 return 'booked';
             },
         } as never,
+        {} as never,
     );
 });
 
@@ -102,8 +104,8 @@ describe('rebate agreements holding a contract open', () => {
         ['draft', false],
         ['checking', true],
         ['approval', true],
-        ['active', true],
-        ['suspended', true],
+        ['active', false],
+        ['suspended', false],
         ['ended', false],
     ])('a %s agreement: %s', async (status, open) => {
         await insert(status, '2027-12-31');
@@ -115,15 +117,14 @@ describe('rebate agreements holding a contract open', () => {
 
 describe('an agreement with several covered contracts', () => {
     const other = async (isActive: boolean, finishedOn: string | null, validTo: string) => {
-        await insert('active', '2027-12-31');
+        await insert('approval', '2027-12-31');
         await db.query(`INSERT INTO rebate_agreement_contract VALUES ($1, 5), ($1, 7)`, [
             AGREEMENT,
         ]);
-        await db.query(`INSERT INTO contract VALUES (7, $1, false, $2, $3)`, [
-            isActive,
-            finishedOn,
-            validTo,
-        ]);
+        await db.query(
+            `INSERT INTO contract (id, "isActive", "autoRenewal", "finishedOn", "validTo") VALUES (7, $1, false, $2, $3)`,
+            [isActive, finishedOn, validTo],
+        );
     };
 
     it('does not hold the ended one while another covered contract is live', async () => {
@@ -138,5 +139,42 @@ describe('an agreement with several covered contracts', () => {
     ])('holds it when the other one is %s', async (_name, isActive, finishedOn, validTo) => {
         await other(isActive, finishedOn, validTo);
         await expect(dependent.isOpen(testRequestContext, 5, TODAY)).resolves.toBe(true);
+    });
+});
+
+describe('an agreement left without a live covered contract', () => {
+    const contract = (id: number, counterparty: string, finishedOn: string | null) =>
+        db.query(
+            `WITH c AS (INSERT INTO contract (id, "isActive", "autoRenewal", "finishedOn", "validTo", "counterpartyId")
+                VALUES ($1, true, false, $2, COALESCE($2::date, '2027-12-31'), $3))
+             INSERT INTO rebate_agreement_contract VALUES ($4, $1)`,
+            [id, finishedOn, counterparty, AGREEMENT],
+        );
+    const periodTo = async (): Promise<string> =>
+        (await db.query(`SELECT "periodTo"::text AS d FROM rebate_agreement`))[0].d;
+
+    it('ends at the last contract end, after booking the tail', async () => {
+        await insert('active', '2027-12-31');
+        await contract(5, '1', '2027-01-10');
+        await contract(7, '2', '2027-01-20');
+        await expect(dependent.closeExpired(testRequestContext, TODAY)).resolves.toBe(1);
+        expect([await statusNow(), await periodTo()]).toEqual(['ended', '2027-01-20']);
+        expect(accrued).toEqual([`${AGREEMENT}:2027-01-20`]);
+    });
+
+    it('stays while one covered contract is live, and cuts only the counterparty that has none', async () => {
+        await insert('active', '2027-12-31');
+        await contract(5, '1', '2027-01-10');
+        await contract(7, '2', null);
+        await contract(8, '1', '2027-01-15');
+        await expect(dependent.closeExpired(testRequestContext, TODAY)).resolves.toBe(0);
+        await expect(
+            countedUntil(createTestConnection(db), testRequestContext, AGREEMENT),
+        ).resolves.toEqual({ '1': '2027-01-15' });
+    });
+
+    it('is left alone without a covered contracts list', async () => {
+        await insert('active', '2027-12-31');
+        await expect(dependent.closeExpired(testRequestContext, TODAY)).resolves.toBe(0);
     });
 });

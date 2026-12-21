@@ -300,14 +300,14 @@ contract id, unique per pair). One signed document per covered contract. Annex 1
 2. Paper is per legal entity: a supplementary agreement to its own contract, same terms, the recipient named.
 3. A contract that ends is finished and its supplementary agreement ends with it. Purchases up to the end date stay in the
    turnover; later purchases of that counterparty do not count unless it has another covered live contract.
-   **Decided, not implemented (#484).**
-4. No live covered contract left: the agreement ends, with settlement of the elapsed period. **Decided, not implemented (#484).**
-5. The recipient has no live contract: the payout is held until another recipient is named. **Decided, not implemented (#484).**
+   **Implemented (#484).** A terminated contract without a term is dated by its last change.
+4. No live covered contract left: the agreement ends, with settlement of the elapsed period. **Implemented (#484):** the
+   contract closer ends it and cuts its period at the last contract end.
+5. The recipient has no live contract: the payout is held until another recipient is named. **Implemented (#484):** approval
+   and resend refuse with `RECIPIENT_NO_CONTRACT`. Naming another recipient is not built yet.
 6. An agreement whose own period is over is ended by the contract closer. **Implemented (#497).**
 
-Accrual does not read the covered contracts list today. **Interim until #484:** an ended contract closes while a running
-agreement has another live covered contract (not terminated, finished or past its term); when it is the only one, the
-contract stays open with `open-rebate-agreement` (`docs/contract-ownership.md`, "Closing an ended contract").
+A running agreement holds no contract open; one still in checking or on approval holds its last live covered contract.
 
 **Open, for a lawyer and an accountant:** whether one legal entity may receive the bonus for another's purchases. If not, the
 payout has to be split by purchases, with only the scale shared.

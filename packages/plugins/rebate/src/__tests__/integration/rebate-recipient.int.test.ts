@@ -1,3 +1,4 @@
+import { assertRecipientInPartner } from '../../rebate-settlement-recipient';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import {
@@ -69,7 +70,9 @@ beforeAll(async () => {
         `CREATE TABLE counterparty (id int primary key, "erpId" varchar, "shortName" varchar, "mainContractId" varchar)`,
     );
     await db.query(
-        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar)`,
+        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar,
+            "isActive" boolean DEFAULT true, "autoRenewal" boolean DEFAULT false, "finishedOn" date, "validTo" date,
+            "isCustomerContract" boolean DEFAULT true)`,
     );
     await db.query(
         `CREATE TABLE rebate_agreement_contract ("agreementUuid" uuid, "contractId" int)`,
@@ -184,6 +187,30 @@ describe('rebate recipient', () => {
         expect(
             await reads.of({ ...(ctx as object) } as never, 'settlement', SETTLEMENT),
         ).toMatchObject({ linked: false });
+    });
+});
+
+describe('payout to a recipient without a live contract', () => {
+    const send = (): Promise<string> =>
+        assertRecipientInPartner(connection(), ctx, SETTLEMENT).then(
+            () => 'ok',
+            (e: { code: string }) => e.code,
+        );
+
+    it('is held for an agreement with covered contracts until the recipient has a live one', async () => {
+        await db.query(`UPDATE rebate_agreement SET "recipientCounterpartyId" = 11`);
+        await settle();
+        await db.query(`UPDATE rebate_settlement SET "programUuid" = NULL, "agreementUuid" = $1`, [
+            AGREEMENT,
+        ]);
+        expect(await send()).toBe('ok');
+        await db.query(`INSERT INTO rebate_agreement_contract VALUES ($1, 1)`, [AGREEMENT]);
+        await db.query(
+            `INSERT INTO contract ("counterpartyId", "finishedOn") VALUES ('11', '2026-01-31')`,
+        );
+        expect(await send()).toBe('RECIPIENT_NO_CONTRACT');
+        await db.query(`INSERT INTO contract ("counterpartyId") VALUES ('11')`);
+        expect(await send()).toBe('ok');
     });
 });
 

@@ -4,6 +4,7 @@ import { Ctx, RequestContext } from '@vendure/core';
 import { Optional } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import { RebatePaymentPort } from './rebate-payment-port';
+import { recipientWithoutContract } from './rebate-settlement-recipient';
 import { settlementHeldByDebt } from './rebate-settlement-debt';
 import {
     RebateRecipientReadService,
@@ -66,6 +67,9 @@ export class RebateSettlementCardRecipientResolver {
         if (DELIVERED.includes(parent.erpTransferStatus ?? '')) return null;
         const view = await this.reads.of(ctx, 'settlement', parent.uuid);
         if (view && !view.linked) return 'RECIPIENT_LEFT_PARTNER';
+        if (await recipientWithoutContract(this.connection, ctx, parent.uuid)) {
+            return 'RECIPIENT_NO_CONTRACT';
+        }
         return (await settlementHeldByDebt(this.connection, ctx, this.payments, parent.uuid))
             ? 'OVERDUE_DEBT'
             : null;

@@ -25,6 +25,7 @@ export interface SalesLinesQuery {
     from: string;
     to: string;
     counterpartyIds: number[] | null;
+    countedUntil?: Record<string, string>;
     condition: RebateGoodsCondition | null;
     documentIds?: string[];
     // Told when the source last calculated the rows it returns.
@@ -60,7 +61,7 @@ export class RebateSalesLinesPort {
     async itemLines(
         ctx: RequestContext,
         owner: RebateScopeOwner,
-        query: Omit<SalesLinesQuery, 'counterpartyIds' | 'condition'>,
+        query: Omit<SalesLinesQuery, 'counterpartyIds' | 'condition' | 'countedUntil'>,
         items: AssortmentItemRef[],
     ): Promise<SalesLine[][] | null> {
         if (!this.source) return null;
@@ -71,11 +72,13 @@ export class RebateSalesLinesPort {
         if (scoped && !kept) return null;
         const keys = kept ? new Set(kept.map(lineKey)) : null;
         const counterpartyIds = filter?.counterpartyIds ?? null;
+        const countedUntil = filter?.countedUntil;
         const out: SalesLine[][] = [];
         for (const item of items) {
             const rows = await this.source.fetch(ctx, {
                 ...query,
                 counterpartyIds,
+                countedUntil,
                 condition: { [ITEM_LIST[item.kind]]: [item.erpId] },
             });
             if (!rows) return null;
@@ -88,7 +91,7 @@ export class RebateSalesLinesPort {
     async lines(
         ctx: RequestContext,
         owner: RebateScopeOwner,
-        query: Omit<SalesLinesQuery, 'counterpartyIds' | 'condition'>,
+        query: Omit<SalesLinesQuery, 'counterpartyIds' | 'condition' | 'countedUntil'>,
     ): Promise<SalesLine[] | null> {
         if (!this.source) return null;
         const filter = await this.facts.linesScope(ctx, owner, query.partnerUuid);
@@ -97,14 +100,25 @@ export class RebateSalesLinesPort {
         const excludes = filter?.exclude ?? [];
         if (includes.length > MAX_CONDITIONS || excludes.length > MAX_CONDITIONS) return null;
         const counterpartyIds = filter?.counterpartyIds ?? null;
+        const countedUntil = filter?.countedUntil;
         const kept = new Map<string, SalesLine>();
         for (const condition of includes) {
-            const rows = await this.source.fetch(ctx, { ...query, counterpartyIds, condition });
+            const rows = await this.source.fetch(ctx, {
+                ...query,
+                counterpartyIds,
+                countedUntil,
+                condition,
+            });
             if (!rows) return null;
             for (const row of rows) kept.set(lineKey(row), row);
         }
         for (const condition of excludes) {
-            const rows = await this.source.fetch(ctx, { ...query, counterpartyIds, condition });
+            const rows = await this.source.fetch(ctx, {
+                ...query,
+                counterpartyIds,
+                countedUntil,
+                condition,
+            });
             if (!rows) return null;
             for (const row of rows) kept.delete(lineKey(row));
         }

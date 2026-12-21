@@ -67,7 +67,9 @@ export class SalesLinesAdapter implements RebateSalesLinesSource, OnApplicationB
         const windows = new Map<string, { from: string; to: string; ids: string[] }>();
         for (const link of links) {
             const from = later(link.validFrom, query.from);
-            const to = link.validTo ? earlier(link.validTo, query.to) : query.to;
+            const cut = query.countedUntil?.[String(link.counterpartyId)];
+            const linked = link.validTo ? earlier(link.validTo, query.to) : query.to;
+            const to = cut ? earlier(cut, linked) : linked;
             if (to < from) continue;
             const w = windows.get(`${from}|${to}`) ?? { from, to, ids: [] };
             w.ids.push(link.erpId);

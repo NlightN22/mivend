@@ -39,6 +39,15 @@ interface LinkRow {
     validTo: string | null;
 }
 
+// Ends a link at the last counted day of its counterparty; one that ended before the interval is dropped.
+const cutLinks = (links: LinkRow[], from: string, until?: Record<string, string>): LinkRow[] =>
+    links.flatMap(link => {
+        const cut = until?.[String(link.counterpartyId)];
+        if (!cut) return [link];
+        if (cut < from || cut < link.validFrom) return [];
+        return [{ ...link, validTo: link.validTo ? earlier(link.validTo, cut) : cut }];
+    });
+
 // Shipped sales net of returns without VAT for the counterparties of a partner, each counted only for the dates it belonged to the partner.
 @Injectable()
 export class RebateTurnoverAdapter implements RebateFactSource, OnApplicationBootstrap {
@@ -178,7 +187,11 @@ export class RebateTurnoverAdapter implements RebateFactSource, OnApplicationBoo
         );
         if (all.length > MAX_LINKS) return null;
         const counted = filter?.counterpartyIds ? new Set(filter.counterpartyIds) : null;
-        const links = counted ? all.filter(l => counted.has(Number(l.counterpartyId))) : all;
+        const links = cutLinks(
+            counted ? all.filter(l => counted.has(Number(l.counterpartyId))) : all,
+            from,
+            filter?.countedUntil,
+        );
         if (links.length === 0) return { links, organizationIds: [] };
         const organizations = await ctxQuery<Array<{ organizationId: string }>>(
             this.connection,

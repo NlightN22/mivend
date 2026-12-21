@@ -19,6 +19,11 @@ export interface RebateTurnover {
     dataDate: Date;
 }
 
+export type RebateContractCuts = (
+    ctx: RequestContext,
+    agreementUuid: string,
+) => Promise<Record<string, string>>;
+
 export interface RebateFactSource {
     turnover(
         ctx: RequestContext,
@@ -44,8 +49,14 @@ export class RebateFactPort {
     private source: RebateFactSource | null = null;
     private filters: RebateTurnoverFilterProvider | null = null;
 
+    private cuts: RebateContractCuts | null = null;
+
     private lines: RebateSalesLinesPort | null = null;
     private payments: RebatePaymentPort | null = null;
+
+    useContractCuts(cuts: RebateContractCuts): void {
+        this.cuts = cuts;
+    }
 
     usePayments(payments: RebatePaymentPort): void {
         this.payments = payments;
@@ -131,9 +142,21 @@ export class RebateFactPort {
         owner: RebateScopeOwner,
         partnerUuid: string,
     ): Promise<RebateTurnoverFilter | 'outside' | null | undefined> {
-        return this.filters
-            ? this.filters.filter(ctx, owner, partnerUuid)
-            : Promise.resolve(undefined);
+        return this.cutFilter(ctx, owner, partnerUuid);
+    }
+
+    private async cutFilter(
+        ctx: RequestContext,
+        owner: RebateScopeOwner,
+        partnerUuid: string,
+    ): Promise<RebateTurnoverFilter | 'outside' | null | undefined> {
+        const filter = this.filters
+            ? await this.filters.filter(ctx, owner, partnerUuid)
+            : undefined;
+        if (filter === null || filter === 'outside' || owner.kind !== 'agreement') return filter;
+        const countedUntil = await this.cuts?.(ctx, owner.uuid);
+        if (!countedUntil || Object.keys(countedUntil).length === 0) return filter;
+        return { counterpartyIds: null, include: [], exclude: [], ...filter, countedUntil };
     }
 
     // The owner is required so that no reader counts the whole turnover by omission.
@@ -185,7 +208,7 @@ export class RebateFactPort {
         partnerUuid: string,
     ): Promise<{ source: RebateFactSource; filter?: RebateTurnoverFilter } | null> {
         if (!this.source) return null;
-        const filter = await this.filters?.filter(ctx, owner, partnerUuid);
+        const filter = await this.cutFilter(ctx, owner, partnerUuid);
         if (filter === null || filter === 'outside') return null;
         return { source: this.source, filter };
     }

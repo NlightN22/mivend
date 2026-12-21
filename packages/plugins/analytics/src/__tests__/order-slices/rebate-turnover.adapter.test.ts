@@ -69,6 +69,23 @@ describe('RebateTurnoverAdapter', () => {
         expect(call.mock.calls[0][0]).toMatchObject({ basis: 'SALES', organizationIds: ['org-1'] });
     });
 
+    it('stops counting a counterparty after its last counted day, and drops one cut before the interval', async () => {
+        const two = [
+            { ...link('c1', '2026-01-01', null), counterpartyId: 1 },
+            { ...link('c2', '2026-01-01', null), counterpartyId: 2 },
+        ];
+        const { adapter, call } = setup(two, [row('RUB', '5')]);
+        await adapter.turnover(ctx, 'p', 'RUB', '2027-01-01', '2027-01-31', {
+            counterpartyIds: null,
+            countedUntil: { '1': '2027-01-10', '2': '2026-12-20' },
+            include: [],
+            exclude: [],
+        });
+        const slices = call.mock.calls[0][0].slices;
+        expect(slices.map(s => s.customerIds[0])).toEqual(['c1']);
+        expect(slices[0].validTo?.toISOString()).toBe('2027-01-11T00:00:00.000Z');
+    });
+
     it('sums minor units of the agreement currency only', async () => {
         const { adapter } = setup(
             [link('c1', '2026-01-01', null)],

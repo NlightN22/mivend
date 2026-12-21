@@ -141,7 +141,7 @@ export function reviewFixture(schemaName: string): ReviewFixture {
             `CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "mainContractId" varchar)`,
         );
         await f.db.query(
-            `CREATE TABLE contract (id serial primary key, "erpId" varchar, "counterpartyId" varchar, "organizationId" varchar)`,
+            `CREATE TABLE contract (id serial primary key, "erpId" varchar, "counterpartyId" varchar, "organizationId" varchar, "isActive" boolean default true, "autoRenewal" boolean default false, "finishedOn" date, "validTo" date, "isCustomerContract" boolean default true, "updatedAt" timestamp default now())`,
         );
         await f.db
             .query(`CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int,

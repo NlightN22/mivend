@@ -91,7 +91,7 @@ beforeAll(async () => {
         `CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "mainContractId" varchar)`,
     );
     await db.query(
-        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar)`,
+        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar, "isActive" boolean default true, "autoRenewal" boolean default false, "finishedOn" date, "validTo" date, "isCustomerContract" boolean default true, "updatedAt" timestamp default now())`,
     );
     const connection = createTestConnection(db);
     const numbering = { next: async () => `300${String(++counter).padStart(7, '0')}` };
