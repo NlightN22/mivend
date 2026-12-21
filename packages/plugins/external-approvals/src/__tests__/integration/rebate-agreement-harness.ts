@@ -14,6 +14,7 @@ import {
     RebateProgramApprovalService,
     RebateProgramService,
     RebateAgreementContract,
+    RebateRecipientChangeService,
     RebateSettlement,
     RebateSettlementAdjustment,
     RebateSettlementApprovalPort,
@@ -178,6 +179,9 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         settlements,
         overlaps,
         new RebateParticipationApprovalService(connection, new RebateFactPort()),
+        new RebateRecipientChangeService(connection, port, {
+            getActorErpId: async () => null,
+        } as never),
     );
     const programRequests = new RebateProgramApprovalRequestService(
         connection,

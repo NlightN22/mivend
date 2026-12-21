@@ -52,7 +52,8 @@ export type {
 export { RebateTransferStatusService } from './src/rebate-transfer-status.service';
 export type { TransferFact } from './src/rebate-transfer-fact';
 export { RebateApprovalPort } from './src/rebate-approval.port';
-export type { RebateApprovalSender } from './src/rebate-approval.port';
+export type { RebateApprovalSender, RecipientChangeFiling } from './src/rebate-approval.port';
+export { RebateRecipientChangeService } from './src/rebate-recipient-change.service';
 export { RebateApprovalService } from './src/rebate-approval.service';
 export type {
     RebateApprovalDecision,
