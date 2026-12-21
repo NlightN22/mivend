@@ -300,7 +300,9 @@ contract id, unique per pair). One signed document per covered contract. Annex 1
 2. Paper is per legal entity: a supplementary agreement to its own contract, same terms, the recipient named.
 3. A contract that ends is finished and its supplementary agreement ends with it. Purchases up to the end date stay in the
    turnover; later purchases of that counterparty do not count unless it has another covered live contract.
-   **Implemented (#484).** A terminated contract without a term is dated by its last change.
+   **Implemented (#484).** A terminated contract without a term is dated by the day the daily
+   contract closer first saw it terminated (stored once on the covered contract row); one already terminated before that
+   takes the day of the first run.
 4. No live covered contract left: the agreement ends, with settlement of the elapsed period. **Implemented (#484):** the
    contract closer ends it and cuts its period at the last contract end.
 5. The recipient has no live contract: the payout is held until another recipient is named. **Implemented (#484):** approval

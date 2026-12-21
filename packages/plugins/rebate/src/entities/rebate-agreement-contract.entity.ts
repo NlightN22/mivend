@@ -15,4 +15,8 @@ export class RebateAgreementContract extends UuidEntity {
 
     @Column({ type: 'int' })
     contractId!: number;
+
+    // The day a terminated contract without a term was first seen as ended; kept across ERP re-sends.
+    @Column({ type: 'date', nullable: true })
+    endedOn!: string | null;
 }

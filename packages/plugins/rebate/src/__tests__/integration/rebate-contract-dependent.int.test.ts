@@ -32,7 +32,7 @@ beforeAll(async () => {
         `CREATE TABLE rebate_agreement (id serial, uuid uuid, status varchar, "periodFrom" date DEFAULT '2027-01-01', "periodTo" date, "updatedAt" timestamp)`,
     );
     await db.query(
-        `CREATE TABLE rebate_agreement_contract ("agreementUuid" uuid, "contractId" int)`,
+        `CREATE TABLE rebate_agreement_contract ("agreementUuid" uuid, "contractId" int, "endedOn" date)`,
     );
     await db.query(`CREATE TABLE contract (id int, "isActive" boolean, "autoRenewal" boolean,
         "finishedOn" date, "validTo" date, "updatedAt" timestamp DEFAULT now(), "counterpartyId" varchar DEFAULT '1')`);
@@ -147,7 +147,7 @@ describe('an agreement left without a live covered contract', () => {
         db.query(
             `WITH c AS (INSERT INTO contract (id, "isActive", "autoRenewal", "finishedOn", "validTo", "counterpartyId")
                 VALUES ($1, true, false, $2, COALESCE($2::date, '2027-12-31'), $3))
-             INSERT INTO rebate_agreement_contract VALUES ($4, $1)`,
+             INSERT INTO rebate_agreement_contract ("agreementUuid", "contractId") VALUES ($4, $1)`,
             [id, finishedOn, counterparty, AGREEMENT],
         );
     const periodTo = async (): Promise<string> =>
@@ -171,6 +171,21 @@ describe('an agreement left without a live covered contract', () => {
         await expect(
             countedUntil(createTestConnection(db), testRequestContext, AGREEMENT),
         ).resolves.toEqual({ '1': '2027-01-15' });
+    });
+
+    it('keeps the day a termination was first seen, whatever re-sends the contract later', async () => {
+        await insert('active', '2027-12-31');
+        await contract(5, '1', null);
+        await contract(7, '2', null);
+        await db.query(`UPDATE contract SET "isActive" = false WHERE id = 5`);
+        await dependent.closeExpired(testRequestContext, TODAY);
+        await db.query(`UPDATE contract SET "updatedAt" = now() + interval '1 year'`);
+        await dependent.closeExpired(testRequestContext, '2027-03-01');
+        const cuts = () => countedUntil(createTestConnection(db), testRequestContext, AGREEMENT);
+        await expect(cuts()).resolves.toEqual({ '1': TODAY });
+        await db.query(`UPDATE contract SET "isActive" = true WHERE id = 5`);
+        await dependent.closeExpired(testRequestContext, '2027-03-02');
+        await expect(cuts()).resolves.toEqual({});
     });
 
     it('is left alone without a covered contracts list', async () => {

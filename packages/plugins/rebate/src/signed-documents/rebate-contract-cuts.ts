@@ -1,5 +1,5 @@
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQueryBounded } from 'shared';
+import { ctxQuery, ctxQueryBounded } from 'shared';
 
 import { MAX_COVERED_CONTRACTS } from './rebate-covered-contracts';
 
@@ -8,11 +8,28 @@ export const liveContractSql = (alias: string, day: string): string =>
     `(${alias}."isActive" AND ${alias}."finishedOn" IS NULL
         AND (${alias}."autoRenewal" OR ${alias}."validTo" IS NULL OR ${alias}."validTo" >= ${day}))`;
 
-// The last day of a contract that is no longer live; a termination without a term is dated by its last change.
-export const contractEndSql = (alias: string, day: string): string =>
+// The last day of a covered contract that is no longer live; a termination without a term takes the recorded day.
+export const contractEndSql = (alias: string, covered: string, day: string): string =>
     `COALESCE(${alias}."finishedOn",
         CASE WHEN NOT ${alias}."autoRenewal" AND ${alias}."validTo" < ${day} THEN ${alias}."validTo" END,
-        ${alias}."updatedAt"::date)`;
+        ${covered}."endedOn", ${day})`;
+
+// Records the day once and drops it when the contract is live again; run by the daily contract closer.
+export async function recordContractEnds(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    today: string,
+): Promise<void> {
+    await ctxQuery(
+        connection,
+        ctx,
+        `UPDATE rebate_agreement_contract c
+            SET "endedOn" = CASE WHEN ${liveContractSql('k', '$1::date')} THEN NULL ELSE $1::date END
+           FROM contract k
+          WHERE k.id = c."contractId" AND (c."endedOn" IS NULL) <> ${liveContractSql('k', '$1::date')}`,
+        [today],
+    );
+}
 
 // Per counterparty without a live covered contract, the last day its purchases count (docs/rebate.md).
 export async function countedUntil(
@@ -23,7 +40,7 @@ export async function countedUntil(
     const rows = await ctxQueryBounded<{ id: string; until: string }>(
         connection,
         ctx,
-        `SELECT k."counterpartyId" AS id, MAX(${contractEndSql('k', 'current_date')})::text AS until
+        `SELECT k."counterpartyId" AS id, MAX(${contractEndSql('k', 'c', 'current_date')})::text AS until
            FROM rebate_agreement_contract c JOIN contract k ON k.id = c."contractId"
           WHERE c."agreementUuid" = $1
           GROUP BY k."counterpartyId" HAVING NOT bool_or(${liveContractSql('k', 'current_date')})`,

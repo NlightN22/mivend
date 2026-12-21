@@ -6,7 +6,12 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import { RebateAccrualService } from '../rebate-accrual.service';
 import { rebateLockKey } from '../rebate-basis';
 import { RebateFactPort } from '../rebate-fact-source';
-import { contractEndSql, countedUntil, liveContractSql } from './rebate-contract-cuts';
+import {
+    contractEndSql,
+    countedUntil,
+    liveContractSql,
+    recordContractEnds,
+} from './rebate-contract-cuts';
 
 const BATCH = 200;
 
@@ -44,6 +49,7 @@ export class RebateContractDependent implements OnModuleInit {
 
     // Settlement runs for ended agreements too; the accrual tail is booked first because ended ones are not accrued.
     async closeExpired(ctx: RequestContext, today: string): Promise<number> {
+        await recordContractEnds(this.connection, ctx, today);
         let closed = 0;
         let after = 0;
         for (;;) {
@@ -73,7 +79,7 @@ export class RebateContractDependent implements OnModuleInit {
                 this.connection,
                 ctx,
                 `SELECT a.id, a.uuid, GREATEST(a."periodFrom", LEAST(a."periodTo",
-                        (SELECT MAX(${contractEndSql('k', '$2::date')}) FROM rebate_agreement_contract c
+                        (SELECT MAX(${contractEndSql('k', 'c', '$2::date')}) FROM rebate_agreement_contract c
                            JOIN contract k ON k.id = c."contractId" WHERE c."agreementUuid" = a.uuid)))::text AS end
                    FROM rebate_agreement a WHERE a.id > $1 AND ${UNCOVERED} ORDER BY a.id LIMIT ${BATCH}`,
                 [after, today],
