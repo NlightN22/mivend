@@ -98,7 +98,8 @@ const badge = (p: BonusProgram): string =>
                     </p>
                 </template>
                 <BonusGrowth
-                    v-else-if="p.growth && p.participation === 'joined'"
+                    v-else-if="p.growth"
+                    :terms-only="p.participation !== 'joined'"
                     :card="{
                         agreement: { growth: p.growth, scale: p.scale, currency: p.currency },
                         progress: p.progress,

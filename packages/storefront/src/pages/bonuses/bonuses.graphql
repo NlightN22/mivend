@@ -185,6 +185,10 @@ query RebateOpenProgramsForMe {
             threshold
             ratePercent
         }
+        growth {
+            basePeriod
+            minimumBase
+        }
         assortment {
             target
             items {

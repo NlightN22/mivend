@@ -140,6 +140,7 @@ export const rebateShopSchema: DocumentNode = gql`
         limitAmount: Float
         scale: [RebateScaleStep!]!
         assortment: ClientRebateAssortment
+        growth: ClientRebateGrowth
         "False when the programme needs a goal per participant, which only a manager sets."
         canApply: Boolean!
     }

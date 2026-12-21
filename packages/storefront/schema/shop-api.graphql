@@ -315,6 +315,7 @@ type ClientRebateOpenProgram {
   canApply: Boolean!
   currency: String!
   goalAmount: Float
+  growth: ClientRebateGrowth
   limitAmount: Float
   metric: String!
   number: String!

@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { formatMinor } from '../account/balanceFormat';
 import ProgramApplyButton from './ProgramApplyButton.vue';
 import BonusAssortment from './BonusAssortment.vue';
+import BonusGrowth from './BonusGrowth.vue';
 import BonusLadder from './BonusLadder.vue';
 import { formatPeriod, ladderOf } from './bonusView';
 import type { OpenProgram } from './useOpenPrograms';
@@ -30,6 +31,13 @@ const { t } = useI18n();
                     {{ t('bonuses.terms.limit') }}: {{ formatMinor(p.limitAmount, p.currency) }}
                 </p>
                 <BonusAssortment v-if="p.assortment" :assortment="p.assortment" :progress="null" />
+                <BonusGrowth
+                    v-else-if="p.growth"
+                    terms-only
+                    :card="{
+                        agreement: { growth: p.growth, scale: p.scale, currency: p.currency },
+                    }"
+                />
                 <BonusLadder
                     v-else
                     :steps="ladderOf(p.scale, null)"

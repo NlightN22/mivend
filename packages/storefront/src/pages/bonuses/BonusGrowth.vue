@@ -10,6 +10,8 @@ const percent = (value: number): string => formatNumber(value, { maximumFraction
 
 // What an agreement card and a program participation both provide.
 const props = defineProps<{
+    // Not participating: the agreed rule only, no base or growth.
+    termsOnly?: boolean;
     card: {
         agreement: Pick<BonusCard['agreement'], 'growth' | 'scale' | 'currency'>;
         progress?: Pick<NonNullable<BonusCard['progress']>, 'growth' | 'ratePercent'> | null;
@@ -47,7 +49,8 @@ const money = (minor: number): string => formatMinor(minor, props.card.agreement
                 }}
             </li>
         </ul>
-        <p v-if="!growth || growth.state === 'unknown'" class="bon-muted">
+        <template v-if="termsOnly" />
+        <p v-else-if="!growth || growth.state === 'unknown'" class="bon-muted">
             {{ t('bonuses.growth.unknown') }}
         </p>
         <p v-else-if="growth.state === 'no-base'" class="bon-muted">
