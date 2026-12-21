@@ -13,6 +13,7 @@ vi.mock('../../api/orderPrepaymentApproval', async importOriginal => ({
 }));
 
 import OrderPrepaymentRequest from '../../components/order-detail/OrderPrepaymentRequest.vue';
+import OrderDeliveryPanel from '../../components/order-detail/OrderDeliveryPanel.vue';
 import PaymentReceivedPanel from '../../components/order-detail/PaymentReceivedPanel.vue';
 
 const global = { plugins: [i18n] };
@@ -78,5 +79,24 @@ describe('a reason is shown to every viewer, only the action depends on the righ
         await wrapper.find('button').trigger('click');
         await flushPromises();
         expect(document.body.querySelector('[data-testid=payment-rights-note]')).not.toBeNull();
+    });
+
+    it('keeps the delivery controls visible and inactive without the right, with a note', async () => {
+        mount(OrderDeliveryPanel, {
+            props: {
+                orderId: 'o1',
+                shippingCodes: [],
+                tradingPointId: null,
+                deliveryAddress: null,
+                points: [],
+                canEdit: true,
+            },
+            global,
+            attachTo: document.body,
+        });
+        expect(document.body.querySelector('[data-testid=delivery-rights-note]')).not.toBeNull();
+        expect(
+            [...document.body.querySelectorAll('button')].every(b => b.hasAttribute('disabled')),
+        ).toBe(true);
     });
 });

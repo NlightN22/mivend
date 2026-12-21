@@ -4,8 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvSelect } from '@mivend/ui-kit';
 import { DELIVERY_METHOD_OPTIONS, type DeliveryMethod } from '../../api/deliveryMethods';
 import { setOrderDelivery } from '../../api/orderDelivery';
+import { useAuthStore } from '../../stores/auth';
 
 const { t } = useI18n();
+const authStore = useAuthStore();
 const props = defineProps<{
     orderId: string;
     shippingCodes: string[];
@@ -38,9 +40,10 @@ const dirty = computed(
         method.value !== currentMethod.value ||
         (method.value === 'courier' && pointId.value !== (props.tradingPointId ?? '')),
 );
+const hasRight = computed(() => authStore.hasPermission('UpdateOrder'));
 const canSave = computed(
     () =>
-        props.canEdit &&
+        hasRight.value &&
         dirty.value &&
         !saving.value &&
         (method.value === 'pickup' || !!pointId.value),
@@ -88,7 +91,7 @@ async function save(): Promise<void> {
             <MvSelect
                 :model-value="method"
                 :options="[...DELIVERY_METHOD_OPTIONS]"
-                :disabled="saving"
+                :disabled="saving || !hasRight"
                 @update:model-value="chooseMethod"
             />
             <MvSelect
@@ -97,12 +100,15 @@ async function save(): Promise<void> {
                 :options="
                     usablePoints.map(p => ({ value: p.id, label: `${p.name} — ${p.address}` }))
                 "
-                :disabled="saving"
+                :disabled="saving || !hasRight"
                 @update:model-value="pointId = $event"
             />
             <MvButton :disabled="!canSave" @click="save">{{
                 t('orderDetail.delivery.save')
             }}</MvButton>
+            <span v-if="!hasRight" data-testid="delivery-rights-note">{{
+                t('orderDetail.rights.delivery')
+            }}</span>
         </template>
         <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
     </div>

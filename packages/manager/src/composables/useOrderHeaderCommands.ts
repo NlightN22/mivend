@@ -25,6 +25,7 @@ export function useOrderHeaderCommands(deps: {
     reservation: ReturnType<typeof useReservationActions>;
     canSeeChecks: () => boolean;
     canCut: () => boolean;
+    cutAllowed: () => boolean;
     onCancelled: () => void;
 }): UseOrderHeaderCommands {
     const mobile = useIsMobileViewport(800);
@@ -59,6 +60,7 @@ export function useOrderHeaderCommands(deps: {
                 cancelOffered: cancelOffered.value,
                 cancelAllowed: cancelFlow.allowed.value,
                 canCut: deps.canCut(),
+                cutAllowed: deps.cutAllowed(),
             },
             mobile.value,
         ),

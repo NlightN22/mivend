@@ -12,6 +12,7 @@ export interface HeaderActionInputs {
     cancelOffered: boolean;
     cancelAllowed: boolean;
     canCut: boolean;
+    cutAllowed: boolean;
 }
 
 export interface HeaderActions {
@@ -44,7 +45,14 @@ export function headerActions(i: HeaderActionInputs, mobile: boolean): HeaderAct
             label: tr('orderDetail.actions.recomputeChecks'),
             disabled: !i.canConfirm,
         });
-    if (i.canCut) menu.push({ key: 'cut', label: tr('orderDetail.actions.cutLines') });
+    if (i.canCut) {
+        menu.push({
+            key: 'cut',
+            label: tr('orderDetail.actions.cutLines'),
+            disabled: !i.cutAllowed,
+        });
+        if (!i.cutAllowed) notes.push(tr('orderDetail.rights.lines'));
+    }
     menu.push({ key: 'proformas', label: tr('orderDetail.actions.proformas') });
     menu.push({ key: 'documents', label: tr('orderDetail.actions.documents') });
     if (i.reserved)

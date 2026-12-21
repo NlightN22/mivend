@@ -80,7 +80,7 @@ function onMenu(key: string): void {
                 variant="secondary"
                 :disabled="actions.cancelDisabled"
                 :aria-label="t('orderDetail.actions.cancelOrder')"
-                aria-describedby="order-actions-notes"
+                :aria-describedby="actions.notes.length ? 'order-actions-notes' : undefined"
                 @click="cancelOpen = true"
             >
                 {{ t('orderDetail.actions.cancel') }}

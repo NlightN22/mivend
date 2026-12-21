@@ -11,6 +11,7 @@ const base: HeaderActionInputs = {
     cancelOffered: true,
     cancelAllowed: true,
     canCut: false,
+    cutAllowed: true,
 };
 // The order's own proforma invoices and documents are reachable from the menu in every state.
 const LISTS = ['proformas', 'documents'];
@@ -47,6 +48,9 @@ describe('header action gating', () => {
     it('offers the cut to available stock only when it applies', () => {
         expect(keys({})).not.toContain('cut');
         expect(keys({ canCut: true })).toEqual(['recompute', 'cut', ...LISTS]);
+        const refused = headerActions({ ...base, canCut: true, cutAllowed: false }, false);
+        expect(refused.menu.find(m => m.key === 'cut')?.disabled).toBe(true);
+        expect(refused.notes).toHaveLength(1);
     });
 
     it('offers recompute only to a caller who can read checks', () => {

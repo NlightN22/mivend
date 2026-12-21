@@ -90,13 +90,11 @@ const reservation = useReservationActions({
 const editable = computed(
     () => !!order.value && !NON_EDITABLE_ORDER_STATES.includes(order.value.state),
 );
-const canEditLines = computed(
-    () =>
-        editable.value &&
-        authStore.hasPermission('UpdateOrder') &&
-        !!order.value &&
-        isNotRegisteredInErp(order.value.customFields),
+const hasUpdateRight = computed(() => authStore.hasPermission('UpdateOrder'));
+const linesEditableByState = computed(
+    () => editable.value && !!order.value && isNotRegisteredInErp(order.value.customFields),
 );
+const canEditLines = computed(() => linesEditableByState.value && hasUpdateRight.value);
 const retro = useOrderRetroBonus(orderId, () => order.value?.lines);
 const edit = useOrderLineEdit(orderId, () => void data.reload());
 const anyShort = computed(() =>
@@ -106,7 +104,8 @@ const commands = useOrderHeaderCommands({
     order,
     reservation,
     canSeeChecks: () => canSeeChecks.value,
-    canCut: () => canEditLines.value && anyShort.value,
+    canCut: () => linesEditableByState.value && anyShort.value,
+    cutAllowed: () => hasUpdateRight.value,
     onCancelled: () => void data.reload(),
 });
 
@@ -187,7 +186,7 @@ watch([orderId, reservations], () => {
             :blocked-skus="contractBlockedSkus(findings, order.lines)"
             :blocked-tone="contractBlockedTone(findings, consequences)"
             :missing-tone="contractMissingTone(findings, consequences)"
-            :can-edit-delivery="canEditLines"
+            :can-edit-delivery="linesEditableByState"
             :consequences="consequences"
             @recompute="recompute"
             @cut="edit.cutToStock"
