@@ -257,7 +257,6 @@ const CATALOG_STREAMS_0105: readonly string[] = [
 ];
 
 export const IGNORED_CONTRACT_STREAMS: Readonly<Record<string, string>> = {
-    'contract-file': 'Contract scans: the consumer (#352) ships in the next release',
     'product-opening-cost': 'Not consumed: no owner decision to use it yet',
     'goods-lot-balance-snapshot': 'Not consumed: no owner decision to use it yet',
     'staff-record':
