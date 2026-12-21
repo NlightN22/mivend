@@ -10,6 +10,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { RebateAgreementContract } from '../../entities/rebate-agreement-contract.entity';
 import { RebateSettlementAdjustment } from '../../entities/rebate-settlement-adjustment.entity';
 import { RebateSettlementLine } from '../../entities/rebate-settlement-line.entity';
 import { RebateSettlement } from '../../entities/rebate-settlement.entity';
@@ -113,7 +114,12 @@ export function reviewFixture(schemaName: string): ReviewFixture {
             ...testDataSourceConnectionOptions(),
             schema,
             extra,
-            entities: [RebateSettlement, RebateSettlementAdjustment, RebateSettlementLine],
+            entities: [
+                RebateSettlement,
+                RebateSettlementAdjustment,
+                RebateSettlementLine,
+                RebateAgreementContract,
+            ],
             synchronize: true,
         });
         await f.db.initialize();
