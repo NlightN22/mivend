@@ -1,4 +1,7 @@
+import { addDays } from '@mivend/plugin-counterparty';
+
 import { MAX_PLANNER_REQUEUES, REQUEUE_AFTER_MS } from '../plan-review/plan-review-plan';
+import { CONTRACT_BLOCKED_KIND } from './contract-term-body';
 import type { WantedTask } from './contract-term-state';
 
 export interface TermTaskState {
@@ -46,4 +49,22 @@ export function decideTermTask(
     if (!wanted || !due(wanted)) return 'skip';
     // A task the person ended stays ended for this term; only one this system withdrew comes back.
     return !sameTerm || sameTerm.closedOutcome === 'auto-closed' ? 'open' : 'skip';
+}
+
+// The ERP term backfill closes years of history at once: old blocked ends get no task, and one pass opens a bounded number.
+export const MAX_NEW_TASKS_PER_RUN = 200;
+export const BLOCKED_TASK_MAX_AGE_DAYS = 30;
+
+export function mayOpenTask(
+    kind: string,
+    endDate: string,
+    today: string,
+    budget: { newTasks: number },
+): boolean {
+    if (kind === CONTRACT_BLOCKED_KIND && endDate < addDays(today, -BLOCKED_TASK_MAX_AGE_DAYS)) {
+        return false;
+    }
+    if (budget.newTasks <= 0) return false;
+    budget.newTasks -= 1;
+    return true;
 }

@@ -33,6 +33,9 @@ export interface ContractStreamFields {
     contractType: string;
     isCustomerContract?: boolean;
     brandManufacturerId?: string | null;
+    // Calendar days; null when the ERP has none. There is no term start in the stream.
+    contractDate?: string | null;
+    validTo?: string | null;
 }
 
 @Injectable()
@@ -91,6 +94,8 @@ export class ContractService {
                 paymentKind: fields.paymentKind ?? null,
                 paymentDelayDays: fields.paymentDelayDays,
                 brandManufacturerId: fields.brandManufacturerId ?? null,
+                contractDate: fields.contractDate ?? null,
+                validTo: fields.validTo ?? null,
             }),
         );
         Logger.verbose(`Created contract erpId=${erpId} from Kafka stream`, loggerCtx);
@@ -134,6 +139,8 @@ export class ContractService {
         if (fields.brandManufacturerId !== undefined) {
             entity.brandManufacturerId = fields.brandManufacturerId;
         }
+        if (fields.contractDate !== undefined) entity.contractDate = fields.contractDate;
+        if (fields.validTo !== undefined) entity.validTo = fields.validTo;
     }
 
     async findByErpId(ctx: RequestContext, erpId: string): Promise<Contract | null> {

@@ -57,6 +57,24 @@ describe('ContractStreamHandler', () => {
         );
     });
 
+    it('passes the contract date and end date as calendar days, null when the ERP has none', async () => {
+        const { handler, contractService } = makeHandler();
+        const named = { name: 'General contract', isActive: true, counterpartyId: 'erp-cp-1' };
+
+        await handler.apply(ctx, 'contract-1', {
+            ...named,
+            number: '17/A',
+            contractDate: '2026-01-15T12:00:00Z',
+            validUntil: '2026-12-31T12:00:00Z',
+        });
+        await handler.apply(ctx, 'contract-1', named);
+
+        const [first, second] = contractService.upsertActiveState.mock.calls.map(call => call[2]);
+        expect(first).toMatchObject({ contractDate: '2026-01-15', validTo: '2026-12-31' });
+        expect(first).not.toHaveProperty('number');
+        expect(second).toMatchObject({ contractDate: null, validTo: null });
+    });
+
     it('stores the currency code resolved from currencyId and keeps the stored one when the event omits it', async () => {
         const { handler, contractService } = makeHandler();
         const named = {

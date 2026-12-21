@@ -16,7 +16,7 @@ import {
     contractTermLockKey,
 } from './contract-term-body';
 import { ContractTermFactsService } from './contract-term-facts.service';
-import { decideTermTask } from './contract-term-plan';
+import { decideTermTask, mayOpenTask, MAX_NEW_TASKS_PER_RUN } from './contract-term-plan';
 import { wantedTask } from './contract-term-state';
 import { ContractTermTaskStore } from './contract-term-task.store';
 
@@ -47,10 +47,11 @@ export class ContractTermPlannerService {
             await this.blockedIds(ctx, today),
         );
         let queued = 0;
+        const budget = { newTasks: MAX_NEW_TASKS_PER_RUN };
         const failures: string[] = [];
         for (const uuid of uuids) {
             try {
-                queued += await this.reconcile(ctx, uuid, today, thresholds);
+                queued += await this.reconcile(ctx, uuid, today, thresholds, budget);
             } catch (error) {
                 const text = error instanceof Error ? error.message : String(error);
                 Logger.error(`Contract term task planning failed for ${uuid}: ${text}`, loggerCtx);
@@ -83,6 +84,7 @@ export class ContractTermPlannerService {
         uuid: string,
         today: string,
         thresholds: number[],
+        budget: { newTasks: number },
     ): Promise<number> {
         return withAggregateLock(this.connection, ctx, contractTermLockKey(uuid), async tx => {
             const contract = await this.facts.load(tx, uuid);
@@ -96,6 +98,7 @@ export class ContractTermPlannerService {
                         : null;
                 const decision = decideTermTask(open, sameTerm, wanted);
                 if (decision === 'skip') continue;
+                if (!open && wanted && !mayOpenTask(kind, wanted.endDate, today, budget)) continue;
                 const sourceId = this.options.sourceId ?? DEFAULT_SOURCE_ID;
                 if (decision === 'requeue' && open) {
                     await this.store.requeue(tx, open.id);

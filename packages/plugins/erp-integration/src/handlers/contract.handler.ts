@@ -3,6 +3,7 @@ import type { RequestContext } from '@vendure/core';
 import {
     ContractService,
     CounterpartyService,
+    localIsoDay,
     PowerOfAttorneyErpService,
 } from '@mivend/plugin-counterparty';
 import { OrderCheckStaleService } from '@mivend/plugin-reservation';
@@ -11,11 +12,16 @@ import { SettlementPendingService } from '@mivend/plugin-settlement';
 import { CurrencyResolver } from '../currency-resolver.service';
 import { MissingReferenceError } from '../types';
 import { powerOfAttorneyItems } from './contract-power-of-attorney';
-import { str } from './erp-document-payload';
+import { str, time } from './erp-document-payload';
 import { inboundApplied, inboundNoop } from './inbound-stream-handler';
 import type { InboundOutcome, InboundStreamHandler } from './inbound-stream-handler';
 
 const loggerCtx = 'IntegrationContractHandler';
+
+const day = (value: unknown): string | null => {
+    const at = time(value);
+    return at ? localIsoDay(at) : null;
+};
 
 // Applies Integration Service's `contract` stream (ContractChanged, issue #105). Field-by-field
 // accounting: docs/ai/erp-streams-map.md's `contract` row.
@@ -74,6 +80,8 @@ export class ContractStreamHandler implements InboundStreamHandler {
         }
 
         await this.contractService.upsertActiveState(ctx, entityId, {
+            contractDate: day(payload.contractDate),
+            validTo: day(payload.validUntil),
             name,
             counterpartyId: String(counterparty.id),
             organizationId: String(payload.organizationId ?? ''),

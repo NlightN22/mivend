@@ -24,6 +24,7 @@ Contract type is chosen at creation and never edited in mivend, so a non-empty E
 - `priceTypeId` on create and on change must be a type the actor may use (`PriceTypeAccessService.isExternalIdAllowed`,
   the rule discount grants use); otherwise `ForbiddenError`.
 - Status uses the local business day (process `TZ`), not the UTC date.
+- The stream fills `contractDate` and `validTo` (event `contract_date`, `valid_until`) on contracts never edited in mivend; there is no term start in the stream, so `validFrom` stays empty, and the ERP's contract number is not stored (`number` is ours). Ended contracts are closed by the daily closer like any other (owner 2026-12-21). The term planner opens no `contract.closing-blocked` task for a term that ended over 30 days ago and at most 200 new tasks per pass.
 - `contract_erp` mirrors the last ERP-sent state and is written only by `ContractService.upsertActiveState`.
 - Stream rule: a contract with `version = 0` is overwritten as before; once edited (`version > 0`) the stream keeps the
   portal-owned fields and still writes the ERP-owned ones. An ERP tombstone still deactivates the contract even when it was edited in mivend: the ERP deletion is authoritative. The same holds for an ERP `isActive = false` on an edited contract; an ERP `isActive = true` never re-activates it.
