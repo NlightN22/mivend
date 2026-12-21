@@ -254,6 +254,8 @@ export default {
     portalUsers,
     view: card,
     errors: {
+        notAvailable:
+            'Контрагент или объект вам недоступен. Выберите другой или запросите доступ у руководителя.',
         siteLinked: 'Эта площадка уже привязана к этому партнёру.',
         siteNotLinked: 'Эта площадка не привязана к этому партнёру.',
         siteDerived:

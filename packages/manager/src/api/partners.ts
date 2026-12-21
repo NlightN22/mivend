@@ -42,6 +42,7 @@ const REASONS = new Map<string, string>(
         PARTNER_RESPONSIBLE_REQUIRED: 'partners.wizard.issues.managerRequired',
         PARTNER_TOO_MANY_SITES: 'partners.wizard.errors.tooManySites',
         FORBIDDEN: 'partners.errors.forbidden',
+        ENTITY_NOT_FOUND: 'partners.errors.notAvailable',
         ...STRUCTURE_ERRORS,
         ...OWNER_ERRORS,
     }),

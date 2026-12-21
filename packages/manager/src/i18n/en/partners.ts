@@ -255,6 +255,8 @@ export default {
     portalUsers,
     view: card,
     errors: {
+        notAvailable:
+            'The counterparty or site is not available to you. Pick another one or ask your head for access.',
         siteLinked: 'This site is already linked to this partner.',
         siteNotLinked: 'This site is not linked to this partner.',
         siteDerived:
