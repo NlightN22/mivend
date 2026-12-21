@@ -10,8 +10,8 @@ const stubs = { MvTooltip: { template: '<div><slot name="trigger" /><slot /></di
 
 describe('order confirmation hint', () => {
     it.each([
-        ['en', 'confirms the order', '5 days'],
-        ['ru', 'подтверждает заказ', '5 дн.'],
+        ['en', 'Confirming the order reserves the stock', '5 days'],
+        ['ru', 'При подтверждении заказа товар резервируется', '5 дн.'],
     ])('says what confirming does and when an order is cancelled (%s)', (locale, what, when) => {
         const i18n = createI18n({
             legacy: false,
