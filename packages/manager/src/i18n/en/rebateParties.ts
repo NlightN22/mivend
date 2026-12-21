@@ -16,7 +16,6 @@ export default {
         published: 'Marked to be shown to the client',
         publish: 'Show to the client',
         unpublish: 'Make internal',
-        notShownYet: 'The client portal does not show programs yet; this records the decision.',
     },
     errors: {
         RECIPIENT_NOT_OF_PARTNER: 'The counterparty does not belong to this partner.',

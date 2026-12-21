@@ -108,6 +108,11 @@ export default {
     templateNames: {
         'rebate-turnover': 'Turnover retro bonus',
         'rebate-turnover-progressive': 'Turnover retro bonus, progressive scale',
+        'rebate-fulfilment': 'Retro bonus for fulfilment',
+        'rebate-volume': 'Retro bonus for volume',
+        'rebate-growth': 'Retro bonus for growth',
+        'rebate-assortment': 'Retro bonus for assortment',
+        'rebate-payment-discipline': 'Retro bonus for payment discipline',
     },
     form: {
         close: 'Cancel',

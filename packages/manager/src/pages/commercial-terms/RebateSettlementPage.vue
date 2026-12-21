@@ -103,7 +103,11 @@ const statusName = (code: string): string =>
                         {{ formatKilograms(card.volumeKg) }}
                     </dd>
                 </template>
-                <dd v-if="card.unweighedAmount" data-testid="rebate-settlement-unweighed">
+                <dd
+                    v-if="card.unweighedAmount"
+                    class="rebate-settlement__wide"
+                    data-testid="rebate-settlement-unweighed"
+                >
                     {{
                         t('rebateVolume.unweighed', {
                             amount: formatMoney(card.unweighedAmount, card.currency),
@@ -167,5 +171,9 @@ const statusName = (code: string): string =>
 
 .rebate-settlement__totals dd {
     margin: 0;
+}
+
+.rebate-settlement__totals .rebate-settlement__wide {
+    grid-column: 1 / -1;
 }
 </style>

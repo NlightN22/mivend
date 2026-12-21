@@ -25,10 +25,10 @@ const ru: typeof en = {
                 declined: 'Отклонена',
                 exited: 'Вы вышли',
             },
-            exitedOn: 'Вы вышли из программы {date}.',
+            exitedOn: 'Вы вышли из программы {date}',
             inReview: 'Ваша заявка на рассмотрении.',
             declined: 'Ваша заявка отклонена.',
-            rejoinFrom: 'Заявку можно подать с {date}.',
+            rejoinFrom: 'Заявку можно подать с {date}',
             reapplyAfter: 'Новую заявку можно подать после {date}.',
             apply: 'Подать заявку снова',
             confirmText:

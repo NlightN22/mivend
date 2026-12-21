@@ -113,6 +113,11 @@ export default {
     templateNames: {
         'rebate-turnover': 'Ретробонус за оборот',
         'rebate-turnover-progressive': 'Ретробонус за оборот, прогрессивная шкала',
+        'rebate-fulfilment': 'Ретробонус за выполнение',
+        'rebate-volume': 'Ретробонус за объём',
+        'rebate-growth': 'Ретробонус за рост',
+        'rebate-assortment': 'Ретробонус за ассортимент',
+        'rebate-payment-discipline': 'Ретробонус за платёжную дисциплину',
     },
     form: {
         close: 'Отмена',
