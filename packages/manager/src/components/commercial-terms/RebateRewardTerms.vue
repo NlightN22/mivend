@@ -2,12 +2,14 @@
 import { useI18n } from 'vue-i18n';
 import { formatMoney, formatPercent } from '../../i18n/format';
 import type { RebateAgreement } from '../../api/rebate';
+import { commitmentAmount } from '../../utils/rebateFulfilment';
 import PartnerRebateScale from '../partners/PartnerRebateScale.vue';
 
 defineProps<{
     scale: RebateAgreement['scale'];
     assortment: RebateAgreement['assortment'];
     growth?: RebateAgreement['growth'];
+    commitmentTerms?: RebateAgreement['commitmentTerms'];
     scaleMethod?: string;
     metric?: string;
     currency: string;
@@ -17,7 +19,24 @@ const { t, te } = useI18n();
 </script>
 
 <template>
-    <div v-if="assortment" class="assortment-terms" data-testid="rebate-assortment-terms">
+    <div v-if="commitmentTerms" class="assortment-terms" data-testid="rebate-fulfilment-terms">
+        <p class="assortment-terms__rule">
+            {{
+                t('rebateFulfilment.target', {
+                    number: commitmentTerms.number,
+                    target: commitmentAmount(
+                        commitmentTerms.kind,
+                        commitmentTerms.target,
+                        currency,
+                    ),
+                })
+            }}
+        </p>
+        <p class="assortment-terms__rule">
+            {{ t('rebateFulfilment.condition', { rate: scale[0]?.ratePercent ?? 0 }) }}
+        </p>
+    </div>
+    <div v-else-if="assortment" class="assortment-terms" data-testid="rebate-assortment-terms">
         <p class="assortment-terms__rule">
             {{
                 t('rebateAssortment.condition', {

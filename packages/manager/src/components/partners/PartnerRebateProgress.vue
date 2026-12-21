@@ -10,13 +10,19 @@ import {
     formatPercent,
 } from '../../i18n/format';
 import type { RebateAgreement, RebateProgress } from '../../api/rebate';
+import { commitmentAmount } from '../../utils/rebateFulfilment';
 import { rebateProgressView } from '../../utils/rebateView';
 import { growthPending } from '../../utils/partnerRebateCard';
 
 const props = defineProps<{
     agreement: Pick<RebateAgreement, 'scale' | 'currency' | 'status'>;
-    // A program's progress carries no growth block.
-    progress: (Omit<RebateProgress, 'growth'> & { growth?: RebateProgress['growth'] }) | null;
+    // A program's progress carries no growth or commitment block.
+    progress:
+        | (Omit<RebateProgress, 'growth' | 'commitment'> & {
+              growth?: RebateProgress['growth'];
+              commitment?: RebateProgress['commitment'];
+          })
+        | null;
 }>();
 const { t } = useI18n();
 const view = computed(() =>
@@ -33,12 +39,36 @@ const view = computed(() =>
         >
             {{ t('partners.rebate.rate', { rate: formatPercent(view.ratePercent) }) }}
             <span
-                v-if="view.stepLabel.current && !progress.assortment"
+                v-if="view.stepLabel.current && !progress.assortment && !progress.commitment"
                 class="rebate-progress__step"
                 >{{ t('partners.rebate.step', view.stepLabel) }}</span
             >
         </div>
-        <template v-if="progress.assortment">
+        <template v-if="progress.commitment">
+            <p class="rebate-progress__meta" data-testid="partner-rebate-fulfilment">
+                {{ t(`rebateFulfilment.${progress.commitment.met ? 'met' : 'notMet'}`) }}
+            </p>
+            <MvProgressBar
+                :value="Math.min(progress.commitment.percent, 100)"
+                :max="100"
+                :label="
+                    t('rebateFulfilment.progress', {
+                        achieved: commitmentAmount(
+                            progress.commitment.kind,
+                            progress.commitment.achieved,
+                            agreement.currency,
+                        ),
+                        target: commitmentAmount(
+                            progress.commitment.kind,
+                            progress.commitment.target,
+                            agreement.currency,
+                        ),
+                        percent: progress.commitment.percent,
+                    })
+                "
+            />
+        </template>
+        <template v-else-if="progress.assortment">
             <p class="rebate-progress__meta" data-testid="partner-rebate-assortment">
                 {{ t('rebateAssortment.progress', progress.assortment) }} ·
                 {{ t(`rebateAssortment.${progress.assortment.met ? 'met' : 'notMet'}`) }}

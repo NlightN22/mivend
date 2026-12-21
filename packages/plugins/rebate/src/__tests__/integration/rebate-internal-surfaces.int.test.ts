@@ -33,7 +33,7 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
     );
-    await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar,
+    await db.query(`CREATE TABLE rebate_agreement ("commitmentTerms" jsonb, "scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar,
         currency varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb,
         "limitAmount" bigint, "goalAmount" bigint, "goalSnapshotAmount" bigint, "publishedToClient" boolean default false)`);
     await db.query(

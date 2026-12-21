@@ -41,6 +41,11 @@ function metricText(t: AnnexTerms, lang: Lang): string {
             ? 'Пороги шкалы заданы в килограммах отгруженных товаров за вычетом возвратов; процент начисляется на сумму тех же товаров, товары без веса не учитываются.'
             : 'The scale thresholds are kilograms of goods shipped net of returns; the percent applies to the money of the same goods, goods without a weight are left out.';
     }
+    if (t.metric === 'commitment-fulfilment') {
+        return ru
+            ? 'Бонус начисляется, только если обязательство партнёра выполнено не менее чем на 100 % за весь его срок: ставка применяется к сумме оплаченных покупок по обязательству. Для обязательства в килограммах товары без веса не учитываются.'
+            : 'The bonus is paid only when the partner commitment is fulfilled by at least 100 % over its whole period: the rate applies to the money of the paid purchases under it. For a commitment in kilograms, goods without a weight are left out.';
+    }
     if (t.metric === 'assortment' && t.assortment) {
         const { target, items } = t.assortment;
         const list = items.map(i => i.name).join(', ');

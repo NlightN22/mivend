@@ -14,7 +14,8 @@ import type { SalesLine } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { accrualDelta, type Accrual } from './rebate-scale';
-import { kilogramsOf, VOLUME_METRIC, volumeScale } from './rebate-volume';
+import { fulfilmentProgress, fulfilmentScale } from './rebate-fulfilment';
+import { judgedByWeight, kilogramsOf, volumeScale } from './rebate-volume';
 
 export interface PrefetchedReturns {
     originalUuid: string;
@@ -113,7 +114,7 @@ export class RebateRecoveryService {
         const assortment = basis.assortment ? prefetched.assortment : null;
         if (basis.assortment && !assortment) return null;
         // An assortment or growth period stands alone: its payment is its own settlement and recoveries, and the limit leaves out the other periods.
-        const byVolume = basis.metric === VOLUME_METRIC;
+        const byVolume = judgedByWeight(basis);
         if (byVolume && original.volumeKg === null) return null;
         const volumeKg = byVolume
             ? Math.max(0, (original.volumeKg as number) + kilogramsOf(returns))
@@ -129,7 +130,7 @@ export class RebateRecoveryService {
         );
         let accrual: Accrual;
         if (!judgedPerInterval(basis)) {
-            const scale = volumeKg === null ? basis.scale : volumeScale(basis.scale, volumeKg);
+            const scale = this.scaleLeft(basis, base, volumeKg);
             accrual = accrualDelta(scale, base, 0, basis.limit, basis.scaleMethod);
         } else {
             const raw = basis.growth
@@ -158,6 +159,20 @@ export class RebateRecoveryService {
         if (shared === 'unknown') return null;
         const due = { ...accrual, cumulative: shared?.cumulative ?? accrual.cumulative };
         return { due, paid, assortment };
+    }
+
+    // The scale that still pays on what is left after the returns.
+    private scaleLeft(
+        basis: RebateBasis,
+        base: number,
+        volumeKg: number | null,
+    ): RebateBasis['scale'] {
+        const terms = basis.commitmentTerms;
+        if (terms) {
+            const done = fulfilmentProgress(terms, volumeKg ?? base);
+            return fulfilmentScale(basis.scale, done.met);
+        }
+        return volumeKg === null ? basis.scale : volumeScale(basis.scale, volumeKg);
     }
 
     // The fixed base of the settled interval is read, never recomputed; without a usable one nothing is created and the log says why.
@@ -235,7 +250,7 @@ export class RebateRecoveryService {
                 original.uuid,
                 Number(paid.version) + 1,
                 assortmentCounts(assortment),
-                basis.metric === VOLUME_METRIC ? kilogramsOf(fresh) : null,
+                judgedByWeight(basis) ? kilogramsOf(fresh) : null,
             ],
         );
         if (!row) return null;

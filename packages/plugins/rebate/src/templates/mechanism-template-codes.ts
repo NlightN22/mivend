@@ -39,7 +39,13 @@ export const METRICS = [
     'payment-discipline',
 ];
 // A rebate document is accrued by these only; a template naming another metric cannot be published for it.
-export const CALCULATED_METRICS = ['turnover', 'assortment', 'growth', 'volume'];
+export const CALCULATED_METRICS = [
+    'turnover',
+    'assortment',
+    'growth',
+    'volume',
+    'commitment-fulfilment',
+];
 export const INTERVALS = ['month', 'quarter', 'half-year', 'year', 'end'];
 export const GOAL_KINDS = ['threshold', 'commitment', 'agreed'];
 export const BUDGET_POLICIES = ['stop', 'cut-proportionally', 'forecast-only'];

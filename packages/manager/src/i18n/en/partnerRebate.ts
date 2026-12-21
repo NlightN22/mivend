@@ -56,7 +56,13 @@ export default {
         suspended: 'Suspended',
         ended: 'Ended',
     },
-    metric: { turnover: 'turnover', assortment: 'assortment', growth: 'growth', volume: 'volume' },
+    metric: {
+        turnover: 'turnover',
+        assortment: 'assortment',
+        growth: 'growth',
+        volume: 'volume',
+        'commitment-fulfilment': 'commitment fulfilment',
+    },
     interval: {
         month: 'monthly',
         quarter: 'quarterly',
@@ -216,7 +222,7 @@ export default {
         ASSORTMENT_TARGET_INVALID:
             'the required count must be a whole number from 1 to the number of items',
         ASSORTMENT_SCALE_INVALID: 'an assortment has one rate',
-        GOAL_NOT_APPLICABLE: 'an assortment or a growth rebate has no money goal',
+        GOAL_NOT_APPLICABLE: 'this metric takes no typed money goal',
         GROWTH_TERMS_MISSING: 'the growth terms are missing',
         GROWTH_NOT_APPLICABLE: 'growth terms apply only to the growth metric',
         BASE_PERIOD_KIND_INVALID: 'choose what the growth is compared with',
@@ -237,12 +243,16 @@ export default {
         GOAL_COMMITMENT_NOT_FOUND: 'the partner commitment is not found for this partner',
         GOAL_COMMITMENT_NOT_EFFECTIVE: 'the partner commitment is not in effect',
         GOAL_COMMITMENT_UNCOMPARABLE:
-            'the partner commitment must be an amount in the currency of the document',
+            'the partner commitment must be an amount in the currency of the document (a fulfilment rebate also takes kilograms)',
         GOAL_COMMITMENT_PERIOD:
             'the period of the partner commitment must equal the period of the document',
         LIMIT_INVALID: 'the limit must be a whole amount above zero',
         GOAL_AMOUNT_INVALID: 'the goal must be a whole amount above zero',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'a rate is above the template maximum',
+        COMMITMENT_REQUIRED: 'choose the partner commitment',
+        FULFILMENT_SCALE_INVALID: 'a fulfilment rebate has one rate, paid from 100 percent',
+        COMMITMENT_SCOPE_CONFLICT:
+            'goods and counterparties come from the commitment: remove the own conditions',
         VOLUME_GOAL_NOT_ALLOWED: 'a kilogram scale takes no money goal',
     },
     outboxSkip: {

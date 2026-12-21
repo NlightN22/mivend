@@ -264,6 +264,10 @@ stored at the period end, and an unreadable debt holds. Early exit: covered (an 
 - **Evaluation period (recorded with the implementation, #482).** The commitment's own period (or the contract term) is one
   evaluation window: the fact and its percent of the target are read over the whole period, with no interim payout steps.
   The daily follow-up against the linear plan only warns.
+  Implemented (individual agreements, `docs/rebate.md` "Commitment fulfilment metric"): settled once, after the
+  commitment's period ends (interval `end` only). Choices open to change: the condition is judged on paid purchases,
+  like other scale steps; partner commitments in money or kilograms only (pieces are refused); the agreement takes no
+  own goods or counterparty conditions.
 
 - **Effect of an activity or agreement.** Statistics come from the analytics service; mivend keeps only simple basic
   figures, no large forecasting, planning or statistical calculations of its own. Where forecasting already exists,

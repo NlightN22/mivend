@@ -10,6 +10,7 @@ import {
     type ScaleMethod,
 } from './rebate-scale';
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
+import type { CommitmentTerms, FulfilmentProgress } from './rebate-fulfilment';
 import { RebateFactPort } from './rebate-fact-source';
 import { agreementGoalSql } from './rebate-goal';
 import { forecastOf } from './rebate-forecast';
@@ -38,6 +39,7 @@ export interface ClientRebateProgress {
     dataDate: Date;
     assortment: AssortmentProgress | null;
     growth: ClientGrowthProgress | null;
+    commitment: FulfilmentProgress | null;
 }
 
 // The fixed base only, with where it came from; never a figure before it is fixed and never the read data date or cost.
@@ -83,7 +85,7 @@ export class RebateClientReadService {
             this.connection,
             ctx,
             `SELECT a.uuid, a.number, a.status, a.currency, a."periodFrom"::text, a."periodTo"::text, a."settlementInterval", a.metric,
-                    a.assortment, a.growth, a.scale, a."scaleMethod", a."limitAmount"::float8 AS "limitAmount", ${agreementGoalSql('a')}::float8 AS "goalAmount"
+                    a.assortment, a.growth, a."commitmentTerms", a.scale, a."scaleMethod", a."limitAmount"::float8 AS "limitAmount", ${agreementGoalSql('a')}::float8 AS "goalAmount"
                FROM rebate_agreement a WHERE a."partnerUuid" = $1 AND ${PUBLISHED} ORDER BY a.id DESC LIMIT 100`,
             [partner],
         );
@@ -102,6 +104,7 @@ export class RebateClientReadService {
         scaleMethod: ScaleMethod;
         assortment: AssortmentTerms | null;
         growth: GrowthTerms | null;
+        commitmentTerms: CommitmentTerms | null;
         settlementInterval: string;
         goalAmount: string | null;
         limitAmount: string | null;
@@ -119,6 +122,7 @@ export class RebateClientReadService {
                 scaleMethod: ScaleMethod;
                 assortment: AssortmentTerms | null;
                 growth: GrowthTerms | null;
+                commitmentTerms: CommitmentTerms | null;
                 settlementInterval: string;
                 goalAmount: string | null;
                 limitAmount: string | null;
@@ -126,7 +130,7 @@ export class RebateClientReadService {
         >(
             this.connection,
             ctx,
-            `SELECT a."partnerUuid", a.metric, a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a."scaleMethod", a.assortment, a.growth, a."settlementInterval", ${agreementGoalSql('a')}::text AS "goalAmount",
+            `SELECT a."partnerUuid", a.metric, a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a."scaleMethod", a.assortment, a.growth, a."commitmentTerms", a."settlementInterval", ${agreementGoalSql('a')}::text AS "goalAmount",
                     a."limitAmount"::text AS "limitAmount"
                FROM rebate_agreement a WHERE a.uuid = $1 AND a."partnerUuid" = $2 AND ${PUBLISHED} LIMIT 1`,
             [agreementUuid, partner],
@@ -170,8 +174,10 @@ export class RebateClientReadService {
         const paid = Number(settled.total);
         const alone = judgedPerInterval(agreement);
         const room = limit === null || !alone ? limit : Math.max(limit - paid, 0);
+        // Neither a scale in kilograms nor a commitment condition has a money forecast.
+        const unforecast = byVolume || !!turnover.commitment;
         const forecast =
-            alone || byVolume
+            alone || unforecast
                 ? null
                 : forecastOf(
                       turnover.scale,
@@ -198,7 +204,7 @@ export class RebateClientReadService {
                 alone ? 0 : paid,
                 agreement.scaleMethod,
             ),
-            amountAtGoal: byVolume
+            amountAtGoal: unforecast
                 ? null
                 : amountAtGoal(agreement.scale, goal, limit, agreement.scaleMethod),
             volumeKg: turnover.volumeKg,
@@ -208,6 +214,7 @@ export class RebateClientReadService {
             dataDate: turnover.dataDate,
             assortment: turnover.assortment,
             growth: clientGrowth(turnover.growth),
+            commitment: turnover.commitment,
         };
     }
 

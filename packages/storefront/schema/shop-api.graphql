@@ -245,6 +245,7 @@ input ClientNotificationInput {
 
 type ClientRebateAgreement {
   assortment: ClientRebateAssortment
+  commitmentTerms: ClientRebateCommitmentTerms
   currency: String!
   goalAmount: Float
   growth: ClientRebateGrowth
@@ -278,6 +279,20 @@ type ClientRebateAssortmentProgress {
   missing: [ClientRebateAssortmentItem!]!
   target: Int!
   total: Int!
+}
+
+type ClientRebateCommitmentTerms {
+  kind: String!
+  number: String!
+  target: Float!
+}
+
+type ClientRebateFulfilmentProgress {
+  achieved: Float!
+  kind: String!
+  met: Boolean!
+  percent: Int!
+  target: Float!
 }
 
 """
@@ -410,6 +425,7 @@ type ClientRebateProgress {
   amountAtGoal: Float
   amountIfEndedNow: Float!
   assortment: ClientRebateAssortmentProgress
+  commitment: ClientRebateFulfilmentProgress
   currentStep: Int
   dataDate: DateTime!
   factAmount: Float!

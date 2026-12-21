@@ -26,6 +26,11 @@ query RebateAgreementsForMe {
         }
         limitAmount
         goalAmount
+        commitmentTerms {
+            number
+            kind
+            target
+        }
     }
 }
 
@@ -46,6 +51,13 @@ query RebateProgressForMe($agreementUuid: String!) {
         forecastTurnover
         forecastBonusAmount
         dataDate
+        commitment {
+            kind
+            target
+            achieved
+            percent
+            met
+        }
         assortment {
             bought
             target

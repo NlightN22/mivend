@@ -6,6 +6,13 @@ import {
     type AssortmentTerms,
 } from './rebate-assortment';
 import {
+    FULFILMENT_METRIC,
+    fulfilmentProgress,
+    fulfilmentScale,
+    type CommitmentTerms,
+    type FulfilmentProgress,
+} from './rebate-fulfilment';
+import {
     growthProgress,
     growthScale,
     type GrowthBaseFigure,
@@ -27,6 +34,8 @@ export interface MeasuredDocument {
     countedFrom?: string | null;
     assortment?: AssortmentTerms | null;
     growth?: GrowthTerms | null;
+    // Set only for a commitment-fulfilment document.
+    commitmentTerms?: CommitmentTerms | null;
     // The base fixed for the interval; absent while it is not known yet, which pays nothing.
     growthBase?: GrowthBaseFigure | null;
 }
@@ -45,6 +54,7 @@ export interface RebateMeasure extends RebateTurnover {
     scale: RebateScaleStep[];
     assortment: AssortmentProgress | null;
     growth: GrowthProgress | null;
+    commitment: FulfilmentProgress | null;
     // Net shipped kilograms of a volume document, null for any other metric.
     volumeKg: number | null;
     // Volume only: money of goods without a weight, outside the amount.
@@ -66,10 +76,33 @@ export async function measureRebate(
     const other = {
         assortment: null,
         growth: null,
+        commitment: null,
         volumeKg: null,
         unweighedAmount: null,
         unpaidAmount: 0,
     };
+    if (document.metric === FULFILMENT_METRIC) {
+        const commitment = document.commitmentTerms;
+        if (!commitment) return null;
+        const fact = await facts.commitment(
+            ctx,
+            partnerUuid,
+            currency,
+            from,
+            to,
+            owner,
+            commitment,
+        );
+        if (!fact) return null;
+        const done = fulfilmentProgress(commitment, fact.volumeKg ?? fact.amount);
+        return {
+            ...other,
+            ...fact,
+            unpaidAmount: fact.unpaidAmount ?? 0,
+            scale: fulfilmentScale(scale, done.met),
+            commitment: done,
+        };
+    }
     if (document.metric === VOLUME_METRIC) {
         const fact = await facts.volume(ctx, partnerUuid, currency, from, to, owner);
         if (!fact) return null;

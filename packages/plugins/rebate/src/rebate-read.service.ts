@@ -6,6 +6,7 @@ import type { RebateTemplateRules } from './rebate-agreement-validate';
 import { type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { agreementGoalSql } from './rebate-goal';
+import type { CommitmentTerms, FulfilmentProgress } from './rebate-fulfilment';
 import { RebateFactPort } from './rebate-fact-source';
 import { currentWindow, measureRebate } from './rebate-measure';
 import { measuredProgress } from './rebate-volume';
@@ -16,7 +17,7 @@ import { callerRoleCodes, rolesAllow } from './templates/template-roles';
 
 const AGREEMENT = `"a".uuid, "a".number, "a".version, "a"."partnerUuid", "a".status, "a"."templateUuid", "a"."templateVersion", "a".currency,
     "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".assortment, "a".growth, "a".scale, "a"."scaleMethod", "a"."limitAmount"::float8 AS "limitAmount",
-    "a"."goalPartnerCommitmentUuid", "a"."goalAmount"::float8 AS "goalAmount", "a"."goalSnapshotAmount"::float8 AS "goalSnapshotAmount",
+    "a"."goalPartnerCommitmentUuid", "a"."commitmentTerms", "a"."goalAmount"::float8 AS "goalAmount", "a"."goalSnapshotAmount"::float8 AS "goalSnapshotAmount",
     (SELECT "c".number FROM partner_commitment "c" WHERE "c".uuid = "a"."goalPartnerCommitmentUuid") AS "goalPartnerCommitmentNumber",
     "a"."belowFloorAllowed", "a"."publishedToClient",
     "p".id::text AS "partnerId", "p".name AS "partnerName"`;
@@ -27,6 +28,7 @@ type AgreementProgress = RebateProgress & {
     dataDate: Date;
     assortment: AssortmentProgress | null;
     growth: GrowthProgress | null;
+    commitment?: FulfilmentProgress | null;
 };
 
 interface ProgressRow {
@@ -36,6 +38,7 @@ interface ProgressRow {
     goalAmount: string | null;
     assortment: AssortmentTerms | null;
     growth: GrowthTerms | null;
+    commitmentTerms: CommitmentTerms | null;
     partnerUuid: string;
     currency: string;
     periodFrom: string;
@@ -134,18 +137,19 @@ export class RebateReadService {
     }
 
     // The fact is the base of the latest slice (a reversal too) of the current version; no slice yet means unknown, not zero progress.
-    // An unmet assortment books no slice, so it is read live for the current interval.
+    // An unmet assortment or commitment books no slice, so those are read live.
     async progress(ctx: RequestContext, agreementUuid: string): Promise<AgreementProgress | null> {
         const [agreement] = await ctxQuery<ProgressRow[]>(
             this.connection,
             ctx,
-            `SELECT version, metric, scale, ${agreementGoalSql('rebate_agreement')}::text AS "goalAmount", assortment, growth, "partnerUuid", currency,
+            `SELECT version, metric, scale, ${agreementGoalSql('rebate_agreement')}::text AS "goalAmount", assortment, growth, "commitmentTerms", "partnerUuid", currency,
                     "periodFrom"::text AS "periodFrom", "periodTo"::text AS "periodTo", "settlementInterval"
                FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
             [agreementUuid],
         );
         if (!agreement) return null;
-        if (agreement.assortment || agreement.growth)
+        // Nothing is booked below the condition, so these are read live.
+        if (agreement.assortment || agreement.growth || agreement.commitmentTerms)
             return this.liveProgress(ctx, agreementUuid, agreement);
         const [slice] = await ctxQuery<
             Array<{

@@ -86,6 +86,7 @@ const forecast = computed(() =>
         <RebateRewardTerms
             :assortment="agreement.assortment"
             :growth="agreement.growth"
+            :commitment-terms="agreement.commitmentTerms"
             :scale="agreement.scale"
             :metric="agreement.metric"
             :scale-method="agreement.scaleMethod"

@@ -57,6 +57,21 @@ export const rebateShopSchema: DocumentNode = gql`
         scaleMethod: String!
         limitAmount: Float
         goalAmount: Float
+        commitmentTerms: ClientRebateCommitmentTerms
+    }
+
+    type ClientRebateCommitmentTerms {
+        number: String!
+        kind: String!
+        target: Float!
+    }
+
+    type ClientRebateFulfilmentProgress {
+        kind: String!
+        target: Float!
+        achieved: Float!
+        percent: Int!
+        met: Boolean!
     }
 
     type ClientRebateProgress {
@@ -78,6 +93,7 @@ export const rebateShopSchema: DocumentNode = gql`
         dataDate: DateTime!
         assortment: ClientRebateAssortmentProgress
         growth: ClientRebateGrowthProgress
+        commitment: ClientRebateFulfilmentProgress
     }
 
     type ClientRebateSettlement {

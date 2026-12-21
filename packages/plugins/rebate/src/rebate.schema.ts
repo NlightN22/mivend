@@ -65,6 +65,25 @@ export const rebateSchema: DocumentNode = gql`
         growthPercent: Float
     }
 
+    "The partner commitment terms copied into the version; a fulfilment rebate is judged by them."
+    type RebateCommitmentTerms {
+        number: String!
+        "'amount' (target in minor units) or 'weight' (target in kilograms)."
+        kind: String!
+        target: Float!
+        "'contract' (all goods), 'brand' or 'category'."
+        scope: String!
+    }
+
+    "Purchases under the commitment against its target; nothing is paid below 100 percent."
+    type RebateFulfilmentProgress {
+        kind: String!
+        target: Float!
+        achieved: Float!
+        percent: Int!
+        met: Boolean!
+    }
+
     type RebateScaleStep {
         threshold: Float!
         ratePercent: Float!
@@ -93,6 +112,7 @@ export const rebateSchema: DocumentNode = gql`
         goalPartnerCommitmentUuid: String
         goalPartnerCommitmentNumber: String
         goalSnapshotAmount: Float
+        commitmentTerms: RebateCommitmentTerms
         goalAmount: Float
         belowFloorAllowed: Boolean!
         publishedToClient: Boolean!
@@ -153,6 +173,7 @@ export const rebateSchema: DocumentNode = gql`
         dataDate: DateTime!
         assortment: RebateAssortmentProgress
         growth: RebateGrowthProgress
+        commitment: RebateFulfilmentProgress
     }
 
     input RebateScaleStepInput {

@@ -1,3 +1,4 @@
+import type { FulfilmentProgress } from './rebate-fulfilment';
 import { progressOf, rateFor, type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import type { SalesLine } from './rebate-sales-lines';
 
@@ -16,6 +17,11 @@ export interface VolumeFact extends VolumeFigure {
     unpaidAmount?: number;
     dataDate: Date;
 }
+
+export const judgedByWeight = (document: {
+    metric: string;
+    commitmentTerms?: { kind: string } | null;
+}): boolean => document.metric === VOLUME_METRIC || document.commitmentTerms?.kind === 'weight';
 
 export const isWeighed = (line: SalesLine): boolean => line.weightGrams != null;
 
@@ -47,6 +53,7 @@ interface Fact {
     scale: RebateScaleStep[];
     volumeKg?: number | null;
     unweighedAmount?: number | null;
+    commitment?: FulfilmentProgress | null;
 }
 
 // Steps of a volume document are in kilograms; it takes no money goal.
@@ -54,11 +61,36 @@ export function measuredProgress(
     fact: Fact,
     documentScale: RebateScaleStep[],
     goalAmount: number | null,
-): RebateProgress & { volumeKg: number | null; unweighedAmount: number | null } {
+): RebateProgress & {
+    volumeKg: number | null;
+    unweighedAmount: number | null;
+    commitment: FulfilmentProgress | null;
+} {
     const volumeKg = fact.volumeKg ?? null;
     const unweighedAmount = fact.unweighedAmount ?? null;
+    const commitment = fact.commitment ?? null;
+    if (commitment) {
+        const rate = documentScale[0]?.ratePercent ?? 0;
+        return {
+            ratePercent: commitment.met ? rate : 0,
+            currentStep: commitment.met ? 0 : null,
+            nextStep: commitment.met ? null : 0,
+            nextThreshold: null,
+            nextRatePercent: commitment.met ? null : rate,
+            missingToNext: null,
+            goalPercent: null,
+            volumeKg,
+            unweighedAmount,
+            commitment,
+        };
+    }
     if (volumeKg === null) {
-        return { ...progressOf(fact.scale, fact.amount, goalAmount), volumeKg, unweighedAmount };
+        return {
+            ...progressOf(fact.scale, fact.amount, goalAmount),
+            volumeKg,
+            unweighedAmount,
+            commitment,
+        };
     }
     const steps = progressOf(documentScale, volumeKg, null);
     return {
@@ -66,5 +98,6 @@ export function measuredProgress(
         missingToNext: steps.missingToNext === null ? null : grams(steps.missingToNext),
         volumeKg,
         unweighedAmount,
+        commitment,
     };
 }

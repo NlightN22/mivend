@@ -22,6 +22,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Progress, client view, partner card block, registers with the shared list engine | planned |
 | Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); submit for approval sends `rebate.program` to the approvals service |
 | Volume metric (kilograms) | implemented (section "Volume metric") |
+| Commitment fulfilment metric | implemented for individual agreements (section "Commitment fulfilment metric"); template stays draft, Work does not take the metric yet |
 | Payment condition, progressive scale of mass programs | later |
 
 ## Model
@@ -83,6 +84,25 @@ ADR-010). Code: `rebate-volume.ts`.
 - A recovery takes the returned kilograms off the settled weight and re-reads the step.
 - There is no forecast and no "amount at goal".
 - Migration `1791820000000-rebate-volume` also publishes the built-in draft template.
+
+## Commitment fulfilment metric (#482)
+
+Template `rebate-fulfilment` (agreements only). The scale is one step: threshold 100 (percent of the commitment) and one
+rate; nothing is paid below 100%, nothing more above it. Code: `rebate-fulfilment.ts`, `rebate-fulfilment-snapshot.ts`.
+
+- The linked partner commitment is required: in effect, money in the agreement currency or kilograms, same period as the
+  agreement. Its terms (kind, target, goods) are copied into `commitmentTerms` on save and again on filing; a later change
+  of the commitment needs a new version. No typed money goal, no own goods or counterparty conditions
+  (`COMMITMENT_SCOPE_CONFLICT`).
+- The fact is the paid sales lines of the partner over the commitment's goods (whole, brand or category) and the whole
+  period; a kilogram commitment counts weighed goods only (the rest is shown as not counted). The payout is the rate on
+  the money of those lines. Unpaid sales are not counted; a period that is not fulfilled yet creates no settlement and is
+  checked again by the next run. Holders merged into the partner earlier are counted only by their counterparty links.
+- Interval `end` only. Progress is read live; below 100% no slice is booked. A return that drops the fact below 100%
+  reclaims the whole rebate. The price floor reserves the rate; without own scope conditions it reserves on all goods.
+- The approval request sends `metric: commitment-fulfilment`, the commitment id and its target (kg with `unit`). The Work
+  contract (6.46.0) does not list this metric yet, so publish the template only after Work takes it.
+- Migration `1791838000000-rebate-commitment-terms`.
 
 ## Settlement
 

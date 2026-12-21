@@ -2,6 +2,7 @@ import { ASSORTMENT_METRIC, assortmentInputIssues } from './rebateAssortment';
 import type { RebateProgramForm } from './rebateProgramDraft';
 import { GROWTH_METRIC, growthInputIssues, growthStepInput } from './rebateGrowth';
 import { TERM_ISSUE } from './templateTerms';
+import { FULFILMENT_METRIC } from './rebateFulfilment';
 import { kilogramStep, VOLUME_METRIC } from './rebateVolume';
 import {
     thresholdInput,
@@ -43,7 +44,7 @@ const stepInputs = (steps: RebateStepForm[]): FormIssue[] =>
 
 // A money goal belongs to a turnover document only.
 const goalInput = (form: { metric: string; goalAmount: string }): FormIssue[] =>
-    [ASSORTMENT_METRIC, GROWTH_METRIC, VOLUME_METRIC].includes(form.metric)
+    [ASSORTMENT_METRIC, GROWTH_METRIC, VOLUME_METRIC, FULFILMENT_METRIC].includes(form.metric)
         ? []
         : amount('goalAmount', form.goalAmount);
 
@@ -83,26 +84,29 @@ function termInputs(form: RebateDraftForm | RebateProgramForm): FormIssue[] {
         ...(form.templateUuid
             ? [...required('metric', form.metric), ...required('interval', form.settlementInterval)]
             : []),
-        ...(form.metric === ASSORTMENT_METRIC
-            ? [
-                  ...rateInput(form.steps[0]),
-                  ...assortmentInputIssues(form.assortment).map(i => fill(i.field, i.code)),
-              ]
-            : form.metric === GROWTH_METRIC
+        ...(form.metric === FULFILMENT_METRIC
+            ? rateInput(form.steps[0])
+            : form.metric === ASSORTMENT_METRIC
               ? [
-                    ...growthSteps(form.steps),
-                    ...('growth' in form
-                        ? growthInputIssues(form.growth).map(i => fill(i.field, i.code))
-                        : []),
+                    ...rateInput(form.steps[0]),
+                    ...assortmentInputIssues(form.assortment).map(i => fill(i.field, i.code)),
                 ]
-              : form.metric === VOLUME_METRIC
-                ? volumeSteps(form.steps)
-                : stepInputs(form.steps)),
+              : form.metric === GROWTH_METRIC
+                ? [
+                      ...growthSteps(form.steps),
+                      ...('growth' in form
+                          ? growthInputIssues(form.growth).map(i => fill(i.field, i.code))
+                          : []),
+                  ]
+                : form.metric === VOLUME_METRIC
+                  ? volumeSteps(form.steps)
+                  : stepInputs(form.steps)),
     ];
 }
 
 export const agreementInputIssues = (form: RebateDraftForm): FormIssue[] => [
     ...termInputs(form),
+    ...(form.metric === FULFILMENT_METRIC ? required('goal', form.goalPartnerCommitmentUuid) : []),
     ...amount('limit', form.limit),
     ...goalInput(form),
 ];
@@ -153,6 +157,8 @@ const FIELD_OF_CODE: Record<string, string> = {
     GOAL_KIND_NOT_ALLOWED: 'goalKind',
     BUDGET_POLICY_NOT_ALLOWED: 'budgetPolicy',
     GOAL_AMBIGUOUS: 'goal',
+    COMMITMENT_REQUIRED: 'goal',
+    FULFILMENT_SCALE_INVALID: 'scale',
     GOAL_COMMITMENT_NOT_FOUND: 'goal',
     GOAL_COMMITMENT_NOT_EFFECTIVE: 'goal',
     GOAL_COMMITMENT_UNCOMPARABLE: 'goal',

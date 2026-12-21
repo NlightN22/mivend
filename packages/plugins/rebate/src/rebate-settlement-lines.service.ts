@@ -8,7 +8,8 @@ import { allocateAcross, formatQuantity, mergeSalesLines } from './rebate-line-a
 import { RebateSalesLinesPort, type SalesLine } from './rebate-sales-lines';
 import { scopeOwnerOf } from './rebate-turnover-filter';
 import { countedSince } from './rebate-measure';
-import { isWeighed, VOLUME_METRIC } from './rebate-volume';
+import { commitmentGoods } from './rebate-fulfilment';
+import { isWeighed, judgedByWeight } from './rebate-volume';
 
 export const MAX_SETTLEMENT_LINES = 100_000;
 const INSERT_BATCH = 5000;
@@ -17,9 +18,9 @@ const MAX_BASE_DOCUMENT_BATCHES = 20;
 const dayAfter = (day: string): string =>
     new Date(new Date(`${day}T00:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
 
-// A volume rebate neither pays for nor recovers goods without a weight.
+// A rebate judged in kilograms neither pays for nor recovers goods without a weight.
 const counts = (basis: RebateBasis, line: SalesLine): boolean =>
-    basis.metric !== VOLUME_METRIC || isWeighed(line);
+    !judgedByWeight(basis) || isWeighed(line);
 
 // The breakdown of a settlement by ERP document and product, and its allocation of the payable amount.
 @Injectable()
@@ -41,6 +42,7 @@ export class RebateSettlementLinesService {
             currency: basis.currency,
             from: countedSince(from, basis.countedFrom),
             to,
+            goods: commitmentGoods(basis.commitmentTerms),
         });
         if (!rows) return null;
         const lines = mergeSalesLines(
@@ -100,7 +102,11 @@ export class RebateSettlementLinesService {
         realizedFrom: string = countedSince(basis.periodFrom, basis.countedFrom),
     ): Promise<SalesLine[] | null> {
         const owner = scopeOwnerOf(basis);
-        const base = { partnerUuid: basis.partnerUuid, currency: basis.currency };
+        const base = {
+            partnerUuid: basis.partnerUuid,
+            currency: basis.currency,
+            goods: commitmentGoods(basis.commitmentTerms),
+        };
         const later = await this.port.lines(ctx, owner, {
             ...base,
             from: dayAfter(settledTo),

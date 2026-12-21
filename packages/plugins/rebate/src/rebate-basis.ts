@@ -3,6 +3,7 @@ import { ctxQuery } from 'shared';
 
 import type { AcceptanceGate } from './rebate-acceptance-gate';
 import type { AssortmentTerms } from './rebate-assortment';
+import type { CommitmentTerms } from './rebate-fulfilment';
 import type { GrowthTerms } from './rebate-growth';
 import { partnerTakenSql } from './rebate-participant-limit';
 import { programLockKey } from './rebate-program-error';
@@ -32,6 +33,7 @@ export interface RebateBasis {
     scaleMethod: ScaleMethod;
     assortment: AssortmentTerms | null;
     growth: GrowthTerms | null;
+    commitmentTerms?: CommitmentTerms | null;
     // Effective cap of the cumulative amount: the own limit and, for a program, what is left of its budget.
     limit: number | null;
     unsupportedPolicy: string | null;
@@ -54,11 +56,11 @@ interface BasisRow extends Omit<RebateBasis, 'limit' | 'unsupportedPolicy' | 'cu
 }
 
 const AGREEMENT_SQL = `SELECT uuid, version, NULL AS "programUuid", "partnerUuid", currency, status, "periodFrom"::text, "periodTo"::text,
-        NULL AS "exitedOn", NULL AS "countedFrom", "settlementInterval", metric, scale, "scaleMethod", assortment, growth, "limitAmount"::text, NULL AS "limitProgram", NULL AS "budgetPolicy"
+        NULL AS "exitedOn", NULL AS "countedFrom", "settlementInterval", metric, scale, "scaleMethod", assortment, growth, "commitmentTerms", "limitAmount"::text, NULL AS "limitProgram", NULL AS "budgetPolicy"
    FROM rebate_agreement WHERE uuid = $1 LIMIT 1`;
 
 const PARTICIPATION_SQL = `SELECT x.uuid, x."programVersion" AS version, p.uuid AS "programUuid", x."partnerUuid", p.currency, p.status,
-        p."periodFrom"::text, p."periodTo"::text, x."exitedOn"::text, x."countedFrom"::text AS "countedFrom", p."settlementInterval", p.metric, p.scale, 'whole-turnover' AS "scaleMethod", p.assortment, p.growth,
+        p."periodFrom"::text, p."periodTo"::text, x."exitedOn"::text, x."countedFrom"::text AS "countedFrom", p."settlementInterval", p.metric, p.scale, 'whole-turnover' AS "scaleMethod", p.assortment, p.growth, NULL::jsonb AS "commitmentTerms",
         p."limitPerParticipant"::text AS "limitAmount", p."limitProgram"::text, p."budgetPolicy"
    FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
   WHERE x.uuid = $1 AND x.status IN ('joined', 'exited') LIMIT 1`;

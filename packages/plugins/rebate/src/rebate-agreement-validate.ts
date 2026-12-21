@@ -1,3 +1,9 @@
+import {
+    FULFILMENT_METRIC,
+    fulfilmentIssues,
+    type CommitmentTerms,
+    type FulfilmentIssue,
+} from './rebate-fulfilment';
 import { goalIsAmbiguous, type GoalIssue } from './rebate-goal';
 import { VOLUME_METRIC } from './rebate-volume';
 import { assortmentIssues, type AssortmentIssue, type AssortmentTerms } from './rebate-assortment';
@@ -29,6 +35,7 @@ export interface RebateAgreementDraft {
     assortment?: AssortmentTerms | null;
     belowFloorAllowed?: boolean | null;
     growth?: GrowthTerms | null;
+    commitmentTerms?: CommitmentTerms | null;
 }
 
 export interface RebateTemplateRules {
@@ -47,6 +54,8 @@ export type DraftIssue =
     | TermIssue
     | AssortmentIssue
     | GrowthIssue
+    | FulfilmentIssue
+    | 'COMMITMENT_SCOPE_CONFLICT'
     | 'BASE_PERIOD_OVERLAP'
     | 'PERIOD_INVALID'
     | 'CURRENCY_INVALID'
@@ -78,7 +87,10 @@ export function validateDraft(
     }
     if (!/^[A-Z]{3}$/.test(draft.currency)) issues.add('CURRENCY_INVALID');
     if (!rules.metrics.includes(draft.metric)) issues.add('METRIC_NOT_ALLOWED');
-    if (!rules.intervals.includes(draft.settlementInterval)) issues.add('INTERVAL_NOT_ALLOWED');
+    const wholePeriod = draft.metric === FULFILMENT_METRIC && draft.settlementInterval !== 'end';
+    if (wholePeriod || !rules.intervals.includes(draft.settlementInterval)) {
+        issues.add('INTERVAL_NOT_ALLOWED');
+    }
     if (goalIsAmbiguous(draft.goalPartnerCommitmentUuid, draft.goalAmount)) {
         issues.add('GOAL_AMBIGUOUS');
     }
@@ -89,6 +101,7 @@ export function validateDraft(
         issues.add('GOAL_AMOUNT_INVALID');
     if (draft.limitAmount !== null && !wholePositive(draft.limitAmount))
         issues.add('LIMIT_INVALID');
+    fulfilmentIssues(draft).forEach(issue => issues.add(issue));
     assortmentIssues(draft).forEach(issue => issues.add(issue));
     growthIssues(draft).forEach(issue => issues.add(issue));
     if (

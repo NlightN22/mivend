@@ -1,4 +1,5 @@
 import { ASSORTMENT_METRIC } from './rebate-assortment';
+import { FULFILMENT_METRIC } from './rebate-fulfilment';
 import { GROWTH_METRIC } from './rebate-growth';
 import { progressOf, type RebateScaleStep } from './rebate-scale';
 
@@ -56,7 +57,10 @@ export function toAgreementItem(row: AgreementRow, owner?: RegisterOwner): Recor
     for (const key of COMPUTATION_ONLY) delete shown[key];
     // Turnover alone says nothing about an assortment condition, so its rate and step stay unknown here; a growth one waits for its base.
     const unread =
-        row.factBase === null || row.metric === ASSORTMENT_METRIC || row.metric === GROWTH_METRIC;
+        row.factBase === null ||
+        row.metric === ASSORTMENT_METRIC ||
+        row.metric === GROWTH_METRIC ||
+        row.metric === FULFILMENT_METRIC;
     // A volume scale is in kilograms.
     const progress = unread
         ? null

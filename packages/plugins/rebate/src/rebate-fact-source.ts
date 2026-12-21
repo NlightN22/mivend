@@ -1,6 +1,7 @@
 import type { RequestContext } from '@vendure/core';
 
 import type { AssortmentItemRef } from './rebate-assortment';
+import { commitmentGoods, type CommitmentTerms } from './rebate-fulfilment';
 import type { RebateSalesLinesPort } from './rebate-sales-lines';
 import { saleIds, unpaidOf } from './rebate-paid-base';
 import type { RebatePaymentPort } from './rebate-payment-port';
@@ -8,6 +9,7 @@ import { isWeighed, volumeOf, type VolumeFact } from './rebate-volume';
 import { NO_SCOPE_DESCRIPTION, type RebateScopeDescription } from './rebate-scope-description';
 
 import type {
+    RebateGoodsCondition,
     RebateScopeOwner,
     RebateTurnoverFilter,
     RebateTurnoverFilterProvider,
@@ -74,6 +76,7 @@ export class RebateFactPort {
         from: string,
         to: string,
         owner: RebateScopeOwner,
+        goods?: RebateGoodsCondition,
     ): Promise<VolumeFact | null> {
         let asOf: Date | null = null;
         const rows = await this.lines?.lines(ctx, owner, {
@@ -81,6 +84,7 @@ export class RebateFactPort {
             currency,
             from,
             to,
+            goods,
             onDataAsOf: date => {
                 if (!asOf || date < asOf) asOf = date;
             },
@@ -100,6 +104,41 @@ export class RebateFactPort {
             unpaidAmount: unpaid.amount,
             dataDate,
         };
+    }
+
+    // Purchases under a commitment: the paid sales lines of its goods, in money or in kilograms; null is unknown.
+    async commitment(
+        ctx: RequestContext,
+        partnerUuid: string,
+        currency: string,
+        from: string,
+        to: string,
+        owner: RebateScopeOwner,
+        terms: CommitmentTerms,
+    ): Promise<VolumeFact | (Omit<VolumeFact, 'volumeKg'> & { volumeKg: null }) | null> {
+        const goods = commitmentGoods(terms);
+        if (terms.kind === 'weight') {
+            return this.volume(ctx, partnerUuid, currency, from, to, owner, goods);
+        }
+        let asOf: Date | null = null;
+        const rows = await this.lines?.lines(ctx, owner, {
+            partnerUuid,
+            currency,
+            from,
+            to,
+            goods,
+            onDataAsOf: date => {
+                if (!asOf || date < asOf) asOf = date;
+            },
+        });
+        if (!rows) return null;
+        const total = rows.reduce((sum, l) => sum + l.baseAmount, 0);
+        const figure = { volumeKg: null, unweighedAmount: 0, dataDate: asOf ?? new Date() };
+        if (!this.payments?.available) return { ...figure, amount: total, unpaidAmount: 0 };
+        const shares = await this.payments.paidShares(ctx, partnerUuid, saleIds(rows));
+        if (!shares) return null;
+        const unpaid = unpaidOf(rows, shares).amount;
+        return { ...figure, amount: total - unpaid, unpaidAmount: unpaid };
     }
 
     register(source: RebateFactSource): void {

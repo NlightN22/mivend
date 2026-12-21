@@ -14967,6 +14967,7 @@ type Query {
 type RebateAgreement {
   assortment: RebateAssortment
   belowFloorAllowed: Boolean!
+  commitmentTerms: RebateCommitmentTerms
   coveredContracts: [RebateCoveredContract!]!
   currency: String!
   goalAmount: Float
@@ -15159,6 +15160,19 @@ type RebateAssortmentProgress {
 }
 
 """
+The partner commitment terms copied into the version; a fulfilment rebate is judged by them.
+"""
+type RebateCommitmentTerms {
+  """'amount' (target in minor units) or 'weight' (target in kilograms)."""
+  kind: String!
+  number: String!
+
+  """'contract' (all goods), 'brand' or 'category'."""
+  scope: String!
+  target: Float!
+}
+
+"""
 A contract the agreement is signed against; isDefault is true for the preview of an unsaved list, saved when the agreement is filed.
 """
 type RebateCoveredContract {
@@ -15229,6 +15243,17 @@ type RebateErpSummaryRow {
   notSent | blocked (recipient left the partner) | sent (no answer yet) | accepted | posted | rejected
   """
   state: String!
+}
+
+"""
+Purchases under the commitment against its target; nothing is paid below 100 percent.
+"""
+type RebateFulfilmentProgress {
+  achieved: Float!
+  kind: String!
+  met: Boolean!
+  percent: Int!
+  target: Float!
 }
 
 """
@@ -15486,6 +15511,7 @@ type RebateProgramParticipation {
 
 type RebateProgress {
   assortment: RebateAssortmentProgress
+  commitment: RebateFulfilmentProgress
   currentStep: Int
   dataDate: DateTime!
   factBase: Float!

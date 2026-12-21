@@ -117,3 +117,4 @@ export { scaleAmount, type ScaleMethod } from './src/rebate-scale';
 export { partnerTakenSql } from './src/rebate-participant-limit';
 export { RebatePaymentPort } from './src/rebate-payment-port';
 export type { RebatePaymentSource } from './src/rebate-payment-port';
+export type { CommitmentTerms, FulfilmentProgress } from './src/rebate-fulfilment';

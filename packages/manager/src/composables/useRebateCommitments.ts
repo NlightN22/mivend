@@ -22,7 +22,7 @@ const namesOf = async (
     }
 };
 
-// Commitments of the partner in effect and in money; the agreement goal links one of them by uuid.
+// Commitments of the partner in effect, in money or kilograms; the agreement goal links one of them by uuid.
 export function useRebateCommitments(partnerId: Ref<string | null>) {
     const options = shallowRef<CommitmentOption[]>([]);
     const failed = ref(false);

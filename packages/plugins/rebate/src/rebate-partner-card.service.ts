@@ -156,7 +156,7 @@ export class RebatePartnerCardService {
         const live = new Map<string, CardProgress>(
             await Promise.all(
                 rows
-                    .filter(r => r.assortment || r.growth)
+                    .filter(r => r.assortment || r.growth || r.commitmentTerms)
                     .map(async r => {
                         const uuid = String(r.uuid);
                         return [uuid, await this.reads.progress(ctx, uuid)] as const;
@@ -185,23 +185,25 @@ export class RebatePartnerCardService {
                   }
                 : null;
             const progress =
-                agreement.assortment || agreement.growth
+                agreement.assortment || agreement.growth || agreement.commitmentTerms
                     ? (live.get(String(agreement.uuid)) ?? null)
                     : booked;
             return {
                 agreement,
                 progress,
-                forecastAmount: progress
-                    ? amountToDate(
-                          agreement.scale as RebateScaleStep[],
-                          progress,
-                          (agreement.limitAmount as number | null) ?? null,
-                          // A volume scale is in kilograms: its single reached rate is what pays.
-                          agreement.metric === VOLUME_METRIC
-                              ? 'whole-turnover'
-                              : (agreement.scaleMethod as ScaleMethod),
-                      )
-                    : null,
+                // A commitment pays only once fulfilled, so there is no amount to date before that.
+                forecastAmount:
+                    progress && !agreement.commitmentTerms
+                        ? amountToDate(
+                              agreement.scale as RebateScaleStep[],
+                              progress,
+                              (agreement.limitAmount as number | null) ?? null,
+                              // A volume scale is in kilograms: its single reached rate is what pays.
+                              agreement.metric === VOLUME_METRIC
+                                  ? 'whole-turnover'
+                                  : (agreement.scaleMethod as ScaleMethod),
+                          )
+                        : null,
                 confirmedAmount: confirmed.get(String(agreement.uuid)) ?? 0,
             };
         });

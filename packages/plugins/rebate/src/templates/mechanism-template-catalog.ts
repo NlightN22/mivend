@@ -71,7 +71,8 @@ export const MECHANISM_TEMPLATE_CATALOG: CatalogTemplate[] = [
         goalKinds: ['threshold'],
     }),
     entry('commitment-discount', ['special-terms'], ['extra-discount-percent']),
-    agreement('rebate-fulfilment', 'commitment-fulfilment'),
+    // Judged once over the whole period of the commitment.
+    agreement('rebate-fulfilment', 'commitment-fulfilment', { intervals: ['end'] }),
     agreement('rebate-volume', 'volume', { status: 'published' }),
     agreement('rebate-growth', 'growth'),
     agreement('rebate-assortment', 'assortment'),

@@ -11,7 +11,8 @@ import { rebateLockKey } from './rebate-basis';
 import { validateDraft, type RebateAgreementDraft } from './rebate-agreement-validate';
 import { RebateApprovalPort } from './rebate-approval.port';
 import { RebateFactPort } from './rebate-fact-source';
-import { goalIsAmbiguous, snapshotGoalCommitment } from './rebate-goal';
+import { FULFILMENT_METRIC } from './rebate-fulfilment';
+import { resolveGoal } from './rebate-fulfilment-snapshot';
 import { overlappingRebate, sameMetricRebates } from './rebate-live-overlap';
 import { overlapCovered } from './overlap/rebate-overlap-coverage';
 import { keepRecipient } from './rebate-recipient';
@@ -155,19 +156,17 @@ export class RebateApprovalService {
             const template = await this.agreements.templateRules(txCtx, row.templateUuid);
             const { rules } = template;
             const terms = termsFor(row.metric, template.terms);
-            const goal = goalIsAmbiguous(row.goalPartnerCommitmentUuid, row.goalAmount)
-                ? { snapshot: null, issues: [] }
-                : await snapshotGoalCommitment(
-                      this.connection,
-                      txCtx,
-                      row.goalPartnerCommitmentUuid,
-                      row,
-                  );
-            const filed = { ...row, goalSnapshotAmount: goal.snapshot };
+            const goal = await resolveGoal(this.connection, txCtx, row);
+            const filed = {
+                ...row,
+                goalSnapshotAmount: goal.snapshot,
+                commitmentTerms: goal.terms,
+            };
             const issues = [
                 ...validateDraft(filed, rules),
                 ...termIssues(filed, terms),
                 ...goal.issues,
+                ...(await this.scopeConflicts(txCtx, agreementUuid, row)),
             ];
             if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
             const clash = await this.overlapWith(txCtx, agreementUuid);
@@ -184,8 +183,8 @@ export class RebateApprovalService {
             await ctxQuery(
                 this.connection,
                 txCtx,
-                `UPDATE rebate_agreement SET "goalSnapshotAmount" = $2 WHERE uuid = $1`,
-                [agreementUuid, goal.snapshot],
+                `UPDATE rebate_agreement SET "goalSnapshotAmount" = $2, "commitmentTerms" = $3 WHERE uuid = $1`,
+                [agreementUuid, goal.snapshot, goal.terms && JSON.stringify(goal.terms)],
             );
             await this.port.enqueue(txCtx, agreementUuid, initiatorErpId);
             await ctxQuery(
@@ -195,6 +194,21 @@ export class RebateApprovalService {
                 [agreementUuid],
             );
         });
+    }
+
+    // The goods and participants of a fulfilment rebate are the commitment's; own conditions would contradict them.
+    private async scopeConflicts(
+        ctx: RequestContext,
+        uuid: string,
+        row: AgreementRow,
+    ): Promise<Array<'COMMITMENT_SCOPE_CONFLICT'>> {
+        if (row.metric !== FULFILMENT_METRIC) return [];
+        const scopes = await this.facts.describeScopes(
+            ctx,
+            { kind: 'agreement', uuid },
+            row.partnerUuid,
+        );
+        return scopes.goods || scopes.counterparties ? ['COMMITMENT_SCOPE_CONFLICT'] : [];
     }
 
     // A refused agreement returns to the draft as the next version, so its next filing is a new document version.

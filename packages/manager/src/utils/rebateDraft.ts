@@ -15,6 +15,7 @@ import {
     growthToInput,
     type GrowthForm,
 } from './rebateGrowth';
+import { FULFILMENT_METRIC, FULFILMENT_THRESHOLD } from './rebateFulfilment';
 import { kilogramStep, VOLUME_METRIC } from './rebateVolume';
 import { applyAgreementRules } from './templateTerms';
 
@@ -65,6 +66,8 @@ export function applyTemplate(form: RebateDraftForm, tpl: RebateTemplate): void 
         form.metric = tpl.metrics.length === 1 ? tpl.metrics[0] : '';
     if (!tpl.intervals.includes(form.settlementInterval)) form.settlementInterval = '';
     applyAgreementRules(form, tpl.fieldRules);
+    // The commitment's whole period is the one evaluation window.
+    if (form.metric === FULFILMENT_METRIC) form.settlementInterval = 'end';
 }
 
 export const toDecimal = (text: string, places: number): number | null => {
@@ -122,15 +125,18 @@ export function draftToInput(
 ): SaveRebateAgreementDraftInput | null {
     // An assortment pays one rate on the whole turnover and has no money goal.
     const byItems = form.metric === ASSORTMENT_METRIC;
-    const steps = byItems ? [{ threshold: '0', rate: form.steps[0].rate }] : form.steps;
+    const fulfilling = form.metric === FULFILMENT_METRIC;
+    const oneRate = byItems || fulfilling;
+    const threshold = fulfilling ? String(FULFILMENT_THRESHOLD) : '0';
+    const steps = oneRate ? [{ threshold, rate: form.steps[0].rate }] : form.steps;
     const growing = form.metric === GROWTH_METRIC;
     const scale = steps.map(s => ({
-        threshold: thresholdInput(form.metric, s.threshold),
+        threshold: fulfilling ? FULFILMENT_THRESHOLD : thresholdInput(form.metric, s.threshold),
         ratePercent: toDecimal(s.rate, 4),
     }));
     const limit = form.limit.trim() === '' ? null : toMinor(form.limit);
     const noGoal = byItems || growing || form.metric === VOLUME_METRIC;
-    const goalText = noGoal ? '' : form.goalAmount.trim();
+    const goalText = noGoal || fulfilling ? '' : form.goalAmount.trim();
     const growth = growing ? growthToInput(form.growth) : null;
     const goal = goalText === '' ? null : toMinor(goalText);
     const unreadable =

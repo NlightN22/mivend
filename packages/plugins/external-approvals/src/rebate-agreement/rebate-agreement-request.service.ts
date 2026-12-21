@@ -1,7 +1,7 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { RebateApprovalPort, RebateFactPort } from '@mivend/plugin-rebate';
+import { type CommitmentTerms, RebateApprovalPort, RebateFactPort } from '@mivend/plugin-rebate';
 import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
@@ -28,6 +28,7 @@ type FactsRow = Omit<
     | 'hasCommitments'
 > & {
     hasCommitments: boolean;
+    commitmentTerms: CommitmentTerms | null;
     recipientId: string | null;
     recipientName: string | null;
     scopeSize: string;
@@ -39,7 +40,7 @@ const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.curr
         a."templateVersion", a."periodFrom"::text AS "periodFrom", a."periodTo"::text AS "periodTo",
         a."settlementInterval", a.metric, a.scale, a."scaleMethod", a."limitAmount"::float8 AS "limitAmount",
         a."goalAmount"::float8 AS "goalAmount", a."goalPartnerCommitmentUuid",
-        a."goalSnapshotAmount"::float8 AS "goalSnapshotAmount", a.assortment, a.growth, a."belowFloorAllowed",
+        a."goalSnapshotAmount"::float8 AS "goalSnapshotAmount", a."commitmentTerms", a.assortment, a.growth, a."belowFloorAllowed",
         (a."goalPartnerCommitmentUuid" IS NOT NULL OR EXISTS (SELECT 1 FROM partner_commitment pcm
            WHERE pcm."partnerId" = p.id AND pcm.status = 'effective' AND pcm."validTo" >= CURRENT_DATE)) AS "hasCommitments",
         r."erpId" AS "recipientId", r."shortName" AS "recipientName",
@@ -52,6 +53,12 @@ const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.curr
 
 // The snapshot copied into the filed version, in minor units of the agreement currency.
 function targetOf(row: FactsRow): CommitmentTarget | null {
+    const terms = row.commitmentTerms;
+    if (terms) {
+        return terms.kind === 'weight'
+            ? { value: terms.target, unit: 'kg' }
+            : { value: terms.target, currency: row.currency };
+    }
     if (row.goalPartnerCommitmentUuid === null || row.goalSnapshotAmount === null) return null;
     return { value: row.goalSnapshotAmount, currency: row.currency };
 }
@@ -102,6 +109,11 @@ export class RebateAgreementApprovalRequestService implements OnApplicationBoots
                         : null,
                 recipient: recipientRef(row.recipientId, row.recipientName),
                 commitmentTarget: targetOf(row),
+                // A money commitment prices the concession; it is not sent as a goal figure of its own.
+                goalSnapshotAmount:
+                    row.commitmentTerms?.kind === 'amount'
+                        ? row.commitmentTerms.target
+                        : row.goalSnapshotAmount,
                 initiatorErpId,
             },
             {

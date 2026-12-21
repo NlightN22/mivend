@@ -15,7 +15,7 @@ import { termsFor } from './rebate-assortment';
 import { resolveAssortment, type AssortmentInput } from './rebate-assortment-items';
 import { rebateLockKey } from './rebate-basis';
 import { growthColumn } from './rebate-growth';
-import { goalIsAmbiguous, snapshotGoalCommitment } from './rebate-goal';
+import { resolveGoal } from './rebate-fulfilment-snapshot';
 import type { ScaleMethod } from './rebate-scale';
 import { applyTerms, termIssues } from './templates/document-terms';
 import type { FieldRule } from './templates/mechanism-template.types';
@@ -83,16 +83,14 @@ export class RebateAgreementService {
         const rules = await this.templateRules(ctx, raw.templateUuid);
         const terms = termsFor(raw.metric, rules.terms);
         const assortment = await resolveAssortment(this.connection, ctx, raw.assortment);
-        const goal = goalIsAmbiguous(raw.goalPartnerCommitmentUuid, raw.goalAmount)
-            ? { snapshot: null, issues: [] }
-            : await snapshotGoalCommitment(
-                  this.connection,
-                  ctx,
-                  raw.goalPartnerCommitmentUuid,
-                  raw,
-              );
+        const goal = await resolveGoal(this.connection, ctx, raw);
         const input = applyTerms(
-            { ...raw, assortment: assortment.terms, goalSnapshotAmount: goal.snapshot },
+            {
+                ...raw,
+                assortment: assortment.terms,
+                goalSnapshotAmount: goal.snapshot,
+                commitmentTerms: goal.terms,
+            },
             terms,
         );
         const issues: DraftIssue[] = [
@@ -117,7 +115,7 @@ export class RebateAgreementService {
                 `UPDATE rebate_agreement SET "partnerUuid" = $2, "templateUuid" = $3, "templateVersion" = $4, currency = $5,
                         "periodFrom" = $6, "periodTo" = $7, "settlementInterval" = $8, metric = $9, scale = $10,
                         "limitAmount" = $11, "goalPartnerCommitmentUuid" = $12, "goalAmount" = $13, assortment = $14, growth = $15,
-                        "belowFloorAllowed" = COALESCE($16, "belowFloorAllowed"), "goalSnapshotAmount" = $17, "scaleMethod" = $18, "updatedAt" = now()
+                        "belowFloorAllowed" = COALESCE($16, "belowFloorAllowed"), "goalSnapshotAmount" = $17, "scaleMethod" = $18, "commitmentTerms" = $19, "updatedAt" = now()
                   WHERE uuid = $1`,
                 [
                     input.uuid,
@@ -138,6 +136,7 @@ export class RebateAgreementService {
                     input.belowFloorAllowed ?? null,
                     input.goalSnapshotAmount ?? null,
                     scaleMethod,
+                    jsonOrNull(input.commitmentTerms),
                 ],
             );
             return input.uuid as string;
@@ -185,8 +184,8 @@ export class RebateAgreementService {
             this.connection,
             ctx,
             `INSERT INTO rebate_agreement (uuid, number, "partnerUuid", "templateUuid", "templateVersion", currency, "periodFrom",
-                    "periodTo", "settlementInterval", metric, scale, "limitAmount", "goalPartnerCommitmentUuid", "goalAmount", "createdByUserId", assortment, growth, "belowFloorAllowed", "goalSnapshotAmount", "scaleMethod")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING uuid`,
+                    "periodTo", "settlementInterval", metric, scale, "limitAmount", "goalPartnerCommitmentUuid", "goalAmount", "createdByUserId", assortment, growth, "belowFloorAllowed", "goalSnapshotAmount", "scaleMethod", "commitmentTerms")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING uuid`,
             [
                 number,
                 input.partnerUuid,
@@ -207,6 +206,7 @@ export class RebateAgreementService {
                 input.belowFloorAllowed ?? false,
                 input.goalSnapshotAmount ?? null,
                 scaleMethod,
+                jsonOrNull(input.commitmentTerms),
             ],
         );
         return row.uuid;

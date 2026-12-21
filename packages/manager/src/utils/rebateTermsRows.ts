@@ -1,6 +1,7 @@
 import { formatDate, formatKilograms } from '../i18n/format';
 import { ASSORTMENT_METRIC } from './rebateAssortment';
 import type { RebateDraftForm } from './rebateDraft';
+import { FULFILMENT_METRIC } from './rebateFulfilment';
 import { GROWTH_METRIC } from './rebateGrowth';
 import { kilogramStep, VOLUME_METRIC } from './rebateVolume';
 
@@ -28,6 +29,7 @@ export function agreementTermRows(
     const money = (typed: string): string => `${typed} ${names.currency}`;
     const state = (set: boolean): string => t(`rebateTerms.scope.${set ? 'set' : 'notSet'}`);
     const items = form.metric === ASSORTMENT_METRIC ? form.assortment : null;
+    const fulfilling = form.metric === FULFILMENT_METRIC;
     const goal = items
         ? t('rebateAssortment.condition', { target: items.target, total: items.items.length })
         : names.commitment
@@ -41,20 +43,25 @@ export function agreementTermRows(
         const kg = kilogramStep(typed);
         return kg === null ? typed : formatKilograms(kg);
     };
-    const scale = items
-        ? t('partners.rebate.rate', { rate: form.steps[0].rate })
-        : growing
-          ? form.steps
-                .map(s => t('rebateGrowth.step', { from: s.threshold, rate: s.rate }))
-                .join('; ')
-          : form.steps
-                .map(s =>
-                    t('rebateTerms.summary.step', {
-                        from: from(s.threshold),
-                        rate: s.rate,
-                    }),
-                )
-                .join('; ');
+    const scale = fulfilling
+        ? t('rebateFulfilment.summary', {
+              number: names.commitment ?? '—',
+              rate: form.steps[0].rate,
+          })
+        : items
+          ? t('partners.rebate.rate', { rate: form.steps[0].rate })
+          : growing
+            ? form.steps
+                  .map(s => t('rebateGrowth.step', { from: s.threshold, rate: s.rate }))
+                  .join('; ')
+            : form.steps
+                  .map(s =>
+                      t('rebateTerms.summary.step', {
+                          from: from(s.threshold),
+                          rate: s.rate,
+                      }),
+                  )
+                  .join('; ');
     const day = (value: string): string => (value ? formatDate(value) : '—');
     return [
         row('rebateTerms.summary.template', names.template),

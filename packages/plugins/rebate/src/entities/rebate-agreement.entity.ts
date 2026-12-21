@@ -1,3 +1,4 @@
+import type { CommitmentTerms } from '../rebate-fulfilment';
 import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import type { ScaleMethod } from '../rebate-scale';
@@ -90,6 +91,10 @@ export class RebateAgreement extends UuidEntity {
     // Goal is a partner commitment (link plus a copied target) or a figure typed here, never both.
     @Column({ type: 'uuid', nullable: true })
     goalPartnerCommitmentUuid!: string | null;
+
+    // Commitment fulfilment only: the terms copied from the partner commitment.
+    @Column({ type: 'jsonb', nullable: true })
+    commitmentTerms!: CommitmentTerms | null;
 
     // Target of the linked partner commitment in minor units, copied when the agreement is saved or filed.
     @Column({

@@ -82,6 +82,16 @@ const ru: typeof en = {
             assortment: 'Ассортимент',
             growth: 'Рост',
             volume: 'Вес отгрузки',
+            'commitment-fulfilment': 'Выполнение обязательства',
+        },
+        fulfilment: {
+            title: 'Обязательство',
+            target: 'Обязательство № {number}: {target}',
+            condition:
+                'Бонус {rate} начисляется на оплаченные покупки, только если обязательство выполнено не менее чем на 100% за весь его срок.',
+            progress: '{achieved} из {target} ({percent}%)',
+            met: 'Обязательство выполнено.',
+            notMet: 'Ещё не выполнено: ниже 100% ничего не выплачивается.',
         },
         growth: {
             title: 'Рост',

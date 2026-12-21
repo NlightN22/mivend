@@ -5,6 +5,7 @@ import { MvProgressBar } from '@mivend/ui-kit';
 import { formatDate, formatKilograms } from '../../i18n/format';
 import { formatMinor } from '../account/balanceFormat';
 import BonusAssortment from './BonusAssortment.vue';
+import BonusFulfilment from './BonusFulfilment.vue';
 import BonusGrowth from './BonusGrowth.vue';
 import BonusLadder from './BonusLadder.vue';
 import BonusSettlements from './BonusSettlements.vue';
@@ -25,8 +26,13 @@ const label = (group: string, code: string): string =>
 const money = (minor: number): string => formatMinor(minor, agreement.value.currency);
 const byVolume = computed(() => agreement.value.metric === 'volume');
 // Money goal and forecast say nothing about a scale in kilograms.
+const commitment = computed(() => agreement.value.commitmentTerms);
 const moneyScale = computed(
-    () => !agreement.value.assortment && !agreement.value.growth && !byVolume.value,
+    () =>
+        !agreement.value.assortment &&
+        !agreement.value.growth &&
+        !commitment.value &&
+        !byVolume.value,
 );
 </script>
 
@@ -67,7 +73,10 @@ const moneyScale = computed(
             <h3 class="bon-section__title">{{ t('bonuses.progress.title') }}</h3>
             <p v-if="!progress" class="bon-unknown">{{ t('bonuses.progress.unknown') }}</p>
             <template v-else>
-                <div v-if="!agreement.assortment && !agreement.growth" class="bon-now">
+                <div
+                    v-if="!agreement.assortment && !agreement.growth && !commitment"
+                    class="bon-now"
+                >
                     <span class="bon-now__rate">{{ formatRate(progress.ratePercent) }}</span>
                     <span class="bon-muted">{{
                         progress.currentStep == null
@@ -124,7 +133,10 @@ const moneyScale = computed(
                         })
                     }}
                 </p>
-                <p v-else-if="!agreement.assortment && !agreement.growth" class="bon-muted">
+                <p
+                    v-else-if="!agreement.assortment && !agreement.growth && !commitment"
+                    class="bon-muted"
+                >
                     {{ t('bonuses.progress.top') }}
                 </p>
                 <p v-if="figuresKnown" class="bon-fact">
@@ -157,7 +169,8 @@ const moneyScale = computed(
             </template>
         </div>
 
-        <template v-if="agreement.assortment">
+        <BonusFulfilment v-if="commitment" :card="card" />
+        <template v-else-if="agreement.assortment">
             <BonusAssortment
                 :assortment="agreement.assortment"
                 :progress="progress?.assortment ?? null"

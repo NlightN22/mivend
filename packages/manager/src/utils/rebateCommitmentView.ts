@@ -6,6 +6,7 @@ export interface CommitmentOption {
     uuid: string;
     number: string;
     scope: string;
+    kind: string;
     scopeName: string;
     target: string;
     currency: string;
@@ -18,9 +19,9 @@ export interface CommitmentNames {
     categories: ReadonlyMap<string, string>;
 }
 
-// Only a commitment in effect in money can be a goal; the server also checks the unit and the period.
+// In effect, in money or in kilograms; a money goal takes money only (the server checks unit and period).
 export const isGoalCommitment = (c: PartnerCommitmentHeader): boolean =>
-    c.status === 'effective' && c.kind === 'amount' && !!c.currency;
+    c.status === 'effective' && (c.kind === 'weight' || (c.kind === 'amount' && !!c.currency));
 
 // The name of the brand or category the commitment is about; empty when it is the whole contract or not resolved.
 export function toCommitmentOption(
@@ -39,6 +40,7 @@ export function toCommitmentOption(
         uuid: c.uuid,
         number: c.number,
         scope: c.scope,
+        kind: c.kind,
         scopeName,
         target: c.target,
         currency: c.currency ?? '',

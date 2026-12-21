@@ -10,6 +10,7 @@ const TEMPLATE_NAMES: Record<string, string> = {
     'rebate-turnover-progressive': 'Ретробонус за оборот, прогрессивная шкала',
     'rebate-program-turnover': 'Программа по обороту',
     'rebate-volume': 'Ретробонус за объём',
+    'rebate-fulfilment': 'Ретробонус за выполнение обязательства',
     'rebate-program-volume': 'Программа по объёму',
     'rebate-program-growth': 'Программа по росту',
 };

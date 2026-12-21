@@ -137,6 +137,13 @@ export function publishIssues(content: TemplateContent, builtIn: boolean): Templ
         if (documentKinds.join() !== 'rebate-agreement') issues.add('MECHANIC_NOT_ALLOWED');
         if (content.metrics.join() !== 'turnover') issues.add('METRIC_NOT_CALCULATED');
     }
+    // A commitment belongs to one partner: only an individual agreement is judged by it.
+    if (
+        content.metrics.includes('commitment-fulfilment') &&
+        documentKinds.includes('rebate-program')
+    ) {
+        issues.add('METRIC_NOT_CALCULATED');
+    }
     if (
         documentKinds.includes('rebate-program') &&
         [content.goalKinds, content.budgetPolicies, content.joiningModes].some(l => l.length === 0)

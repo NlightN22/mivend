@@ -28,6 +28,8 @@ export interface SalesLinesQuery {
     countedUntil?: Record<string, string>;
     condition: RebateGoodsCondition | null;
     documentIds?: string[];
+    // Goods of a partner commitment; a document with its own scope conditions cannot be restricted by them.
+    goods?: RebateGoodsCondition;
     // Told when the source last calculated the rows it returns.
     onDataAsOf?: (date: Date) => void;
 }
@@ -91,12 +93,16 @@ export class RebateSalesLinesPort {
     async lines(
         ctx: RequestContext,
         owner: RebateScopeOwner,
-        query: Omit<SalesLinesQuery, 'counterpartyIds' | 'condition' | 'countedUntil'>,
+        {
+            goods,
+            ...query
+        }: Omit<SalesLinesQuery, 'counterpartyIds' | 'condition' | 'countedUntil'>,
     ): Promise<SalesLine[] | null> {
         if (!this.source) return null;
         const filter = await this.facts.linesScope(ctx, owner, query.partnerUuid);
         if (filter === null || filter === 'outside') return null;
-        const includes = filter?.include.length ? filter.include : [null];
+        if (goods && (filter?.include.length || filter?.exclude.length)) return null;
+        const includes = filter?.include.length ? filter.include : [goods ?? null];
         const excludes = filter?.exclude ?? [];
         if (includes.length > MAX_CONDITIONS || excludes.length > MAX_CONDITIONS) return null;
         const counterpartyIds = filter?.counterpartyIds ?? null;

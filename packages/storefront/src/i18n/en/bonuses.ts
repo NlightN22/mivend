@@ -79,6 +79,16 @@ export default {
             assortment: 'Assortment',
             growth: 'Growth',
             volume: 'Shipped weight',
+            'commitment-fulfilment': 'Commitment fulfilment',
+        },
+        fulfilment: {
+            title: 'Commitment',
+            target: 'Commitment № {number}: {target}',
+            condition:
+                'The bonus of {rate} is paid on your paid purchases only when the commitment is fulfilled by at least 100% over its whole period.',
+            progress: '{achieved} of {target} ({percent}%)',
+            met: 'The commitment is fulfilled.',
+            notMet: 'Not fulfilled yet: nothing is paid below 100%.',
         },
         growth: {
             title: 'Growth',

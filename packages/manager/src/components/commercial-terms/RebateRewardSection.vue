@@ -4,6 +4,7 @@ import { MvFormField, MvInput, MvNotice } from '@mivend/ui-kit';
 import { ASSORTMENT_METRIC, type AssortmentForm } from '../../utils/rebateAssortment';
 import { GROWTH_METRIC, type GrowthForm } from '../../utils/rebateGrowth';
 import { VOLUME_METRIC } from '../../utils/rebateVolume';
+import { FULFILMENT_METRIC } from '../../utils/rebateFulfilment';
 import type { RebateStepForm } from '../../utils/rebateDraft';
 import type { FieldView } from '../../utils/templateTerms';
 import RebateAssortmentEditor from './RebateAssortmentEditor.vue';
@@ -29,7 +30,23 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <template v-if="metric === ASSORTMENT_METRIC">
+    <MvFormField
+        v-if="metric === FULFILMENT_METRIC"
+        :id="fieldId('step-0-rate')"
+        :label="t('rebateFulfilment.rate')"
+        :error="errorOf('step-0-rate') || errorOf('scale')"
+        required
+    >
+        <MvInput
+            v-model="steps[0].rate"
+            inputmode="decimal"
+            :error="!!errorOf('step-0-rate')"
+            :disabled="rate?.locked"
+        />
+        <TemplateHint :text="t('rebateFulfilment.hint')" />
+        <TemplateHint :text="rateHint ? t('rebateTerms.range.rate', { range: rateHint }) : ''" />
+    </MvFormField>
+    <template v-else-if="metric === ASSORTMENT_METRIC">
         <RebateAssortmentEditor :assortment="assortment" :field-id="fieldId" :error-of="errorOf" />
         <MvNotice v-if="errorOf('scale')" variant="error">{{ errorOf('scale') }}</MvNotice>
         <MvNotice v-if="warningOf('scale')" variant="warning">{{ warningOf('scale') }}</MvNotice>

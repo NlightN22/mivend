@@ -31,6 +31,11 @@ fragment RebateAgreementFields on RebateAgreement {
     goalPartnerCommitmentUuid
     goalPartnerCommitmentNumber
     goalSnapshotAmount
+    commitmentTerms {
+        number
+        kind
+        target
+    }
     publishedToClient
     recipient {
         ...RebateRecipientFields
@@ -53,6 +58,13 @@ query RebateProgress($agreementUuid: String!) {
         unweighedAmount
         factBase
         dataDate
+        commitment {
+            kind
+            target
+            achieved
+            percent
+            met
+        }
         assortment {
             bought
             target

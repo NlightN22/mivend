@@ -18,6 +18,7 @@ import RebateTermsSummary from './RebateTermsSummary.vue';
 import { AGREEMENT_FIELD_LABELS } from '../../utils/rebateFormLabels';
 import { ASSORTMENT_METRIC } from '../../utils/rebateAssortment';
 import { GROWTH_METRIC } from '../../utils/rebateGrowth';
+import { FULFILMENT_METRIC } from '../../utils/rebateFulfilment';
 import { VOLUME_METRIC } from '../../utils/rebateVolume';
 import TemplateHint from './TemplateHint.vue';
 import RebateFormSummary from './RebateFormSummary.vue';
@@ -55,11 +56,11 @@ const {
     () => auth.administrator?.id ?? null,
 );
 const goal = useRebateGoal(form, toRef(props, 'commitments'));
-const discard = (): void => {
-    discardRestored();
-    goal.reset();
-};
-
+const fulfilling = computed(() => form.value.metric === FULFILMENT_METRIC);
+const noGoal = computed(() =>
+    [ASSORTMENT_METRIC, GROWTH_METRIC, VOLUME_METRIC].some(m => m === form.value.metric),
+);
+const discard = (): void => (discardRestored(), goal.reset());
 const { templateName, templateOptions, metricOptions, intervalOptions } = useRebateTemplateOptions(
     toRef(props, 'templates'),
     template,
@@ -137,12 +138,9 @@ async function send(): Promise<void> {
             />
         </MvFormField>
         <RebateGoalSection
-            v-if="
-                !([ASSORTMENT_METRIC, GROWTH_METRIC, VOLUME_METRIC] as string[]).includes(
-                    form.metric,
-                )
-            "
-            :mode="goal.mode.value"
+            v-if="!noGoal"
+            :mode="fulfilling ? 'commitment' : goal.mode.value"
+            :commitment-only="fulfilling"
             :commitments="commitments"
             :chosen="goal.chosen.value"
             :commitment-uuid="form.goalPartnerCommitmentUuid"
@@ -211,7 +209,7 @@ async function send(): Promise<void> {
                 v-model="form.settlementInterval"
                 :error="!!errorOf('interval')"
                 :options="intervalOptions"
-                :disabled="!template || view('settlementInterval').locked"
+                :disabled="!template || fulfilling || view('settlementInterval').locked"
             />
         </MvFormField>
         <details class="rebate-form__advanced" :open="advancedOpen">

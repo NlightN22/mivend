@@ -40,7 +40,10 @@ const { t } = useI18n();
                 }}
             </template>
         </p>
-        <p v-if="agreement.goalPartnerCommitmentUuid" class="rebate-view__meta">
+        <p
+            v-if="agreement.goalPartnerCommitmentUuid && !agreement.commitmentTerms"
+            class="rebate-view__meta"
+        >
             {{
                 t('rebatePages.agreement.goalCommitment', {
                     number: agreement.goalPartnerCommitmentNumber ?? '—',
@@ -78,17 +81,20 @@ const { t } = useI18n();
         <h3 class="rebate-view__sub">
             {{
                 t(
-                    agreement.assortment
-                        ? 'rebateAssortment.title'
-                        : agreement.growth
-                          ? 'rebateGrowth.title'
-                          : 'partners.rebate.scale.title',
+                    agreement.commitmentTerms
+                        ? 'rebateFulfilment.commitment'
+                        : agreement.assortment
+                          ? 'rebateAssortment.title'
+                          : agreement.growth
+                            ? 'rebateGrowth.title'
+                            : 'partners.rebate.scale.title',
                 )
             }}
         </h3>
         <RebateRewardTerms
             :assortment="agreement.assortment"
             :growth="agreement.growth"
+            :commitment-terms="agreement.commitmentTerms"
             :scale="agreement.scale"
             :metric="agreement.metric"
             :scale-method="agreement.scaleMethod"

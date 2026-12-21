@@ -19,6 +19,13 @@ query RebatePartnerCard($partnerUuid: String!) {
                 unweighedAmount
                 factBase
                 dataDate
+                commitment {
+                    kind
+                    target
+                    achieved
+                    percent
+                    met
+                }
                 assortment {
                     bought
                     target
