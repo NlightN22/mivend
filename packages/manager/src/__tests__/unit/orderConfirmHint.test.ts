@@ -26,4 +26,17 @@ describe('order confirmation hint', () => {
         expect(wrapper.text()).toContain(when);
         expect(wrapper.get('button').attributes('aria-label')).toBeTruthy();
     });
+
+    it('says nothing about cancellation for an order the expiry job never cancels', () => {
+        const i18n = createI18n({
+            legacy: false,
+            locale: 'en',
+            messages: { en: { orderDetail: en } },
+        });
+        const wrapper = mount(OrderConfirmHint, {
+            props: { days: null },
+            global: { plugins: [i18n], stubs },
+        });
+        expect(wrapper.text()).not.toContain('cancelled');
+    });
 });

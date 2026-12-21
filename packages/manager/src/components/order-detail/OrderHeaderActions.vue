@@ -17,7 +17,7 @@ const props = defineProps<{
     orderCode: string;
     cancelled: boolean;
     awaitingConfirmation: boolean;
-    confirmationExpiryDays: number;
+    confirmationExpiryDays: number | null;
     documents: RelatedDocument[];
     commands: OrderHeaderCommands;
     reservation: ReturnType<typeof useReservationActions>;

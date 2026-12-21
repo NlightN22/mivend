@@ -3,7 +3,8 @@ import { MvTooltip } from '@mivend/ui-kit';
 import { IconInfoCircle } from '@tabler/icons-vue';
 import { useI18n } from 'vue-i18n';
 
-defineProps<{ days: number }>();
+// Null when the expiry job never cancels this order (external, or already in the ERP).
+defineProps<{ days: number | null }>();
 const { t } = useI18n();
 </script>
 
@@ -20,7 +21,7 @@ const { t } = useI18n();
             </button>
         </template>
         <p class="confirm-hint__text">{{ t('orderDetail.confirmHint.confirms') }}</p>
-        <p class="confirm-hint__text">
+        <p v-if="days !== null" class="confirm-hint__text">
             {{ t('orderDetail.confirmHint.autoCancel', { days }) }}
         </p>
     </MvTooltip>

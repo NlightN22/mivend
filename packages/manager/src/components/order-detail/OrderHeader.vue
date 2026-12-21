@@ -100,7 +100,11 @@ const customerName = computed(() => {
                     order.state !== 'Cancelled' &&
                     order.customFields?.reservationState === 'AWAITING_CONFIRMATION'
                 "
-                :confirmation-expiry-days="order.confirmationExpiryDays"
+                :confirmation-expiry-days="
+                    order.customFields?.isExternal || order.customFields?.erpOrderId
+                        ? null
+                        : order.confirmationExpiryDays
+                "
                 :documents="documents"
                 :commands="commands"
                 :reservation="reservation"
