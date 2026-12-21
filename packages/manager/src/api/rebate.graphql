@@ -1,5 +1,6 @@
 fragment RebateAgreementFields on RebateAgreement {
     uuid
+    supersedesUuid
     number
     version
     status
@@ -231,5 +232,11 @@ query RebateSettlementCard($uuid: String!) {
         recipient {
             ...RebateRecipientFields
         }
+    }
+}
+
+mutation NewRebateAgreementVersion($uuid: String!, $effectiveFrom: String!) {
+    newRebateAgreementVersion(uuid: $uuid, effectiveFrom: $effectiveFrom) {
+        uuid
     }
 }

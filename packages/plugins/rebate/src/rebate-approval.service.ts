@@ -14,6 +14,7 @@ import { RebateFactPort } from './rebate-fact-source';
 import { FULFILMENT_METRIC } from './rebate-fulfilment';
 import { resolveGoal } from './rebate-fulfilment-snapshot';
 import { overlappingRebate, sameMetricRebates } from './rebate-live-overlap';
+import { noRoomForNotice, startsTooSoon, supersede, supersededBy } from './rebate-supersede';
 import { overlapCovered } from './overlap/rebate-overlap-coverage';
 import { keepRecipient } from './rebate-recipient';
 import { RebateSignedDocumentsService } from './signed-documents/rebate-signed-documents.service';
@@ -120,7 +121,9 @@ export class RebateApprovalService {
         if (!own) return null;
         const self = { kind: 'agreement', uuid: agreementUuid } as const;
         const same = await sameMetricRebates(this.connection, ctx, agreementUuid);
+        const replaced = await supersededBy(this.connection, ctx, agreementUuid);
         for (const other of same) {
+            if (other.uuid === replaced) continue;
             const covered = await overlapCovered(this.connection, ctx, own.partnerUuid, self, {
                 kind: 'agreement',
                 uuid: other.uuid,
@@ -128,6 +131,7 @@ export class RebateApprovalService {
             if (!covered) return other.number;
         }
         return overlappingRebate(this.connection, ctx, this.facts, {
+            replaced,
             owner: self,
             partnerUuid: own.partnerUuid,
             periodFrom: own.from,
@@ -168,6 +172,9 @@ export class RebateApprovalService {
                 ...goal.issues,
                 ...(await this.scopeConflicts(txCtx, agreementUuid, row)),
             ];
+            if (await startsTooSoon(this.connection, txCtx, agreementUuid)) {
+                issues.push('NOTICE_PERIOD');
+            }
             if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
             const clash = await this.overlapWith(txCtx, agreementUuid);
             if (clash) throw new RebateAgreementError('OVERLAP', [clash]);
@@ -242,7 +249,8 @@ export class RebateApprovalService {
             const approved =
                 input.outcome === 'approved' &&
                 (await this.overlapWith(txCtx, input.agreementUuid)) === null &&
-                !(await this.signed.blocksActivation(txCtx, input.agreementUuid));
+                !(await this.signed.blocksActivation(txCtx, input.agreementUuid)) &&
+                !(await noRoomForNotice(this.connection, txCtx, input.agreementUuid));
             await ctxQuery(
                 this.connection,
                 txCtx,
@@ -252,6 +260,7 @@ export class RebateApprovalService {
                   WHERE uuid = $1`,
                 [input.agreementUuid, approved ? 'active' : 'draft', input.approvalId ?? null],
             );
+            if (approved) await supersede(this.connection, txCtx, input.agreementUuid);
             return { applied: true };
         });
     }

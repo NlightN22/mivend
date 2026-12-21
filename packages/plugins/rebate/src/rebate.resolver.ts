@@ -11,6 +11,7 @@ import type { RebateAgreementStatus } from './entities/rebate-agreement.entity';
 import { RebateApprovalService } from './rebate-approval.service';
 import { RebateReadService } from './rebate-read.service';
 import { assertSeesPartners } from './rebate-identity';
+import { RebateVersionService } from './rebate-version.service';
 import { RebateVisibilityService } from './rebate-visibility.service';
 
 const READ = CustomPermission.ReadRebate.Permission;
@@ -37,6 +38,7 @@ export class RebateResolver {
         private readonly approvals: RebateApprovalService,
         private readonly reads: RebateReadService,
         private readonly visibility: RebateVisibilityService,
+        private readonly versions: RebateVersionService,
     ) {}
 
     @Query()
@@ -122,6 +124,24 @@ export class RebateResolver {
         return guarded(async () => {
             await this.approvals.submit(ctx, args.uuid);
             return this.reads.agreement(ctx, args.uuid);
+        });
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(MANAGE)
+    newRebateAgreementVersion(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string; effectiveFrom: string },
+    ): Promise<Record<string, unknown> | null> {
+        return guarded(async () => {
+            const uuid = await this.versions.create(
+                ctx,
+                args.uuid,
+                args.effectiveFrom,
+                ctx.activeUserId ? Number(ctx.activeUserId) : null,
+            );
+            return this.reads.agreement(ctx, uuid);
         });
     }
 

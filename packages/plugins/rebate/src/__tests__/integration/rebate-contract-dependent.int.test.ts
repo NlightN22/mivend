@@ -29,7 +29,7 @@ beforeAll(async () => {
     });
     await db.initialize();
     await db.query(
-        `CREATE TABLE rebate_agreement ("commitmentTerms" jsonb, id serial, uuid uuid, status varchar, "periodFrom" date DEFAULT '2027-01-01', "periodTo" date, "updatedAt" timestamp)`,
+        `CREATE TABLE rebate_agreement ("supersedesUuid" uuid, "commitmentTerms" jsonb, id serial, uuid uuid, status varchar, "periodFrom" date DEFAULT '2027-01-01', "periodTo" date, "updatedAt" timestamp)`,
     );
     await db.query(
         `CREATE TABLE rebate_agreement_contract ("agreementUuid" uuid, "contractId" int, "endedOn" date)`,

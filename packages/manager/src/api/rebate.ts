@@ -6,6 +6,7 @@ import {
     SaveRebateAgreementDraftDocument,
     SubmitRebateAgreementDocument,
     SuspendRebateAgreementDocument,
+    NewRebateAgreementVersionDocument,
     type SaveRebateAgreementDraftInput,
     PublishRebateAgreementDocument,
     RebateAgreementByUuidDocument,
@@ -59,6 +60,11 @@ export async function transitionRebate(uuid: string, kind: RebateTransition): Pr
     else if (kind === 'suspend') await adminApi(SuspendRebateAgreementDocument, { uuid });
     else if (kind === 'resume') await adminApi(ResumeRebateAgreementDocument, { uuid });
     else await adminApi(EndRebateAgreementDocument, { uuid });
+}
+
+export async function newRebateVersion(uuid: string, effectiveFrom: string): Promise<string> {
+    const made = await adminApi(NewRebateAgreementVersionDocument, { uuid, effectiveFrom });
+    return made.newRebateAgreementVersion.uuid;
 }
 
 // The server answers `rebate.<CODE>[:<ISSUE>,<ISSUE>]`; the screen translates the code and the issues.

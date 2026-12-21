@@ -118,9 +118,9 @@ export class ScopeSaveService {
     async copy(
         ctx: RequestContext,
         source: StoredScope,
-        owner: { ownerType: string; ownerUuid: string },
+        owner: { ownerType: string; ownerUuid: string; purpose?: string },
     ): Promise<void> {
-        const key = { ...owner, purpose: 'main' };
+        const key = { ...owner, purpose: owner.purpose ?? 'main' };
         const versions = await this.catalog.versions(ctx, [
             ...new Set(flattenCriteria(source.tree).map(c => c.sliceKey)),
         ]);

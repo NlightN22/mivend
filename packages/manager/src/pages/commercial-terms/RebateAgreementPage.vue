@@ -14,6 +14,7 @@ import { rebateAgreementLink } from '../../utils/relatedDocuments';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import RebateDocumentsPanel from '../../components/rebate-documents/RebateDocumentsPanel.vue';
 import RebateAgreementRecipient from '../../components/commercial-terms/RebateAgreementRecipient.vue';
+import RebateNewVersion from '../../components/commercial-terms/RebateNewVersion.vue';
 import RebateAgreementForm from '../../components/commercial-terms/RebateAgreementForm.vue';
 import RebateAgreementView from '../../components/commercial-terms/RebateAgreementView.vue';
 import RebatePartnerPicker, {
@@ -112,6 +113,11 @@ const open = (id: string): void => {
                     erp: null,
                 }"
             />
+            <p v-if="agreement?.supersedesUuid" data-testid="rebate-supersedes">
+                <RouterLink :to="rebateAgreementLink(agreement.supersedesUuid)">{{
+                    t('rebatePages.version.replaces')
+                }}</RouterLink>
+            </p>
             <RebateAgreementRecipient
                 v-if="agreement"
                 :agreement="agreement"
@@ -140,6 +146,12 @@ const open = (id: string): void => {
                     :published-to-client="agreement.publishedToClient"
                     with-publish
                     @changed="page.reload"
+                />
+                <RebateNewVersion
+                    v-if="canManage && ['active', 'suspended'].includes(agreement.status)"
+                    :key="`version-${agreement.uuid}`"
+                    :uuid="agreement.uuid"
+                    @created="open"
                 />
                 <RebateAgreementView
                     :agreement="agreement"

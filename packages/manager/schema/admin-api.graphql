@@ -7938,6 +7938,11 @@ type Mutation {
   Changes count from today. Refused when it would leave the source partner without a counterparty. Returns the target.
   """
   movePartnerCounterparty(counterpartyId: ID!, reason: String!, toPartnerId: ID!): Partner!
+
+  """
+  A successor draft of a running agreement, starting at least 10 working days ahead.
+  """
+  newRebateAgreementVersion(effectiveFrom: String!, uuid: String!): RebateAgreement!
   prepareOidcSignOut: String
   previewBulkBatch(parameters: JSON, selection: BulkSelectionInput!, type: String!): BulkBatch!
 
@@ -14993,6 +14998,9 @@ type RebateAgreement {
   scaleMethod: String!
   settlementInterval: String!
   status: String!
+
+  """The running agreement these terms replace from their start."""
+  supersedesUuid: String
   templateUuid: String!
   templateVersion: Int!
   uuid: String!

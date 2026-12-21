@@ -218,6 +218,7 @@ export default {
         ASSORTMENT_REQUIRED: 'the assortment list is missing',
         ASSORTMENT_NOT_APPLICABLE: 'an item list applies only to the assortment metric',
         ASSORTMENT_ITEMS_INVALID: 'the list needs 1 to 30 different items',
+        NOTICE_PERIOD: 'the new terms start sooner than 10 working days ahead',
         ASSORTMENT_ITEM_UNKNOWN: 'an item is not found in the catalogue',
         ASSORTMENT_TARGET_INVALID:
             'the required count must be a whole number from 1 to the number of items',

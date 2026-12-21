@@ -63,7 +63,7 @@ beforeAll(async () => {
         `CREATE TABLE contract (id serial primary key, number varchar, name varchar, "counterpartyId" varchar, "isActive" boolean default true, "isCustomerContract" boolean)`,
         `CREATE TABLE contract_file (id serial primary key, uuid uuid, "contractId" int, kind varchar, "fileName" varchar, "subjectType" varchar, "subjectUuid" uuid)`,
         `CREATE TABLE required_signed_document (id serial primary key, uuid uuid, "objectType" varchar, "fileKind" varchar, unique ("objectType", "fileKind"))`,
-        `CREATE TABLE rebate_agreement ("commitmentTerms" jsonb, metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, "updatedAt" timestamp default now())`,
+        `CREATE TABLE rebate_agreement ("supersedesUuid" uuid, "commitmentTerms" jsonb, metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, "updatedAt" timestamp default now())`,
         `CREATE TABLE rebate_agreement_contract (id serial primary key, uuid uuid, "agreementUuid" uuid, "contractId" int, unique ("agreementUuid", "contractId"))`,
     ]) {
         await db.query(sql);

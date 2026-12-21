@@ -133,4 +133,8 @@ export class RebateAgreement extends UuidEntity {
 
     @Column({ type: 'int', nullable: true })
     createdByUserId!: number | null;
+
+    // The running agreement these terms replace from their start; that one ends the day before.
+    @Column({ type: 'uuid', nullable: true })
+    supersedesUuid!: string | null;
 }

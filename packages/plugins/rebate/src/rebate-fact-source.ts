@@ -150,6 +150,10 @@ export class RebateFactPort {
         this.filters = provider;
     }
 
+    async copyScopes(ctx: RequestContext, fromUuid: string, toUuid: string): Promise<void> {
+        await this.filters?.copy?.(ctx, fromUuid, toUuid);
+    }
+
     async describeScopes(
         ctx: RequestContext,
         owner: RebateScopeOwner,

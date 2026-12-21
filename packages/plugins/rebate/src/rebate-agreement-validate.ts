@@ -65,7 +65,8 @@ export type DraftIssue =
     | 'LIMIT_INVALID'
     | 'GOAL_AMOUNT_INVALID'
     | 'RATE_ABOVE_TEMPLATE_MAXIMUM'
-    | 'VOLUME_GOAL_NOT_ALLOWED';
+    | 'VOLUME_GOAL_NOT_ALLOWED'
+    | 'NOTICE_PERIOD';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const validDay = (value: string): boolean =>

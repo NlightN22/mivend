@@ -91,6 +91,8 @@ export const rebateSchema: DocumentNode = gql`
 
     type RebateAgreement {
         uuid: String!
+        "The running agreement these terms replace from their start."
+        supersedesUuid: String
         number: String!
         version: Int!
         partnerUuid: String!
@@ -211,6 +213,8 @@ export const rebateSchema: DocumentNode = gql`
     extend type Mutation {
         saveRebateAgreementDraft(input: SaveRebateAgreementDraftInput!): RebateAgreement!
         submitRebateAgreement(uuid: String!): RebateAgreement!
+        "A successor draft of a running agreement, starting at least 10 working days ahead."
+        newRebateAgreementVersion(uuid: String!, effectiveFrom: String!): RebateAgreement!
         suspendRebateAgreement(uuid: String!): RebateAgreement!
         resumeRebateAgreement(uuid: String!): RebateAgreement!
         endRebateAgreement(uuid: String!): RebateAgreement!

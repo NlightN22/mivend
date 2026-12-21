@@ -25,6 +25,8 @@ export interface RebateTurnoverFilter {
 }
 
 export interface RebateTurnoverFilterProvider {
+    // Gives a successor agreement the conditions of its predecessor.
+    copy?(ctx: RequestContext, fromUuid: string, toUuid: string): Promise<void>;
     // 'outside': a program participant is definitely not in the program scope; null: it cannot be computed.
     filter(
         ctx: RequestContext,

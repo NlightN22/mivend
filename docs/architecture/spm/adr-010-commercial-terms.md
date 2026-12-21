@@ -309,3 +309,9 @@ Choices made in implementing the activity budget (#487), open to change by the o
 7. A contract change refused by the ERP (for example another counterparty, rejection `COUNTERPARTY_MISMATCH`) stays in mivend as the local value; nothing rolls it back to the value the ERP holds. Found in the contract command check; decide whether a refused version must be reverted or flagged.
 
 Not verified: the decision tables in Work, the exact DTOs and navigation of the code, the claim that order-level discounts use exactly one Vendure promotion.
+
+## New version of a rebate agreement (owner, 2026-12-21)
+
+A successor agreement replaces the running one from a start at least 10 working days ahead. Turnover is counted per
+version, with no carry-over. Details: `docs/rebate.md`.
+

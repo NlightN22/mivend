@@ -13,6 +13,8 @@ export interface LiveRebateSubject {
     partnerUuid: string;
     periodFrom: string;
     periodTo: string;
+    // The agreement the subject replaces: it ends before the subject starts.
+    replaced?: string | null;
 }
 
 export interface LiveRebate {
@@ -46,7 +48,9 @@ export async function overlappingRebates(
         LIVE_REBATE_CEILING,
     );
     const others = rows.filter(
-        r => !(r.kind === subject.owner.kind && r.uuid === subject.owner.uuid),
+        r =>
+            !(r.kind === subject.owner.kind && r.uuid === subject.owner.uuid) &&
+            r.uuid !== subject.replaced,
     );
     if (others.length === 0) return [];
     const own = await facts.scopeFilter(ctx, subject.owner, subject.partnerUuid);

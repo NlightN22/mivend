@@ -28,6 +28,16 @@ export default {
         goalAmount: 'Goal: {amount}',
         goalCommitment: 'Goal: {amount}, copied from the partner commitment № {number}',
     },
+    version: {
+        open: 'New version',
+        create: 'Create the draft',
+        from: 'New terms from',
+        hint: 'New terms are prepared as a draft and approved again. They start no earlier than 10 working days ahead; this agreement ends the day before.',
+        tooSoon:
+            'The start has to be at least 10 working days ahead and within the period of this agreement.',
+        failed: 'The new version could not be created. Try again.',
+        replaces: 'Replaces the previous agreement',
+    },
     goal: {
         title: 'Goal type',
         mode: {

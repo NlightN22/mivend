@@ -334,6 +334,17 @@ A running agreement holds no contract open; one still in checking or on approval
 **Open, for a lawyer and an accountant:** whether one legal entity may receive the bonus for another's purchases. If not, the
 payout has to be split by purchases, with only the scale shared.
 
+## A new version of a running agreement (#484)
+
+Approved terms never change in place. `newRebateAgreementVersion` makes a successor draft of an active or suspended
+agreement with the same terms, covered contracts, conditions and recipient, linked by `supersedesUuid`; it is edited,
+signed and approved like any agreement. Its start is at least 10 working days ahead (Monday to Friday, no holiday
+calendar), checked when it is made and filed; a later approval moves the start accordingly. On activation the replaced
+agreement gets the day before as its last one.
+
+Owner decision 2026-12-21: each version counts its own turnover, with no carry-over; the new scale does not revalue
+purchases made before its start.
+
 ## Document templates (#484, owner 2026-12-17)
 
 The body of a printed document is **data, not code**: an administrator uploads it as an HTML file through the product, and it is

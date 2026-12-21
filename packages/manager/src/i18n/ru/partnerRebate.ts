@@ -219,6 +219,7 @@ export default {
         ASSORTMENT_REQUIRED: 'не задан список ассортимента',
         ASSORTMENT_NOT_APPLICABLE: 'список позиций применим только к показателю «ассортимент»',
         ASSORTMENT_ITEMS_INVALID: 'в списке должно быть от 1 до 30 разных позиций',
+        NOTICE_PERIOD: 'новые условия начинаются раньше чем через 10 рабочих дней',
         ASSORTMENT_ITEM_UNKNOWN: 'позиция не найдена в каталоге',
         ASSORTMENT_TARGET_INVALID: 'нужное число — целое от 1 до количества позиций',
         ASSORTMENT_SCALE_INVALID: 'у ассортимента одна ставка',

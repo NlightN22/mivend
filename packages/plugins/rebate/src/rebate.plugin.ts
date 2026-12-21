@@ -76,6 +76,7 @@ import { RebateParticipationApprovalService } from './rebate-participation-appro
 import { RebateProgramApprovalResolver } from './rebate-program-approval.resolver';
 import { RebateProgramApprovalService } from './rebate-program-approval.service';
 import { RebateScopePort } from './rebate-scope-port';
+import { RebateVersionService } from './rebate-version.service';
 import { RebateGoodsScopePort } from './rebate-goods-scope.port';
 import { RebateReserveRateService } from './rebate-reserve-rate.service';
 import { RebatePartnerCardResolver } from './rebate-partner-card.resolver';
@@ -176,6 +177,7 @@ import {
         RebateSettlementOutboundService,
         RebateAgreementService,
         RebateApprovalService,
+        RebateVersionService,
         RebateApprovalPort,
         RebateReadService,
         RebateClientReadService,

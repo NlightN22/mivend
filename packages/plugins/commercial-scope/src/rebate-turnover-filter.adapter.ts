@@ -14,6 +14,7 @@ import { categoryErpIdFromSlug, ctxQuery } from 'shared';
 import { goodsConditions, type GoodsCondition, type GoodsList } from './goods-conditions';
 import { participantRules } from './rebate-participant-rules';
 import { ScopeSavedEvaluationService } from './scope-saved-evaluation.service';
+import { ScopeSaveService } from './scope-save.service';
 import { loadScopeByOwner, type StoredScope } from './scope-store';
 
 const MAX_LINKS = 1000;
@@ -40,7 +41,18 @@ export class RebateTurnoverFilterAdapter
         private readonly connection: TransactionalConnection,
         private readonly scopes: ScopeSavedEvaluationService,
         private readonly port: RebateFactPort,
+        private readonly saver?: ScopeSaveService,
     ) {}
+
+    async copy(ctx: RequestContext, fromUuid: string, toUuid: string): Promise<void> {
+        for (const purpose of ['goods', 'counterparties']) {
+            const owner = { ownerType: 'rebate-agreement', ownerUuid: fromUuid, purpose };
+            const source = await loadScopeByOwner(this.connection, ctx, owner);
+            if (!source) continue;
+            if (!this.saver) throw new Error('Scope conditions cannot be copied');
+            await this.saver.copy(ctx, source, { ...owner, ownerUuid: toUuid });
+        }
+    }
 
     onApplicationBootstrap(): void {
         this.port.registerFilter(this);
