@@ -33,6 +33,7 @@ export const ORDER_SUBMITTED_SCHEMA = {
         contractId: { type: 'string' },
         submittedAt: { type: 'string', format: 'date-time' },
         totalWithTax: { type: 'integer' },
+        shippingWithTax: { type: 'integer', minimum: 0 },
         currencyCode: { type: 'string' },
         departmentId: { type: ['string', 'null'] },
         pointOfSaleId: { type: ['string', 'null'], minLength: 1 },
@@ -56,6 +57,12 @@ export const ORDER_SUBMITTED_SCHEMA = {
                     priceTypeId: { type: ['string', 'null'] },
                     // The OrderLine's own immutable uuid, for per-line ERP deduplication.
                     lineUuid: { type: 'string', format: 'uuid' },
+                    // Final line prices, minor units; on every line or none (event-contracts 0.126.0).
+                    unitPriceWithTax: { type: 'integer', minimum: 0 },
+                    lineAmountWithTax: { type: 'integer', minimum: 0 },
+                    taxRatePercent: { type: 'number', minimum: 0 },
+                    lineTaxAmount: { type: 'integer', minimum: 0 },
+                    lineDiscountAmountWithTax: { type: 'integer', minimum: 0 },
                 },
                 additionalProperties: true,
             },
@@ -70,6 +77,11 @@ export interface OrderSubmittedLine {
     unitId?: string;
     priceTypeId: string | null;
     lineUuid: string;
+    unitPriceWithTax?: number;
+    lineAmountWithTax?: number;
+    taxRatePercent?: number;
+    lineTaxAmount?: number;
+    lineDiscountAmountWithTax?: number;
 }
 
 export interface OrderSubmittedPayload {
@@ -82,6 +94,7 @@ export interface OrderSubmittedPayload {
     contractId: string;
     submittedAt: string;
     totalWithTax?: number;
+    shippingWithTax?: number;
     currencyCode?: string;
     customerId: string;
     warehouseId: string;

@@ -1,6 +1,6 @@
 # ADR-010: line prices in the order event (design note, not built)
 
-Status: design only (2026-12-20). Nothing is published; the owner decides through the Integration Service session.
+Status: decided 2026-12-21 (owner: mivend is the source of truth for orders, 1C takes prices and discounts from us as final). Contract 0.126.0; the mivend producer sends the fields once the Integration Service and the 1C handlers confirm support.
 
 ## Problem
 
@@ -21,11 +21,13 @@ them (an order is either fully priced by us or not at all):
 | `lineAmountWithTax` | amount of the line, VAT included; the authority: the order total is the sum of the lines plus shipping |
 | `taxRatePercent` | VAT rate of the line |
 | `lineTaxAmount` | VAT contained in `lineAmountWithTax` |
+| `lineDiscountAmountWithTax` | informational: catalog list amount of the line minus `lineAmountWithTax`, never negative |
+
+Order level: optional `shippingWithTax` (zero today). The contract text holds the validity rules (all lines or none, mixed order rejected as invalid, amount already net of discounts).
 
 Rounding: the line amount is computed once per line (as the order does today) and is never recomputed from the unit
 price; the unit price is its quotient rounded half up, informational for 1C. A gift or bundle is already a lower line
-amount (ADR-010 mechanics), so it needs no field of its own. `discountAmount` against the list price is not sent: the
-trace stays here.
+amount (ADR-010 mechanics), so it needs no field of its own. The discount against the catalog list price is sent as the informational `lineDiscountAmountWithTax`; the trace stays here.
 
 Same fields on every re-send after an order change. Absent fields mean "price as today", so the change is
 forward-compatible; the version is a minor bump of event-contracts, published by us after the Integration Service has
@@ -37,7 +39,7 @@ The Integration Service adds the fields to the command DTO and mapping; both 1C 
 price and amount as given instead of the register price when the fields are present. Without the 1C change the fields
 have no effect.
 
-## Open for the owner
+## Decided
 
-Go or no-go for the 1C handlers, and whether an order that 1C prices differently should keep today's rule (1C wins on a
-mismatch, #114) or this one for portal-only benefits.
+The owner decided (2026-12-21): the portal price wins, 1C takes it as final. Today's rule "1C wins on a mismatch" (#114)
+no longer applies to orders that carry line prices.

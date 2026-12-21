@@ -27,7 +27,7 @@ column in the change that moves it.
 | Progressive rebate scale | planned |
 | Buy X get Y, gift | decided 2026-12-20 (below), not built |
 | Bundle | decided 2026-12-20 (below), not built |
-| Free delivery | decided 2026-12-20: nothing to waive until a freight method has a price (below) |
+| Free delivery | postponed by owner 2026-12-21: the portal keeps only the free-delivery mode, tariffs belong to a logistics service, free delivery by sum or volume is retail (if ever, a very simple model) |
 
 A promo code is an activation condition, personal/territory/segment is scope, a sale is a template: none is a mechanic.
 
@@ -57,10 +57,8 @@ Chosen by the lead session as the simplest option that needs no contract change;
   minor unit per unit.
 - **Bundle.** A set of goods with minimum quantities and one percent on the units of those lines when every part is
   present. A fixed set price is not built.
-- **Free delivery.** Both shipping methods are zero-rate today, so there is nothing to waive. It is built only once a freight
-  method has a price: then it is a condition that sets the shipping line to zero, with the same trace and budget rules.
-- **Known gap for every portal-only benefit.** The order event carries no price or discount per line and 1C reprices the
-  order itself (first line's price type, its own register and automatic discounts), so a benefit that exists only here, a
-  marketing activity, special terms and these mechanics alike, is shown to the customer but not carried into 1C; a gift
-  would be invoiced at full price. Fixing it needs per-line price fields in the order contract, the Integration Service
-  mapping and both 1C handlers; asked of the owner by the Integration Service session, nothing is published.
+- **Free delivery.** Postponed by owner 2026-12-21: the portal keeps only the free-delivery mode, tariffs belong to a logistics
+  service; free delivery by sum or volume is retail and, if ever built, a very simple model. Not built.
+- **Portal-only benefits reach 1C** (owner 2026-12-21): the order event carries final line prices, discounts and the line
+  amount (event-contracts 0.126.0, `adr-010-line-price-contract.md`), and 1C takes them as given, so a gift is invoiced as
+  the order shows it. Until the Integration Service and the 1C handlers support the fields, mivend does not send them.

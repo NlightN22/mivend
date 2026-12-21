@@ -16,6 +16,10 @@ import { ORDER_EVENTS_SCHEMA } from '../../schemas/order-events.schema';
 interface TestLine {
     id: string;
     quantity: number;
+    proratedLinePriceWithTax?: number;
+    proratedLinePrice?: number;
+    linePriceWithTax?: number;
+    taxRate?: number;
     productVariant: {
         productId?: string | null;
         customFields?: { defaultSalesUnitId?: string | null; unitRatioToBase?: number | null };
@@ -39,6 +43,7 @@ function makeOrder(
     id: string;
     customerId: string;
     totalWithTax: number;
+    shippingWithTax?: number;
     currencyCode: string;
     customFields: {
         selectedContractId: string | null;
@@ -411,10 +416,14 @@ describe('OrderSubmittedBuilder', () => {
         const line: TestLine = {
             id: 'line-1',
             quantity: 2,
+            proratedLinePriceWithTax: 9000,
+            proratedLinePrice: 7500,
+            linePriceWithTax: 10000,
+            taxRate: 20,
             productVariant: { productId: 'variant-product-1' },
         };
         const builder = makeBuilder({
-            order: makeOrder([line]),
+            order: { ...makeOrder([line]), shippingWithTax: 0 },
             reservations: [
                 {
                     orderLineId: 'line-1',
@@ -456,8 +465,14 @@ describe('OrderSubmittedBuilder', () => {
                 quantity: 2,
                 priceTypeId: 'price-type-wholesale',
                 lineUuid: 'line-1-uuid',
+                lineAmountWithTax: 9000,
+                unitPriceWithTax: 4500,
+                taxRatePercent: 20,
+                lineTaxAmount: 1500,
+                lineDiscountAmountWithTax: 1000,
             },
         ]);
+        expect(payload).toMatchObject({ shippingWithTax: 0, totalWithTax: 10000 });
     });
 
     it('ignores a released/expired reservation: it falls back like an unreserved order', async () => {

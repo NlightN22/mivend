@@ -1,7 +1,7 @@
 import { OrderStatusReferenceService } from '@mivend/plugin-erp-order';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { Order, RequestContext, TransactionalConnection } from '@vendure/core';
+import { Order, OrderLine, RequestContext, TransactionalConnection } from '@vendure/core';
 import type { ID } from '@vendure/common/lib/shared-types';
 import { PackagingPolicyService, wholePacks } from '@mivend/plugin-moq';
 import { OrderLineIdentityService } from '@mivend/plugin-order-identity';
@@ -19,6 +19,28 @@ import { OrderReservationSource } from './order-reservation-source';
 import { outboundSend, outboundSkip, OutboundGateway } from './outbound-gateway';
 import type { OutboundBuildResult } from './outbound-gateway';
 import type { OrderSubmittedLine, OrderSubmittedPayload } from './schemas/order-submitted.schema';
+
+// Final line prices as the order holds them; the amount is the authority, the unit price is its quotient.
+export function linePrices(
+    line: OrderLine,
+    sentQuantity: number,
+): Pick<
+    OrderSubmittedLine,
+    | 'unitPriceWithTax'
+    | 'lineAmountWithTax'
+    | 'taxRatePercent'
+    | 'lineTaxAmount'
+    | 'lineDiscountAmountWithTax'
+> {
+    const amount = line.proratedLinePriceWithTax;
+    return {
+        lineAmountWithTax: amount,
+        unitPriceWithTax: Math.round(amount / sentQuantity),
+        taxRatePercent: line.taxRate,
+        lineTaxAmount: amount - line.proratedLinePrice,
+        lineDiscountAmountWithTax: Math.max(0, line.linePriceWithTax - amount),
+    };
+}
 
 export const COURIER_WITHOUT_POINT_SKIP_REASON = 'courier delivery without a trading point';
 
@@ -139,6 +161,7 @@ export class OrderSubmittedBuilder {
                 ...(packs !== null && unitId ? { unitId } : {}),
                 priceTypeId,
                 lineUuid,
+                ...linePrices(line, packs ?? line.quantity),
             });
         }
         if (unbuildable.length > 0) {
@@ -161,6 +184,7 @@ export class OrderSubmittedBuilder {
             lines,
             submittedAt: new Date().toISOString(),
             totalWithTax: order.totalWithTax,
+            shippingWithTax: order.shippingWithTax,
             currencyCode: order.currencyCode,
             type: 'confirmed',
             reserveUntil: reserveUntil.toISOString(),
