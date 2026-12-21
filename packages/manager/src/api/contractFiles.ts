@@ -1,4 +1,5 @@
 import { signInHeaders, signInUrl } from '@mivend/ui-kit/src/composables/signIn/signInRequest';
+import { i18n } from '../i18n';
 import { adminApi, AdminApiError } from './client';
 import {
     CounterpartyContractsDocument,
@@ -47,12 +48,24 @@ export async function deleteContractFile(uuid: string): Promise<void> {
     await adminApi(DeleteContractFileDocument, { uuid });
 }
 
+// Mirrors the server's upload limit (contract-file.constants.ts); the portal nginx allows a bit more.
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+function tooLargeError(): AdminApiError {
+    const limitMb = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
+    return new AdminApiError(i18n.global.t('customers.contracts.errors.tooLarge', { limitMb }), {
+        code: 'CONTRACT_FILE_TOO_LARGE',
+        maxBytes: MAX_UPLOAD_BYTES,
+    });
+}
+
 // GraphQL multipart request: the generic client only sends JSON.
 export async function uploadMultipart(
     document: unknown,
     variables: Record<string, string | null>,
     file: File,
 ): Promise<void> {
+    if (file.size > MAX_UPLOAD_BYTES) throw tooLargeError();
     const query = String(document);
     const body = new FormData();
     body.append('operations', JSON.stringify({ query, variables: { ...variables, file: null } }));
@@ -64,6 +77,7 @@ export async function uploadMultipart(
         credentials: 'include',
         body,
     });
+    if (response.status === 413) throw tooLargeError();
     if (!response.ok) throw new Error(`Admin API error: ${response.status}`);
     const json = (await response.json()) as {
         errors?: { message: string; extensions?: Record<string, unknown> }[];
