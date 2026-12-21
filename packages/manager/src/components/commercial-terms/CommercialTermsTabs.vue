@@ -25,7 +25,7 @@ onMounted(() =>
     nextTick(() =>
         document
             .querySelector('.commercial-tabs__tab--active')
-            ?.scrollIntoView({ block: 'nearest', inline: 'center' }),
+            ?.scrollIntoView?.({ block: 'nearest', inline: 'center' }),
     ),
 );
 </script>
