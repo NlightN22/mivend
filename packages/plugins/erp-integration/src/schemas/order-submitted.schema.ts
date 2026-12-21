@@ -16,6 +16,9 @@ export const ORDER_SUBMITTED_SCHEMA = {
         'warehouseId',
         'lines',
         'submittedAt',
+        'totalWithTax',
+        'shippingWithTax',
+        'currencyCode',
     ],
     properties: {
         eventId: { type: 'string', format: 'uuid' },
@@ -48,7 +51,16 @@ export const ORDER_SUBMITTED_SCHEMA = {
             minItems: 1,
             items: {
                 type: 'object',
-                required: ['productId', 'quantity', 'lineUuid'],
+                required: [
+                    'productId',
+                    'quantity',
+                    'lineUuid',
+                    'unitPriceWithTax',
+                    'lineAmountWithTax',
+                    'taxRatePercent',
+                    'lineTaxAmount',
+                    'lineDiscountAmountWithTax',
+                ],
                 properties: {
                     productId: { type: 'string' },
                     quantity: { type: 'number', exclusiveMinimum: 0 },
@@ -57,7 +69,7 @@ export const ORDER_SUBMITTED_SCHEMA = {
                     priceTypeId: { type: ['string', 'null'] },
                     // The OrderLine's own immutable uuid, for per-line ERP deduplication.
                     lineUuid: { type: 'string', format: 'uuid' },
-                    // Final line prices, minor units; on every line or none (event-contracts 0.126.0).
+                    // Final line prices, minor units; required on every line (event-contracts 0.127.0).
                     unitPriceWithTax: { type: 'integer', minimum: 0 },
                     lineAmountWithTax: { type: 'integer', minimum: 0 },
                     taxRatePercent: { type: 'number', minimum: 0 },
@@ -77,11 +89,11 @@ export interface OrderSubmittedLine {
     unitId?: string;
     priceTypeId: string | null;
     lineUuid: string;
-    unitPriceWithTax?: number;
-    lineAmountWithTax?: number;
-    taxRatePercent?: number;
-    lineTaxAmount?: number;
-    lineDiscountAmountWithTax?: number;
+    unitPriceWithTax: number;
+    lineAmountWithTax: number;
+    taxRatePercent: number;
+    lineTaxAmount: number;
+    lineDiscountAmountWithTax: number;
 }
 
 export interface OrderSubmittedPayload {
@@ -93,9 +105,9 @@ export interface OrderSubmittedPayload {
     organizationId: string;
     contractId: string;
     submittedAt: string;
-    totalWithTax?: number;
-    shippingWithTax?: number;
-    currencyCode?: string;
+    totalWithTax: number;
+    shippingWithTax: number;
+    currencyCode: string;
     customerId: string;
     warehouseId: string;
     pointOfSaleId?: string | null;

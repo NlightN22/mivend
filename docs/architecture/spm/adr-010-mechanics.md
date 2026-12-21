@@ -60,5 +60,5 @@ Chosen by the lead session as the simplest option that needs no contract change;
 - **Free delivery.** Postponed by owner 2026-12-21: the portal keeps only the free-delivery mode, tariffs belong to a logistics
   service; free delivery by sum or volume is retail and, if ever built, a very simple model. Not built.
 - **Portal-only benefits reach 1C** (owner 2026-12-21): the order event carries final line prices, discounts and the line
-  amount (event-contracts 0.126.0, `adr-010-line-price-contract.md`), and 1C takes them as given, so a gift is invoiced as
+  amount (event-contracts 0.127.0, `adr-010-line-price-contract.md`), and 1C takes them as given, so a gift is invoiced as
   the order shows it. The code always sends them (no switch); an old consumer ignores them, so 1C behaves as before until it uses them.

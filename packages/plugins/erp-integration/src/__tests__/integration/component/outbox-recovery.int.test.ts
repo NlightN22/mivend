@@ -204,9 +204,22 @@ describe('rebuildSkipped', () => {
             contractId: 'ctr-1',
             customerId: 'cp-1',
             warehouseId: 'wh-1',
-            lines: [{ productId: 'p-1', quantity: 2, priceTypeId: null, lineUuid: randomUUID() }],
+            lines: [
+                {
+                    productId: 'p-1',
+                    quantity: 2,
+                    priceTypeId: null,
+                    lineUuid: randomUUID(),
+                    unitPriceWithTax: 50,
+                    lineAmountWithTax: 100,
+                    taxRatePercent: 20,
+                    lineTaxAmount: 17,
+                    lineDiscountAmountWithTax: 0,
+                },
+            ],
             submittedAt: new Date().toISOString(),
             totalWithTax: 100,
+            shippingWithTax: 0,
             currencyCode: 'USD',
         };
         expect(realPayload[subjectKey]).toBe(subject.orderId);

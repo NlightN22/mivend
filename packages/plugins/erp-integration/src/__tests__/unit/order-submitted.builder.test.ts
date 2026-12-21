@@ -43,7 +43,7 @@ function makeOrder(
     id: string;
     customerId: string;
     totalWithTax: number;
-    shippingWithTax?: number;
+    shippingWithTax: number;
     currencyCode: string;
     customFields: {
         selectedContractId: string | null;
@@ -60,6 +60,7 @@ function makeOrder(
         id: 'order-1',
         customerId: 'cust-1',
         totalWithTax: 10000,
+        shippingWithTax: 0,
         currencyCode: 'RUB',
         customFields: { uuid: 'order-uuid-1', ...customFields },
         shippingLines: [{ shippingMethod: { code: shippingCode } }],

@@ -25,16 +25,27 @@ describe('order.confirmed contract (order-events topic)', () => {
                 quantity: 2,
                 priceTypeId: 'price-type-wholesale',
                 lineUuid: '33333333-3333-3333-3333-333333333333',
+                unitPriceWithTax: 2500,
+                lineAmountWithTax: 5000,
+                taxRatePercent: 20,
+                lineTaxAmount: 833,
+                lineDiscountAmountWithTax: 0,
             },
             {
                 productId: 'product-2',
                 quantity: 1,
                 priceTypeId: null,
                 lineUuid: '44444444-4444-4444-4444-444444444444',
+                unitPriceWithTax: 5000,
+                lineAmountWithTax: 5000,
+                taxRatePercent: 20,
+                lineTaxAmount: 833,
+                lineDiscountAmountWithTax: 0,
             },
         ],
         submittedAt: '2026-08-12T00:00:00.000Z',
         totalWithTax: 10000,
+        shippingWithTax: 0,
         currencyCode: 'RUB',
         type: 'confirmed',
         reserveUntil: '2026-08-13T00:00:00.000Z',
@@ -53,6 +64,9 @@ describe('order.confirmed contract (order-events topic)', () => {
             'warehouseId',
             'lines',
             'submittedAt',
+            'totalWithTax',
+            'shippingWithTax',
+            'currencyCode',
         ]);
     });
 
@@ -86,6 +100,11 @@ describe('order.confirmed contract (order-events topic)', () => {
             'productId',
             'quantity',
             'lineUuid',
+            'unitPriceWithTax',
+            'lineAmountWithTax',
+            'taxRatePercent',
+            'lineTaxAmount',
+            'lineDiscountAmountWithTax',
         ]);
     });
 

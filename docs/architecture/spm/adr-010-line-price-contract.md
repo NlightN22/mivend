@@ -1,6 +1,6 @@
 # ADR-010: line prices in the order event (design note, not built)
 
-Status: decided 2026-12-21 (owner: mivend is the source of truth for orders, 1C takes prices and discounts from us as final). Contract 0.126.0; the mivend producer always sends the fields (no switch, owner rule); an old consumer ignores them and 1C keeps today's behaviour until its handlers use them.
+Status: decided 2026-12-21 (owner: mivend is the source of truth for orders, 1C takes prices and discounts from us as final). Contract 0.127.0; the fields are required (the event is the full document snapshot, owner 2026-12-21); mivend always sends them, no switch. An old consumer ignores them and 1C keeps today's behaviour until its handlers use them.
 
 ## Problem
 
