@@ -8,7 +8,7 @@ import {
     UserInputError,
 } from '@vendure/core';
 import { OrderListOptions } from '@vendure/common/lib/generated-types';
-import { Brackets, SelectQueryBuilder, WhereExpressionBuilder } from 'typeorm';
+import { SelectQueryBuilder } from 'typeorm';
 import {
     getManyBounded,
     getPageAndCount,
@@ -20,6 +20,7 @@ import { AccessScopeService } from '@mivend/plugin-access-control';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import { orderBranchClause } from './order-branch-clause';
 import { orderCounterpartyJoinSql } from './order-counterparty-join';
+import { orderSearchSql } from './order-search-sql';
 import { joinOrderTradingPoint } from './order-trading-point-join';
 
 const MAX_SEARCH_LENGTH = 200;
@@ -91,15 +92,7 @@ export class OrderVisibilityService {
             // code's own term undoes the display-only dash (docs/identifiers.md) separately —
             // the other fields match the literal search term as-is.
             const codeTerm = likeTerm(normalizeDocumentNumber(search));
-            qb.andWhere(
-                new Brackets((bqb: WhereExpressionBuilder) => {
-                    bqb.where(`${qb.alias}.code ILIKE :codeTerm`, { codeTerm })
-                        .orWhere('customer.phoneNumber ILIKE :term', { term })
-                        .orWhere('counterparty.shortName ILIKE :term', { term })
-                        .orWhere('counterparty.legalName ILIKE :term', { term })
-                        .orWhere('counterparty.inn ILIKE :term', { term });
-                }),
-            );
+            qb.andWhere(orderSearchSql(qb.alias), { term, codeTerm });
         }
 
         switch (scope.kind) {

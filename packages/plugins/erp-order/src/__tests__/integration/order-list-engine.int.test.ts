@@ -276,6 +276,21 @@ describe('visibleOrders on the shared list engine (real Postgres)', () => {
         expect(byManager.items.map(o => o.code)).toEqual(['Z9']);
     });
 
+    it('finds an order by its own counterparty, else its customer’s, and by the phone', async () => {
+        const [customer] = await dataSource
+            .getRepository(TestCustomer)
+            .save([{ phoneNumber: '555-0100', counterpartyId: cps.mine }]);
+        await dataSource
+            .getRepository(TestOrder)
+            .save([
+                nestOrder({ code: 'VIA-CUSTOMER', customerId: customer.id }),
+                nestOrder({ code: 'OWN-WINS', customerId: customer.id, counterpartyId: '0' }),
+            ]);
+        expect(await codes({}, 'Company mine')).toContain('VIA-CUSTOMER');
+        expect(await codes({}, 'Company mine')).not.toContain('OWN-WINS');
+        expect((await codes({}, '555-0100')).sort()).toEqual(['OWN-WINS', 'VIA-CUSTOMER']);
+    });
+
     it('matches % and _ in the search literally and rejects an over-long search', async () => {
         await dataSource
             .getRepository(TestOrder)

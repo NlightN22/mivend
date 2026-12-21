@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { Brackets } from 'typeorm';
 import type { ListQueryBuilder, RequestContext } from '@vendure/core';
 import { AccessScopeService } from '@mivend/plugin-access-control';
 import { OrderVisibilityService } from '../../order-visibility.service';
@@ -136,12 +135,15 @@ describe('OrderVisibilityService', () => {
         });
     });
 
-    it('applies a bracketed OR search across code, phone, company name and INN', async () => {
+    it('searches code, phone, company name and INN through a union of id lookups', async () => {
         accessScopeService.resolveOrderScope.mockResolvedValue({ kind: 'all' });
 
         await service.findVisible(mockCtx, undefined, undefined, undefined, 'acme');
 
-        expect(qb.andWhere).toHaveBeenCalledWith(expect.any(Brackets));
+        expect(qb.andWhere).toHaveBeenCalledWith(expect.stringContaining('UNION'), {
+            term: '%acme%',
+            codeTerm: '%acme%',
+        });
     });
 
     it('rejects a search longer than 200 characters on the options path', async () => {
@@ -160,7 +162,7 @@ describe('OrderVisibilityService', () => {
 
         await service.findVisible(mockCtx);
 
-        expect(qb.andWhere).not.toHaveBeenCalledWith(expect.any(Brackets));
+        expect(qb.andWhere).not.toHaveBeenCalled();
     });
 
     it('joins customer and counterparty before applying scope', async () => {
