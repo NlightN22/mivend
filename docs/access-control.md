@@ -434,6 +434,7 @@ Create-only: roles and scope rows, payment methods (`enabled` from the env only 
 ## Rights disable actions, they do not hide information
 
 A `Permission` gates an action (a mutation), never the sight of the status or the reason around it. A query that returns the state of an object (approval state, whether a request can be filed, payment state, why an order is held) is allowed for everyone who can read the object by scope (`ReadOrder` and the scope layer); the mutation behind the button needs the action permission. The client shows the information always and renders a forbidden action as a disabled control with a short note of the missing right (`frontend-rules` skill). Do not tie an informational field to an action permission.
+Values that carry their own documented read permission or audience (cost, margin, floor price, rebate economics, the client restricted view) keep it; this section is about status, reason, hint and can-do flags.
 
 ## Layer 3: `AccessScopeService` — one service, reused everywhere
 

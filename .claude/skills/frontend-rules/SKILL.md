@@ -151,6 +151,7 @@ may keep a large `take` only with a `# bounded: <reason>` comment on the `take` 
 ## Rights disable actions, they do not hide information (owner rule 2026-12-21)
 
 - Status badges, reasons why an object does not move on, hints and values are shown to every user who can open the object; only data scope narrows them, never a permission.
+- Values that have their own documented read permission or audience (cost, margin, floor price, rebate economics, the client restricted view; `docs/access-control.md`) keep it: the rule is about status, badge, reason, hint and can-do flags, and about never hiding a forbidden action.
 - An action the user may not take stays visible as a disabled button or menu item with a short note naming the missing right (for example "needs the right to cancel orders"), never hidden. A control that is impossible because of the object's own state may be hidden.
 - Applies to every action of every page (order, partner, plan, approval, document) in both portals. Check it in the screenshot audit with a user who lacks the rights.
 
