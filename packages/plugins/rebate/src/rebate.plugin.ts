@@ -127,7 +127,8 @@ import {
     controllers: [RebateAgreementDocumentController],
     entities: [
         MechanismTemplate,
-        RebateAgreement, RebateRecipientChange,
+        RebateAgreement,
+        RebateRecipientChange,
         RebateAccrualSlice,
         RebateSettlement,
         RebateSettlementAdjustment,

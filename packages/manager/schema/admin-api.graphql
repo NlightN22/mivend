@@ -8148,6 +8148,9 @@ type Mutation {
   requestProformaInvoicesForOrder(orderId: ID!): [ProformaInvoice!]!
   requestRebateOverlapApproval(input: RequestRebateOverlapInput!): RebateOverlapApproval!
 
+  """A new recipient for a filed agreement, taken once its approval passes."""
+  requestRebateRecipientChange(counterpartyId: ID!, uuid: String!): RebateAgreement!
+
   """
   Asking again while a request waits returns that request. Refused with PLAN_CANCEL_OPEN_REVISION.
   """
@@ -14992,6 +14995,9 @@ type RebateAgreement {
   periodTo: String!
   publishedToClient: Boolean!
   recipient: RebateRecipient
+
+  """Another recipient is on approval."""
+  recipientChangePending: Boolean!
   scale: [RebateScaleStep!]!
 
   """whole-turnover or progressive (each step's rate pays its own part)."""
