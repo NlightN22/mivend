@@ -326,6 +326,7 @@ needs.
 - Do not wrap a single function call in another function just for naming.
 - Do not add backwards-compatibility shims when you can just change the code.
 - Do not write multi-line docstrings or comment blocks.
+- **Do not hide information or a forbidden action by rights.** A permission never hides a status, badge, reason, hint or value the user may see by data scope; an action the user may not take stays on screen as a disabled control with a short note of the missing right (a control impossible by the object's state may be hidden). Applies to every page of both portals and to API fields: see the `frontend-rules` skill and `docs/access-control.md` "Rights disable actions, they do not hide information".
 - **Do not hardcode business enums or type lists in code.** Use database entities instead.
 - **Do not omit `"license": "GPL-3.0-or-later"` from any `package.json`.**
 - **Do not write a bespoke list filter engine or filter UI.** Every server list that filters or sorts uses the shared list filter engine (`packages/shared/src/list-filter-engine.ts`, extended there when it lacks a feature) and the standard filter builder in the portal; a second engine is a defect. Entity-valued filters (customer, group, manager, branch, ...) come only from the registry in `packages/manager/src/api/entityFilterRegistry.ts`, never from a list or suggest of the call site; see the `entity-filters` skill.

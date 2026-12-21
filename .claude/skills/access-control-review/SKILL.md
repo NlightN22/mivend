@@ -29,6 +29,10 @@ since you last read it.
 - [ ] Resolvers use `@Allow()` only for the coarse action check — no role-name `if`/`switch`
       logic inside the resolver body.
 
+### Layer 2b — information is not an action
+
+- A query or field that only informs (state, reason, can-request flag, payment state) must not require an action permission; a forbidden action is a disabled control with a note in the client, never a hidden one (`docs/access-control.md`).
+
 ### Layer 3 — Scope
 
 - [ ] Row-level/ownership filtering goes through `AccessScopeService` (or the resource's

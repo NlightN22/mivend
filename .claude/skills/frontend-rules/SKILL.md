@@ -148,6 +148,12 @@ per-entity names use a by-id lookup; sums and "last X" use a server aggregate. A
 may keep a large `take` only with a `# bounded: <reason>` comment on the `take` line or the line after it;
 `noBulkTake.test.ts` (manager) fails on `take: <N>` with N >= 100 in `*.graphql` under manager/storefront without one.
 
+## Rights disable actions, they do not hide information (owner rule 2026-12-21)
+
+- Status badges, reasons why an object does not move on, hints and values are shown to every user who can open the object; only data scope narrows them, never a permission.
+- An action the user may not take stays visible as a disabled button or menu item with a short note naming the missing right (for example "needs the right to cancel orders"), never hidden. A control that is impossible because of the object's own state may be hidden.
+- Applies to every action of every page (order, partner, plan, approval, document) in both portals. Check it in the screenshot audit with a user who lacks the rights.
+
 ## Phone width
 
 A page must never scroll horizontally at 360px. Single-column and flexible grid tracks are `minmax(0, 1fr)`,

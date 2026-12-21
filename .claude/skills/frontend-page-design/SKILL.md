@@ -51,6 +51,8 @@ user or check recent git history for pages nobody has complained about — don't
 
 ## Step 2 — ui-kit-first checklist (both portals, no exceptions)
 
+0. **Rights.** Badges, reasons and hints are never hidden by a permission; a forbidden action is a disabled control with a note of the missing right, never hidden (`frontend-rules` skill, owner rule 2026-12-21).
+
 Per the `frontend-rules` skill's ui-kit-first policy: never style a raw element, never use a raw
 Element Plus component directly, never duplicate a ui-kit component with page-level style
 overrides.

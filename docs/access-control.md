@@ -431,6 +431,10 @@ Core lists a role, grants it and shows its administrators only to a user who hol
 
 Create-only: roles and scope rows, payment methods (`enabled` from the env only at creation), the freight shipping method (a different checker is only logged), the order-discount promotion (staff may disable it; a disabled one is logged at boot), the default branch, the cash and pickup methods, discount condition and operation kinds, the legal-name abbreviations seed. The boot reclassifiers (`discount-setup-reclassify`, `retro-bonus-rule-reclassify`) only touch ERP-owned rows still carrying a legacy `inactiveReason`; no admin edit can produce that value, so they cannot undo one.
 
+## Rights disable actions, they do not hide information
+
+A `Permission` gates an action (a mutation), never the sight of the status or the reason around it. A query that returns the state of an object (approval state, whether a request can be filed, payment state, why an order is held) is allowed for everyone who can read the object by scope (`ReadOrder` and the scope layer); the mutation behind the button needs the action permission. The client shows the information always and renders a forbidden action as a disabled control with a short note of the missing right (`frontend-rules` skill). Do not tie an informational field to an action permission.
+
 ## Layer 3: `AccessScopeService` — one service, reused everywhere
 
 **Per-request memo.** `resolveScope` is memoized per `RequestContext`, user and resource, because list resolvers ask for it per row. A grant or role change made earlier in the same request is not seen by later reads of that request; a failed lookup is not kept, so a retry re-reads it. Never hold one `RequestContext` across logical operations (a loop or background task): its memo and the per-request loaders are never refreshed. Batch loaders for nested fields (`CounterpartyBatchLoaders`, `ShopCollectionBreadcrumbsLoader`) use the same memoized scope and apply the same SQL filters as the per-row path.
@@ -1138,6 +1142,8 @@ is not done until all of the following exist:**
 
 ## What not to do
 
+- Do not hide a status, reason or hint behind an action permission, and do not hide a forbidden action: show the information
+  by scope and disable the action with a note.
 - Do not encode scope in a `Permission` name (`ReadOwnX`/`ReadDepartmentX`/`ReadAllX`) — see
   layer 2.
 - Do not filter row-level visibility inline in a resolver — it belongs in the service layer via
