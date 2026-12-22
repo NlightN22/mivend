@@ -102,6 +102,17 @@ export async function importEmployees(): Promise<void> {
     );
 }
 
+// The hierarchy rows are keyed by ERP id; the ERP user import links the id to the login (anchored once).
+export async function linkHierarchyPeople(): Promise<void> {
+    await apply(
+        'hierarchy-people',
+        ACTORS.filter(a => a.key === 'head-a' || a.key === 'manager-b').map(a => ({
+            type: 'erpUser',
+            data: { erpId: `e2e-vis-emp-${a.key}`, email: actorEmail(a.key), fullName: a.key },
+        })),
+    );
+}
+
 export async function importClients(organizationId: number): Promise<void> {
     const contract = (key: ClientKey): string => `${clientErpId(key)}-contract`;
     await apply('clients', [

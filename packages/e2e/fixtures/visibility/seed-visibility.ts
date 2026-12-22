@@ -2,7 +2,13 @@ import { adminGql } from '../../helpers/api';
 import { seedCategoryTree } from './categories';
 import { seedGrants } from './grants';
 import { readVisIds, type VisIds } from './ids';
-import { importClients, importEmployees, importStructure, importWidgetProducts } from './import';
+import {
+    importClients,
+    importEmployees,
+    importStructure,
+    importWidgetProducts,
+    linkHierarchyPeople,
+} from './import';
 import { seedOrders } from './orders';
 import { seedRelations } from './relations';
 import { seedSetups } from './setups';
@@ -24,6 +30,7 @@ export async function seedVisibility(superadmin: string): Promise<VisIds> {
     await importStructure();
     await seedStaff(superadmin);
     await importEmployees();
+    await linkHierarchyPeople();
     await seedTeam(superadmin);
     await importClients(Number(org.id));
     await seedCategoryTree(superadmin, Number(org.id));

@@ -439,6 +439,15 @@ function seedDemoErpUsers() {
     execSync(PSQL, { input: sql, stdio: ['pipe', 'inherit', 'inherit'] });
 }
 
+// The employee-manager stream is Kafka-only; this row makes one visibility-group manager of department B report to the
+// head of department A, the shape of a head who owns a subordinate of another department. Harmless where those people do not exist.
+function seedVisibilityHierarchy() {
+    const sql = `INSERT INTO employee_manager ("erpId", "managerErpIds", "sourceVersion", "isActive", "isDeleted")
+        SELECT 'e2e-vis-emp-manager-b', ARRAY['e2e-vis-emp-head-a']::varchar[], '1', true, false
+        WHERE NOT EXISTS (SELECT 1 FROM employee_manager WHERE "erpId" = 'e2e-vis-emp-manager-b');`;
+    execSync(PSQL, { input: sql, stdio: ['pipe', 'inherit', 'inherit'] });
+}
+
 // The manager filter lists only managers some counterparty has (540f0606b); the import carries no manager.
 function seedDemoCounterpartyManagers() {
     const sql = `UPDATE counterparty SET "managerErpId" = 'seed-erp-user-' || substring("erpId" from 5)::int
@@ -644,6 +653,7 @@ async function main() {
     seedPurchasePriceType();
     seedErpIdPriceType();
     seedDemoErpUsers();
+    seedVisibilityHierarchy();
     const priceTypeResult = await postBatch(
         `seed-price-types-${run}`,
         ['WHOLESALE', 'RETAIL', 'SPECIAL'].map(code => ({
