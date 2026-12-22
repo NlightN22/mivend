@@ -191,6 +191,16 @@ describe('RebatePaymentsAdapter (real Postgres)', () => {
     });
 
     describe('a payment that names its order pays that order first', () => {
+        it('reads a payment link that carries the sign of its entry, as the ERP sends it', async () => {
+            await linkedEntry('d-old', 40, 500, [{ orderErpId: 'o-old', amount: 500 }]);
+            await linkedEntry('d-new', 5, 200, [{ orderErpId: 'o-new', amount: 200 }]);
+            await linkedEntry('pay-1', 1, -200, [{ orderErpId: 'o-new', amount: -200 }]);
+            await balance('cp-1', 500);
+            const shares = await payments.paidShares(ctx, PARTNER, ['d-old', 'd-new']);
+            expect(shares.get('d-new')).toBe(1);
+            expect(shares.get('d-old')).toBe(0);
+        });
+
         it('closes the sale of the named order although an older sale of another order is open', async () => {
             await linkedEntry('d-old', 40, 500, [{ orderErpId: 'o-old', amount: 500 }]);
             await linkedEntry('d-new', 5, 200, [{ orderErpId: 'o-new', amount: 200 }]);

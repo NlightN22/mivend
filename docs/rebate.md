@@ -541,7 +541,7 @@ A client's acceptance of programme terms is mivend's own step (portal acceptance
 
 - **Only paid goods count.** The fact of a turnover or volume rebate (steps, accrual, settlement, progress) is the paid
   part of the shipped sales. A sale is paid per sale, not per order, by the settlement ledger: the existing debt ageing
-  (`AGING_CTE`, oldest debt closed first) gives each sale document the share of its entries that is no longer open; a payment entry that names its order (order link of a payment-type document, from the payment's deal) first pays the sales of that order, oldest first, capped by the sales, a refund of the linked payment takes it back, an overpayment and every unlinked payment stay in the oldest-debt pool (`PAID_AGING_CTE`);
+  (`AGING_CTE`, oldest debt closed first) gives each sale document the share of its entries that is no longer open; a payment entry that names its order (order link of a payment-type document, from the payment's deal) first pays the sales of that order, oldest first, capped by the sales, a refund of the linked payment takes it back, an overpayment and every unlinked payment stay in the oldest-debt pool (`PAID_AGING_CTE`); a payment link carries the sign of its entry (negative on a payment) and is read by magnitude;
   `RebatePaymentsAdapter` (plugin settlement) registers it in `RebatePaymentPort`. The fact port takes the sales lines of
   the window, and the unpaid part (`unpaidAmount`, kilograms and money for volume) is cut off the analytics figure.
 - **Owner-open details (decided here).** A partly paid sale counts by its paid fraction; a return lowers the sale it

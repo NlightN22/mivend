@@ -1,11 +1,12 @@
 import { AGING_AGED, AGING_BASE } from './settlement-shop.sql';
 
 // The ageing for the rebate paid base: a payment that names its order (an order link on a payment entry) first pays the sales of that
-// order, oldest first; what no link covers is aged as before, oldest debt first. Link amounts are positive magnitudes for sales,
-// payments and refunds; a linked refund is taken out of the lots whole, so a refund linked only in part is assumed not to occur.
+// order, oldest first; what no link covers is aged as before, oldest debt first. A link carries the sign of its entry (negative on a
+// payment); payment links are read by magnitude. A linked refund is taken out of the lots whole, so a part-linked refund is assumed not to occur.
 export const PAID_AGING_CTE = `${AGING_BASE}
 link_ent AS (
-    SELECT l.id AS lid, l."entryId" AS eid, l."orderErpId" AS ord, l."amountMinor" AS lamt,
+    SELECT l.id AS lid, l."entryId" AS eid, l."orderErpId" AS ord,
+        CASE WHEN t.category = 'payment' THEN ABS(l."amountMinor") ELSE l."amountMinor" END AS lamt,
         ent.org, ent.ctr, ent.amt, ent.date, t.category
     FROM settlement_order_link l
     JOIN ent ON ent.id = l."entryId"
