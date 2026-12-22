@@ -39,7 +39,9 @@ beforeAll(async () => {
     scopes = await openScopeDb('scope_document');
     await scopes.db.query(`
         CREATE TABLE discount_grant_request (id serial primary key, uuid uuid, status varchar, "initiatorAdministratorId" varchar, "ruleErpId" varchar);
-        CREATE TABLE marketing_activity (id serial primary key, uuid uuid, "grantRequestId" varchar);`);
+        CREATE TABLE marketing_activity (id serial primary key, uuid uuid);
+        CREATE TABLE discount_registry_entry (id serial primary key, "grantRequestId" varchar);
+        CREATE TABLE marketing_activity_mechanic (id serial primary key, "activityId" int, "registryEntryId" int);`);
     adapter = new DocumentScopeAdapter(
         scopes.saved,
         scopes.saver,
@@ -51,7 +53,7 @@ afterAll(async () => scopes.close());
 beforeEach(async () => {
     await seedBase(scopes.db);
     await scopes.db.query(
-        `TRUNCATE discount_grant_request, marketing_activity, applicability_scope, scope_group, scope_criterion, scope_frozen_member, scope_history RESTART IDENTITY`,
+        `TRUNCATE discount_grant_request, marketing_activity, discount_registry_entry, marketing_activity_mechanic, applicability_scope, scope_group, scope_criterion, scope_frozen_member, scope_history RESTART IDENTITY`,
     );
     request = (await file('draft')).uuid;
 });
@@ -175,9 +177,17 @@ describe('owners and attachment', () => {
     it('is attached to a marketing activity as it is created and never edited after', async () => {
         const activity = randomUUID();
         const [{ id }] = await scopes.db.query(`SELECT id FROM discount_grant_request`);
+        const [{ id: activityId }] = await scopes.db.query(
+            `INSERT INTO marketing_activity (uuid) VALUES ($1) RETURNING id`,
+            [activity],
+        );
+        const [{ id: entryId }] = await scopes.db.query(
+            `INSERT INTO discount_registry_entry ("grantRequestId") VALUES ($1) RETURNING id`,
+            [String(id)],
+        );
         await scopes.db.query(
-            `INSERT INTO marketing_activity (uuid, "grantRequestId") VALUES ($1, $2)`,
-            [activity, String(id)],
+            `INSERT INTO marketing_activity_mechanic ("activityId", "registryEntryId") VALUES ($1, $2)`,
+            [activityId, entryId],
         );
         const document = { ownerType: 'marketing-activity', ownerUuid: activity } as const;
         const chosen = { operator: 'AND', criteria: input().tree.criteria };
