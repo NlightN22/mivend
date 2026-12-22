@@ -320,6 +320,9 @@ export default {
         },
     },
     detail: {
+        partner: 'Partner',
+        noPartner: 'No partner',
+        partnerHidden: 'Not available to you',
         notFound: 'Counterparty not found',
         backToCustomers: 'Back to counterparties',
         breadcrumb: 'Counterparties',

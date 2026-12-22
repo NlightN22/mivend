@@ -326,6 +326,9 @@ const customers: typeof en = {
         },
     },
     detail: {
+        partner: 'Партнёр',
+        noPartner: 'Нет партнёра',
+        partnerHidden: 'Недоступен',
         notFound: 'Контрагент не найден',
         backToCustomers: 'Назад к контрагентам',
         breadcrumb: 'Контрагенты',

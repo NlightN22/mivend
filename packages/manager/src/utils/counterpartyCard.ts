@@ -18,3 +18,14 @@ export function counterpartyCardPath(counterpartyId: string, partnerId?: string 
         ? `/partners/${partnerId}/counterparties/${counterpartyId}`
         : `/customers/${counterpartyId}`;
 }
+
+export type PartnerLineState = 'none' | 'visible' | 'hidden';
+
+// null is "no current partner"; an object without an id is a partner the viewer may not see.
+export function partnerLineState(
+    current: { id: string | null } | null | undefined,
+    canReadPartners: boolean,
+): PartnerLineState {
+    if (!current) return 'none';
+    return canReadPartners && current.id ? 'visible' : 'hidden';
+}

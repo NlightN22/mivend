@@ -29,7 +29,7 @@ import CustomerTabBar from '../../components/customers/CustomerTabBar.vue';
 import CustomerTabContent from '../../components/customers/CustomerTabContent.vue';
 import ErpDocumentsLink from '../../components/erp-documents/ErpDocumentsLink.vue';
 import CustomerChangeManager from '../../components/customers/CustomerChangeManager.vue';
-import CreatePartnerLink from '../../components/partners/CreatePartnerLink.vue';
+import CounterpartyPartnerLine from '../../components/customers/CounterpartyPartnerLine.vue';
 import ActAsCustomerButton from '../../components/acting/ActAsCustomerButton.vue';
 import CounterpartyCrumbs from '../../components/customers/CounterpartyCrumbs.vue';
 import { counterpartyListPath } from '../../utils/counterpartyRegistry';
@@ -157,16 +157,14 @@ watch(
             </MvStatusBadge>
             <GlossaryHint term="counterparty" />
         </h1>
+        <CounterpartyPartnerLine
+            :counterparty-id="customer.id"
+            :current="customer.currentPartner"
+        />
         <p v-if="customer.inn" class="customer-detail__subtitle">
             {{ t('customers.detail.inn', { inn: customer.inn }) }}
         </p>
         <ActAsCustomerButton :counterparty-id="customer.id" />
-        <CreatePartnerLink
-            v-if="
-                authStore.hasPermission('EditPartners') || authStore.hasPermission('CreatePartner')
-            "
-            :counterparty-id="customer.id"
-        />
         <CustomerChangeManager
             v-if="authStore.hasPermission('ReassignCounterpartyManager')"
             :counterparty-id="customer.id"
