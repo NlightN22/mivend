@@ -68,6 +68,14 @@ export interface MarketingMechanicEntryView {
     bundle: BundleMechanic | null;
 }
 
+export interface MarketingRebateProgramView {
+    uuid: string;
+    number: string;
+    status: string;
+    periodFrom: string;
+    periodTo: string;
+}
+
 export interface MarketingActivityView {
     id: ID;
     uuid: string;
@@ -105,4 +113,5 @@ export interface MarketingActivityView {
     grantRequestNumber: string;
     template: DocumentTemplateRef | null;
     mechanicEntries: MarketingMechanicEntryView[];
+    rebateProgram: MarketingRebateProgramView | null;
 }

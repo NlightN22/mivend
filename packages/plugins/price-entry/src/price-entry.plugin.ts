@@ -23,6 +23,7 @@ import { VariantPriceCheck } from './variant-price-check';
 import { NotificationPlugin } from '@mivend/plugin-notification';
 import { marketingBudgetProcess } from './marketing-budget.process';
 import { marketingBudgetProviders } from './marketing-budget.providers';
+import { MarketingActivityRebateService } from './marketing-activity-rebate.service';
 import { MarketingActivityResolver } from './marketing-activity.resolver';
 import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
 import { marketingActivitySchema } from './marketing-activity.schema';
@@ -166,6 +167,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         SpecialTermsContractDependent,
         DiscountRegistrySearchProvider,
         MarketingActivityService,
+        MarketingActivityRebateService,
         ...marketingBudgetProviders,
         DocumentTemplateService,
         DiscountGrantStopService,

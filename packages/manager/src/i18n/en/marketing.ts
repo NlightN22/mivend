@@ -89,6 +89,14 @@ export default {
         remove: 'Remove',
         hint: 'The discount applies to these products only when every one of them is in the order in the minimum quantity.',
     },
+    rebate: {
+        title: 'Mass rebate program',
+        none: 'No rebate program linked',
+        pick: 'Choose a program',
+        link: 'Link',
+        unlink: 'Unlink',
+        failed: "The program could not be linked. Its period must lie within the activity's and it may belong to one activity only.",
+    },
     extra: {
         title: 'Further mechanics',
         hint: "Each further mechanic is approved on its own; the period, the clients and the budget are the activity's.",

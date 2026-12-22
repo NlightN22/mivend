@@ -9,6 +9,7 @@ import {
 } from '@vendure/core';
 import { Brackets, In, MoreThan, SelectQueryBuilder } from 'typeorm';
 import { NumberingService } from '@mivend/plugin-numbering';
+import { RebateProgram } from '@mivend/plugin-rebate';
 import {
     clampSkip,
     clampTake,
@@ -248,7 +249,14 @@ export class MarketingActivityService {
             ctx,
             links.map(l => l.registryEntryId),
         );
+        const programUuids = rows.flatMap(r => (r.rebateProgramUuid ? [r.rebateProgramUuid] : []));
+        const programs = programUuids.length
+            ? await this.connection
+                  .getRepository(ctx, RebateProgram)
+                  .find({ where: { uuid: In(programUuids) }, take: programUuids.length })
+            : [];
         for (const row of rows) {
+            row.rebateProgram = programs.find(p => p.uuid === row.rebateProgramUuid) ?? null;
             row.extraEntries = links
                 .filter(l => l.activityId === Number(row.id))
                 .flatMap(l => extras.get(l.registryEntryId) ?? []);

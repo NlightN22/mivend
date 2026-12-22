@@ -116,6 +116,16 @@ price type, justification and budget are the activity's.
   with their own status (`mechanicEntries`). The applicability scope is the activity's and reaches every mechanic.
 - Showing to customers and stopping need every mechanic settled (none pending); a stop ends every approved one.
 
+### Mass rebate inside an activity
+
+An activity may name one mass rebate program (`setMarketingActivityRebateProgram`, right `ManageMarketingActivity` plus
+`ManageRebateProgram`; `null` unlinks). The program keeps its own scale, participants, approval, accrual and settlement
+([rebate](rebate.md)), so one accrual has one source; the activity only groups it with its price mechanics.
+
+- The program must not be ended, its period must lie within the activity's, and one program belongs to one activity
+  (unique `rebateProgramUuid`). The card shows the program's number, status and period.
+- The activity budget counts the price mechanics only; rebate accruals are not taken from it.
+
 ## Publishing to the client
 
 - `publishSpecialTerms` (right `RequestDiscountGrantApproval`) sets `publishedToClient` on the registry row. It works

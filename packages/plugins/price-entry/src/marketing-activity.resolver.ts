@@ -17,6 +17,7 @@ import {
     seesClientNames,
 } from '@mivend/plugin-access-control';
 
+import { MarketingActivityRebateService } from './marketing-activity-rebate.service';
 import { MarketingActivityService } from './marketing-activity.service';
 import type {
     CreateMarketingActivityInput,
@@ -35,6 +36,7 @@ export class MarketingActivityResolver {
         private readonly partnerScope: PartnerCounterpartyScopeService,
         private readonly grantStop: DiscountGrantStopService,
         private readonly accessScope: AccessScopeService,
+        private readonly rebates: MarketingActivityRebateService,
     ) {}
 
     @Query()
@@ -88,6 +90,21 @@ export class MarketingActivityResolver {
             ctx,
             args.id,
             args.published,
+            await this.priceTypeAccess.allowedCodes(ctx),
+        );
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(CustomPermission.ManageMarketingActivity.Permission)
+    async setMarketingActivityRebateProgram(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; programUuid?: string | null },
+    ): Promise<MarketingActivityView> {
+        return this.rebates.setProgram(
+            ctx,
+            args.id,
+            args.programUuid ?? null,
             await this.priceTypeAccess.allowedCodes(ctx),
         );
     }

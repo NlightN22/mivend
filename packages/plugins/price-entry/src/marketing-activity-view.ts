@@ -85,6 +85,15 @@ export function toMarketingActivityView(
         registryEntryId: activity.registryEntryId,
         grantRequestNumber: entry?.number ?? '',
         template: entry?.template ?? null,
+        rebateProgram: activity.rebateProgram
+            ? {
+                  uuid: activity.rebateProgram.uuid,
+                  number: activity.rebateProgram.number,
+                  status: activity.rebateProgram.status,
+                  periodFrom: activity.rebateProgram.periodFrom,
+                  periodTo: activity.rebateProgram.periodTo,
+              }
+            : null,
         mechanicEntries: (activity.extraEntries ?? []).map(extra => {
             const own = extraMechanic(activity, extra.benefitType, taken);
             return {

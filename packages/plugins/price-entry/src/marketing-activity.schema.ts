@@ -50,8 +50,18 @@ export const marketingActivitySchema = gql`
         registryEntryId: ID!
         grantRequestNumber: String!
         template: DocumentTemplateRef
+        "The mass rebate program of the activity, if one is linked; it keeps its own rules and accrual."
+        rebateProgram: MarketingRebateProgram
         "The activity's further mechanics, each its own approval; empty for a single mechanic."
         mechanicEntries: [MarketingMechanicEntry!]!
+    }
+
+    type MarketingRebateProgram {
+        uuid: String!
+        number: String!
+        status: String!
+        periodFrom: String!
+        periodTo: String!
     }
 
     type MarketingMechanicEntry {
@@ -210,6 +220,8 @@ export const marketingActivitySchema = gql`
 
     extend type Mutation {
         createMarketingActivity(input: CreateMarketingActivityInput!): MarketingActivity!
+        "Links a mass rebate program to the activity, or unlinks it with null. Needs the right to manage programs."
+        setMarketingActivityRebateProgram(id: ID!, programUuid: String): MarketingActivity!
         "Shows a settled activity to the customers it names, or withdraws it. Same right as filing."
         publishMarketingActivity(id: ID!, published: Boolean!): MarketingActivity!
         "Ends an approved activity now; needs a reason. A repeated call changes nothing. Same right as filing."

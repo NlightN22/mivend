@@ -72,6 +72,7 @@ const activity = {
     registryEntryId: '9',
     grantRequestNumber: '1000000006',
     mechanicEntries: [],
+    rebateProgram: null,
 };
 
 async function mountCard(): Promise<ReturnType<typeof mount>> {

@@ -3,6 +3,7 @@ import {
     CreateMarketingActivityDocument,
     MarketingActivityDocument,
     PublishMarketingActivityDocument,
+    SetMarketingActivityRebateProgramDocument,
     StopMarketingActivityDocument,
     type StopMarketingActivityMutation,
     type CreateMarketingActivityInput,
@@ -39,4 +40,11 @@ export async function stopMarketingActivity(
     reason: string,
 ): Promise<StoppedMarketingActivity> {
     return (await adminApi(StopMarketingActivityDocument, { id, reason })).stopMarketingActivity;
+}
+
+export async function setMarketingRebateProgram(
+    id: string,
+    programUuid: string | null,
+): Promise<void> {
+    await adminApi(SetMarketingActivityRebateProgramDocument, { id, programUuid });
 }

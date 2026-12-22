@@ -55,6 +55,13 @@ fragment MarketingActivityFields on MarketingActivity {
         version
         name
     }
+    rebateProgram {
+        uuid
+        number
+        status
+        periodFrom
+        periodTo
+    }
     mechanicEntries {
         registryEntryId
         number
@@ -172,5 +179,11 @@ mutation StopMarketingActivity($id: ID!, $reason: String!) {
         stoppedAt
         stopReason
         stoppedByName
+    }
+}
+
+mutation SetMarketingActivityRebateProgram($id: ID!, $programUuid: String) {
+    setMarketingActivityRebateProgram(id: $id, programUuid: $programUuid) {
+        id
     }
 }

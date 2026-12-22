@@ -1,5 +1,5 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
-import type { LadderScale } from '@mivend/plugin-rebate';
+import type { LadderScale, RebateProgram } from '@mivend/plugin-rebate';
 import type { BundleMechanic, GiftMechanic } from './quantity-mechanic';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
@@ -83,9 +83,18 @@ export class MarketingActivity extends UuidEntity {
     @Column({ type: 'varchar' })
     createdBy!: string;
 
+    // The mass rebate program that belongs to this activity; it keeps its own rules, participants and accrual.
+    @Index('IDX_marketing_activity_rebate_program', {
+        unique: true,
+        where: '"rebateProgramUuid" IS NOT NULL',
+    })
+    @Column({ type: 'uuid', nullable: true })
+    rebateProgramUuid!: string | null;
+
     @Column({ type: 'boolean', default: false })
     publishedToClient!: boolean;
 
     registryEntry?: DiscountRegistryEntry;
     extraEntries?: DiscountRegistryEntry[];
+    rebateProgram?: RebateProgram | null;
 }

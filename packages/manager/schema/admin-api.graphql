@@ -7117,6 +7117,11 @@ type MarketingActivity {
   productGroup: String
   publishedToClient: Boolean!
 
+  """
+  The mass rebate program of the activity, if one is linked; it keeps its own rules and accrual.
+  """
+  rebateProgram: MarketingRebateProgram
+
   """The registry entry of the filed discount grant request."""
   registryEntryId: ID!
 
@@ -7279,6 +7284,14 @@ input MarketingMechanicInput {
   ladder: LadderScaleInput
   percent: Int
   productIds: [ID!]
+}
+
+type MarketingRebateProgram {
+  number: String!
+  periodFrom: String!
+  periodTo: String!
+  status: String!
+  uuid: String!
 }
 
 type MechanismTemplate {
@@ -8323,6 +8336,11 @@ type Mutation {
   Staff pick one of the order client's trading points on a draft order; null means self-pickup.
   """
   setDraftOrderTradingPoint(orderId: ID!, tradingPointId: ID): Boolean!
+
+  """
+  Links a mass rebate program to the activity, or unlinks it with null. Needs the right to manage programs.
+  """
+  setMarketingActivityRebateProgram(id: ID!, programUuid: String): MarketingActivity!
   setNewDeviceEmail(enabled: Boolean!): SignInSettings!
   setNotificationTypeEnabledFrom(code: String!, enabledFrom: String): NotificationTypeSetting!
 
