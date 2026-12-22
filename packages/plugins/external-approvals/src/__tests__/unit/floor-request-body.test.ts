@@ -9,6 +9,7 @@ import { bodyOptions } from '../fixtures/credit-facts';
 import { floorFacts } from '../fixtures/floor-facts';
 import { FLOOR_NO_PRODUCT_ID_CODE, planFloorRequest } from '../../floor-facts';
 import { buildFloorRequestBody } from '../../floor-request-body';
+import { approvalBodyViolations } from '../../request-contract/request-contract';
 
 const ajv = addFormats(new Ajv({ allErrors: true, strict: false }));
 const validateCreate = ajv.compile(createSchema);
@@ -72,6 +73,37 @@ describe('buildFloorRequestBody', () => {
     it('validates against the create schema and the floor lines schema', () => {
         expect(validateCreate(body)).toBe(true);
         expect(validateFloor(body)).toBe(true);
+    });
+
+    it('leaves out a period netted negative by returns and the whole array when none is left', () => {
+        const line = (
+            purchases: Array<{ period: '30d' | '6m'; quantity: number; amountKopecks: number }>,
+        ) => ({
+            ...floorFacts,
+            lines: [{ ...floorFacts.lines[0], purchases }],
+        });
+        const mixed = buildFloorRequestBody(
+            line([
+                { period: '30d', quantity: -1, amountKopecks: -153_046 },
+                { period: '6m', quantity: 5, amountKopecks: 701_163 },
+            ]),
+            1,
+            bodyOptions,
+        );
+        expect(mixed.lines[0].purchases).toEqual([{ period: '6m', quantity: 5, amount: 7011.63 }]);
+        expect(approvalBodyViolations(mixed)).toEqual([]);
+        const none = buildFloorRequestBody(
+            line([{ period: '30d', quantity: -1, amountKopecks: -153_046 }]),
+            1,
+            bodyOptions,
+        );
+        expect(none.lines[0]).not.toHaveProperty('purchases');
+    });
+
+    it('the contract refuses a negative purchase amount or quantity before sending', () => {
+        const bad = buildFloorRequestBody(floorFacts, 1, bodyOptions);
+        bad.lines[0].purchases = [{ period: '30d', quantity: -1, amount: 1 }];
+        expect(approvalBodyViolations(bad).length).toBeGreaterThan(0);
     });
 
     it('marks a floor-less line with its reason and no floorPrice', () => {

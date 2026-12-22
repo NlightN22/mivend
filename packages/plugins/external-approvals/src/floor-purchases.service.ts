@@ -101,7 +101,7 @@ export class FloorPurchasesService {
         if (answers.some(a => a === null))
             this.analyticsOpenUntil = Date.now() + ANALYTICS_BREAKER_MS;
         return answers.filter(
-            (a): a is ClientPeriodFact => a !== null && Number.isFinite(a.amount),
+            (a): a is ClientPeriodFact => a !== null && Number.isFinite(a.amount) && a.amount >= 0,
         );
     }
 

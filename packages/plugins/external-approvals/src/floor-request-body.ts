@@ -11,7 +11,7 @@ import { percentOf } from './discount-request-body';
 import { documentNumberOf } from './request-links';
 import { buildTurnoverLinks } from './turnover-links';
 import type { TurnoverLinks } from './turnover-links';
-import type { FloorFacts } from './floor-facts';
+import type { FloorFacts, FloorLineFacts } from './floor-facts';
 import { FLOOR_APPROVAL_TYPE } from './types';
 import type { UserRef } from './types';
 
@@ -105,13 +105,21 @@ export function buildFloorRequestBody(
                 }),
             }),
             ...(l.appliedDiscounts?.length && { appliedDiscounts: l.appliedDiscounts }),
-            ...(l.purchases && {
-                purchases: l.purchases.map(p => ({
-                    period: p.period,
-                    quantity: p.quantity,
-                    amount: kopecksToDecimal(p.amountKopecks),
-                })),
-            }),
+            ...(purchasesOf(l.purchases) && { purchases: purchasesOf(l.purchases) }),
         })),
     };
+}
+
+// Work takes quantity and amount >= 0 and wants an unknown fact absent: a period netted negative by returns is left out.
+function purchasesOf(
+    purchases: FloorLineFacts['purchases'],
+): Array<{ period: string; quantity: number; amount: number }> | undefined {
+    const kept = (purchases ?? [])
+        .filter(p => p.quantity >= 0 && p.amountKopecks >= 0)
+        .map(p => ({
+            period: p.period,
+            quantity: p.quantity,
+            amount: kopecksToDecimal(p.amountKopecks),
+        }));
+    return kept.length > 0 ? kept : undefined;
 }
