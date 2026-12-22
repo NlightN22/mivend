@@ -16,7 +16,7 @@ Most shots need no real data: the scripts answer the Admin and Shop API in the b
     make shots-mock TREE=<worktree> SCRIPT="<script.mjs> ..." [SHOT_ONLY=<label substrings>] [OUT_DIR=<dir>]
 
 It starts only the manager and storefront Vite servers of the tree on free 127.0.0.1 ports (the dev host stays closed),
-refreshes the tree's generated types, runs each script with `MOCK_ONLY=1` and stops what it started. Scripts import
+refreshes the tree's generated types, runs each script with `MOCK_ONLY=1` and stops what it started. Scripts import (path in `MOCK_API_HELPER`, the helper of the checkout that runs make, so any tree can be shot)
 `infrastructure/scripts/mock-shots/mock-api.mjs` (`assertTarget`, `allPermissions`, `installMockApi`): the session
 (`ActiveAdministrator` with every right of the tree, or a subset to show a restricted role) is mocked, so there is no login;
 an operation nobody mocked answers with a GraphQL error and is listed in the index, so a missing mock is visible.

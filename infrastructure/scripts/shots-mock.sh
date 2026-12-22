@@ -2,6 +2,7 @@
 # Mock-only screenshot run: the manager and storefront Vite servers of a tree on free local ports, no server, no database, no lock.
 # usage: shots-mock.sh <tree> <script.mjs>... (env: SHOT_ONLY, OUT_DIR). Stops only what it started (own process groups).
 set -u
+HELPER="$(cd "$(dirname "$0")" && pwd)/mock-shots/mock-api.mjs" # the helper of this checkout, so a tree without it can still be shot
 TREE=$(cd "${1:?usage: shots-mock.sh <tree> <script.mjs>...}" && pwd)
 shift
 [ "$#" -ge 1 ] || { echo "no script given"; exit 1; }
@@ -29,6 +30,6 @@ for p in "$MP" "$SP"; do
 done
 rc=0
 for s in "$@"; do
-  MOCK_ONLY=1 REPO_DIR="$TREE" MANAGER_URL="http://127.0.0.1:$MP" STOREFRONT_URL="http://127.0.0.1:$SP" node "$s" || rc=1
+  MOCK_ONLY=1 MOCK_API_HELPER="$HELPER" REPO_DIR="$TREE" MANAGER_URL="http://127.0.0.1:$MP" STOREFRONT_URL="http://127.0.0.1:$SP" node "$s" || rc=1
 done
 exit $rc
