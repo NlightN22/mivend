@@ -4,6 +4,7 @@ import { RebatePaymentPort, type RebatePaymentSource } from '@mivend/plugin-reba
 import { ctxQuery, ctxQueryBounded, toAlphaCurrency } from 'shared';
 
 import { AGING_CTE } from './settlement-shop.sql';
+import { PAID_AGING_CTE } from './rebate-paid-aging.sql';
 
 const COUNTERPARTIES_SQL = `SELECT DISTINCT pc."counterpartyId" AS id FROM partner_counterparty pc
     JOIN partner p ON p.id = pc."partnerId" WHERE p.uuid = $1`;
@@ -32,11 +33,13 @@ export class RebatePaymentsAdapter implements RebatePaymentSource, OnApplication
             const rows = await ctxQuery<Array<{ erpId: string; amount: string; open: string }>>(
                 this.connection,
                 ctx,
-                `WITH ${AGING_CTE}
-                 SELECT d."erpId", SUM(e."amountMinor")::text AS amount, SUM(aged.open)::text AS open
-                   FROM aged JOIN settlement_document_entry e ON e.id = aged.id
+                `WITH ${PAID_AGING_CTE}
+                 SELECT d."erpId", SUM(e."amountMinor")::text AS amount, SUM(COALESCE(aged.open, 0))::text AS open
+                   FROM settlement_document_entry e
                    JOIN settlement_document d ON d.id = e."documentId"
-                  WHERE d."erpId" = ANY($2::text[]) GROUP BY d."erpId"`,
+                   LEFT JOIN aged ON aged.id = e.id
+                  WHERE d."erpId" = ANY($2::text[]) AND e."amountMinor" > 0
+                    AND e."counterpartyId" = $1 AND e.id IN (SELECT id FROM ent) GROUP BY d."erpId"`,
                 [counterpartyId, documentIds],
             );
             for (const row of rows) {

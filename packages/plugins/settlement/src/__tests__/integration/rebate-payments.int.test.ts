@@ -51,6 +51,15 @@ beforeEach(async () => {
         customerVisible: true,
         sortOrder: null,
     });
+    await h.types.apply(ctx, {
+        documentType: 'Payment',
+        version: '2026-10-01T10:00:00Z',
+        isDeleted: false,
+        label: 'Payment',
+        category: 'payment',
+        customerVisible: true,
+        sortOrder: null,
+    });
     h.counterparties.clear();
     h.contracts.clear();
     h.counterparties.set('cp-1', 1);
@@ -90,6 +99,35 @@ const sale = async (
                     amount,
                     dueDate: null,
                     orderLinks: [],
+                },
+            ],
+        }),
+    );
+};
+
+const linkedEntry = async (
+    erpId: string,
+    ageDays: number,
+    amount: number,
+    orderLinks: Array<{ orderErpId: string; amount: number }>,
+    documentType = amount < 0 ? 'Payment' : 'Sale',
+): Promise<void> => {
+    await h.documents.apply(
+        ctx,
+        documentInput(erpId, {
+            number: erpId,
+            documentType,
+            documentTypeLabel: documentType,
+            date: daysAgo(ageDays),
+            entries: [
+                {
+                    organizationErpId: 'org-1',
+                    counterpartyErpId: 'cp-1',
+                    contractErpId: 'ct-1',
+                    currency: 'RUB',
+                    amount,
+                    dueDate: null,
+                    orderLinks: orderLinks.map(l => ({ ...l, orderUuid: null })),
                 },
             ],
         }),
@@ -150,5 +188,61 @@ describe('RebatePaymentsAdapter (real Postgres)', () => {
         expect(await payments.overdueDebt(ctx, PARTNER, 'RUB')).toBe(50_000);
         expect(await payments.overdueDebt(ctx, PARTNER, 'USD')).toBe(0);
         expect(await payments.overdueDebt(ctx, OTHER, 'RUB')).toBe(0);
+    });
+
+    describe('a payment that names its order pays that order first', () => {
+        it('closes the sale of the named order although an older sale of another order is open', async () => {
+            await linkedEntry('d-old', 40, 500, [{ orderErpId: 'o-old', amount: 500 }]);
+            await linkedEntry('d-new', 5, 200, [{ orderErpId: 'o-new', amount: 200 }]);
+            await linkedEntry('pay-1', 1, -200, [{ orderErpId: 'o-new', amount: 200 }]);
+            await balance('cp-1', 500);
+            const shares = await payments.paidShares(ctx, PARTNER, ['d-old', 'd-new']);
+            expect(shares.get('d-new')).toBe(1);
+            expect(shares.get('d-old')).toBe(0);
+        });
+
+        it('pays several orders of one payment and the sales of one order oldest first', async () => {
+            await linkedEntry('d-a1', 30, 100, [{ orderErpId: 'o-a', amount: 100 }]);
+            await linkedEntry('d-a2', 20, 100, [{ orderErpId: 'o-a', amount: 100 }]);
+            await linkedEntry('d-b', 10, 300, [{ orderErpId: 'o-b', amount: 300 }]);
+            await linkedEntry('pay-1', 1, -450, [
+                { orderErpId: 'o-a', amount: 150 },
+                { orderErpId: 'o-b', amount: 300 },
+            ]);
+            await balance('cp-1', 50);
+            const shares = await payments.paidShares(ctx, PARTNER, ['d-a1', 'd-a2', 'd-b']);
+            expect(shares.get('d-a1')).toBe(1);
+            expect(shares.get('d-a2')).toBe(0.5);
+            expect(shares.get('d-b')).toBe(1);
+        });
+
+        it('keeps an overpayment of one order in the pool that closes the oldest unlinked debt', async () => {
+            await sale('cp-1', 'd-old', '1', 40, 500);
+            await linkedEntry('d-new', 5, 200, [{ orderErpId: 'o-new', amount: 200 }]);
+            await linkedEntry('pay-1', 1, -300, [{ orderErpId: 'o-new', amount: 300 }]);
+            await balance('cp-1', 400);
+            const shares = await payments.paidShares(ctx, PARTNER, ['d-old', 'd-new']);
+            expect(shares.get('d-new')).toBe(1);
+            expect(shares.get('d-old')).toBeCloseTo(0.2, 6);
+        });
+
+        it('ages the unlinked remainder as before and ignores a payment link to an order without a sale', async () => {
+            await sale('cp-1', 'd-old', '1', 40, 500);
+            await sale('cp-1', 'd-mid', '2', 30, 300);
+            await linkedEntry('pay-1', 1, -650, [{ orderErpId: 'o-none', amount: 650 }]);
+            await balance('cp-1', 150);
+            const shares = await payments.paidShares(ctx, PARTNER, ['d-old', 'd-mid']);
+            expect(shares.get('d-old')).toBe(1);
+            expect(shares.get('d-mid')).toBe(0.5);
+        });
+
+        it('takes a refund of the linked payment (a positive payment-type entry with the same order) off the paid amount', async () => {
+            await linkedEntry('d-new', 5, 200, [{ orderErpId: 'o-new', amount: 200 }]);
+            await linkedEntry('pay-1', 2, -200, [{ orderErpId: 'o-new', amount: 200 }]);
+            await linkedEntry('refund-1', 1, 50, [{ orderErpId: 'o-new', amount: 50 }], 'Payment');
+            await balance('cp-1', 50);
+            const shares = await payments.paidShares(ctx, PARTNER, ['d-new']);
+            expect(shares.get('d-new')).toBeCloseTo(0.75, 6);
+        });
     });
 });

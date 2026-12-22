@@ -1,6 +1,6 @@
 // Totals include all counterparty balances, known contract or not; only customer ones are aged.
 // Positive opening balance = oldest debt, already overdue. Missing term = no due date, not zero.
-export const AGING_CTE = `
+export const AGING_BASE = `
 bal AS (
     SELECT b."organizationErpId" AS org, b."contractId" AS ctr, b."openingDate" AS od,
         b."openingBalance" AS ob, b."closingBalance" AS cb, b.currency,
@@ -20,25 +20,33 @@ ent AS (
     JOIN bal ON bal.org = e."organizationErpId" AND bal.ctr = e."contractId"
     WHERE e."counterpartyId" = $1 AND bal.cust AND (bal.od IS NULL OR d.date >= bal.od)
 ),
-credit AS (
+`;
+
+const AGING_CREDIT = `credit AS (
     SELECT bal.org, bal.ctr,
         COALESCE(SUM(-ent.amt) FILTER (WHERE ent.amt < 0), 0) + GREATEST(-bal.ob, 0) AS total
     FROM bal LEFT JOIN ent ON ent.org = bal.org AND ent.ctr = bal.ctr
     GROUP BY bal.org, bal.ctr, bal.ob
 ),
-lot AS (
+`;
+
+const AGING_LOT = `lot AS (
     SELECT ent.id, ent.org, ent.ctr, ent.amt, ent.due, 1 AS ord, ent.date AS dt
     FROM ent WHERE ent.amt > 0
     UNION ALL
     SELECT NULL::int, bal.org, bal.ctr, bal.ob, to_timestamp(0), 0, COALESCE(bal.od, to_timestamp(0))
     FROM bal WHERE bal.ob > 0 AND bal.cust
 ),
-aged AS (
+`;
+
+export const AGING_AGED = `aged AS (
     SELECT lot.id, lot.org, lot.ctr, lot.due,
         GREATEST(0, LEAST(lot.amt, SUM(lot.amt) OVER (
             PARTITION BY lot.org, lot.ctr ORDER BY lot.ord, lot.dt, lot.id) - credit.total)) AS open
     FROM lot JOIN credit ON credit.org = lot.org AND credit.ctr = lot.ctr
 )`;
+
+export const AGING_CTE = `${AGING_BASE}${AGING_CREDIT}${AGING_LOT}${AGING_AGED}`;
 
 export const ORDER_REFS_SQL = `COALESCE((
     SELECT json_agg(json_build_object(
