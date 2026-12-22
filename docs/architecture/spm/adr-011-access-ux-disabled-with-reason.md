@@ -19,6 +19,13 @@ sent the user back to the list without a word, so the click looked like a defect
 4. **Data scope is unchanged.** What a user may not see stays unseen (`docs/access-control.md`, layers 3 and 4);
    this ADR covers actions and entry points only.
 
+## Mechanism
+
+`MvPermissionButton` (ui-kit) takes `allowed` and `reason`; the manager's `usePermissionGate(...rights)` supplies both
+from the user's rights and the translated label of each right (`access.rights.<Right>`). The route guard sends a user
+without the route's rights to the `no-access` page (query: `any`, `all`, `from`). A ratchet test
+(`permissionGatedActions.test.ts`) counts buttons hidden by a right; the number only goes down.
+
 ## Consequences
 
 - Existing gated buttons and entry points move onto the mechanism; new ones must start there.

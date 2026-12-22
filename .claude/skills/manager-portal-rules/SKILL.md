@@ -106,8 +106,10 @@ Never query `facets { values }`; labels of stored ids are read by id (`facetValu
    short note naming who can (`orderDetail.rights.*`, `OrderRightsNote`). Hide a button only when the page state makes
    the action impossible (a cancelled order, no reservation yet), never because of a missing right; data scope still applies.
 
-5. **Rights disable actions with a reason, never hide them or redirect silently (ADR-011, #521).** A create or
-   action control the user lacks the right for is disabled with a tooltip and a tap toast naming the missing right;
-   a `requiresAnyPermission` route shows a "no access" state, not a bounce to the list. A guard-test-checked shared
-   mechanism does it (added in the next slice); do not write a bare `v-if="hasPermission(...)"` or a router redirect
-   for an action.
+5. **Rights disable actions with a reason, never hide them or redirect silently (ADR-011, #521).** Gate an action
+   with `MvPermissionButton` (`@mivend/ui-kit`) and `usePermissionGate(...rights)`:
+   `<MvPermissionButton :allowed="gate.allowed.value" :reason="gate.reason.value">`. Without the right it is disabled,
+   shows the reason as a tooltip and, on a tap or Enter, as a toast. A `requiresAnyPermission` route leads to the
+   `no-access` page naming the missing rights, never to the list. A bare `v-if` on a `MvButton`/`MvActionMenu` by a
+   right is a defect: `permissionGatedActions.test.ts` holds a ratchet baseline that only goes down. Labels of rights
+   are in `i18n/*/access.ts` (`access.rights.<Right>`); add the label with the right.
