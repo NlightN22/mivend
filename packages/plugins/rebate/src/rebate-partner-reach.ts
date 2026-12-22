@@ -48,7 +48,7 @@ export function reachSql(
             ? ` AND "vl"."counterpartyId"::text IN (${positional(visible, values)})`
             : '';
         parts.push(
-            `EXISTS (SELECT 1 FROM "partner_counterparty" "vl" WHERE "vl"."partnerId" = ${partnerIdSql} AND "vl"."validTo" IS NULL${seen})`,
+            `EXISTS (SELECT 1 FROM "partner_counterparty" "vl" WHERE "vl"."partnerId" = ${partnerIdSql} AND "vl"."validFrom" <= current_date AND ("vl"."validTo" IS NULL OR "vl"."validTo" > current_date)${seen})`,
         );
     }
     return parts.length ? parts.join(' AND ') : null;
