@@ -43,7 +43,7 @@ function picked(event: Event): void {
             v-else-if="docs.failed.value || !docs.data.value"
             :retry-label="t('common.retry')"
             :title="t('rebateDocuments.signed.loadFailed')"
-            :message="t('rebateDocuments.signed.loadFailed')"
+            :message="t('rebateDocuments.signed.loadFailedHint')"
             @retry="docs.reload"
         />
         <template v-else>

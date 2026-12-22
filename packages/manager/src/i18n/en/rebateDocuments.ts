@@ -22,6 +22,8 @@ export default {
         title: 'Signed documents',
         hint: 'Each covered contract needs the signed supplement of this agreement before it can be filed.',
         loadFailed: 'Could not load the signed documents',
+        loadFailedHint:
+            'The server did not return the list of signed documents of this agreement. Try again; if it repeats, report the agreement number.',
         complete: 'All signed documents are attached',
         incomplete: 'Signed documents are missing',
         blocking: 'Filing is blocked until every missing document is attached.',

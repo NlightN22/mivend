@@ -47,7 +47,9 @@ export class RebateSignedDocumentsResolver {
             contracts: view.documents.map(d => ({
                 ...d,
                 attached: d.attached.map(a => ({
-                    ...a,
+                    uuid: a.fileUuid,
+                    kind: a.kind,
+                    fileName: a.fileName,
                     downloadUrl: `${FILE_PATH}/${a.fileUuid}`,
                 })),
             })),
