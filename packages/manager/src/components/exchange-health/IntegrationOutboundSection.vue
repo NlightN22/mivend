@@ -30,22 +30,22 @@ const col = (
     field,
     header: t(`exchangeHealth.columns.outboxHealth.${field}`),
     width,
-    minWidth: Math.min(width, 90),
+    minWidth: width,
     filterConfig: { type: 'none' },
     ...extra,
 });
 const columns: AdvancedDataTableColumn[] = [
     col('eventType', 170, { required: true, priority: 10, mobile: { primary: true } }),
-    col('schemaSource', 100, { priority: 3 }),
-    col('pending', 70, { align: 'end', priority: 7 }),
-    col('failed', 70, { align: 'end', priority: 9 }),
-    col('stuck', 70, { align: 'end', priority: 10 }),
-    col('maxRetryCount', 80, { align: 'end', priority: 8 }),
-    col('skipped', 80, { align: 'end', priority: 9 }),
-    col('held', 70, { align: 'end', priority: 4 }),
-    col('oldest', 70, { align: 'end', priority: 6 }),
-    col('lastPublished', 90, { priority: 5 }),
-    col('lastProblem', 150, { priority: 4 }),
+    col('schemaSource', 110, { priority: 3 }),
+    col('pending', 110, { align: 'end', priority: 7 }),
+    col('failed', 100, { align: 'end', priority: 9 }),
+    col('stuck', 100, { align: 'end', priority: 10 }),
+    col('maxRetryCount', 110, { align: 'end', priority: 8 }),
+    col('skipped', 130, { align: 'end', priority: 9 }),
+    col('held', 90, { align: 'end', priority: 4 }),
+    col('oldest', 100, { align: 'end', priority: 6 }),
+    col('lastPublished', 130, { priority: 5 }),
+    col('lastProblem', 200, { priority: 4 }),
 ];
 
 const now = Date.now();
