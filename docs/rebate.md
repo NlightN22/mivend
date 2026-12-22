@@ -14,7 +14,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Accrual slices, twice a week, reversal for a return, unknown fact is never zero | implemented |
 | Settlement per period, number from a sequence, one per agreement and period | implemented |
 | Turnover from analytics by the dated partner-counterparty link | implemented (`RebateTurnoverAdapter`) |
-| Approval kind `rebate.agreement` in Work | body and thresholds agreed with Work (contract 6.19.0, two levels by concession estimate and top rate); send and receive not wired until Work releases |
+| Approval kind `rebate.agreement` in Work | sent and the result consumed (contract 6.19.0, pinned 6.48.0); Work has no other rebate approval kind than `rebate.agreement`, `rebate.program`, `rebate.participation`, `rebate.settlement`, `rebate.overlap`, all live (confirmed by Work 2026-12-22) |
 | `ready` event to the Integration Service (`mivend.rebate-settlement.commands.v1`) | implemented: queued through the outbox when a settlement is approved (see "Settlement approval"), one event per settlement (skipped with a reason when the organization or the counterparties are ambiguous), re-published while not sent; contract `event-contracts` 0.122.0 published; topic and ACL wait for the owner |
 | Facts back (`erp.rebate-settlement.events.v1`: accepted, rejected, posted) | implemented: inbox stream `rebate-settlement` (see "Facts back"); contract 0.123.0; topic and ACL wait for the owner |
 | Real rebate reserve in the floor (`RebateReserveProvider`) | decided 2026-12-15: highest step of every live agreement or program covering the goods; fail closed when the scale cannot be read; built (`LiveRebateReserveProvider`, `RebateReserveRateService`) |
@@ -480,8 +480,7 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   the source; the partner is the one of the participation.
 - Client view and application: section "Client portal of mass programmes".
 
-Not built (later): client
-confirmation, the approval kind in Work (see below).
+A client's acceptance of programme terms is mivend's own step (portal acceptance, or recorded by a manager with `RecordRebateAcceptance`); Work has no kind for it, for a monthly-report confirmation or for an offset act, and none is planned there (Work, 2026-12-22).
 
 - **Goal kinds (6.45.0).** `threshold`: one figure of the programme. `commitment`: each participant links a partner
   commitment in money of the programme's currency and period (its target is copied). `agreed`: a figure typed per
