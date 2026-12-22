@@ -1,5 +1,9 @@
 export default {
     noRight: 'No right: this needs {rights}. Ask an administrator to give you a role with it.',
+    noRightAny:
+        'No right: this needs one of: {rights}. Ask an administrator to give you a role with it.',
+    or: ' or ',
+    and: ' and ',
     page: {
         title: 'No access',
         how: 'The right is given through the role of the user; your head or an administrator can change it.',

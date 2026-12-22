@@ -31,7 +31,9 @@ describe('MvPermissionButton', () => {
         });
         const gate = wrapper.get('[data-testid=permission-blocked]');
         expect(gate.attributes('title')).toBe(REASON);
-        expect(gate.text()).toBe('Create');
+        expect(wrapper.get(`#${gate.attributes('aria-describedby')}`).text()).toBe(REASON);
+        expect(gate.attributes('aria-label')).toBeUndefined();
+        expect(wrapper.get('button').text()).toBe('Create');
         expect(wrapper.get('button').attributes('disabled')).toBeDefined();
     });
 
@@ -45,7 +47,8 @@ describe('MvPermissionButton', () => {
         const gate = wrapper.get('[data-testid=permission-blocked]');
         await gate.trigger('click');
         await gate.trigger('keydown.enter');
-        expect(notify).toHaveBeenCalledTimes(2);
+        await gate.trigger('keydown.space');
+        expect(notify).toHaveBeenCalledTimes(3);
         expect(notify).toHaveBeenCalledWith(REASON, 'warning', { ephemeral: true });
         expect(action).not.toHaveBeenCalled();
     });

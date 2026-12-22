@@ -11,13 +11,18 @@ const list = (key: string): string[] =>
     String(route.query[key] ?? '')
         .split(',')
         .filter(Boolean);
-const reason = computed(() => permissionReason(i18n, [...list('any'), ...list('all')]));
+const reasons = computed(() =>
+    [
+        list('any').length ? permissionReason(i18n, list('any'), 'any') : '',
+        list('all').length ? permissionReason(i18n, list('all'), 'all') : '',
+    ].filter(Boolean),
+);
 </script>
 
 <template>
     <div class="no-access" data-testid="no-access">
         <h1>{{ t('access.page.title') }}</h1>
-        <p>{{ reason }}</p>
+        <p v-for="reason in reasons" :key="reason">{{ reason }}</p>
         <p>{{ t('access.page.how') }}</p>
         <RouterLink to="/">{{ t('access.page.home') }}</RouterLink>
     </div>
