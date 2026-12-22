@@ -267,9 +267,7 @@ describe('toDiscountRows', () => {
         expect(row({ status: 'materialized' }).status).toBe('active');
         expect(row({ status: 'materialized' }).ruleErpId).toBe('portal-uuid-1');
     });
-});
 
-describe('price type and product group names', () => {
     it('shows the names, and the code when no name is known', () => {
         const names = new Map([
             ['wholesale', 'Wholesale'],
