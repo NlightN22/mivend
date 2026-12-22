@@ -3,7 +3,16 @@ import { computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { usePermissionGate } from '../../composables/usePermissionGate';
 import { useI18n } from 'vue-i18n';
-import { MvAdvancedDataTable, MvErrorState, MvFilterChips, MvStatusBadge, useDataTableState, type AdvancedDataTableRowClickPayload, type FilterChip, MvPermissionButton } from '@mivend/ui-kit';
+import {
+    MvAdvancedDataTable,
+    MvErrorState,
+    MvFilterChips,
+    MvStatusBadge,
+    useDataTableState,
+    type AdvancedDataTableRowClickPayload,
+    type FilterChip,
+    MvPermissionButton,
+} from '@mivend/ui-kit';
 import {
     BLANK_TERRITORIES_FILTERS,
     TERRITORY_VIEWS,

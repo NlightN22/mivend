@@ -3,7 +3,13 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { usePermissionGate } from '../../composables/usePermissionGate';
 import { useI18n } from 'vue-i18n';
-import { MvAdvancedDataTable, MvErrorState, MvStatusBadge, type AdvancedDataTableRowClickPayload, MvPermissionButton } from '@mivend/ui-kit';
+import {
+    MvAdvancedDataTable,
+    MvErrorState,
+    MvStatusBadge,
+    type AdvancedDataTableRowClickPayload,
+    MvPermissionButton,
+} from '@mivend/ui-kit';
 import { BLANK_REGISTER_FILTERS } from '../../api/rebateRegister';
 import { withEntityOptions } from '../../api/entityFilters';
 import { activeTag, formatDate, formatMoney } from '../../i18n/format';

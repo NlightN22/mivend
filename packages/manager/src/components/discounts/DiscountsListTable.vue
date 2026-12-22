@@ -3,7 +3,16 @@ import { computed, watch } from 'vue';
 import { usePermissionGate } from '../../composables/usePermissionGate';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { MvStatusBadge, MvAdvancedDataTable, type AdvancedDataTableColumn, MvDateTimeCell, MvErrorState, useDataTableState, formatDocumentNumber, MvPermissionButton } from '@mivend/ui-kit';
+import {
+    MvStatusBadge,
+    MvAdvancedDataTable,
+    type AdvancedDataTableColumn,
+    MvDateTimeCell,
+    MvErrorState,
+    useDataTableState,
+    formatDocumentNumber,
+    MvPermissionButton,
+} from '@mivend/ui-kit';
 import {
     BLANK_DISCOUNTS_FILTERS,
     restoreDiscountsFilters,
