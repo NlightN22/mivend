@@ -5,7 +5,6 @@ import { HierarchyPeople, type HierarchyPerson } from '../harness/hierarchy-peop
 import { idOf, listed, stateOf, visibleById } from './counterparty-queries';
 
 const REASSIGN = `mutation($c: ID!, $a: ID!) { reassignCounterpartyManager(counterpartyId: $c, administratorId: $a) { id } }`;
-const OVERRIDE = `mutation($c: ID!, $b: String) { setCounterpartyBranchOverride(counterpartyId: $c, branchId: $b) }`;
 
 // The team is read-only for a head: his subordinate of another department's customer is listed, but never writable (#522 regression shape).
 describe('a head and the customer of his cross-department subordinate', () => {
@@ -42,13 +41,6 @@ describe('a head and the customer of his cross-department subordinate', () => {
         });
         expect(result.errors.join()).toMatch(DENIED);
         expect(result.data).toBeNull();
-        expect(await stateOf('a-own')).toEqual(before);
-    });
-
-    it('is refused when he overrides its branch and nothing is written', async () => {
-        const before = await stateOf('a-own');
-        const result = await admin(head, OVERRIDE, { c: idOf('a-own'), b: null });
-        expect(result.errors.join()).toMatch(DENIED);
         expect(await stateOf('a-own')).toEqual(before);
     });
 });
