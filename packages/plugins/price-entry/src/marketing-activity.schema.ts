@@ -50,6 +50,20 @@ export const marketingActivitySchema = gql`
         registryEntryId: ID!
         grantRequestNumber: String!
         template: DocumentTemplateRef
+        "The activity's further mechanics, each its own approval; empty for a single mechanic."
+        mechanicEntries: [MarketingMechanicEntry!]!
+    }
+
+    type MarketingMechanicEntry {
+        registryEntryId: ID!
+        number: String!
+        status: String!
+        kind: String!
+        percent: Int!
+        fixedPrice: Int
+        fixedPriceProductIds: [ID!]
+        facetCode: String
+        productGroup: String
     }
 
     type GiftMechanic {
@@ -140,6 +154,18 @@ export const marketingActivitySchema = gql`
         productGroup: SortOrder
     }
 
+    "One further mechanic of an activity: the period, parties and budget are the activity's."
+    input MarketingMechanicInput {
+        facetCode: String
+        facetValueCode: String
+        percent: Int
+        ladder: LadderScaleInput
+        gift: GiftMechanicInput
+        bundle: BundleMechanicInput
+        fixedPrice: Int
+        productIds: [ID!]
+    }
+
     input CreateMarketingActivityInput {
         title: String!
         goal: String
@@ -171,6 +197,8 @@ export const marketingActivitySchema = gql`
         commitmentExceptionReason: String
         "A published marketing template; needed as soon as one exists."
         templateUuid: String
+        "Up to four further mechanics of the same activity, each approved on its own."
+        extraMechanics: [MarketingMechanicInput!]
     }
 
     extend type Query {

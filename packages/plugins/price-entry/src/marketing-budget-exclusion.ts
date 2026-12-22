@@ -49,7 +49,8 @@ async function spentDocuments(
         connection,
         ctx,
         `SELECT e."ruleErpId" FROM discount_registry_entry e
-           JOIN marketing_activity m ON m."registryEntryId" = e."id"
+           JOIN marketing_activity_mechanic l ON l."registryEntryId" = e."id"
+           JOIN marketing_activity m ON m."id" = l."activityId"
           WHERE m."budget" IS NOT NULL AND e."ruleErpId" = ANY($1::text[])
             AND (EXISTS (SELECT 1 FROM marketing_budget_consumption r
                           WHERE r."activityId" = m."id" AND r."orderId" = $2 AND r."status" = 'refused'

@@ -64,5 +64,16 @@ export function toMarketingActivityView(
         registryEntryId: activity.registryEntryId,
         grantRequestNumber: entry?.number ?? '',
         template: entry?.template ?? null,
+        mechanicEntries: (activity.extraEntries ?? []).map(extra => ({
+            registryEntryId: extra.id,
+            number: extra.number,
+            status: extra.status,
+            kind: extra.benefitType,
+            percent: extra.percent ?? 0,
+            fixedPrice: extra.benefitType === 'fixed-price' ? extra.fixedPrice : null,
+            fixedPriceProductIds: extra.benefitType === 'fixed-price' ? extra.productIds : null,
+            facetCode: extra.facetCode,
+            productGroup: extra.facetValueCode,
+        })),
     };
 }

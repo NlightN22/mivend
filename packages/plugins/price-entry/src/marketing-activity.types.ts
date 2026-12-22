@@ -18,23 +18,28 @@ export interface MarketingActivityListOptions {
     ownership?: string;
 }
 
-export interface CreateMarketingActivityInput {
+export interface MarketingMechanicInput {
+    // Required except for a gift, bundle or fixed price on chosen products.
+    facetCode?: string | null;
+    facetValueCode?: string | null;
+    // Exactly one of percent, ladder, gift, bundle and fixed price.
+    percent?: number | null;
+    ladder?: LadderScale | null;
+    gift?: GiftMechanic | null;
+    bundle?: BundleMechanic | null;
+    // Minor units per unit for the chosen products or the product group.
+    fixedPrice?: number | null;
+    productIds?: ID[] | null;
+}
+
+export interface CreateMarketingActivityInput extends MarketingMechanicInput {
     title: string;
     goal?: string | null;
     budget?: number | null;
     targetSales?: number | null;
     priceTypeCode: string;
-    // Required except for a gift, bundle or fixed price on chosen products.
-    facetCode?: string | null;
-    facetValueCode?: string | null;
-    // Exactly one of percent, ladder, gift and bundle.
-    percent?: number | null;
-    ladder?: LadderScale | null;
-    gift?: GiftMechanic | null;
-    bundle?: BundleMechanic | null;
-    // Minor units per unit for the chosen products or the product group; the sixth mechanic.
-    fixedPrice?: number | null;
-    productIds?: ID[] | null;
+    // Further mechanics of the same activity; each is its own approval and takes the activity's period, parties and budget.
+    extraMechanics?: MarketingMechanicInput[] | null;
     periodFrom: string;
     periodTo: string;
     counterpartyIds?: ID[] | null;
@@ -47,6 +52,18 @@ export interface CreateMarketingActivityInput {
     templateUuid?: string | null;
     // The scope tree; declared in the schema by the applicability scope plugin.
     applicability?: unknown;
+}
+
+export interface MarketingMechanicEntryView {
+    registryEntryId: ID;
+    number: string;
+    status: string;
+    kind: string;
+    percent: number;
+    fixedPrice: number | null;
+    fixedPriceProductIds: string[] | null;
+    facetCode: string | null;
+    productGroup: string | null;
 }
 
 export interface MarketingActivityView {
@@ -85,4 +102,5 @@ export interface MarketingActivityView {
     registryEntryId: ID;
     grantRequestNumber: string;
     template: DocumentTemplateRef | null;
+    mechanicEntries: MarketingMechanicEntryView[];
 }

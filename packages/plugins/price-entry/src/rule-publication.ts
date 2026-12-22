@@ -19,8 +19,10 @@ export async function shownRuleIds(
         ctx,
         `SELECT DISTINCT e."ruleErpId" FROM discount_registry_entry e
           WHERE e."ruleErpId" = ANY($2::text[]) AND e."status" = 'materialized' AND e."benefitType" <> 'markup'
-            AND CASE WHEN EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id")
-                THEN EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id"
+            AND CASE WHEN EXISTS (SELECT 1 FROM marketing_activity_mechanic l WHERE l."registryEntryId" = e."id")
+                THEN EXISTS (SELECT 1 FROM marketing_activity_mechanic l
+                                JOIN marketing_activity m ON m."id" = l."activityId"
+                              WHERE l."registryEntryId" = e."id"
                                 AND m."publishedToClient" AND (m."scope" = 'all' OR (${OWN_COUNTERPARTY})))
                 ELSE e."publishedToClient" AND ${OWN_COUNTERPARTY} END`,
         [counterparty, [...new Set(ruleErpIds.map(documentRuleErpId))]],

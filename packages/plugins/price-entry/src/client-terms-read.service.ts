@@ -37,7 +37,7 @@ const TERMS_CTE = `terms AS (
     SELECT e."uuid", 'special-terms' AS "kind", e."number", e."title", e."percent", e."validFrom", e."validTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode", e."grantRequestId", '[]'::jsonb AS "mechanics"
       FROM discount_registry_entry e
      WHERE ${SHOWN} AND ${OWN_COUNTERPARTY}
-       AND NOT EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id")
+       AND NOT EXISTS (SELECT 1 FROM marketing_activity_mechanic l WHERE l."registryEntryId" = e."id")
     UNION ALL
     SELECT m."uuid", 'marketing', m."number", m."title", e."percent", m."periodFrom", m."periodTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode", e."grantRequestId", m."mechanics"
       FROM marketing_activity m

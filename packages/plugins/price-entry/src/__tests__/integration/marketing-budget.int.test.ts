@@ -14,11 +14,17 @@ import { DiscountRegistryEntry } from '../../../index';
 import { DiscountRegistryService } from '../../discount-registry.service';
 import { LookupMemo } from '../../lookup-memo';
 import { MarketingActivity } from '../../marketing-activity.entity';
+import { MarketingActivityMechanic } from '../../marketing-activity-mechanic.entity';
 import { MarketingBudgetConsumption } from '../../marketing-budget-consumption.entity';
 import { BUDGET_ORDER_KEY, budgetExcludedRuleIds } from '../../marketing-budget-exclusion';
 import { MarketingBudgetService } from '../../marketing-budget.service';
 
-const ENTITIES = [DiscountRegistryEntry, MarketingActivity, MarketingBudgetConsumption];
+const ENTITIES = [
+    DiscountRegistryEntry,
+    MarketingActivity,
+    MarketingActivityMechanic,
+    MarketingBudgetConsumption,
+];
 const { schema, extra } = testSchemaOptions('marketing_budget');
 const RULE = 'portal-rule-1';
 const RULE_B = 'portal-rule-2';
@@ -86,7 +92,7 @@ async function seed(budget: number | null, rule = RULE, number = '7001'): Promis
     const entry = await dataSource
         .getRepository(DiscountRegistryEntry)
         .save(new DiscountRegistryEntry({ number, ruleErpId: rule, status: 'materialized' }));
-    await dataSource.getRepository(MarketingActivity).save(
+    const activity = await dataSource.getRepository(MarketingActivity).save(
         new MarketingActivity({
             number,
             title: 'Promotion',
@@ -97,6 +103,13 @@ async function seed(budget: number | null, rule = RULE, number = '7001'): Promis
             grantRequestId: '1',
             registryEntryId: Number(entry.id),
             createdBy: 'manager-1',
+        }),
+    );
+    await dataSource.getRepository(MarketingActivityMechanic).save(
+        new MarketingActivityMechanic({
+            activityId: Number(activity.id),
+            registryEntryId: Number(entry.id),
+            position: 0,
         }),
     );
     active.push(rule);
@@ -160,7 +173,7 @@ beforeEach(async () => {
     repriced = [];
     active = [];
     await dataSource.query(
-        'TRUNCATE marketing_budget_consumption, marketing_activity, discount_registry_entry RESTART IDENTITY CASCADE',
+        'TRUNCATE marketing_budget_consumption, marketing_activity, marketing_activity_mechanic, discount_registry_entry RESTART IDENTITY CASCADE',
     );
 });
 
@@ -223,6 +236,30 @@ describe('marketing activity budget', () => {
         expect(await rows()).toEqual([[1, 60, 'refused']]);
         expect(await excluded(cart)).toEqual([`${RULE}:step-1`]);
         expect(await confirm(cart)).toBe(false);
+        expect(await rows()).toEqual([[1, 60, 'refused']]);
+    });
+
+    it('holds every mechanic of one activity to one budget and takes them all off when it does not fit', async () => {
+        await seed(50);
+        const second = await dataSource.getRepository(DiscountRegistryEntry).save(
+            new DiscountRegistryEntry({
+                number: '7002',
+                ruleErpId: RULE_B,
+                status: 'materialized',
+            }),
+        );
+        await dataSource.getRepository(MarketingActivityMechanic).save(
+            new MarketingActivityMechanic({
+                activityId: 1,
+                registryEntryId: Number(second.id),
+                position: 1,
+            }),
+        );
+        active.push(RULE_B);
+        const cart = order(1);
+        expect(await confirm(cart)).toBe(true);
+        // The refused activity leaves no mechanic of its own to take over.
+        expect(cart.totalWithTax).toBe(1000);
         expect(await rows()).toEqual([[1, 60, 'refused']]);
     });
 

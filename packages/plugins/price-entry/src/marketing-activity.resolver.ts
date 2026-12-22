@@ -4,6 +4,7 @@ import {
     Allow,
     Ctx,
     EntityNotFoundError,
+    UserInputError,
     PaginatedList,
     Permission,
     RequestContext,
@@ -101,7 +102,17 @@ export class MarketingActivityResolver {
         const codes = await this.priceTypeAccess.allowedCodes(ctx);
         const activity = await this.service.findOne(ctx, args.id, codes);
         if (!activity) throw new EntityNotFoundError('MarketingActivity', args.id);
+        if (activity.mechanicEntries.some(m => m.status === 'pending' || m.status === 'draft')) {
+            throw new UserInputError(
+                'A further mechanic is still waiting for approval; stop the activity after it is settled',
+            );
+        }
         await this.grantStop.stop(ctx, activity.registryEntryId, args.reason, codes);
+        for (const extra of activity.mechanicEntries) {
+            if (extra.status === 'materialized') {
+                await this.grantStop.stop(ctx, extra.registryEntryId, args.reason, codes);
+            }
+        }
         return (await this.service.findOne(ctx, args.id, codes)) as MarketingActivityView;
     }
 }

@@ -102,6 +102,20 @@ lower price of lines the customer put in the order; mechanics and rules are desc
 - Picking partners (`in`) matches only through a named counterparty of them that the caller's counterparty scope
   covers. The partner card reads both lists with this filter.
 
+### Several mechanics in one activity
+
+`createMarketingActivity` takes the first mechanic in its own fields and up to four more in `extraMechanics`; each has
+exactly one of percent, steps, gift, bundle and fixed price and its own product group or products. Period, parties,
+price type, justification and budget are the activity's.
+
+- Every mechanic is its own discount grant request, registry row and approval, so a mechanic works as soon as its own
+  approval settles. `marketing_activity_mechanic` links the activity to all its registry rows (position 0 is the first).
+- One budget covers the activity: the discount money of all its mechanics counts together, and an activity that does not
+  fit is taken off the order with every mechanic, so no sibling mechanic takes over its lines.
+- The activity's status, period results and "my terms" entry follow its first mechanic; the card lists the other mechanics
+  with their own status (`mechanicEntries`). The applicability scope is the activity's and reaches every mechanic.
+- Showing to customers and stopping need every mechanic settled (none pending); a stop ends every approved one.
+
 ## Publishing to the client
 
 - `publishSpecialTerms` (right `RequestDiscountGrantApproval`) sets `publishedToClient` on the registry row. It works

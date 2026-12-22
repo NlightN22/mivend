@@ -17,6 +17,7 @@ import {
 import { DiscountRegistryEntry } from '../../../index';
 import { DiscountRegistryService } from '../../discount-registry.service';
 import { MarketingActivity } from '../../marketing-activity.entity';
+import { MarketingActivityMechanic } from '../../marketing-activity-mechanic.entity';
 import { MarketingActivityService } from '../../marketing-activity.service';
 import { PartnerCounterpartyScopeService } from '../../partner-counterparty-scope.service';
 
@@ -26,6 +27,7 @@ const ENTITIES = [
     PartnerCounterparty,
     DiscountRegistryEntry,
     MarketingActivity,
+    MarketingActivityMechanic,
 ];
 const { schema, extra } = testSchemaOptions('price_entry_partner_filter');
 const TYPE = 'price-type-wholesale';

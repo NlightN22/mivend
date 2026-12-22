@@ -2675,6 +2675,11 @@ input CreateMarketingActivityInput {
   counterpartyIds: [ID!]
 
   """
+  Up to four further mechanics of the same activity, each approved on its own.
+  """
+  extraMechanics: [MarketingMechanicInput!]
+
+  """
   The product group; omitted for a gift, a bundle or a fixed price on chosen products.
   """
   facetCode: String
@@ -7092,6 +7097,11 @@ type MarketingActivity {
 
   """The threshold steps within one order; null for a plain percent."""
   ladder: LadderScale
+
+  """
+  The activity's further mechanics, each its own approval; empty for a single mechanic.
+  """
+  mechanicEntries: [MarketingMechanicEntry!]!
   number: String!
 
   """
@@ -7241,6 +7251,32 @@ input MarketingActivitySortParameter {
   scope: SortOrder
   status: SortOrder
   title: SortOrder
+}
+
+type MarketingMechanicEntry {
+  facetCode: String
+  fixedPrice: Int
+  fixedPriceProductIds: [ID!]
+  kind: String!
+  number: String!
+  percent: Int!
+  productGroup: String
+  registryEntryId: ID!
+  status: String!
+}
+
+"""
+One further mechanic of an activity: the period, parties and budget are the activity's.
+"""
+input MarketingMechanicInput {
+  bundle: BundleMechanicInput
+  facetCode: String
+  facetValueCode: String
+  fixedPrice: Int
+  gift: GiftMechanicInput
+  ladder: LadderScaleInput
+  percent: Int
+  productIds: [ID!]
 }
 
 type MechanismTemplate {

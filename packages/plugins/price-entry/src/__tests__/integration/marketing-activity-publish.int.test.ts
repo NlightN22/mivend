@@ -14,6 +14,7 @@ import {
 import { DiscountRegistryEntry } from '../../../index';
 import { DiscountRegistryService } from '../../discount-registry.service';
 import { MarketingActivity } from '../../marketing-activity.entity';
+import { MarketingActivityMechanic } from '../../marketing-activity-mechanic.entity';
 import { MarketingActivityResultsService } from '../../marketing-activity-results.service';
 import { MarketingActivityService } from '../../marketing-activity.service';
 
@@ -22,7 +23,7 @@ const ctx = {
     channel: { defaultCurrencyCode: 'RUB' },
 } as typeof testRequestContext;
 
-const ENTITIES = [DiscountRegistryEntry, MarketingActivity];
+const ENTITIES = [DiscountRegistryEntry, MarketingActivity, MarketingActivityMechanic];
 const { schema, extra } = testSchemaOptions('marketing_activity_publish');
 const ALLOWED = ['price-type-wholesale'];
 const day = (n: number): Date => new Date(Date.now() + n * 86_400_000);
@@ -48,7 +49,7 @@ async function activity(
             counterpartyIds: null,
         } as never),
     );
-    return dataSource.getRepository(MarketingActivity).save(
+    const activity = await dataSource.getRepository(MarketingActivity).save(
         new MarketingActivity({
             number: String(3000000000 + n),
             title: 'Spring',
@@ -62,6 +63,14 @@ async function activity(
             publishedToClient: published,
         }),
     );
+    await dataSource.getRepository(MarketingActivityMechanic).save(
+        new MarketingActivityMechanic({
+            activityId: Number(activity.id),
+            registryEntryId: Number(entry.id),
+            position: 0,
+        }),
+    );
+    return activity;
 }
 
 beforeAll(async () => {
@@ -99,7 +108,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        `TRUNCATE marketing_activity, discount_registry_entry RESTART IDENTITY CASCADE`,
+        `TRUNCATE marketing_activity, marketing_activity_mechanic, discount_registry_entry RESTART IDENTITY CASCADE`,
     );
 });
 

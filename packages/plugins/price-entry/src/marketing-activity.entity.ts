@@ -87,4 +87,5 @@ export class MarketingActivity extends UuidEntity {
     publishedToClient!: boolean;
 
     registryEntry?: DiscountRegistryEntry;
+    extraEntries?: DiscountRegistryEntry[];
 }

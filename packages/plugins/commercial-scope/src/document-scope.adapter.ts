@@ -21,7 +21,9 @@ SELECT s.uuid::text AS scope, r.uuid::text AS request, r.id AS "requestId"
 UNION ALL
 SELECT s.uuid::text, r.uuid::text, r.id
   FROM discount_grant_request r
-  JOIN marketing_activity m ON m."grantRequestId" = r.id::text
+  JOIN discount_registry_entry e ON e."grantRequestId"::text = r.id::text
+  JOIN marketing_activity_mechanic l ON l."registryEntryId" = e.id
+  JOIN marketing_activity m ON m.id = l."activityId"
   JOIN applicability_scope s ON s."ownerType" = 'marketing-activity' AND s."ownerUuid"::text = m.uuid::text
  WHERE ${requests} AND s.purpose = 'main'`;
 

@@ -23,6 +23,7 @@ import { DiscountRegistryService } from '../../discount-registry.service';
 import { DiscountRule } from '../../discount-rule.entity';
 import { DiscountRuleService } from '../../discount-rule.service';
 import { MarketingActivity } from '../../marketing-activity.entity';
+import { MarketingActivityMechanic } from '../../marketing-activity-mechanic.entity';
 import { MarketingBudgetConsumption } from '../../marketing-budget-consumption.entity';
 import { MarketingActivityService } from '../../marketing-activity.service';
 import { facetKey } from '../../order-aggregates';
@@ -43,6 +44,7 @@ const ENTITIES = [
     DiscountRule,
     DiscountGrant,
     MarketingActivity,
+    MarketingActivityMechanic,
     MarketingBudgetConsumption,
 ];
 
@@ -158,7 +160,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        `TRUNCATE discount_grant_request, discount_registry_entry, discount_rule, discount_grant, marketing_activity RESTART IDENTITY CASCADE`,
+        `TRUNCATE discount_grant_request, discount_registry_entry, discount_rule, discount_grant, marketing_activity, marketing_activity_mechanic RESTART IDENTITY CASCADE`,
     );
 });
 

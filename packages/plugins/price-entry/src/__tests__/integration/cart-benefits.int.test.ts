@@ -112,6 +112,7 @@ beforeAll(async () => {
             "confirmationNo" int, kind varchar, "ruleId" varchar, percent double precision);
         CREATE TABLE marketing_activity (id serial PRIMARY KEY, "registryEntryId" int, scope varchar,
             "publishedToClient" boolean, budget bigint);
+        CREATE VIEW marketing_activity_mechanic AS SELECT id AS "activityId", "registryEntryId", 0 AS position FROM marketing_activity;
         CREATE TABLE marketing_budget_consumption ("activityId" int, "orderId" int, amount bigint,
             status varchar)`);
     const base = catalogConnection(ds);

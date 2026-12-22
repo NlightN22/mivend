@@ -22,6 +22,7 @@ import { DocumentTemplateService } from '../../document-template.service';
 import { GrantBenefitService } from '../../grant-benefit.service';
 import { GrantRequestPort } from '../../grant-request.port';
 import { MarketingActivity } from '../../marketing-activity.entity';
+import { MarketingActivityMechanic } from '../../marketing-activity-mechanic.entity';
 import { MarketingActivityService } from '../../marketing-activity.service';
 import type { FieldRule } from '../../document-template-values';
 import type { CreateMarketingActivityInput } from '../../marketing-activity.types';
@@ -34,6 +35,7 @@ const ENTITIES = [
     DiscountGrantRequest,
     DiscountRegistryEntry,
     MarketingActivity,
+    MarketingActivityMechanic,
     MechanismTemplate,
 ];
 const { schema, extra } = testSchemaOptions('document_template');

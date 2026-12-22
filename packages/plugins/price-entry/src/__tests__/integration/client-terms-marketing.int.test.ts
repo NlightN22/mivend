@@ -49,7 +49,7 @@ async function marketing(
     });
     await dataSource.query(
         `INSERT INTO marketing_activity (number, title, "periodFrom", "periodTo", scope, "registryEntryId", "publishedToClient")
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
         [
             String(3000000000 + n),
             title,
@@ -77,6 +77,7 @@ beforeAll(async () => {
         CREATE TABLE customer (id int PRIMARY KEY, "userId" int, "deletedAt" timestamp, "customFieldsCounterpartyid" varchar);
         CREATE TABLE marketing_activity (id serial PRIMARY KEY, uuid uuid DEFAULT gen_random_uuid(), number varchar, title varchar, "periodFrom" timestamp,
             "periodTo" timestamp, scope varchar, "registryEntryId" int, "publishedToClient" boolean DEFAULT false, mechanics jsonb NOT NULL DEFAULT '[]');
+        CREATE VIEW marketing_activity_mechanic AS SELECT id AS "activityId", "registryEntryId", 0 AS position FROM marketing_activity;
         CREATE TABLE discount_grant_request (id serial PRIMARY KEY, uuid uuid DEFAULT gen_random_uuid());
         CREATE TABLE facet (id int PRIMARY KEY, code varchar);
         CREATE TABLE facet_value (id int PRIMARY KEY, code varchar, "facetId" int);

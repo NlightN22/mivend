@@ -7,6 +7,7 @@ import { In, IsNull, Not } from 'typeorm';
 import { DiscountRegistryService } from './discount-registry.service';
 import { LookupMemo } from './lookup-memo';
 import { MarketingActivity } from './marketing-activity.entity';
+import { MarketingActivityMechanic } from './marketing-activity-mechanic.entity';
 import { budgetAmounts } from './marketing-budget-amounts';
 import { MarketingBudgetConsumption } from './marketing-budget-consumption.entity';
 import { BUDGET_MEASURE_KEY, NEW_ORDER_STATES } from './marketing-budget-exclusion';
@@ -15,7 +16,8 @@ import { OrderDiscountService } from './order-discount.service';
 
 interface Claim {
     activity: MarketingActivity;
-    document: string;
+    // Every document of the activity: a refused activity prices nothing, whichever mechanic won a line.
+    documents: string[];
     amount: number;
 }
 
@@ -135,18 +137,37 @@ export class MarketingBudgetService {
         if (amounts.size === 0) return [];
         const entries = await this.registry.idsByRuleErpId(ctx, [...amounts.keys()]);
         if (entries.size === 0) return [];
+        const links = await findBounded(
+            this.connection.getRepository(ctx, MarketingActivityMechanic),
+            { where: { registryEntryId: In([...entries.keys()]) }, order: { id: 'ASC' } },
+            KEYSET_CEILING,
+        );
+        const won = new Map<number, number>();
+        for (const link of links) {
+            const document = entries.get(link.registryEntryId) ?? '';
+            won.set(
+                link.activityId,
+                (won.get(link.activityId) ?? 0) + (amounts.get(document) ?? 0),
+            );
+        }
+        if (won.size === 0) return [];
         const activities = await findBounded(
             this.connection.getRepository(ctx, MarketingActivity),
             {
-                where: { registryEntryId: In([...entries.keys()]), budget: Not(IsNull()) },
+                where: { id: In([...won.keys()]), budget: Not(IsNull()) },
                 order: { id: 'ASC' },
             },
             KEYSET_CEILING,
         );
-        return activities.map(activity => {
-            const document = entries.get(activity.registryEntryId) ?? '';
-            return { activity, document, amount: amounts.get(document) ?? 0 };
-        });
+        const documents = await this.documentsByActivity(
+            ctx,
+            activities.map(a => Number(a.id)),
+        );
+        return activities.map(activity => ({
+            activity,
+            documents: [...(documents.get(Number(activity.id)) ?? [])],
+            amount: won.get(Number(activity.id)) ?? 0,
+        }));
     }
 
     // Refuses what does not fit, until everything that wins a line fits; adds them to `refused`.
@@ -166,24 +187,40 @@ export class MarketingBudgetService {
             if (over.length === 0) return claims;
             for (const claim of over) {
                 await this.refuse(ctx, Number(order.id), claim);
-                refused.add(claim.document);
+                for (const document of claim.documents) refused.add(document);
             }
             claims = await this.claims(ctx, order, refused);
         }
     }
 
     private async documentsOf(ctx: RequestContext, activityIds: number[]): Promise<Set<string>> {
-        if (activityIds.length === 0) return new Set();
-        const activities = await findBounded(
-            this.connection.getRepository(ctx, MarketingActivity),
-            { where: { id: In(activityIds) }, order: { id: 'ASC' } },
+        const byActivity = await this.documentsByActivity(ctx, activityIds);
+        return new Set([...byActivity.values()].flatMap(d => [...d]));
+    }
+
+    private async documentsByActivity(
+        ctx: RequestContext,
+        activityIds: number[],
+    ): Promise<Map<number, Set<string>>> {
+        const byActivity = new Map<number, Set<string>>();
+        if (activityIds.length === 0) return byActivity;
+        const links = await findBounded(
+            this.connection.getRepository(ctx, MarketingActivityMechanic),
+            { where: { activityId: In(activityIds) }, order: { id: 'ASC' } },
             KEYSET_CEILING,
         );
         const entries = await this.registry.findEntriesByIds(
             ctx,
-            activities.map(a => a.registryEntryId),
+            links.map(l => l.registryEntryId),
         );
-        return new Set([...entries.values()].map(e => e.ruleErpId ?? ''));
+        for (const link of links) {
+            const document = entries.get(link.registryEntryId)?.ruleErpId;
+            if (!document) continue;
+            const documents = byActivity.get(link.activityId) ?? new Set<string>();
+            documents.add(document);
+            byActivity.set(link.activityId, documents);
+        }
+        return byActivity;
     }
 
     private async taken(ctx: RequestContext, activityId: number): Promise<number> {

@@ -19,6 +19,7 @@ import { DiscountRegistryEntry } from '../../../index';
 import { DiscountRegistryService } from '../../discount-registry.service';
 import { GrantRequestPort } from '../../grant-request.port';
 import { MarketingActivity } from '../../marketing-activity.entity';
+import { MarketingActivityMechanic } from '../../marketing-activity-mechanic.entity';
 import { MarketingActivityService } from '../../marketing-activity.service';
 import type { CreateMarketingActivityInput } from '../../marketing-activity.types';
 
@@ -32,6 +33,7 @@ const ENTITIES = [
     DiscountGrantRequest,
     DiscountRegistryEntry,
     MarketingActivity,
+    MarketingActivityMechanic,
 ];
 const { schema, extra } = testSchemaOptions('marketing_activity');
 const ALL_TYPES = ['price-type-wholesale', 'price-type-retail'];
@@ -137,7 +139,7 @@ beforeEach(async () => {
     visible = null;
     policy = { findings: [], strongestConsequence: null };
     await dataSource.query(
-        `TRUNCATE marketing_activity, discount_grant_request, discount_registry_entry, counterparty, partner RESTART IDENTITY CASCADE`,
+        `TRUNCATE marketing_activity, marketing_activity_mechanic, discount_grant_request, discount_registry_entry, counterparty, partner RESTART IDENTITY CASCADE`,
     );
     await dataSource.getRepository(Counterparty).save(
         ['cp-1', 'cp-2'].map(

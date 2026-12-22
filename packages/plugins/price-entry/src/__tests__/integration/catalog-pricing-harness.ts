@@ -161,6 +161,7 @@ export async function createCatalogTables(ds: DataSource): Promise<void> {
 export async function createBudgetTables(ds: DataSource): Promise<void> {
     await ds.query(`CREATE TABLE discount_registry_entry (id int, "ruleErpId" varchar);
         CREATE TABLE marketing_activity (id int, "registryEntryId" int, budget bigint);
+        CREATE VIEW marketing_activity_mechanic AS SELECT id AS "activityId", "registryEntryId", 0 AS position FROM marketing_activity;
         CREATE TABLE marketing_budget_consumption ("activityId" int, "orderId" int, amount bigint, status varchar)`);
 }
 

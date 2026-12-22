@@ -7,9 +7,17 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { Brackets, SelectQueryBuilder } from 'typeorm';
+import { Brackets, In, MoreThan, SelectQueryBuilder } from 'typeorm';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { clampSkip, clampTake, likeTerm, normalizeDocumentNumber, withAggregateLock } from 'shared';
+import {
+    clampSkip,
+    clampTake,
+    findBounded,
+    KEYSET_CEILING,
+    likeTerm,
+    normalizeDocumentNumber,
+    withAggregateLock,
+} from 'shared';
 
 import { DiscountRegistryService } from './discount-registry.service';
 import { REGISTRY_STATUS_SQL } from './discount-registry-list-query';
@@ -27,12 +35,18 @@ import {
     validateBudget,
     validateTargetSales,
     validateGoal,
-    validateMechanic,
     validateTitle,
 } from './marketing-activity-validate';
 import { toMarketingActivityView } from './marketing-activity-view';
-import { mechanicsOf } from './marketing-mechanics';
-import { validateQuantityMechanic } from './quantity-mechanic';
+import {
+    benefitTypeFor,
+    grantInputOf,
+    MAX_EXTRA_MECHANICS,
+    resolveMechanic,
+} from './marketing-mechanic-filing';
+import { MarketingActivityMechanic } from './marketing-activity-mechanic.entity';
+import type { DiscountGrantRequest } from './discount-grant-request.entity';
+import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 
 const ENTRY_JOIN = '"entry"."id" = "activity"."registryEntryId"';
 
@@ -55,36 +69,16 @@ export class MarketingActivityService {
         const input = await this.templates.apply(
             ctx,
             'marketing-activity',
-            {
-                ...requested,
-                benefitType: requested.gift
-                    ? 'gift'
-                    : requested.bundle
-                      ? 'bundle'
-                      : requested.ladder
-                        ? 'ladder'
-                        : requested.fixedPrice != null
-                          ? 'fixed-price'
-                          : null,
-            },
+            { ...requested, benefitType: benefitTypeFor(requested) },
             'submit',
             !!requested.applicability,
         );
-        const fixed = input.fixedPrice != null;
-        if (fixed && (input.percent != null || input.ladder || input.gift || input.bundle)) {
-            throw new UserInputError(
-                'Give exactly one of percent, steps, gift, bundle and fixed price',
-            );
+        const extras = input.extraMechanics ?? [];
+        if (extras.length > MAX_EXTRA_MECHANICS) {
+            throw new UserInputError(`At most ${MAX_EXTRA_MECHANICS} further mechanics`);
         }
-        const quantity = validateQuantityMechanic(input);
-        const { percent, ladder } =
-            quantity || fixed
-                ? { percent: quantity?.percent ?? 0, ladder: null }
-                : validateMechanic(input.percent, input.ladder);
-        const hasProducts = fixed && !!input.productIds?.length;
-        if (!quantity && !hasProducts && !(input.facetCode && input.facetValueCode)) {
-            throw new UserInputError('A product group is required');
-        }
+        const first = resolveMechanic(input);
+        const resolvedExtras = extras.map(resolveMechanic);
         const title = validateTitle(input.title);
         const goal = validateGoal(input.goal);
         const budget = validateBudget(input.budget);
@@ -92,36 +86,18 @@ export class MarketingActivityService {
         const counterpartyIds = [...new Set((input.counterpartyIds ?? []).map(String))];
         const partnerId = input.partnerId ? String(input.partnerId) : null;
         await this.grantRequests.assertParties(ctx, counterpartyIds, partnerId, true);
-        const { request, entry } = await this.grantRequests.fileRequest(
-            ctx,
-            {
-                priceTypeCode: input.priceTypeCode,
-                facetCode: input.facetCode,
-                facetValueCode: input.facetValueCode,
-                percent,
-                ladder,
-                gift: input.gift ?? null,
-                bundle: input.bundle ?? null,
-                benefitType: fixed ? 'fixed-price' : quantity?.kind,
-                ...(fixed && {
-                    fixedPrice: input.fixedPrice,
-                    currencyCode: ctx.channel.defaultCurrencyCode,
-                    productIds: hasProducts ? input.productIds!.map(String) : null,
-                }),
-                validFrom: input.periodFrom,
-                validTo: input.periodTo,
-                justification: input.justification,
-                title,
-                partnerId,
-                template: input.template,
-                contractCommitmentId: input.contractCommitmentId
-                    ? String(input.contractCommitmentId)
-                    : null,
-                commitmentExceptionReason: input.commitmentExceptionReason ?? null,
-            },
-            counterpartyIds,
-            true,
-        );
+        const filed: { request: DiscountGrantRequest; entry: DiscountRegistryEntry }[] = [];
+        for (const [index, mechanic] of [input, ...extras].entries()) {
+            filed.push(
+                await this.grantRequests.fileRequest(
+                    ctx,
+                    grantInputOf(ctx, input, mechanic, [first, ...resolvedExtras][index], title),
+                    counterpartyIds,
+                    true,
+                ),
+            );
+        }
+        const { request, entry } = filed[0];
         const activity = await this.connection.getRepository(ctx, MarketingActivity).save(
             new MarketingActivity({
                 number: await this.numbering.next(ctx, 'marketing-activity'),
@@ -129,8 +105,8 @@ export class MarketingActivityService {
                 goal,
                 budget,
                 targetSales,
-                kind: fixed ? 'fixed-price' : (quantity?.kind ?? (ladder ? 'ladder' : 'discount')),
-                mechanics: mechanicsOf(input.gift, input.bundle, ladder),
+                kind: first.kind,
+                mechanics: [first, ...resolvedExtras].flatMap(m => m.mechanics),
                 periodFrom: new Date(input.periodFrom),
                 periodTo: new Date(input.periodTo),
                 scope: counterpartyIds.length ? 'customers' : 'all',
@@ -140,6 +116,16 @@ export class MarketingActivityService {
                 publishedToClient: false,
             }),
         );
+        const links = this.connection.getRepository(ctx, MarketingActivityMechanic);
+        for (const [position, { entry: linked }] of filed.entries()) {
+            await links.save(
+                new MarketingActivityMechanic({
+                    activityId: Number(activity.id),
+                    registryEntryId: Number(linked.id),
+                    position,
+                }),
+            );
+        }
         // Same transaction: nothing can price the activity before its scope exists.
         if (input.applicability) {
             await this.scopes.attach(
@@ -149,6 +135,7 @@ export class MarketingActivityService {
             );
         }
         activity.registryEntry = entry;
+        activity.extraEntries = filed.slice(1).map(f => f.entry);
         return toMarketingActivityView(activity, new Date());
     }
 
@@ -220,7 +207,13 @@ export class MarketingActivityService {
                 const [activity] = await this.withEntries(txCtx, await qb.limit(1).getMany());
                 if (!activity) throw new EntityNotFoundError('MarketingActivity', id);
                 if (activity.publishedToClient !== published) {
-                    if (published && activity.registryEntry?.status !== 'materialized') {
+                    const waiting = (activity.extraEntries ?? []).some(
+                        e => e.status === 'pending' || e.status === 'draft',
+                    );
+                    if (
+                        published &&
+                        (activity.registryEntry?.status !== 'materialized' || waiting)
+                    ) {
                         throw new UserInputError(
                             'A marketing activity can be shown to customers only after the approval is settled',
                         );
@@ -242,6 +235,24 @@ export class MarketingActivityService {
             rows.map(r => r.registryEntryId),
         );
         for (const row of rows) row.registryEntry = entries.get(row.registryEntryId);
+        if (rows.length === 0) return rows;
+        const links = await findBounded(
+            this.connection.getRepository(ctx, MarketingActivityMechanic),
+            {
+                where: { activityId: In(rows.map(r => Number(r.id))), position: MoreThan(0) },
+                order: { id: 'ASC' },
+            },
+            KEYSET_CEILING,
+        );
+        const extras = await this.registry.findEntriesByIds(
+            ctx,
+            links.map(l => l.registryEntryId),
+        );
+        for (const row of rows) {
+            row.extraEntries = links
+                .filter(l => l.activityId === Number(row.id))
+                .flatMap(l => extras.get(l.registryEntryId) ?? []);
+        }
         return rows;
     }
 
