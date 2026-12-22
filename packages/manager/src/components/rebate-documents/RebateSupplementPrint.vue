@@ -59,6 +59,9 @@ const KINDS: Record<string, string> = {
             <label class="print__month">
                 <span class="print__meta">{{ t('rebateDocuments.print.month') }}</span>
                 <MvInput v-model="month" type="month" data-testid="report-month" />
+                <span class="print__meta" data-testid="report-month-help">{{
+                    t('rebateDocuments.print.monthHelp')
+                }}</span>
             </label>
             <MvButton
                 native-type="button"

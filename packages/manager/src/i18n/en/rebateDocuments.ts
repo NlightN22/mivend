@@ -41,6 +41,8 @@ export default {
         annexAction: 'Print Annex 1',
         reportAction: 'Print the accrual report',
         month: 'Report month (ended months only)',
+        monthHelp:
+            'Pick the month the accrual report covers. It must be a finished month inside the agreement period.',
         kind: {
             supplement: 'Supplement',
             annex: 'Annex 1: accrual parameters',
