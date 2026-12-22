@@ -66,6 +66,7 @@ export class RebateSettlementReadyBuilder {
                 'a line of the settlement cannot be assigned to one organization of its contracts',
             );
         }
+        if (documents.length === 0) return outboundSkip('no organization has an amount to pay');
         const events: OutboundEventDraft[] = [];
         for (const doc of documents) {
             const contract = single

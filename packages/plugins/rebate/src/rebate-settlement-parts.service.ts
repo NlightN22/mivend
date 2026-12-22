@@ -49,7 +49,9 @@ export class RebateSettlementPartsService {
         );
         if (!amounts) return null;
         const parts: SettlementPartData[] = [];
+        // An organization with nothing to pay gets no document (the ERP takes only a non-zero amount); the numbers stay by organization.
         for (const [index, part] of amounts.entries()) {
+            if (part.amount === 0) continue;
             const uuid = partUuid(settlement.uuid, part.organizationId);
             const number = partNumber(settlement.number, index);
             await ctxQuery(

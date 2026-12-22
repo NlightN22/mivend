@@ -108,4 +108,17 @@ describe('RebateSettlementPartsService on real Postgres', () => {
             ),
         ).toBeNull();
     });
+
+    it('sends no document for an organization whose lines pay nothing', async () => {
+        const parts = await service.partsOf(
+            ctx,
+            S,
+            ['org-a', 'org-b', 'org-c'],
+            [line('d1', 10), line('d2', 0), line('d3', 5)],
+        );
+        expect(parts!.map(p => [p.organizationId, p.number, p.amount])).toEqual([
+            ['org-b', '1000000002-02', 10],
+            ['org-c', '1000000002-03', 5],
+        ]);
+    });
 });
