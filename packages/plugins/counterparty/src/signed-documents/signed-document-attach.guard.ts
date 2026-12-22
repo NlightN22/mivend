@@ -20,6 +20,29 @@ export class SignedDocumentAttachGuard {
         private readonly subjects: SignedDocumentSubjectRegistry,
     ) {}
 
+    async grantsContractAccess(
+        ctx: RequestContext,
+        input: {
+            kind: string;
+            contractId: number;
+            subjectType?: string | null;
+            subjectUuid?: string | null;
+        },
+    ): Promise<boolean> {
+        const { subjectType, subjectUuid } = input;
+        if (!subjectType || !subjectUuid || !UUID_RE.test(subjectUuid)) return false;
+        const types = await this.documents.objectTypesFor(ctx, input.kind);
+        if (!types.includes(subjectType)) return false;
+        const subject = this.subjects.get(subjectType);
+        return (
+            (await subject?.canAccessContract?.(
+                ctx,
+                subjectUuid.toLowerCase(),
+                input.contractId,
+            )) === true
+        );
+    }
+
     async assert(
         ctx: RequestContext,
         input: {

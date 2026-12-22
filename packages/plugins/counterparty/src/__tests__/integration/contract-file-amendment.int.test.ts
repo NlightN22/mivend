@@ -152,6 +152,7 @@ beforeAll(async () => {
     const storage = new ContractFileStorageService(store);
     service = new ContractFileService(connectionOver(dataSource), counterparties, storage, {
         assert: async () => null,
+        grantsContractAccess: async () => false,
     } as unknown as SignedDocumentAttachGuard);
     reader = new ContractFileReadService(
         connectionOver(dataSource),

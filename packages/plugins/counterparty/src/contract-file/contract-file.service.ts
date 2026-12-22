@@ -80,13 +80,38 @@ export class ContractFileService {
         return contract;
     }
 
+    // A signed document of an object the caller sees may go to a covered contract outside the caller's counterparties.
+    private async findUploadContract(
+        ctx: RequestContext,
+        input: ContractFileUploadInput,
+    ): Promise<Contract> {
+        try {
+            return await this.findWritableContract(ctx, input.contractId);
+        } catch (error) {
+            if (!(error instanceof ContractFileRefusalError)) throw error;
+            const contract = await this.connection
+                .getRepository(ctx, Contract)
+                .findOne({ where: { id: Number(input.contractId) } });
+            const granted =
+                contract &&
+                (await this.attachGuard.grantsContractAccess(ctx, {
+                    kind: input.kind,
+                    contractId: Number(contract.id),
+                    subjectType: input.subjectType,
+                    subjectUuid: input.subjectUuid,
+                }));
+            if (!contract || !granted) throw error;
+            return contract;
+        }
+    }
+
     // The file is written first under its new uuid, nothing refers to it until the row commits;
     // a failed commit removes it, and the replaced scan's file is removed only after the commit.
     async upload(ctx: RequestContext, input: ContractFileUploadInput): Promise<ContractFile> {
         assertKind(input.kind);
         const amendmentId = input.amendmentId ? String(input.amendmentId) : null;
         assertAmendmentKind(input.kind, amendmentId);
-        const contract = await this.findWritableContract(ctx, input.contractId);
+        const contract = await this.findUploadContract(ctx, input);
         if (amendmentId !== null) await this.assertAmendmentOf(ctx, contract.id, amendmentId);
         const subject = await this.attachGuard.assert(ctx, {
             kind: input.kind,

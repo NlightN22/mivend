@@ -1,8 +1,9 @@
 import { Injectable, OnApplicationBootstrap, OnModuleInit } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { ForbiddenError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { SignedDocumentSubjectRegistry } from '@mivend/plugin-counterparty';
 import { ctxQuery } from 'shared';
 
+import { RebateVisibilityService } from '../rebate-visibility.service';
 import { REBATE_OBJECT_TYPE } from './rebate-covered-contracts';
 
 const SUPPLEMENTARY_AGREEMENT = 'supplementary-agreement';
@@ -13,11 +14,14 @@ export class RebateDocumentSubjectService implements OnModuleInit, OnApplication
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly registry: SignedDocumentSubjectRegistry,
+        private readonly visibility: RebateVisibilityService,
     ) {}
 
     onModuleInit(): void {
         this.registry.register(REBATE_OBJECT_TYPE, {
             canAttach: (ctx, subjectUuid, contractId) => this.covers(ctx, subjectUuid, contractId),
+            canAccessContract: (ctx, subjectUuid, contractId) =>
+                this.coversAndSees(ctx, subjectUuid, contractId),
         });
     }
 
@@ -29,6 +33,21 @@ export class RebateDocumentSubjectService implements OnModuleInit, OnApplication
              ON CONFLICT ("objectType", "fileKind") DO NOTHING`,
             [REBATE_OBJECT_TYPE, SUPPLEMENTARY_AGREEMENT],
         );
+    }
+
+    private async coversAndSees(
+        ctx: RequestContext,
+        agreementUuid: string,
+        contractId: number,
+    ): Promise<boolean> {
+        if (!(await this.covers(ctx, agreementUuid, contractId))) return false;
+        try {
+            await this.visibility.assertAgreement(ctx, agreementUuid);
+            return true;
+        } catch (error) {
+            if (error instanceof ForbiddenError) return false;
+            throw error;
+        }
     }
 
     private async covers(

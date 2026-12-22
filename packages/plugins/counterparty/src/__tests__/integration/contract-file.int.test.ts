@@ -72,8 +72,10 @@ class TestCounterparty {
 }
 
 let guardSubject: { subjectType: string; subjectUuid: string } | null = null;
+let objectGrantsContract = false;
 const noSubjects = {
     assert: async () => guardSubject,
+    grantsContractAccess: async () => objectGrantsContract,
 } as unknown as SignedDocumentAttachGuard;
 let dataSource: DataSource;
 let service: ContractFileService;
@@ -179,6 +181,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     guardSubject = null;
+    objectGrantsContract = false;
     visible.mockResolvedValue({});
     for (const key of store.keys()) await store.delete(key);
     await dataSource.query('TRUNCATE contract_file, contract, counterparty RESTART IDENTITY');
@@ -328,6 +331,21 @@ describe('signed documents bound to an object', () => {
         ]);
         expect(storedUuids()).not.toContain(first.uuid);
         expect(storedUuids()).toHaveLength(3);
+    });
+
+    it('attaches to a contract outside the caller counterparties when the object grants the contract, and refuses without that grant', async () => {
+        const contract = await oneContract();
+        visible.mockResolvedValue(null);
+        guardSubject = FIRST;
+        await expect(upload('supplementary-agreement', String(contract.id))).rejects.toThrow(
+            'Contract not found',
+        );
+        expect(await filesOf(contract.id)).toEqual([]);
+        objectGrantsContract = true;
+        await upload('supplementary-agreement', String(contract.id));
+        expect(await filesOf(contract.id)).toEqual([
+            { kind: 'supplementary-agreement', subjectUuid: FIRST.subjectUuid },
+        ]);
     });
 
     it('lists the object on the file', async () => {

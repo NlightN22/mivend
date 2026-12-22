@@ -304,7 +304,7 @@ contract id, unique per pair). One signed document per covered contract. Annex 1
   active customer contract of the partner's linked counterparties: shown as a preview (`isDefault`), saved when the agreement
   is filed, so the filed version names its contracts. A partner with none cannot file (`COVERED_CONTRACTS_REQUIRED`).
 - **Attaching.** `uploadContractFile(kind: "supplementary-agreement", subjectType: "rebate-agreement", subjectUuid)` is accepted
-  only for a covered contract of that agreement (`CONTRACT_FILE_SUBJECT_NOT_ATTACHABLE`); a kind that some rule requires needs
+  only for a covered contract of that agreement (`CONTRACT_FILE_SUBJECT_NOT_ATTACHABLE`); the owner of the partner and a superior in the reporting hierarchy may attach it although the counterparty is not in their book (`docs/access-control.md` "Contract files"); a kind that some rule requires needs
   the object, any other kind takes none (`CONTRACT_FILE_SUBJECT_KIND_MISMATCH`). A new file for the same contract, kind and
   agreement replaces the previous one; files of other agreements stay.
 - **The rule is data.** `required_signed_document` (object type, file kind) says which kind an object type needs on each

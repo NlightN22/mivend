@@ -88,7 +88,9 @@ beforeAll(async () => {
             work(c, draft),
     } as never);
     const registry = new SignedDocumentSubjectRegistry();
-    subject = new RebateDocumentSubjectService(connection, registry);
+    subject = new RebateDocumentSubjectService(connection, registry, {
+        assertAgreement: async () => undefined,
+    } as never);
     subject.onModuleInit();
     guard = new SignedDocumentAttachGuard(documentService, registry);
 });

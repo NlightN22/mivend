@@ -4,6 +4,12 @@ import type { RequestContext } from '@vendure/core';
 // The plugin that owns an object type says whether a signed document may be attached to a contract for one object.
 export interface SignedDocumentSubject {
     canAttach(ctx: RequestContext, subjectUuid: string, contractId: number): Promise<boolean>;
+    // The caller sees the object and the contract is one of its own: enough to attach its signed document to a contract outside the caller's counterparties.
+    canAccessContract?(
+        ctx: RequestContext,
+        subjectUuid: string,
+        contractId: number,
+    ): Promise<boolean>;
 }
 
 @Injectable()
