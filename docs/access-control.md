@@ -701,7 +701,7 @@ Counterparty, order and document visibility keep the branch rules below, with on
 the viewer's reporting team (the viewer and every subordinate at any depth, whatever branch). Its orders and documents
 (proforma invoices, settlements, contracts, trading points, payments) are readable too, so the card is not empty. The
 hierarchy never grants a write: ERP exchange, order routing, the servicing branch, commission and who may change, confirm
-or send an order stay by branch, and `assertCounterpartyWritable` is unchanged. Scope `all` and branch-less customers are
+or send an order stay by branch, and `assertCounterpartyWritable` is unchanged (the one door beside it is `assertWritableOrOfOwnedPartner`, used only by the acting-session start and order readiness: the owner of the partner of the client, or a superior of that owner, "Partner owner and the counterparty scope"). Scope `all` and branch-less customers are
 unchanged, and a viewer with no subordinates sees nobody new. The team is the one of "One hierarchy core": an inactive link is skipped, so its people's customers stay readable to the head above, while its own customers are not added.
 
 How it is built: `AccessScope.teamManagerIds` (administrator ids of the subordinates, from
