@@ -451,8 +451,9 @@ reason. One shared mechanism does this (`docs/architecture/spm/adr-011-access-ux
 | Mass rebate program | `ManageRebateProgram` | marketer, general director |
 | Marketing activity | `ManageMarketingActivity` | marketer, general director |
 | Contract | `ManageContracts` | unchanged |
+| Partner | `CreatePartner` (or `EditPartners`) | manager, operator (narrow create right), department head, general director (edit right) |
 
-The department head does not request special terms. The manager lost `ManageMarketingActivity` (migration 1791848000000).
+`CreatePartner` creates a partner from a counterparty the caller sees and nothing else: the caller becomes its responsible manager (a choice sent by the client is ignored), and `EditPartners` stays the right to edit all partners in scope. The department head does not request special terms. The manager lost `ManageMarketingActivity` (migration 1791848000000).
 A manager or department head writing a rebate agreement is held to the partners they see: save, submit, publish, state moves and
 document printing check partner visibility on the server, as the reads do.
 

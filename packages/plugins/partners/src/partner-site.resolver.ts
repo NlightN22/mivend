@@ -11,6 +11,7 @@ import type { PartnerSiteDto, SiteListOptions, SiteRegistryItemDto } from './typ
 
 const READ = CustomPermission.ReadPartners.Permission;
 const EDIT = CustomPermission.EditPartners.Permission;
+const CREATE = CustomPermission.CreatePartner.Permission;
 
 type SiteList = { items: PartnerSiteDto[]; totalItems: number };
 
@@ -50,7 +51,7 @@ export class PartnerSiteResolver {
     }
 
     @Query()
-    @Allow(EDIT)
+    @Allow(EDIT, CREATE)
     counterpartySites(
         @Ctx() ctx: RequestContext,
         @Args() args: { counterpartyId: ID },

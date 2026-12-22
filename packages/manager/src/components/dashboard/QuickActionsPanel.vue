@@ -17,11 +17,14 @@ interface QuickAction {
     reason: string;
 }
 
-const action = (name: string, to: string, right?: string): QuickAction => ({
+const action = (name: string, to: string, ...rights: string[]): QuickAction => ({
     label: t(`dashboardParts.quick.${name}`),
     description: t(`dashboardParts.quick.${name}Hint`),
     to,
-    reason: right && !authStore.hasPermission(right) ? permissionReason(i18n, [right]) : '',
+    reason:
+        rights.length && !rights.some(right => authStore.hasPermission(right))
+            ? permissionReason(i18n, rights)
+            : '',
 });
 
 const actions = computed(() => {
@@ -37,7 +40,9 @@ const actions = computed(() => {
             '/commercial-terms/special-terms/new',
             'RequestDiscountGrantApproval',
         ),
-        ...(partners ? [action('newPartner', '/partners/new', 'EditPartners')] : []),
+        ...(partners
+            ? [action('newPartner', '/partners/new', 'EditPartners', 'CreatePartner')]
+            : []),
     ];
 });
 </script>

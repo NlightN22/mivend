@@ -21,6 +21,7 @@ export default {
     },
     confirm: {
         managerPlaceholder: 'Выберите ответственного менеджера',
+        selfResponsible: 'Вы станете ответственным менеджером этого партнёра.',
         create: 'Создать партнёра',
     },
     checklist: { title: 'Готовность', ready: 'Всё готово. Партнёра можно создавать.' },

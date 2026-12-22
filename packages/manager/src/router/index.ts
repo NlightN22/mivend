@@ -134,7 +134,10 @@ export const router = createRouter({
                     path: 'partners/new',
                     name: 'partner-create',
                     component: () => import('../pages/partners/PartnerCreatePage.vue'),
-                    meta: { requiresAuth: true, requiresAnyPermission: ['EditPartners'] },
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['EditPartners', 'CreatePartner'],
+                    },
                 },
                 {
                     path: 'partners/defects',

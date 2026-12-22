@@ -162,7 +162,9 @@ watch(
         </p>
         <ActAsCustomerButton :counterparty-id="customer.id" />
         <CreatePartnerLink
-            v-if="authStore.hasPermission('EditPartners')"
+            v-if="
+                authStore.hasPermission('EditPartners') || authStore.hasPermission('CreatePartner')
+            "
             :counterparty-id="customer.id"
         />
         <CustomerChangeManager

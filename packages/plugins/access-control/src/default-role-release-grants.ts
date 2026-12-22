@@ -129,6 +129,11 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
     })),
     { release: '1.1.193', roleCode: 'general-director', permission: 'AssignTerritoryHead' },
     { release: '1.1.208', roleCode: 'operator', permission: 'RequestDiscountGrantApproval' },
+    ...['manager', 'operator'].map(roleCode => ({
+        release: '1.1.208',
+        roleCode,
+        permission: 'CreatePartner',
+    })),
     ...['manager', 'department-head', 'marketer'].map(roleCode => ({
         release: '1.1.208',
         roleCode,

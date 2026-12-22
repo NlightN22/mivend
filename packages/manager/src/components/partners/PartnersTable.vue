@@ -133,7 +133,7 @@ const emptyText = computed(() =>
 );
 const reviewOnly = computed(() => hasReviewCondition(list.filters.value.conditions));
 const unassignedOnly = computed(() => hasUnassignedCondition(list.filters.value.conditions));
-const createGate = usePermissionGate('EditPartners');
+const createGate = usePermissionGate('EditPartners', 'CreatePartner');
 const showCreate = computed(() => !props.nested);
 const urlPrefix = props.nested ? 'partners.' : 'p';
 const openedWithLink = ['search', 'filters', 'sortField', 'pageSize'].some(

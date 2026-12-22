@@ -18,6 +18,7 @@ export default {
         ManageCommercialSettings: 'managing commercial settings',
         ManageCommercialScope: 'managing the commercial scope',
         ManagePartnerStructure: 'managing the partner structure',
+        CreatePartner: 'creating partners',
         EditPartners: 'editing partners',
         ReadPartners: 'reading partners',
         ReadRebate: 'reading rebates',

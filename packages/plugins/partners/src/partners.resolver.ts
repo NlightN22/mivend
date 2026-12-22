@@ -24,6 +24,7 @@ import type {
 
 const READ = CustomPermission.ReadPartners.Permission;
 const EDIT = CustomPermission.EditPartners.Permission;
+const CREATE = CustomPermission.CreatePartner.Permission;
 
 @Resolver()
 export class PartnersResolver {
@@ -46,7 +47,7 @@ export class PartnersResolver {
     }
 
     @Query()
-    @Allow(EDIT)
+    @Allow(EDIT, CREATE)
     partnerCandidates(
         @Ctx() ctx: RequestContext,
         @Args() args: { search?: string | null; counterpartyId?: ID | null },
@@ -107,7 +108,7 @@ export class PartnersResolver {
 
     @Mutation()
     @Transaction()
-    @Allow(EDIT)
+    @Allow(EDIT, CREATE)
     async createPartner(
         @Ctx() ctx: RequestContext,
         @Args() args: { input: PartnerCreateInput },

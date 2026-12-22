@@ -18,6 +18,7 @@ export default {
         ManageCommercialSettings: 'управление коммерческими настройками',
         ManageCommercialScope: 'управление коммерческим охватом',
         ManagePartnerStructure: 'управление структурой партнёров',
+        CreatePartner: 'создание партнёров',
         EditPartners: 'редактирование партнёров',
         ReadPartners: 'просмотр партнёров',
         ReadRebate: 'просмотр ретробонусов',

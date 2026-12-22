@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { withAggregateLock } from 'shared';
@@ -30,9 +31,17 @@ export class PartnerWriteService {
     ) {}
 
     // The manual path: the responsible manager is mandatory; the sync and population write their own rows.
-    async createManual(ctx: RequestContext, input: PartnerCreateInput): Promise<Partner> {
+    async createManual(ctx: RequestContext, raw: PartnerCreateInput): Promise<Partner> {
+        const input = (await this.ownsWhatItCreates(ctx))
+            ? { ...raw, responsibleAdministratorId: await this.scopes.currentAdministratorId(ctx) }
+            : raw;
         assertManualCreate(input);
         return this.create(ctx, input);
+    }
+
+    // A holder of the narrow create right alone becomes the responsible manager of what they create.
+    private async ownsWhatItCreates(ctx: RequestContext): Promise<boolean> {
+        return !ctx.userHasPermissions([CustomPermission.EditPartners.Permission]);
     }
 
     async create(ctx: RequestContext, input: PartnerCreateInput): Promise<Partner> {
