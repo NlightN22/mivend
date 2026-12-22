@@ -113,7 +113,12 @@ export class RebateAccrualReportNoticeService {
                 );
                 if (slices.length === 0) return null;
                 // Accrual runs twice a week: the month is complete only once a booked slice reaches its last day.
-                if ((await this.bookedUntil(txCtx, agreement)) < range.to) return null;
+                if (
+                    (await this.bookedUntil(txCtx, agreement)) <
+                    (range.to < agreement.periodTo ? range.to : agreement.periodTo)
+                ) {
+                    return null;
+                }
                 const inMonth = slices.reduce((sum, s) => sum + s.amountAccrued, 0);
                 const message = reportNoticeMessage(
                     agreement.number,

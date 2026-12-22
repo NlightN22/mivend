@@ -171,6 +171,19 @@ describe('RebateAccrualReportNoticeService on real Postgres', () => {
         send.send = original;
     });
 
+    it('reports the last month of an agreement that ends inside it', async () => {
+        await db.query(`UPDATE rebate_agreement SET "periodTo" = '2027-01-31' WHERE uuid = $1`, [
+            A1,
+        ]);
+        await db.query(`UPDATE rebate_agreement SET "periodTo" = '2027-01-28' WHERE uuid = $1`, [
+            A1,
+        ]);
+        await db.query(`DELETE FROM rebate_accrual_slice WHERE "sliceFrom" = '2027-01-16'`);
+        await slice(A1, '2027-01-16', '2027-01-28', 4500);
+        await service.run({ ...testRequestContext } as never, TODAY);
+        expect(sent).toHaveLength(1);
+    });
+
     it('does not report a month without a booked accrual', async () => {
         await db.query(`TRUNCATE rebate_accrual_slice`);
         const result = await service.run({ ...testRequestContext } as never, TODAY);
