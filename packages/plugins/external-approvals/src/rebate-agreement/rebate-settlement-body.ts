@@ -1,6 +1,6 @@
 import type { AssortmentCounts } from '@mivend/plugin-rebate';
 
-import { httpsLink } from '../request-links';
+import { httpsLink, linksField, type RequestLink } from '../request-links';
 import type { UserRef } from '../types';
 import { recipientBlock } from './rebate-recipient-ref';
 import type { RebateRecipientRef } from './rebate-recipient-ref';
@@ -46,6 +46,7 @@ export interface RebateSettlementBody {
     initiator: UserRef;
     currency: string;
     documentUrl?: string;
+    links?: RequestLink[];
     rebateSettlement: {
         partner: { id: string; name: string; url?: string };
         basis: {
@@ -88,6 +89,7 @@ export function buildRebateSettlementBody(
         initiator: { system: 'erp', id: facts.initiatorErpId },
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
+        ...linksField([['partner', partnerUrl]]),
         rebateSettlement: {
             partner: {
                 id: facts.partnerUuid,

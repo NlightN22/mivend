@@ -14,6 +14,7 @@ const facts: RebateAgreementFacts = {
     version: 2,
     currency: 'RUB',
     partnerUuid: '33333333-3333-4333-8333-333333333333',
+    partnerId: 7,
     partnerName: 'Partner 1',
     templateKey: 'rebate-turnover',
     templateName: 'Ретробонус за оборот',
@@ -252,6 +253,18 @@ describe('an assortment agreement', () => {
             `https://manager.example.com/commercial-terms/rebate-agreements/${facts.agreementUuid}`,
         );
         expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('links the partner page; the agreement page travels as documentUrl (Work 7.0.0)', () => {
+        const body = buildRebateAgreementBody(facts, {
+            ...options,
+            managerPublicUrl: 'https://manager.example.com',
+        });
+        expect(body.links).toEqual([
+            { kind: 'partner', url: 'https://manager.example.com/partners/7' },
+        ]);
+        expect(approvalBodyViolations(body)).toEqual([]);
+        expect(buildRebateAgreementBody(facts, options).links).toBeUndefined();
     });
 
     it('sends a null planned effect, never zero, when nothing can be estimated or it is zero', () => {

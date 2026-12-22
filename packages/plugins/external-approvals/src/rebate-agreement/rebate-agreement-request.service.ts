@@ -41,7 +41,7 @@ type FactsRow = Omit<
 };
 
 const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.currency, a."partnerUuid",
-        p.name AS "partnerName", t.key AS "templateKey", t.name AS "ownTemplateName",
+        p.name AS "partnerName", p.id AS "partnerId", t.key AS "templateKey", t.name AS "ownTemplateName",
         a."templateVersion", a."periodFrom"::text AS "periodFrom", a."periodTo"::text AS "periodTo",
         a."settlementInterval", a.metric, a.scale, a."scaleMethod", a."limitAmount"::float8 AS "limitAmount",
         a."goalAmount"::float8 AS "goalAmount", a."goalPartnerCommitmentUuid",

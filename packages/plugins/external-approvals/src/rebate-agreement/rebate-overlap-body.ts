@@ -1,3 +1,4 @@
+import { httpsLink, linksField, partnerUrlFor, type RequestLink } from '../request-links';
 import type { UserRef } from '../types';
 
 export const REBATE_OVERLAP_APPROVAL_TYPE = 'rebate.overlap';
@@ -16,6 +17,7 @@ export interface RebateOverlapFacts {
     overlapUuid: string;
     number: string;
     partnerUuid: string;
+    partnerId: number;
     partnerName: string;
     mode: string;
     capPercent: number | null;
@@ -40,6 +42,8 @@ export interface RebateOverlapBody {
     documentVersion: number;
     initiator: UserRef;
     currency: string;
+    documentUrl?: string;
+    links?: RequestLink[];
     rebateOverlap: {
         overlapUuid: string;
         overlapNumber: string;
@@ -74,8 +78,12 @@ function precedence(items: OverlapFactsItem[], priority: string[]): DocumentRef[
 // The request has one version: a changed overlap is a new overlap with its own uuid. Money is already in minor units.
 export function buildRebateOverlapBody(
     facts: RebateOverlapFacts,
-    options: { sourceId: string },
+    options: { sourceId: string; managerPublicUrl?: string },
 ): RebateOverlapBody {
+    const documentUrl = httpsLink(
+        options.managerPublicUrl,
+        `/partners/${facts.partnerId}?tab=finance`,
+    );
     const sameCurrency = facts.items.every(i => i.currency === facts.currency);
     return {
         source: options.sourceId,
@@ -85,6 +93,8 @@ export function buildRebateOverlapBody(
         documentVersion: 1,
         initiator: { system: 'erp', id: facts.initiatorErpId },
         currency: facts.currency,
+        ...(documentUrl && { documentUrl }),
+        ...linksField([['partner', partnerUrlFor(options.managerPublicUrl, facts.partnerId)]]),
         rebateOverlap: {
             overlapUuid: facts.overlapUuid,
             overlapNumber: facts.number.replace(/\D/g, '').slice(0, 32),

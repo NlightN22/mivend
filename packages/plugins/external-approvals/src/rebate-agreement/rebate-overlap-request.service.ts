@@ -16,7 +16,7 @@ type FactsRow = Omit<RebateOverlapFacts, 'initiatorErpId' | 'capPercent' | 'tota
     totalPayout: string | null;
 };
 
-const FACTS_SQL = `SELECT o.uuid AS "overlapUuid", o.number, o."partnerUuid", p.name AS "partnerName", o.mode,
+const FACTS_SQL = `SELECT o.uuid AS "overlapUuid", o.number, o."partnerUuid", p.id AS "partnerId", p.name AS "partnerName", o.mode,
         o."capPercent"::text AS "capPercent", o.priority, o.items, o.currency, o."totalPayout"::text AS "totalPayout"
     FROM rebate_overlap_approval o JOIN partner p ON p.uuid = o."partnerUuid"
     WHERE o.uuid = $1`;
@@ -46,7 +46,10 @@ export class RebateOverlapApprovalRequestService implements OnApplicationBootstr
                 totalPayout: row.totalPayout === null ? null : Number(row.totalPayout),
                 initiatorErpId,
             },
-            { sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID },
+            {
+                sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
+                managerPublicUrl: this.options.managerPublicUrl,
+            },
         );
         await this.connection
             .getRepository(ctx, ExternalRebateAgreementApprovalRequest)

@@ -29,6 +29,7 @@ const facts: RebateOverlapFacts = {
     overlapUuid: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     number: '3000000007',
     partnerUuid: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+    partnerId: 7,
     partnerName: 'Partner One',
     mode: 'largest-benefit',
     capPercent: null,
@@ -49,6 +50,19 @@ const build = (over: Partial<RebateOverlapFacts> = {}): RebateOverlapBody =>
     buildRebateOverlapBody({ ...facts, ...over }, options);
 
 describe('rebate overlap approval body', () => {
+    it('names the partner page as link and document so Work accepts the request (7.0.0)', () => {
+        const body = buildRebateOverlapBody(facts, {
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://portal.example.com',
+        });
+        expect(body.links).toEqual([
+            { kind: 'partner', url: 'https://portal.example.com/partners/7' },
+        ]);
+        expect(body.documentUrl).toBe('https://portal.example.com/partners/7?tab=finance');
+        expect(approvalBodyViolations(body)).toEqual([]);
+        expect(build().links).toBeUndefined();
+    });
+
     it('keeps the published contract for every policy', () => {
         const priority = [`program:${PROGRAM}`];
         const cases = [

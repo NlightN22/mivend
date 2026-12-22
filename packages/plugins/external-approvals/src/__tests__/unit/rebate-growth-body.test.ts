@@ -13,6 +13,7 @@ const facts: RebateAgreementFacts = {
     version: 2,
     currency: 'RUB',
     partnerUuid: '33333333-3333-4333-8333-333333333333',
+    partnerId: 7,
     partnerName: 'Partner 1',
     templateKey: 'rebate-turnover',
     templateName: 'Ретробонус за оборот',

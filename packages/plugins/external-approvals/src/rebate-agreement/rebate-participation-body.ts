@@ -1,4 +1,4 @@
-import { httpsLink } from '../request-links';
+import { httpsLink, linksField, partnerUrlFor, type RequestLink } from '../request-links';
 import type { UserRef } from '../types';
 
 export const REBATE_PARTICIPATION_APPROVAL_TYPE = 'rebate.participation';
@@ -10,6 +10,7 @@ export interface RebateParticipationFacts {
     programNumber: string;
     currency: string;
     partnerUuid: string;
+    partnerId: number;
     partnerName: string;
     rejoinDate: string;
     previousExitDate: string | null;
@@ -31,6 +32,7 @@ export interface RebateParticipationBody {
     initiator: UserRef;
     currency: string;
     documentUrl?: string;
+    links?: RequestLink[];
     rebateParticipation: {
         programNumber: string;
         programUuid: string;
@@ -60,6 +62,7 @@ export function buildRebateParticipationBody(
         initiator: { system: 'erp', id: facts.initiatorErpId },
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
+        ...linksField([['partner', partnerUrlFor(options.managerPublicUrl, facts.partnerId)]]),
         rebateParticipation: {
             programNumber: facts.programNumber.slice(0, 64),
             programUuid: facts.programUuid,

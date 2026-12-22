@@ -16,7 +16,7 @@ import type { RebateParticipationFacts } from './rebate-participation-body';
 type FactsRow = Omit<RebateParticipationFacts, 'initiatorErpId'>;
 
 const FACTS_SQL = `SELECT x.uuid AS "participationUuid", x.attempt, p.uuid AS "programUuid", p.number AS "programNumber", p.currency,
-        x."partnerUuid", pt.name AS "partnerName", x."countedFrom"::text AS "rejoinDate",
+        x."partnerUuid", pt.id AS "partnerId", pt.name AS "partnerName", x."countedFrom"::text AS "rejoinDate",
         x."previousExitDate"::text AS "previousExitDate", x."rejoinComment" AS comment,
         x."goalPartnerCommitmentUuid"::text AS "goalCommitmentId", x."goalAmount"::float8 AS "goalAmount",
         CASE WHEN p."limitPerParticipant" IS NOT NULL THEN GREATEST(p."limitPerParticipant" - ${partnerTakenSql('p.uuid', 'x."partnerUuid"', 'x.uuid')}, 0) END::float8 AS "limitPerParticipant", p.scale

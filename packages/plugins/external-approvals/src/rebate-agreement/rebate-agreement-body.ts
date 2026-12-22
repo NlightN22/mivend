@@ -1,7 +1,7 @@
 import { scaleAmount } from '@mivend/plugin-rebate';
 import type { AssortmentTerms, GrowthTerms, ScaleMethod } from '@mivend/plugin-rebate';
 
-import { httpsLink } from '../request-links';
+import { httpsLink, linksField, partnerUrlFor, type RequestLink } from '../request-links';
 import type { UserRef } from '../types';
 
 export const REBATE_AGREEMENT_APPROVAL_TYPE = 'rebate.agreement';
@@ -25,6 +25,7 @@ export interface RebateAgreementFacts {
     version: number;
     currency: string;
     partnerUuid: string;
+    partnerId: number;
     partnerName: string;
     templateKey: string;
     templateName: string;
@@ -63,6 +64,7 @@ export interface RebateAgreementBody {
     initiator: UserRef;
     currency: string;
     documentUrl?: string;
+    links?: RequestLink[];
     rebateAgreement: RebateAssortmentBlock & {
         partner: { id: string; name: string };
         template: { key: string; name: string; version: number };
@@ -174,6 +176,7 @@ export function buildRebateAgreementBody(
         initiator: { system: 'erp', id: facts.initiatorErpId },
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
+        ...linksField([['partner', partnerUrlFor(options.managerPublicUrl, facts.partnerId)]]),
         rebateAgreement: {
             partner: {
                 id: facts.partnerUuid,

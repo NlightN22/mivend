@@ -11,6 +11,7 @@ const facts: RebateParticipationFacts = {
     programNumber: '2001',
     currency: 'RUB',
     partnerUuid: '33333333-3333-4333-8333-333333333333',
+    partnerId: 7,
     partnerName: 'Partner A',
     rejoinDate: '2027-02-01',
     previousExitDate: '2027-01-15',
@@ -35,6 +36,14 @@ describe('rebate.participation body', () => {
             },
         });
         expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('links the partner page next to the programme page (Work 7.0.0)', () => {
+        const body = buildRebateParticipationBody(facts, options);
+        expect(body.links).toEqual([
+            { kind: 'partner', url: 'https://portal.example.com/partners/7' },
+        ]);
+        expect(body.documentUrl).toContain('/commercial-terms/rebate-programs/');
     });
 
     it('sends no exit date for a first joining', () => {

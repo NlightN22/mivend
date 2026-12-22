@@ -47,6 +47,14 @@ describe('rebate settlement approval body', () => {
         expect(approvalBodyViolations(body)).toEqual([]);
     });
 
+    it('links the partner page next to the settlement page (Work 7.0.0), without repeating the document', () => {
+        const body = buildRebateSettlementBody(facts, options);
+        expect(body.links).toEqual([
+            { kind: 'partner', url: 'https://portal.example.com/partners/7' },
+        ]);
+        expect(buildRebateSettlementBody(facts, { sourceId: 'mivend' }).links).toBeUndefined();
+    });
+
     it('omits an unknown recipient and keeps a long name within the contract', () => {
         const unknown = buildRebateSettlementBody({ ...facts, recipient: null }, options);
         expect(unknown.rebateSettlement).not.toHaveProperty('recipient');
