@@ -14,7 +14,7 @@ free_port() { node -e 'const s=require("net").createServer().listen(0,"127.0.0.1
 MP=$(free_port); SP=$(free_port)
 LOGS=$(mktemp -d)
 PGIDS=()
-cleanup() { for g in "${PGIDS[@]}"; do kill -- "-$g" 2>/dev/null; done; rm -rf "$LOGS"; }
+cleanup() { for g in "${PGIDS[@]}"; do [ -n "$g" ] && kill -- "-$g" 2>/dev/null; done; rm -rf "$LOGS"; }
 trap cleanup EXIT INT TERM
 start() { # <package> <port> <name>; the pid file holds the pid of the exec'd leader of its own process group
   (cd "$TREE/packages/$1" && VITE_PORT=5290 VITE_API_TARGET=http://127.0.0.1:9 setsid bash -c 'echo $$ >"$0"; exec pnpm exec vite --port "$1" --host 127.0.0.1 --strictPort' "$LOGS/$3.pid" "$2" >"$LOGS/$3.log" 2>&1 &)
