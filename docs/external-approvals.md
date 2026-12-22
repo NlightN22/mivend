@@ -221,6 +221,7 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   cannot be read (timeout, analytics not configured or unavailable, SQL error) is absent, never zero; a successful read with
   no purchases is a real zero. Lag: the realization stream is not reconciled upstream and an unposted document does not
   reach us, so recent purchases can be missing; the analytics service has its own lag.
+- Work takes quantity and amount of a purchase period and a client period total only from 0 up: a period netted negative by returns is left out (absent, never zero or negative), so the approver sees no figure for it, not a low one.
 - The facts are read outside the approval lock and transaction (`prefetchEnriched`, only when the body hash differs
   from the latest version), so a slow or failing lookup never holds the lock or aborts the transaction; the line query
   runs in its own short transaction with a `statement_timeout`. After one failed analytics call the analytics part is
