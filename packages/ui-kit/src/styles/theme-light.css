@@ -52,6 +52,7 @@
     --app-text-body2: var(--palette-ink-650);
     --app-text-body3: var(--palette-ink-600);
     --app-text-disabled: var(--palette-ink-300);
+    --app-disabled-opacity: 0.45;
     --app-text-placeholder: var(--palette-ink-450);
     --app-on-accent: var(--palette-ink-0);
     --app-ok-bg: var(--palette-brand-100);

@@ -225,7 +225,7 @@ function handleClick(event: MouseEvent): void {
 
 .mv-button--disabled,
 .mv-button:disabled {
-    opacity: 0.45;
+    opacity: var(--app-disabled-opacity);
     cursor: not-allowed;
     pointer-events: none;
 }

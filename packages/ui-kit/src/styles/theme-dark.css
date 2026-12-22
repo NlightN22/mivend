@@ -23,7 +23,7 @@ html[data-theme='dark'] {
     --el-fill-color-lighter: var(--palette-night-850);
     --el-border-color-lighter: var(--palette-night-800);
     --el-text-color-placeholder: var(--palette-night-500);
-    --el-text-color-disabled: var(--palette-night-600);
+    --el-text-color-disabled: var(--palette-night-500);
     --el-color-danger-light-9: var(--palette-red-950);
     --el-color-warning-light-9: var(--palette-amber-950);
     --el-color-success-light-9: var(--palette-brand-950);
@@ -53,7 +53,8 @@ html[data-theme='dark'] {
     --app-text-faint: var(--palette-night-500);
     --app-text-body2: var(--palette-night-300);
     --app-text-body3: var(--palette-night-300);
-    --app-text-disabled: var(--palette-night-600);
+    --app-text-disabled: var(--palette-night-500);
+    --app-disabled-opacity: 0.65;
     --app-text-placeholder: var(--palette-night-500);
     --app-on-accent: var(--palette-ink-0);
     --app-ok-bg: var(--palette-brand-900);
