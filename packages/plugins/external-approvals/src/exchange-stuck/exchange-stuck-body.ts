@@ -14,6 +14,7 @@ export interface ExchangeStuckFact {
     maxRetryCount: number;
     oldestAgeMinutes: number;
     lastError: string | null;
+    changeKey?: number;
 }
 
 export const subjectIdOf = (type: ExchangeSubjectType, name: string): string => `${type}:${name}`;
@@ -38,6 +39,9 @@ export function sanitizeStuckError(text: string | null | undefined): string {
             '$1$2[secret]',
         )
         .replace(/(?<![A-Za-z0-9_+/=-])[A-Za-z0-9_+/=-]{32,}/g, '[secret]')
+        .replace(/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/g, '[address]')
+        .replace(/\b(ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN)\s+[\w.-]+(:\d+)?/g, '$1 [address]')
+        .replace(/\b[a-z0-9-]+(\.[a-z0-9-]+)+:\d+\b/gi, '[address]')
         .replace(/\d{6,}/g, '[number]')
         .replace(/\s+/g, ' ')
         .trim()
@@ -47,7 +51,7 @@ export function sanitizeStuckError(text: string | null | undefined): string {
 // Count and last error decide an update; retries and age grow all the time and are only refreshed with it.
 export const factHash = (fact: ExchangeStuckFact): string =>
     createHash('sha256')
-        .update(`${fact.stuckCount}\n${sanitizeStuckError(fact.lastError)}`)
+        .update(`${fact.changeKey ?? fact.stuckCount}\n${sanitizeStuckError(fact.lastError)}`)
         .digest('hex');
 
 export const EMPTY_HASH = createHash('sha256').update('').digest('hex');

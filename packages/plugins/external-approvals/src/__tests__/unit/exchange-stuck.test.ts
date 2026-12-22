@@ -69,6 +69,9 @@ describe('exchange stuck row request', () => {
         expect(same).toBe(factHash(fact));
         expect(factHash({ ...fact, stuckCount: 4 })).not.toBe(factHash(fact));
         expect(factHash({ ...fact, lastError: 'other' })).not.toBe(factHash(fact));
+        const inbox = { ...fact, changeKey: 2 };
+        expect(factHash({ ...inbox, stuckCount: 40 })).toBe(factHash(inbox));
+        expect(factHash({ ...inbox, changeKey: 3 })).not.toBe(factHash(inbox));
     });
 });
 
@@ -81,10 +84,15 @@ describe('stuck error text', () => {
         ['key AKIAIOSFODNN7EXAMPLEKEY1234567890ab', '[secret]'],
         ['phone 79001234567 bad', '[number]'],
         ['Key (email)=(a@b.c) exists', '(email)=(…)'],
+        ['connect ECONNREFUSED 10.1.2.3:9092', '[address]'],
+        ['getaddrinfo ENOTFOUND kafka-1.internal', '[address]'],
+        ['timeout broker-2.internal:9092', '[address]'],
     ])('masks %s', (input, marker) => {
         const out = sanitizeStuckError(input);
         expect(out).toContain(marker);
-        expect(out).not.toMatch(/hunter2|buyer@|79001234567|user:pw|abc\.def/);
+        expect(out).not.toMatch(
+            /hunter2|buyer@|79001234567|user:pw|abc\.def|10\.1\.2|kafka-1|broker-2/,
+        );
     });
 
     it('clips to the limit and accepts empty input', () => {

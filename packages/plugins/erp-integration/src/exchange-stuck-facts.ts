@@ -31,6 +31,7 @@ export function stuckFacts(
             maxRetryCount: 0,
             oldestAgeMinutes: minutesSince(row.oldestPendingAt, now),
             lastError: null,
+            changeKey: row.failed,
         }));
     return [...outboxFacts, ...inboxFacts];
 }
