@@ -43,6 +43,7 @@ function builder(
     value: RebateSettlementOutbound | null,
     queued = false,
     lines: OutboundLine[] = [saleLine(1)],
+    parts: unknown = { partsOf: async () => null, recipientContract: async () => 'k-org' },
 ): RebateSettlementReadyBuilder {
     const connection = {
         getRepository: () => ({ query: async () => (queued ? [{ id: 1 }] : []) }),
@@ -50,6 +51,7 @@ function builder(
     return new RebateSettlementReadyBuilder(
         connection as never,
         { load: async () => value, loadLines: async () => lines } as never,
+        parts as never,
     );
 }
 
@@ -147,5 +149,39 @@ describe('RebateSettlementReadyBuilder', () => {
 
     it('skips a settlement without lines', async () => {
         expect((await builder(settlement(), false, []).build(ctx, 'x')).kind).toBe('skip');
+    });
+
+    it('sends one document per organization, keyed by its own uuid, and the amounts add up to the settlement', async () => {
+        const part = (n: number, amount: number) => ({
+            uuid: `5000000${n}-0000-5000-8000-000000000000`,
+            number: `1000000001-0${n}`,
+            organizationId: `org-${n}`,
+            amount,
+            lines: [{ ...saleLine(n), rebateAmount: amount }],
+        });
+        const parts = [part(1, 9_000), part(2, 7_000), part(3, 4_000)];
+        const result = await builder(
+            settlement({ organizationIds: ['org-1', 'org-2', 'org-3'], amount: 20_000 }),
+            false,
+            [saleLine(1)],
+            {
+                partsOf: async () => parts,
+                recipientContract: async (_c: unknown, _r: string, org: string) => `k-${org}`,
+            },
+        ).build(ctx, 'x');
+        if (result.kind !== 'send') throw new Error('expected send');
+        const headers = result.events.map(e => e.payload).filter(p => p.type === 'ready');
+        expect(headers.map(h => h.settlementUuid)).toEqual(parts.map(p => p.uuid));
+        expect(headers.map(h => h.settlementNumber)).toEqual(parts.map(p => p.number));
+        expect(
+            headers.every(h => h.parentSettlementUuid === '11111111-1111-4111-8111-111111111111'),
+        ).toBe(true);
+        expect(headers.map(h => h.recipientContractId)).toEqual(['k-org-1', 'k-org-2', 'k-org-3']);
+        expect(headers.reduce((t, h) => t + (h.amount as number), 0)).toBe(20_000);
+    });
+
+    it('skips a settlement with a line that belongs to no organization', async () => {
+        const result = await builder(settlement({ organizationIds: ['a', 'b'] })).build(ctx, 'x');
+        expect(result.kind).toBe('skip');
     });
 });

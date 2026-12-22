@@ -2,11 +2,16 @@ import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { TransactionalConnection } from '@vendure/core';
 import { randomUUID } from 'crypto';
-import { RebateSettlementOutboundService } from '@mivend/plugin-rebate';
+import {
+    partUuid,
+    RebateSettlementOutboundService,
+    RebateSettlementPartsService,
+} from '@mivend/plugin-rebate';
 
 import { ctxQuery } from 'shared';
 
 import { outboundNoop, outboundSend, outboundSkip } from './outbound-gateway';
+import type { OutboundLine, RebateSettlementOutbound } from '@mivend/plugin-rebate';
 import type { OutboundBuildResult, OutboundEventDraft } from './outbound-gateway';
 
 const LINES_PER_CHUNK = 2000;
@@ -17,6 +22,7 @@ export class RebateSettlementReadyBuilder {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly settlements: RebateSettlementOutboundService,
+        private readonly parts: RebateSettlementPartsService,
     ) {}
 
     async build(ctx: RequestContext, settlementUuid: string): Promise<OutboundBuildResult> {
@@ -24,7 +30,7 @@ export class RebateSettlementReadyBuilder {
             this.connection,
             ctx,
             `SELECT id FROM integration_outbox WHERE event_type = 'rebate-settlement.ready'
-               AND payload ->> 'settlementUuid' = $1 AND status IN ('pending', 'published', 'failed') LIMIT 1`,
+               AND (payload ->> 'settlementUuid' = $1 OR payload ->> 'parentSettlementUuid' = $1) AND status IN ('pending', 'published', 'failed') LIMIT 1`,
             [settlementUuid],
         );
         if (queued) return outboundNoop('the settlement is already queued or sent');
@@ -34,18 +40,60 @@ export class RebateSettlementReadyBuilder {
             return outboundSkip('the partner had no counterparty in the period');
         if (!s.recipientErpId)
             return outboundSkip('no unambiguous recipient counterparty of the bonus');
-        if (s.organizationIds.length !== 1) {
-            return outboundSkip(
-                `${s.organizationIds.length} organizations in the contracts of the partner, one expected`,
-            );
-        }
-        if (!s.recipientContractErpId) {
-            return outboundSkip(
-                'the recipient counterparty of the bonus has no contract with the organization of the settlement',
-            );
-        }
+        if (s.organizationIds.length === 0)
+            return outboundSkip('no organization in the contracts of the partner');
         const lines = await this.settlements.loadLines(ctx, settlementUuid);
         if (lines.length === 0) return outboundSkip('the settlement has no lines');
+        const single = s.organizationIds.length === 1;
+        const documents = single
+            ? [
+                  {
+                      uuid: s.settlementUuid,
+                      number: s.settlementNumber,
+                      organizationId: s.organizationIds[0],
+                      amount: s.amount,
+                      lines,
+                  },
+              ]
+            : await this.parts.partsOf(
+                  ctx,
+                  { uuid: s.settlementUuid, number: s.settlementNumber },
+                  s.organizationIds,
+                  lines,
+              );
+        if (!documents) {
+            return outboundSkip(
+                'a line of the settlement cannot be assigned to one organization of its contracts',
+            );
+        }
+        const events: OutboundEventDraft[] = [];
+        for (const doc of documents) {
+            const contract = single
+                ? s.recipientContractErpId
+                : await this.parts.recipientContract(ctx, s.recipientErpId, doc.organizationId);
+            if (!contract) {
+                return outboundSkip(
+                    'the recipient counterparty of the bonus has no contract with the organization of the settlement',
+                );
+            }
+            events.push(...this.documentEvents(s, doc, contract, single));
+        }
+        return outboundSend(events);
+    }
+
+    private documentEvents(
+        s: RebateSettlementOutbound,
+        doc: {
+            uuid: string;
+            number: string;
+            organizationId: string;
+            amount: number;
+            lines: OutboundLine[];
+        },
+        recipientContractId: string,
+        single: boolean,
+    ): OutboundEventDraft[] {
+        const lines = doc.lines;
         const events: OutboundEventDraft[] = [];
         const chunkCount = Math.ceil(lines.length / LINES_PER_CHUNK);
         for (let i = 0; i < chunkCount; i++) {
@@ -53,7 +101,8 @@ export class RebateSettlementReadyBuilder {
                 payload: {
                     type: 'lines',
                     eventId: randomUUID(),
-                    settlementUuid: s.settlementUuid,
+                    settlementUuid: doc.uuid,
+                    ...(single ? {} : { parentSettlementUuid: s.settlementUuid }),
                     version: s.version,
                     chunkIndex: i,
                     chunkCount,
@@ -63,20 +112,26 @@ export class RebateSettlementReadyBuilder {
         }
         const common = {
             eventId: randomUUID(),
-            settlementUuid: s.settlementUuid,
-            settlementNumber: s.settlementNumber,
+            settlementUuid: doc.uuid,
+            settlementNumber: doc.number,
+            ...(single
+                ? {}
+                : {
+                      parentSettlementUuid: s.settlementUuid,
+                      parentSettlementNumber: s.settlementNumber,
+                  }),
             version: s.version,
             agreementUuid: s.agreementUuid,
             agreementNumber: s.agreementNumber,
             partnerUuid: s.partnerUuid,
             counterpartyIds: s.counterpartyErpIds,
             recipientCounterpartyId: s.recipientErpId,
-            recipientContractId: s.recipientContractErpId,
-            organizationId: s.organizationIds[0],
+            recipientContractId,
+            organizationId: doc.organizationId,
             periodFrom: s.periodFrom,
             periodTo: s.periodTo,
             currencyCode: s.currencyCode,
-            amount: s.amount,
+            amount: doc.amount,
             lineCount: lines.length,
             createdAt: s.createdAt.toISOString(),
         };
@@ -87,7 +142,10 @@ export class RebateSettlementReadyBuilder {
                     ? {
                           type: 'recovery',
                           ...common,
-                          linkedSettlementUuid: s.linkedSettlementUuid,
+                          linkedSettlementUuid:
+                              single || !s.linkedSettlementUuid
+                                  ? s.linkedSettlementUuid
+                                  : partUuid(s.linkedSettlementUuid, doc.organizationId),
                           linkedSettlementNumber: s.linkedSettlementNumber,
                           reason: `Returns after the payout of settlement ${s.linkedSettlementNumber}`,
                       }
@@ -99,6 +157,6 @@ export class RebateSettlementReadyBuilder {
                           settledBefore: s.settledBefore,
                       },
         });
-        return outboundSend(events);
+        return events;
     }
 }

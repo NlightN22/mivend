@@ -12,6 +12,7 @@ import { RebateSettlementAdjustment } from './entities/rebate-settlement-adjustm
 import { RebateGrowthBase } from './entities/rebate-growth-base.entity';
 import { RebateGrowthBaseService } from './rebate-growth-base.service';
 import { RebateSettlementLine } from './entities/rebate-settlement-line.entity';
+import { RebateSettlementPart } from './entities/rebate-settlement-part.entity';
 import { RebateSettlementLinesReadService } from './rebate-settlement-lines-read.service';
 import { RebateSettlementLinesResolver } from './rebate-settlement-lines.resolver';
 import { rebateSettlementLinesSchema } from './rebate-settlement-lines.schema';
@@ -48,6 +49,7 @@ import { mechanismTemplateSchema } from './templates/mechanism-template.schema';
 import { MechanismTemplateSeed } from './templates/mechanism-template-seed';
 import { MechanismTemplateService } from './templates/mechanism-template.service';
 import { RebateSettlementOutboundService } from './rebate-settlement-outbound.service';
+import { RebateSettlementPartsService } from './rebate-settlement-parts.service';
 import { RebateTransferStatusService } from './rebate-transfer-status.service';
 import { RebateApprovalPort } from './rebate-approval.port';
 import { RebateApprovalService } from './rebate-approval.service';
@@ -147,6 +149,7 @@ import {
         RebateSettlement,
         RebateSettlementAdjustment,
         RebateSettlementLine,
+        RebateSettlementPart,
         RebateGrowthBase,
         RebateProgram,
         RebateProgramParticipation,
@@ -194,6 +197,7 @@ import {
         RebateSettlementResendPort,
         RebateTransferStatusService,
         RebateSettlementOutboundService,
+        RebateSettlementPartsService,
         RebateAgreementService,
         RebateApprovalService,
         RebateRecipientChangeService,
@@ -231,6 +235,7 @@ import {
         RebateAccrualService,
         RebateSettlementService,
         RebateSettlementOutboundService,
+        RebateSettlementPartsService,
         RebateFactPort,
         RebateSalesLinesPort,
         RebatePaymentPort,
