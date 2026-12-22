@@ -134,10 +134,15 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         roleCode,
         permission: 'CreatePartner',
     })),
-    ...['manager', 'department-head', 'marketer'].map(roleCode => ({
+        ...['manager', 'marketer'].map(roleCode => ({
         release: '1.1.208',
         roleCode,
         permission: 'ManageRebateAgreement',
+    })),
+    ...['ReadRebate', 'ManageRebateAgreement'].map(permission => ({
+        release: '1.1.213',
+        roleCode: 'operator',
+        permission,
     })),
 ];
 

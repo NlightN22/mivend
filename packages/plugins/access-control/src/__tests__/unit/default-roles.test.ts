@@ -139,3 +139,22 @@ describe('default roles: the territory head right (#513)', () => {
         ]);
     });
 });
+
+describe('default roles: the rebate agreement right', () => {
+    it('operator, manager, marketer and general director create it; the department head does not', async () => {
+        const holders = DEFAULT_ROLES.filter(r => r.permissions.includes('ManageRebateAgreement'));
+        expect(holders.map(r => r.code).sort()).toEqual([
+            'general-director',
+            'manager',
+            'marketer',
+            'operator',
+        ]);
+        expect(byCode('operator')).toContain('ReadRebate');
+        const { PERMISSIONS_ADDED_BY_RELEASE } = await import('../../default-role-release-grants');
+        const granted = PERMISSIONS_ADDED_BY_RELEASE.filter(
+            g => g.permission === 'ManageRebateAgreement',
+        ).map(g => g.roleCode);
+        expect(granted).not.toContain('department-head');
+        expect(granted).toContain('operator');
+    });
+});

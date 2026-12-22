@@ -37,6 +37,8 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadPartners',
             'RequestDiscountGrantApproval',
             'CreatePartner',
+            'ReadRebate',
+            'ManageRebateAgreement',
         ],
         accessScopeConfig: {
             counterparty: 'department',
@@ -134,7 +136,6 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'BeTerritoryAssignee',
             'ReadRebate',
             'ReviewRebateSettlement',
-            'ManageRebateAgreement',
         ],
         accessScopeConfig: {
             counterparty: 'department',

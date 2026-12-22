@@ -169,7 +169,7 @@ Each role of ADR-010 has its own right (actions, not roles; roles are data edite
 | Right | Opens | Default roles |
 | --- | --- | --- |
 | `ReadRebate` | rebate reads and registries; whatever names a partner also needs `ReadPartners` | general director, marketer, department head, manager |
-| `ManageRebateAgreement` | individual agreements | general director |
+| `ManageRebateAgreement` | individual agreements | operator, manager, marketer, general director |
 | `ManageRebateProgram` | mass programs, joining and leaving | general director, marketer |
 | `RecordRebateAcceptance` | record, on behalf of a partner, its acceptance of the terms of a program; needs `ReadPartners` and the partner in the caller's hierarchy | general director, manager (release 1.1.192) |
 | `ReviewRebateSettlement` | prepare and submit a settlement for approval, send a refused one to the ERP again | general director, department head, manager |
