@@ -35,7 +35,7 @@ describe('special terms coverage line', () => {
     it('says what the terms cover, in both languages', async () => {
         expect(coverage(await benefit({}))).toBe('The terms cover all products.');
         expect(coverage(await benefit({ facetCode: 'maker' }))).toBe(
-            'The terms cover every product by Manufacturer.',
+            'Choose a value of Manufacturer: without one the terms cover no product.',
         );
         expect(coverage(await benefit({ facetCode: 'maker', facetValueCode: 'zic' }))).toBe(
             'The terms cover products by Manufacturer: ZIC.',

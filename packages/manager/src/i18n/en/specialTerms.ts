@@ -10,7 +10,7 @@ export default {
         allProducts: 'All products',
         anyValue: 'Any value',
         coversAll: 'The terms cover all products.',
-        coversFacet: 'The terms cover every product by {facet}.',
+        coversFacet: 'Choose a value of {facet}: without one the terms cover no product.',
         coversValue: 'The terms cover products by {facet}: {value}.',
         selectPriceType: 'Select a price type',
         allCustomers: 'For all counterparties (company-wide)',
