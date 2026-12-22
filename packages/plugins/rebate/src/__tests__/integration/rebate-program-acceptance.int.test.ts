@@ -159,9 +159,11 @@ describe('RebateProgramAcceptanceService on real Postgres', () => {
         await db.query(`UPDATE rebate_program_participation SET "publishedToClient" = true`);
         await acceptances.accept(ctx, uuid, PARTNER_A, 1, CLIENT);
         await acceptances.accept(ctx, uuid, PARTNER_B, 1, MANAGER);
-        expect(await acceptances.list(ctx, uuid, null, null, 10)).toHaveLength(2);
-        expect(await acceptances.list(ctx, uuid, PARTNER_B, null, 10)).toHaveLength(1);
-        expect(await acceptances.list(ctx, uuid, null, [], 10)).toEqual([]);
-        expect(await acceptances.list(ctx, uuid, null, ['no-such-owner'], 10)).toEqual([]);
+        expect(await acceptances.list(ctx, uuid, null, { owners: null }, 10)).toHaveLength(2);
+        expect(await acceptances.list(ctx, uuid, PARTNER_B, { owners: null }, 10)).toHaveLength(1);
+        expect(await acceptances.list(ctx, uuid, null, { owners: [] }, 10)).toEqual([]);
+        expect(await acceptances.list(ctx, uuid, null, { owners: ['no-such-owner'] }, 10)).toEqual(
+            [],
+        );
     });
 });

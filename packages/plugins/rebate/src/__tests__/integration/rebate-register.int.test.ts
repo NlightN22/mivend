@@ -45,7 +45,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await db.query(
-        `TRUNCATE partner, rebate_agreement, rebate_accrual_slice, rebate_settlement, administrator, staff_position, partner_owner_assignment, territory, territory_assignee,
+        `TRUNCATE partner, partner_counterparty, rebate_agreement, rebate_accrual_slice, rebate_settlement, administrator, staff_position, partner_owner_assignment, territory, territory_assignee,
          partner_territory_member RESTART IDENTITY`,
     );
     await db.query(
@@ -246,7 +246,7 @@ describe('RebateRegisterService mine and department switch', () => {
         owners: string[] | null,
         filter?: Record<string, unknown>,
     ): Promise<unknown[]> =>
-        (await service.agreements(ctx, { filter, sort: { number: 'ASC' } }, owners)).items.map(
+        (await service.agreements(ctx, { filter, sort: { number: 'ASC' } }, { owners })).items.map(
             r => r.number,
         );
 
@@ -256,12 +256,57 @@ describe('RebateRegisterService mine and department switch', () => {
         expect(await numbers(['1', '99'])).toEqual(['1001']);
         expect(await numbers(['99'])).toEqual([]);
         expect(await numbers([])).toEqual([]);
-        expect((await service.settlements(ctx, {}, ['1'])).totalItems).toBe(2);
-        expect((await service.settlements(ctx, {}, [])).totalItems).toBe(0);
+        expect((await service.settlements(ctx, {}, { owners: ['1'] })).totalItems).toBe(2);
+        expect((await service.settlements(ctx, {}, { owners: [] })).totalItems).toBe(0);
     });
 
     it('is ANDed with the filter of the user, so it never widens it', async () => {
         expect(await numbers(['1'], { status: { eq: 'draft' } })).toEqual([]);
         expect(await numbers(['1'], { number: { eq: '1001' } })).toEqual(['1001']);
+    });
+});
+
+describe('RebateRegisterService linked reach', () => {
+    const linkedNumbers = async (
+        visible: { sql: string; params: Record<string, unknown> } | null,
+    ) =>
+        (
+            await service.agreements(
+                ctx,
+                { sort: { number: 'ASC' } },
+                { owners: null, linked: { visible } },
+            )
+        ).items.map(r => String(r.number));
+    const link = (partnerId: number, counterpartyId: number, validTo: string | null) =>
+        db.query(
+            `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom", "validTo") VALUES ($1, $2, '2000-01-01', $3)`,
+            [partnerId, counterpartyId, validTo],
+        );
+
+    it('reaches a partner through a visible counterparty and nothing else', async () => {
+        await link(1, 10, null);
+        await link(2, 20, null);
+        const visible = {
+            sql: 'SELECT CAST(10 AS text) UNION SELECT CAST(:extra AS text)',
+            params: { extra: 11 },
+        };
+        expect(await linkedNumbers(visible)).toEqual(['1001']);
+        expect(await linkedNumbers(null)).toEqual(['1001', '1002', '1003']);
+        expect(
+            (await service.settlements(ctx, {}, { owners: null, linked: { visible } })).totalItems,
+        ).toBe(2);
+    });
+
+    it('ignores a closed link and a counterparty the caller cannot see', async () => {
+        await link(1, 10, '2020-01-01');
+        await link(2, 20, null);
+        expect(await linkedNumbers({ sql: 'SELECT CAST(10 AS text)', params: {} })).toEqual([]);
+    });
+
+    it('also honours the registry switch', async () => {
+        await link(1, 10, null);
+        const visible = { sql: 'SELECT CAST(10 AS text)', params: {} };
+        const reach = { owners: ['99'], linked: { visible } };
+        expect((await service.agreements(ctx, {}, reach)).items).toEqual([]);
     });
 });

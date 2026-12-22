@@ -19,6 +19,7 @@ import {
 } from './rebate-register-query';
 import { agreementGoalSql } from './rebate-goal';
 import { toAgreementItem, type AgreementRow } from './rebate-register-item';
+import { REACH_ALL, type PartnerReach } from './rebate-partner-reach';
 import { registerOwners } from './rebate-register-owners';
 import {
     SETTLEMENT_SOURCE_JOIN,
@@ -50,9 +51,9 @@ export class RebateRegisterService {
     async agreements(
         ctx: RequestContext,
         input: RegisterListInput | null | undefined,
-        ownerIds: string[] | null = null,
+        reach: PartnerReach = REACH_ALL,
     ): Promise<RegisterPage<Record<string, unknown>>> {
-        const list = buildList(AGREEMENT_CONFIG, input ?? {}, ownerIds);
+        const list = buildList(AGREEMENT_CONFIG, input ?? {}, reach);
         const total = await this.count(ctx, AGREEMENT_FROM, list, input);
         const rows = await this.page<AgreementRow>(
             ctx,
@@ -88,9 +89,9 @@ export class RebateRegisterService {
     async settlements(
         ctx: RequestContext,
         input: RegisterListInput | null | undefined,
-        ownerIds: string[] | null = null,
+        reach: PartnerReach = REACH_ALL,
     ): Promise<RegisterPage<Record<string, unknown>>> {
-        const list = buildList(SETTLEMENT_CONFIG, input ?? {}, ownerIds);
+        const list = buildList(SETTLEMENT_CONFIG, input ?? {}, reach);
         const total = await this.count(ctx, SETTLEMENT_FROM, list, input);
         const items = await this.page<Record<string, unknown>>(
             ctx,

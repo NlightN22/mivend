@@ -3,9 +3,11 @@ import {
     SETTLEMENT_SOURCE_JOIN,
     SOURCE_CURRENCY,
     SOURCE_PARTNER_UUID,
+    reachSql,
     recipientLeftSql,
+    type PartnerReach,
 } from '@mivend/plugin-rebate';
-import { ctxQueryBounded, partnerOwnerSql } from 'shared';
+import { ctxQueryBounded } from 'shared';
 
 import { ANSWERED_VERSION_JOIN } from './rebate-erp-answered-version';
 import type { SettlementFacts } from './rebate-erp-reconciliation';
@@ -14,6 +16,7 @@ export const FACTS_CEILING = 20_000;
 
 export interface FactsScope {
     ownerIds: string[] | null;
+    linked?: PartnerReach['linked'];
     periodFrom?: string | null;
     periodTo?: string | null;
 }
@@ -49,8 +52,8 @@ export async function loadFacts(
                ELSE "st"."amount" + "st"."adjustmentAmount" > 0 END)`,
         `${SOURCE_PARTNER_UUID} IS NOT NULL`,
     ];
-    if (scope.ownerIds !== null)
-        where.push(clause(`${partnerOwnerSql('"p"."id"')}::text = ANY(?::text[])`, scope.ownerIds));
+    const reached = reachSql({ owners: scope.ownerIds, linked: scope.linked }, '"p"."id"', params);
+    if (reached) where.push(reached);
     if (scope.periodFrom) where.push(clause(`"st"."periodTo" >= ?::date`, scope.periodFrom));
     if (scope.periodTo) where.push(clause(`"st"."periodTo" <= ?::date`, scope.periodTo));
     const rows = await ctxQueryBounded<Row>(

@@ -29,12 +29,12 @@ export class RebateProgramAcceptanceResolver {
     ): Promise<RebateAcceptanceRow[]> {
         assertSeesPartners(ctx);
         if (args.partnerUuid) await this.visibility.assertPartner(ctx, args.partnerUuid);
-        const owners = await this.visibility.ownerIds(ctx);
+        const reach = await this.visibility.reach(ctx);
         return this.acceptances.list(
             ctx,
             args.programUuid,
             args.partnerUuid ?? null,
-            owners,
+            reach,
             clampTake(args.take),
         );
     }

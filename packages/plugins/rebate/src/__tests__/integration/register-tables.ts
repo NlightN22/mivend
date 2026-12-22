@@ -2,6 +2,9 @@ import type { DataSource } from 'typeorm';
 
 export async function createRegisterTables(db: DataSource): Promise<void> {
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
+    await db.query(
+        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
+    );
     await db.query(`CREATE TABLE rebate_agreement ("supersedesUuid" uuid, "commitmentTerms" jsonb, "scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
         currency varchar, status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "goalAmount" bigint,
         version int default 1, "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint)`);

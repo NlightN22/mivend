@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { ctxQuery, partnerOwnerSql, withAggregateLock } from 'shared';
+import { ctxQuery, withAggregateLock } from 'shared';
+
+import { reachSql, type PartnerReach } from './rebate-partner-reach';
 
 import type { RebateAcceptanceChannel } from './entities/rebate-program-acceptance.entity';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
@@ -93,17 +95,19 @@ export class RebateProgramAcceptanceService {
         ctx: RequestContext,
         programUuid: string,
         partnerUuid: string | null,
-        ownerIds: string[] | null,
+        reach: PartnerReach,
         take: number,
     ): Promise<RebateAcceptanceRow[]> {
+        const values: unknown[] = [programUuid, partnerUuid, take];
+        const reached = reachSql(reach, 'pt.id', values);
         return ctxQuery(
             this.connection,
             ctx,
             `SELECT ${COLUMNS} FROM rebate_program_acceptance a JOIN partner pt ON pt.uuid = a."partnerUuid"
               WHERE a."programUuid" = $1 AND ($2::uuid IS NULL OR a."partnerUuid" = $2)
-                AND ($3::text[] IS NULL OR ${partnerOwnerSql('pt.id')}::text = ANY($3::text[]))
-              ORDER BY a.id DESC LIMIT $4`,
-            [programUuid, partnerUuid, ownerIds, take],
+                ${reached ? `AND ${reached}` : ''}
+              ORDER BY a.id DESC LIMIT $3`,
+            values,
         );
     }
 

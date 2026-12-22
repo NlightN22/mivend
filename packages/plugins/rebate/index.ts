@@ -96,6 +96,7 @@ export type { RebateOverlapSender } from './src/overlap/rebate-overlap-approval.
 export { RebateOverlapService } from './src/overlap/rebate-overlap.service';
 export type { OverlapDecision, OverlapDecisionResult } from './src/overlap/rebate-overlap.service';
 export { RebateVisibilityService } from './src/rebate-visibility.service';
+export { reachSql, type PartnerReach } from './src/rebate-partner-reach';
 export { recipientLeftSql } from './src/rebate-settlement-recipient';
 export {
     SETTLEMENT_SOURCE_JOIN,

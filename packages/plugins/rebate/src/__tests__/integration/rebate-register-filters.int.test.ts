@@ -34,7 +34,7 @@ async function page(
     return service.agreements(
         ctx,
         { sort: { number: 'ASC' }, ...(filter ? { filter } : {}) },
-        owners,
+        { owners },
     );
 }
 const numbers = async (

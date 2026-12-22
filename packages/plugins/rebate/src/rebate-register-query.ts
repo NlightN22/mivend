@@ -8,9 +8,9 @@ import {
     type ListSort,
     partnerOwnerSql,
     partnerPrimaryTerritoryIdsSql,
-    ownershipClause,
 } from 'shared';
 
+import { REACH_ALL, reachSql, type PartnerReach } from './rebate-partner-reach';
 import { agreementBrandIdsSql, agreementWholeAssortmentSql } from './rebate-register-brand-sql';
 import { SOURCE_NUMBER } from './rebate-settlement-source';
 
@@ -42,8 +42,6 @@ const PARTNER_NAME: FieldSpec = {
     operators: ['contains', 'notContains'],
 };
 const PARTNER_ID = select(`${P}."id"::text`);
-
-const PARTNER_OWNER = `${partnerOwnerSql(`${P}."id"`)}::text`;
 
 const AGREEMENT_FIELDS: Record<string, FieldSpec> = {
     number: documentNumber(`${A}."number"`),
@@ -86,8 +84,6 @@ const SETTLEMENT_FIELDS: Record<string, FieldSpec> = {
 
 const LIMITS = { maxConditions: 20, maxValues: 100, maxTextLength: 200 };
 
-export const REGISTER_OWNER_SQL = PARTNER_OWNER;
-
 export const AGREEMENT_CONFIG: ListQueryConfig = {
     fields: AGREEMENT_FIELDS,
     sortable: ['number', 'partnerName', 'status', 'periodFrom', 'periodTo'],
@@ -118,12 +114,11 @@ export interface BuiltList {
 export function buildList(
     config: ListQueryConfig,
     input: RegisterListInput,
-    ownerIds: string[] | null = null,
+    reach: PartnerReach = REACH_ALL,
 ): BuiltList {
-    const clauses = [
-        listFilterClause(config, input.filter ?? undefined),
-        ownershipClause(REGISTER_OWNER_SQL, ownerIds),
-    ].filter(clause => clause !== null);
+    const clauses = [listFilterClause(config, input.filter ?? undefined)].filter(
+        clause => clause !== null,
+    );
     const values: unknown[] = [];
     const position = new Map<string, number>();
     const where = clauses.map(clause =>
@@ -137,6 +132,8 @@ export function buildList(
             return `$${index}`;
         }),
     );
+    const reached = reachSql(reach, `${P}."id"`, values);
+    if (reached) where.push(reached);
     return {
         where: where.length ? where.map(sql => `(${sql})`).join(' AND ') : 'true',
         orderBy: listSortSql(config, input.sort ?? undefined),

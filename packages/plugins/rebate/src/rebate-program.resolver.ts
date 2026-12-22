@@ -51,8 +51,8 @@ export class RebateProgramResolver {
         @Args() args: { programUuid: string; take?: number },
     ): Promise<Array<Record<string, unknown>>> {
         assertSeesPartners(ctx);
-        const owners = await this.visibility.ownerIds(ctx);
-        return this.reads.participants(ctx, args.programUuid, args.take, owners);
+        const reach = await this.visibility.reach(ctx);
+        return this.reads.participants(ctx, args.programUuid, args.take, reach);
     }
 
     @Query()

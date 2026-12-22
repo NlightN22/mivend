@@ -7,7 +7,7 @@ import {
     ownershipOwnerIds,
     seesPartners,
 } from '@mivend/plugin-access-control';
-import { RebateVisibilityService } from '@mivend/plugin-rebate';
+import { RebateVisibilityService, type PartnerReach } from '@mivend/plugin-rebate';
 
 import {
     RebateErpReconciliationService,
@@ -66,14 +66,20 @@ export class RebateErpReconciliationResolver {
         options: Options | undefined,
     ): Promise<{
         ownerIds: string[] | null;
+        linked?: PartnerReach['linked'];
         periodFrom?: string | null;
         periodTo?: string | null;
     }> {
         if (!seesPartners(ctx)) throw new ForbiddenError();
-        const ownerIds = await this.visibility.narrow(
+        const reach = await this.visibility.narrow(
             ctx,
             await ownershipOwnerIds(this.accessScope, ctx, options?.ownership),
         );
-        return { ownerIds, periodFrom: options?.periodFrom, periodTo: options?.periodTo };
+        return {
+            ownerIds: reach.owners,
+            linked: reach.linked,
+            periodFrom: options?.periodFrom,
+            periodTo: options?.periodTo,
+        };
     }
 }
