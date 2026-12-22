@@ -3,14 +3,12 @@ import type { RequestContext } from '@vendure/core';
 import {
     RebateApprovalService,
     RebateRecipientChangeService,
-    RebateOverlapService,
     RebateParticipationApprovalService,
     RebateProgramApprovalService,
     RebateSettlementApprovalService,
 } from '@mivend/plugin-rebate';
 import type { RebateApprovalOutcome } from '@mivend/plugin-rebate';
 
-import { REBATE_OVERLAP_APPROVAL_TYPE } from './rebate-overlap-body';
 import { REBATE_PARTICIPATION_APPROVAL_TYPE } from './rebate-participation-body';
 import { REBATE_PROGRAM_APPROVAL_TYPE } from './rebate-program-body';
 import { REBATE_SETTLEMENT_APPROVAL_TYPE } from './rebate-settlement-body';
@@ -43,7 +41,6 @@ export class RebateDocuments {
         private readonly agreements: RebateApprovalService,
         private readonly programs: RebateProgramApprovalService,
         private readonly settlements: RebateSettlementApprovalService,
-        private readonly overlaps: RebateOverlapService,
         private readonly participations: RebateParticipationApprovalService,
         private readonly recipientChanges: RebateRecipientChangeService,
     ) {}
@@ -61,20 +58,6 @@ export class RebateDocuments {
                         outcome,
                         comment,
                     }),
-            };
-        }
-        if (requestBody.approvalType === REBATE_OVERLAP_APPROVAL_TYPE) {
-            const partner = (requestBody.rebateOverlap as { partner: { id: string } }).partner.id;
-            return {
-                label: 'rebate overlap',
-                withLock: (ctx, work) => this.overlaps.withPartnerLock(ctx, partner, work),
-                apply: (ctx, outcome, approvalId) =>
-                    this.overlaps.applyDecision(
-                        ctx,
-                        uuid,
-                        outcome === 'returned' ? 'cancelled' : outcome,
-                        approvalId,
-                    ),
             };
         }
         if (requestBody.approvalType === REBATE_PARTICIPATION_APPROVAL_TYPE) {

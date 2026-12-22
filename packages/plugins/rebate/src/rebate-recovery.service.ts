@@ -12,7 +12,6 @@ import type { RebateBasis } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
 import type { SalesLine } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
-import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { accrualDelta, type Accrual } from './rebate-scale';
 import { fulfilmentProgress, fulfilmentScale } from './rebate-fulfilment';
 import { judgedByWeight, kilogramsOf, volumeScale } from './rebate-volume';
@@ -44,7 +43,6 @@ export class RebateRecoveryService {
         private readonly numbering: NumberingService,
         private readonly lines: RebateSettlementLinesService,
         private readonly facts: RebateFactPort,
-        private readonly overlap?: RebateOverlapShareService,
         private readonly bases?: RebateGrowthBaseService,
     ) {}
 
@@ -147,17 +145,7 @@ export class RebateRecoveryService {
                 basis.limit === null ? Infinity : Math.max(0, basis.limit - Number(paid.others));
             accrual = { ...raw, cumulative: Math.min(raw.cumulative, room) };
         }
-        // The paid amount went through the overlap policy, so the due one does too, for every metric.
-        const shared = this.overlap
-            ? await this.overlap.adjust(
-                  ctx,
-                  basis,
-                  { cumulative: accrual.cumulative, base },
-                  original.periodTo,
-              )
-            : null;
-        if (shared === 'unknown') return null;
-        const due = { ...accrual, cumulative: shared?.cumulative ?? accrual.cumulative };
+        const due = accrual;
         return { due, paid, assortment };
     }
 

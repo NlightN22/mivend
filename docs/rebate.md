@@ -62,7 +62,7 @@ sales lines in proportion to their amounts (the same line allocation as for the 
   start). The method is `definition.scaleMethod` of the template, not editable and carried over its new versions; such a
   template publishes only for `rebate-agreement` on `turnover`. An agreement copies it into `scaleMethod` on save.
 - **Money** (`scaleAmount` in `rebate-scale.ts`): the sum of the parts, rounded down once on the total; the limit caps it.
-  Accrual, settlement, recalculation, recovery after returns, overlap shares, the client's "if ended now", forecast and
+  Accrual, settlement, recalculation, recovery after returns, the client's "if ended now", forecast and
   amount at the goal, and the concession estimate of the approval request all use it.
 - **`ratePercent`** kept with slices, settlements and messages is the rate of the highest step reached, so
   `turnover x rate` is more than the amount. The Work contract has no scale-method field: the approver learns it from the
@@ -594,7 +594,7 @@ An agreement or a program can pay for growth of the turnover over a base. Owner 
 - **Fixing.** The settlement run reads the turnover of the source period through the same port once and stores it in `rebate_growth_base` (unique by agreement and interval, with the data date and the source), and copies it to the settlement as `baseFigure`. A repeat or parallel run reuses it (the partner and agreement locks serialize, the unique key backs it). It is never recomputed; a recalculation at review reuses it unless the manager ticks "read the base again" (`recalculateRebateSettlement(rereadBase: true)`), which replaces the stored figure with a fresh read. An unknown source makes the settlement wait (log "waits"), never a zero base.
 - **Zero or no base.** An effective base of zero or below pays nothing (state `no-base`), unless the agreement stores a minimum base, which then stands in for the base.
 - **Settlement lines.** The lines are the sale lines of the interval and the amount is spread over them as for turnover. **Recovery**: a return naming goods of the latest settled interval recalculates it without the returned goods on the stored fixed base (never a recomputed or net base), at the rate of the highest step then reached, and withholds the difference from what was paid (`docs/rebate-settlement-lines.md` "Growth").
-- **Overlap.** Growth is a different metric from turnover, so only the goods, period and counterparty guard applies: growth beside a turnover rebate of the same goods and period is refused with `OVERLAP` unless an approved overlap holds both. Two growth documents of one partner with overlapping periods always clash. In an approved overlap a growth competitor counts only with its fixed base; before that its payout is unknown and nothing is booked or settled for the set.
+- **Overlap.** Growth is a different metric from turnover, so only the goods, period and counterparty guard applies: growth beside a turnover rebate of the same goods and period is refused with `OVERLAP`. Two growth documents of one partner with overlapping periods always clash.
 - **Client view.** The terms (formula in words, source, minimum base, steps in percent) and the current turnover; the base figure and growth percent only after it is fixed (never a number before), never cost or margin.
 - **Template.** `rebate-growth` is in the catalog as a draft like `rebate-assortment`; `growth` is now a calculated metric, so the permitted role can publish it.
 - **Approval (Work).** Since Work 6.37.0 (pinned) a growth agreement is filed: `growth.basePeriod`, `baseFixedAfterPeriod: true`, `minimumBase`, the ladder `stepsPercent` and `judgedPerInterval: true`, with an unknown concession estimate (the route goes to the highest level), and a growth settlement carries `baseFigure` (the fixed base, a human source phrase, the data date). It failed closed with `CONTRACT_REJECTION` before. See `external-approvals.md` "Growth rebates".
@@ -602,7 +602,7 @@ An agreement or a program can pay for growth of the turnover over a base. Owner 
 
 ## Overlapping rebates (#503)
 
-Two rebates of one partner that overlap in period and goods are forbidden by default (the guard of the assortment metric work); an overlap is lifted only by a separate approval that applies a compatibility policy. Everything about it is in [`rebate-overlap.md`](rebate-overlap.md). Owner decision 2026-12-22: any overlap is refused outright, with no approval route and no threshold; a filter that cannot tell the programmes apart is reworked, not bypassed.
+Two rebates of one partner that overlap in period and goods are forbidden outright; no approval lifts it (owner 2026-12-22). Everything about it is in [`rebate-overlap.md`](rebate-overlap.md).
 
 ## Partner card
 

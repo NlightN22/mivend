@@ -13,7 +13,6 @@ export function useRebateTransition(agreementUuid: Ref<string | null>, onChanged
     const pending = ref<RebateTransition | 'publish' | 'unpublish' | null>(null);
     const busy = ref(false);
     const failure = ref('');
-    const overlap = ref(false);
 
     async function confirm(): Promise<void> {
         const uuid = agreementUuid.value;
@@ -21,7 +20,6 @@ export function useRebateTransition(agreementUuid: Ref<string | null>, onChanged
         if (!uuid || !move) return;
         busy.value = true;
         failure.value = '';
-        overlap.value = false;
         try {
             if (move === 'publish' || move === 'unpublish')
                 await publishRebate(uuid, move === 'publish');
@@ -30,8 +28,7 @@ export function useRebateTransition(agreementUuid: Ref<string | null>, onChanged
             onChanged();
         } catch (e) {
             const parts = rebateErrorParts(e);
-            overlap.value = parts?.code === 'OVERLAP';
-            if (overlap.value) pending.value = null;
+            if (parts?.code === 'OVERLAP') pending.value = null;
             const key = parts ? `partners.rebate.errors.${parts.code}` : '';
             failure.value = te(key)
                 ? t(key, { number: parts?.issues[0] ?? '' })
@@ -42,5 +39,5 @@ export function useRebateTransition(agreementUuid: Ref<string | null>, onChanged
         }
     }
 
-    return { pending, busy, failure, overlap, confirm };
+    return { pending, busy, failure, confirm };
 }

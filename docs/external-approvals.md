@@ -663,19 +663,9 @@ interval (`docs/rebate-settlement-lines.md`). The local request schema and cross
 `base` and `basePeriod`, a flag or minimum base only with `basePeriod`, `judgedPerInterval` not false, a target or a ladder,
 ascending ladder, and the maximum rate over scale and ladder; a body that breaks them is refused before sending.
 
-## Rebate overlap approvals (`rebate.overlap`, contract 6.36.0, #503)
+## Rebate overlap approvals (removed)
 
-`RebateOverlapService.request` queues the request in the rebate agreement outbox through `RebateOverlapApprovalPort`
-(`rebate-overlap-request.service.ts`, central only; the filing fails with `APPROVAL_UNAVAILABLE` where no sender is registered). Body:
-`rebate-overlap-body.ts`, checked before sending against the pinned schema and cross rules (uuid equal to `documentId`, period order,
-`capPercent` only for `cap`, `priority` only for `priority`, no repeated document, priority entries among the documents).
-`documentId` is the overlap uuid, `documentNumber` its number, `documentVersion` is always 1 (a changed overlap is a new overlap with its own
-uuid, so Work never sees a second version). Request currency: the currency of the filed document; `totalPayout` (minor units) is null when the
-documents' currencies differ or a document has no maximum, never zero. The period is the span from the earliest start to the latest end
-of the documents. A priority policy sends the full order: listed documents first, the rest by number. Results go through the shared result
-handler (`rebate-document.ts` picks the owner by `approvalType`): approved, rejected and cancelled call `RebateOverlapService.applyDecision`
-(a terminally refused request counts as cancelled); an unknown, repeated or already decided result changes nothing, and an approved result
-for documents changed since filing leaves the overlap superseded.
+Overlapping rebates are forbidden outright (owner 2026-12-22, `docs/rebate-overlap.md`): mivend no longer files `rebate.overlap` and ignores a result for it; the kind stays in the Work contract.
 
 ## Rebate settlement approvals (`rebate.settlement`, contract 6.28.0)
 

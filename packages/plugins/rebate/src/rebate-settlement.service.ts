@@ -15,8 +15,6 @@ import {
 } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
 import { assortmentCounts, type AssortmentProgress } from './rebate-assortment';
-import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
-import type { OverlapTrace } from './overlap/rebate-overlap-types';
 import { countedSince, judgedPerInterval, measureRebate } from './rebate-measure';
 import { RebateGrowthBaseService } from './rebate-growth-base.service';
 import type { GrowthBaseFigure, GrowthProgress } from './rebate-growth';
@@ -39,7 +37,6 @@ export class RebateSettlementService {
         private readonly lines: RebateSettlementLinesService,
         private readonly recovery: RebateRecoveryService,
         private readonly eventBus: EventBus,
-        private readonly overlap?: RebateOverlapShareService,
         private readonly bases?: RebateGrowthBaseService,
     ) {}
 
@@ -125,7 +122,6 @@ export class RebateSettlementService {
         | (EarnedRebate & {
               assortment?: AssortmentProgress | null;
               growth?: GrowthProgress | null;
-              trace?: OverlapTrace | null;
           })
         | null
     > {
@@ -139,18 +135,8 @@ export class RebateSettlementService {
                 basis.limit,
                 basis.scaleMethod,
             );
-            const shared = this.overlap
-                ? await this.overlap.adjust(
-                      ctx,
-                      basis,
-                      { cumulative: accrual.cumulative, base: fact.amount },
-                      factTo,
-                  )
-                : null;
-            if (shared === 'unknown') return null;
             return {
-                trace: shared?.trace ?? null,
-                amount: shared ? shared.cumulative : accrual.cumulative,
+                amount: accrual.cumulative,
                 factBase: fact.amount,
                 volumeKg: fact.volumeKg,
                 unweighedAmount: fact.unweighedAmount,
@@ -250,14 +236,6 @@ export class RebateSettlementService {
             ],
         );
         if (!row) return null;
-        if (due.trace) {
-            await ctxQuery(
-                this.connection,
-                ctx,
-                `UPDATE rebate_settlement SET "overlapTrace" = $2 WHERE uuid = $1`,
-                [row.uuid, JSON.stringify(due.trace)],
-            );
-        }
         await this.lines.store(ctx, row.uuid, sales, amount);
         await ctxQuery(
             this.connection,

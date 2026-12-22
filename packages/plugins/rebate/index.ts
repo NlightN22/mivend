@@ -95,10 +95,6 @@ export {
     type RebateReserveRef,
     RebateReserveUnreadableError,
 } from './src/rebate-reserve-rate.service';
-export { RebateOverlapApprovalPort } from './src/overlap/rebate-overlap-approval.port';
-export type { RebateOverlapSender } from './src/overlap/rebate-overlap-approval.port';
-export { RebateOverlapService } from './src/overlap/rebate-overlap.service';
-export type { OverlapDecision, OverlapDecisionResult } from './src/overlap/rebate-overlap.service';
 export { RebateVisibilityService } from './src/rebate-visibility.service';
 export { reachSql, type PartnerReach } from './src/rebate-partner-reach';
 export { recipientLeftSql } from './src/rebate-settlement-recipient';

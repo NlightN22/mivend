@@ -39,7 +39,6 @@ const createLink = computed(() =>
             v-if="agreement"
             :uuid="agreement.uuid"
             :status="agreement.status"
-            :partner-uuid="partnerUuid"
             @changed="emit('changed')"
         />
     </div>

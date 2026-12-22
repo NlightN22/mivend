@@ -107,12 +107,6 @@ import { RebateProgramAcceptance } from './entities/rebate-program-acceptance.en
 import { RebateProgramAcceptanceResolver } from './rebate-program-acceptance.resolver';
 import { rebateProgramAcceptanceSchema } from './rebate-program-acceptance.schema';
 import { RebateProgramAcceptanceService } from './rebate-program-acceptance.service';
-import { RebateOverlapApproval } from './entities/rebate-overlap-approval.entity';
-import { RebateOverlapApprovalPort } from './overlap/rebate-overlap-approval.port';
-import { RebateOverlapResolver } from './overlap/rebate-overlap.resolver';
-import { rebateOverlapSchema } from './overlap/rebate-overlap.schema';
-import { RebateOverlapService } from './overlap/rebate-overlap.service';
-import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { RebateAgreementContract } from './entities/rebate-agreement-contract.entity';
 import { RebateCoveredContractsService } from './signed-documents/rebate-covered-contracts.service';
 import { RebateDocumentSubjectService } from './signed-documents/rebate-document-subject.service';
@@ -156,7 +150,6 @@ import {
         RebateProgram,
         RebateProgramParticipation,
         RebateProgramAcceptance,
-        RebateOverlapApproval,
         RebateAgreementContract,
         RebateAgreementDocument,
     ],
@@ -169,9 +162,6 @@ import {
         RebateSignedDocumentsService,
         RebateCoveredContractsService,
         RebateDocumentSubjectService,
-        RebateOverlapService,
-        RebateOverlapShareService,
-        RebateOverlapApprovalPort,
         RebateAccrualService,
         RebateAccrualRunService,
         RebateAccrualReportNoticeService,
@@ -256,8 +246,6 @@ import {
         RebateSettlementApprovalService,
         RebateSettlementApprovalPort,
         RebateSettlementResendPort,
-        RebateOverlapService,
-        RebateOverlapApprovalPort,
         RebateVisibilityService,
     ],
     adminApiExtensions: {
@@ -271,7 +259,6 @@ import {
             ${rebatePartnerCardSchema}
             ${mechanismTemplateSchema}
             ${rebatePartiesSchema}
-            ${rebateOverlapSchema}
             ${rebateSignedDocumentsSchema}
             ${rebateAgreementDocumentSchema}
         `,
@@ -286,7 +273,6 @@ import {
             RebatePartnerCardResolver,
             MechanismTemplateResolver,
             RebatePartiesResolver,
-            RebateOverlapResolver,
             RebateSignedDocumentsResolver,
             RebateAgreementDocumentResolver,
             RebateAgreementCoveredContractsResolver,

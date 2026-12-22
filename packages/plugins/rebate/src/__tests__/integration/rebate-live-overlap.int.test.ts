@@ -47,9 +47,6 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_agreement ("fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, "supersedesUuid" uuid, "commitmentTerms" jsonb, metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', growth jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
         status varchar, "periodFrom" date, "periodTo" date)`);
     await db.query(
-        `CREATE TABLE rebate_overlap_approval (id serial primary key, "partnerUuid" uuid, status varchar, items jsonb)`,
-    );
-    await db.query(
         `CREATE TABLE rebate_program ("belowFloorAllowed" boolean not null default false, "fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, growth jsonb, metric varchar default 'turnover', id serial primary key, uuid uuid, number varchar, status varchar, "periodFrom" date, "periodTo" date)`,
     );
     await db.query(
@@ -63,9 +60,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-    await db.query(
-        `TRUNCATE rebate_overlap_approval, rebate_agreement, rebate_program, rebate_program_participation`,
-    );
+    await db.query(`TRUNCATE rebate_agreement, rebate_program, rebate_program_participation`);
 });
 
 describe('overlappingRebate ceiling', () => {
@@ -83,15 +78,6 @@ describe('overlappingRebate ceiling', () => {
 describe('overlappingRebate refusal (owner 2026-12-22: no approval lifts an overlap)', () => {
     it('names the clashing rebate when the goods overlap', async () => {
         await live(1);
-        expect(await run(null)).toBe('N1');
-    });
-
-    it('does not let an approved overlap approval lift the clash', async () => {
-        await live(1);
-        await db.query(
-            `INSERT INTO rebate_overlap_approval ("partnerUuid", status, items) VALUES ($1, 'approved', '[]')`,
-            [PARTNER],
-        );
         expect(await run(null)).toBe('N1');
     });
 

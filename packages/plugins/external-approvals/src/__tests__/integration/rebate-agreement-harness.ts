@@ -7,8 +7,6 @@ import {
     RebateApprovalPort,
     RebateFactPort,
     RebateApprovalService,
-    RebateOverlapApprovalPort,
-    RebateOverlapService,
     RebateParticipationApprovalService,
     RebateProgramApprovalPort,
     RebateProgramApprovalService,
@@ -34,7 +32,6 @@ import { RebateAgreementApprovalRequestService } from '../../rebate-agreement/re
 import { RebateAgreementRequestSenderService } from '../../rebate-agreement/rebate-agreement-request-sender.service';
 import { RebateAgreementResultHandler } from '../../rebate-agreement/rebate-agreement-result.handler';
 import { RebateDocuments } from '../../rebate-agreement/rebate-document';
-import { RebateOverlapApprovalRequestService } from '../../rebate-agreement/rebate-overlap-request.service';
 import { RebateProgramApprovalRequestService } from '../../rebate-agreement/rebate-program-request.service';
 import { RebateSettlementApprovalRequestService } from '../../rebate-agreement/rebate-settlement-request.service';
 import { approvalEvent } from '../fixtures/approval-event';
@@ -58,9 +55,6 @@ export interface RebateHarness {
     approvals: RebateApprovalService;
     programs: RebateProgramApprovalService;
     programRequests: RebateProgramApprovalRequestService;
-    overlaps: RebateOverlapService;
-    overlapRequests: RebateOverlapApprovalRequestService;
-    overlapPort: RebateOverlapApprovalPort;
     documents: RebateDocuments;
     settlements: RebateSettlementApprovalService;
     published: string[];
@@ -102,9 +96,6 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     );
     await dataSource.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, name varchar, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
-    );
-    await dataSource.query(
-        `CREATE TABLE rebate_overlap_approval (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar, items jsonb, mode varchar, "capPercent" numeric, priority jsonb, currency varchar, "totalPayout" bigint, "approvalRequestId" varchar, "createdByUserId" int, "createdAt" timestamp default now(), "updatedAt" timestamp default now())`,
     );
     await dataSource.query(
         `CREATE TABLE rebate_recipient_change (uuid uuid primary key, "agreementUuid" uuid, "counterpartyId" int, status varchar DEFAULT 'approval', "updatedAt" timestamp)`,
@@ -163,24 +154,10 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     await dataSource.query(
         `CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid, status varchar default 'joined', "recipientCounterpartyId" int)`,
     );
-    const overlapPort = new RebateOverlapApprovalPort();
-    const overlaps = new RebateOverlapService(
-        connection,
-        {} as never,
-        overlapPort,
-        {} as never,
-        new RebateFactPort(),
-    );
-    const overlapRequests = new RebateOverlapApprovalRequestService(connection, overlapPort, {
-        instanceType: 'central',
-        sourceId: 'mivend',
-    });
-    overlapRequests.onApplicationBootstrap();
     const documents = new RebateDocuments(
         approvals,
         programApprovals,
         settlements,
-        overlaps,
         new RebateParticipationApprovalService(connection, new RebateFactPort()),
         new RebateRecipientChangeService(connection, port, {
             getActorErpId: async () => null,
@@ -207,9 +184,6 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         approvals,
         programs: programApprovals,
         programRequests,
-        overlaps,
-        overlapRequests,
-        overlapPort,
         audience,
         documents,
         settlements,

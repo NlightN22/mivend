@@ -166,10 +166,9 @@ export function reviewFixture(schemaName: string): ReviewFixture {
             lines,
             new RebateRecoveryService(connection, numbering as never, lines, facts as never),
             eventBus as never,
-            undefined,
             f.bases,
         );
-        f.review = new RebateReviewService(connection, facts, lines, undefined, f.bases);
+        f.review = new RebateReviewService(connection, facts, lines, f.bases);
         const port = new RebateSettlementApprovalPort();
         port.register({ enqueue: async (_c, filing) => void f.filed.push(filing.settlementUuid) });
         f.approval = new RebateSettlementApprovalService(connection, eventBus as never, port, {

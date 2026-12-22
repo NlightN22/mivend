@@ -65,11 +65,6 @@ const WRITES: Array<[string, string, Record<string, unknown>]> = [
         `mutation($u: String!) { endRebateAgreement(uuid: $u) { uuid } }`,
         { u: UUID },
     ],
-    [
-        'requestRebateOverlapApproval',
-        `mutation($i: RequestRebateOverlapInput!) { requestRebateOverlapApproval(input: $i) { uuid } }`,
-        { i: { partnerUuid: UUID, kind: 'agreement', uuid: UUID, mode: 'largest-benefit' } },
-    ],
 ];
 const PROGRAM_WRITES: Array<[string, string, Record<string, unknown>]> = [
     [
@@ -283,8 +278,6 @@ describe('rebate API permissions', () => {
         'rebateProgress',
         'rebateSettlements',
         'rebateProgramProgress',
-        'rebateOverlapPreview',
-        'rebateOverlapsOfPartner',
     ];
 
     it.each(READS)('lets ReadRebate run %s', async (name, query) => {

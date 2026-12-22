@@ -8255,7 +8255,6 @@ type Mutation {
   Issues (or returns the unchanged) current proforma invoice snapshots of a placed, not cancelled order; changed content makes a new version. Idempotent per order content.
   """
   requestProformaInvoicesForOrder(orderId: ID!): [ProformaInvoice!]!
-  requestRebateOverlapApproval(input: RequestRebateOverlapInput!): RebateOverlapApproval!
 
   """A new recipient for a filed agreement, taken once its approval passes."""
   requestRebateRecipientChange(counterpartyId: ID!, uuid: String!): RebateAgreement!
@@ -14660,8 +14659,6 @@ type Query {
   rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
   rebateErpAnomalies(options: RebateErpOptions): RebateErpAnomalyList!
   rebateErpSummary(options: RebateErpOptions): RebateErpSummary!
-  rebateOverlapPreview(kind: String!, partnerUuid: String!, uuid: String!): RebateOverlapPreview
-  rebateOverlapsOfPartner(partnerUuid: String!): [RebateOverlapApproval!]!
   rebatePartnerCard(partnerUuid: String!): RebatePartnerCard!
   rebateProgram(uuid: String!): RebateProgram
 
@@ -15438,49 +15435,11 @@ type RebateGrowthProgress {
   state: String!
 }
 
-type RebateOverlapApproval {
-  capPercent: Float
-  currency: String!
-  documents: [RebateOverlapDocument!]!
 
-  """'largest-benefit', 'stacking', 'priority' or 'cap'."""
-  mode: String!
-  number: String!
-  priority: [String!]!
-
-  """'approval', 'approved', 'rejected', 'cancelled' or 'superseded'."""
-  status: String!
-  totalPayout: Float
-  uuid: String!
-}
-
-type RebateOverlapDocument {
-  """'agreement' or 'program'."""
-  kind: String!
-
-  """The most the document can pay; null when it has no limit."""
-  maxAmount: Float
-  number: String!
-  uuid: String!
-}
 
 """
 The set of overlapping rebates of one partner that a filing would hold.
 """
-type RebateOverlapPreview {
-  currency: String!
-  documents: [RebateOverlapDocument!]!
-  partnerUuid: String!
-  suggestedMode: String!
-
-  """The ceiling of the total rate set by the templates."""
-  templateMaxRatePercent: Float
-
-  """
-  Sum of the maximum amounts; null when any document has none, never zero.
-  """
-  totalPayout: Float
-}
 
 type RebatePartnerAgreement {
   agreement: RebateAgreement!
@@ -16172,18 +16131,6 @@ type ReportingHierarchyHead {
   name: String
 }
 
-input RequestRebateOverlapInput {
-  capPercent: Float
-
-  """'agreement' or 'program'."""
-  kind: String!
-  mode: String!
-  partnerUuid: String!
-
-  """Document keys (kind:uuid), first wins."""
-  priority: [String!]
-  uuid: String!
-}
 
 union RequestTwoFactorRecoveryResult = TwoFactorError | TwoFactorRecoveryRequested
 

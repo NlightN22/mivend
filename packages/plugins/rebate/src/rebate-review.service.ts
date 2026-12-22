@@ -8,7 +8,6 @@ import { RebateFactPort } from './rebate-fact-source';
 import { judgedPerInterval, measureRebate } from './rebate-measure';
 import { RebateGrowthBaseService } from './rebate-growth-base.service';
 import type { GrowthBaseFigure } from './rebate-growth';
-import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import {
     assertOpen,
@@ -30,7 +29,6 @@ export class RebateReviewService {
         private readonly connection: TransactionalConnection,
         private readonly facts: RebateFactPort,
         private readonly lines: RebateSettlementLinesService,
-        private readonly overlap?: RebateOverlapShareService,
         private readonly bases?: RebateGrowthBaseService,
     ) {}
 
@@ -113,17 +111,8 @@ export class RebateReviewService {
                 basis.limit,
                 basis.scaleMethod,
             );
-            const shared = this.overlap
-                ? await this.overlap.adjust(
-                      txCtx,
-                      basis,
-                      { cumulative: accrual.cumulative, base: turnover.amount },
-                      factTo,
-                  )
-                : null;
-            if (shared === 'unknown') throw new RebateReviewError('FACT_UNKNOWN');
             const room = basis.limit === null ? Infinity : basis.limit - others.due;
-            const cumulative = shared ? shared.cumulative : accrual.cumulative;
+            const cumulative = accrual.cumulative;
             const amount = Math.max(0, Math.min(cumulative - baseline, room));
             if (amount + settlement.adjustmentAmount < 0) {
                 throw new RebateReviewError('ADJUSTMENT_NEGATIVE');
@@ -146,7 +135,6 @@ export class RebateReviewService {
                 amount,
                 status: 'created',
                 reviewNote: null,
-                overlapTrace: shared?.trace ?? null,
                 baseFigure: growthBase ?? null,
             });
             await saveReviewed(this.connection, txCtx, settlement, ctx);

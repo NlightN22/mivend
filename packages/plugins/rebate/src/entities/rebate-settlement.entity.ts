@@ -4,7 +4,6 @@ import { Column, Entity, Index } from 'typeorm';
 
 import type { AssortmentCounts } from '../rebate-assortment';
 import type { GrowthBaseFigure } from '../rebate-growth';
-import type { OverlapTrace } from '../overlap/rebate-overlap-types';
 
 const money = { to: (v: number) => v, from: (v: string) => Number(v) };
 const kilograms = {
@@ -122,8 +121,4 @@ export class RebateSettlement extends UuidEntity {
     // The fixed base of a growth settlement, with its source and data date; null for another metric.
     @Column({ type: 'jsonb', nullable: true })
     baseFigure!: GrowthBaseFigure | null;
-
-    // The compatibility policy decision that cut the amount, null when no overlap approval applied.
-    @Column({ type: 'jsonb', nullable: true })
-    overlapTrace!: OverlapTrace | null;
 }

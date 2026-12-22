@@ -12,7 +12,6 @@ import {
 } from './rebate-basis';
 import { acceptanceMissing, type AcceptanceGate } from './rebate-acceptance-gate';
 import { RebateFactPort } from './rebate-fact-source';
-import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { scopeOwnerOf } from './rebate-turnover-filter';
 import { currentWindow, countedSince, measureRebate } from './rebate-measure';
 import type { SettlementPeriod } from './rebate-periods';
@@ -25,7 +24,6 @@ export class RebateAccrualService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly facts: RebateFactPort,
-        private readonly overlap?: RebateOverlapShareService,
     ) {}
 
     accrue(ctx: RequestContext, agreementUuid: string, asOf: string): Promise<AccrualOutcome> {
@@ -112,19 +110,7 @@ export class RebateAccrualService {
     ): Promise<AccrualOutcome> {
         const owner = scopeOwnerOf(basis);
         const fact = await measureRebate(this.facts, ctx, basis, counted.from, counted.to, owner);
-        const overlap = this.overlap;
-        if (fact)
-            return bookWindow(
-                this.connection,
-                ctx,
-                basis,
-                window,
-                to,
-                fact,
-                overlap &&
-                    ((cumulative, base) =>
-                        overlap.adjust(ctx, basis, { cumulative, base }, counted.to)),
-            );
+        if (fact) return bookWindow(this.connection, ctx, basis, window, to, fact);
         // Outside the program scope is not participating: nothing new, nothing booked is reversed.
         const outside =
             basis.programUuid && (await this.facts.isOutsideScope(ctx, owner, basis.partnerUuid));
