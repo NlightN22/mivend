@@ -72,6 +72,12 @@ const dashboardParts: typeof en = {
         title: 'Здоровье обмена',
         healthy: 'Все очереди обмена в порядке',
         open: 'Открыть здоровье обмена',
+        unsent: 'Заказы без отправки в учётную систему',
+        unsentLine: {
+            failed: '{stuck} оплаченных заказов со сбоем резерва (всего {total}), старейший {age}',
+            waiting:
+                '{stuck} оплаченных заказов слишком долго ждут подтверждения (всего {total}), старейший {age}',
+        },
         outbound: 'Исходящие',
         inbound: 'Входящие',
         outboundLine: '{type}: застряло {stuck}, до {retries} повторов, старейшая {age}',

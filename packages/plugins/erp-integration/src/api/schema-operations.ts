@@ -65,6 +65,8 @@ export const operations = `
         variantUnitHealth: VariantUnitHealth!
         "Orders currently refused by the ERP (Order.customFields.erpStatus = REJECTED), issue #204."
         rejectedOrderCount: Int!
+        "Portal orders without an order.confirmed: reservation FAILED, or waiting for the manager (issue #525)."
+        integrationUnsentOrderHealth: [IntegrationUnsentOrderHealth!]!
         "Orders with a failing ERP-requirement check, per check code and reason (issue #237)."
         orderCheckHealth: [OrderCheckHealthRow!]!
         "Failed and no-op inbox rows, newest first, server-side filtered/sorted/paginated (issue #200)."

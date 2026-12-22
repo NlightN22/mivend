@@ -152,6 +152,7 @@ import { HeldSendRedriveService } from './order-checks/held-send-redrive.service
 import { PointConfirmationExpiryService } from './order-checks/point-confirmation-expiry.service';
 import { createHeldSendRedriveTask } from './order-checks/held-send-redrive.scheduled-task';
 import { RejectedOrderHealthService } from './rejected-order-health.service';
+import { UnsentOrderHealthService } from './unsent-order-health.service';
 import { IntegrationEventListResolver } from './integration-event-list.resolver';
 import { IntegrationEventListService } from './integration-event-list.service';
 import { IntegrationInboxReplayStateService } from './integration-inbox-replay-state.service';
@@ -264,6 +265,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         ContractVersionClient,
         VariantUnitHealthService,
         RejectedOrderHealthService,
+        UnsentOrderHealthService,
         OrderCheckDataService,
         OrderLineAvailabilityService,
         OrderCheckProvidersRegistrar,

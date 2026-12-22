@@ -13,6 +13,7 @@ export interface AttentionItem {
 }
 
 export interface ExchangeAttention {
+    unsent: AttentionItem[];
     outbound: AttentionItem[];
     inbound: AttentionItem[];
 }
@@ -22,6 +23,17 @@ export async function fetchExchangeAttention(units: AgeUnits): Promise<ExchangeA
     const [outbox, streams] = await Promise.all([fetchOutboxHealth(), fetchStreamHealth()]);
     const now = Date.now();
     return {
+        unsent: outbox.integrationUnsentOrderHealth
+            .filter(r => r.attention)
+            .map(r => ({
+                key: r.kind,
+                name: r.kind,
+                count: r.stuck,
+                pending: r.count,
+                retries: 0,
+                age: formatAge(r.oldestAt, now, units),
+                error: null,
+            })),
         outbound: outbox.integrationOutboxHealth
             .filter(r => r.attention)
             .map(r => ({

@@ -14,3 +14,9 @@ export const OUTBOX_ATTENTION_RULE: ExchangeAttentionRule = {
 export const INBOX_ATTENTION_RULE: Pick<ExchangeAttentionRule, 'pendingOlderThanMinutes'> = {
     pendingOlderThanMinutes: 30,
 };
+
+// A portal order that has no order.confirmed because its reservation failed or still waits for a manager.
+export const UNSENT_ORDER_RULE = {
+    failedOlderThanMinutes: 30,
+    waitingOlderThanMinutes: 480,
+} as const;

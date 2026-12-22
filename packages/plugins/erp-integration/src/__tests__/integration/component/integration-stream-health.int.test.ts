@@ -19,6 +19,8 @@ import { IntegrationInboxService } from '../../../integration-inbox.service';
 import { VariantUnitHealthService } from '../../../variant-unit-health.service';
 import { OrderCheckHealthService } from '../../../order-checks/order-check-health.service';
 import { RejectedOrderHealthService } from '../../../rejected-order-health.service';
+import { UnsentOrderHealthService } from '../../../unsent-order-health.service';
+import type { OutboxHealthByEventType } from '../../../outbox-health';
 import { IntegrationOutboxHealthService } from '../../../integration-outbox-health.service';
 import { HELD_SKIP_REASON } from '../../../order-checks/order-send-hold.service';
 import { IntegrationOutboxEntry } from '../../../entities/integration-outbox-entry.entity';
@@ -67,6 +69,7 @@ beforeAll(async () => {
         new VariantUnitHealthService(createTestConnection(dataSource)),
         new RejectedOrderHealthService(createTestConnection(dataSource)),
         new OrderCheckHealthService(createTestConnection(dataSource)),
+        new UnsentOrderHealthService(createTestConnection(dataSource)),
     );
 });
 
@@ -216,18 +219,18 @@ describe('integrationOutboxHealth', () => {
     });
 
     describe('attention flag (#525)', () => {
-        const saveRow = (o: Record<string, unknown>) =>
+        const saveRow = (o: Record<string, unknown>): Promise<IntegrationOutboxEntry> =>
             dataSource.getRepository(IntegrationOutboxEntry).save({
                 eventId: randomUUID(),
                 eventType: 'order.confirmed',
                 payload: { orderId: 'o-1' },
                 ...o,
             });
-        const confirmed = async () =>
+        const confirmed = async (): Promise<OutboxHealthByEventType> =>
             (await resolver.integrationOutboxHealth(testRequestContext)).find(
                 r => r.eventType === 'order.confirmed',
             )!;
-        const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+        const ago = (minutes: number): Date => new Date(Date.now() - minutes * 60_000);
 
         it('is off for a fresh pending row with few retries and for held or skipped rows', async () => {
             await saveRow({ status: 'pending', retryCount: 5 });

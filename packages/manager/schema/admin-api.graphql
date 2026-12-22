@@ -6196,6 +6196,18 @@ type IntegrationStreamHealthReport {
   versionDrift: ContractVersionDrift!
 }
 
+type IntegrationUnsentOrderHealth {
+  attention: Boolean!
+  count: Int!
+
+  """failed | waiting"""
+  kind: String!
+  oldestAt: DateTime
+
+  """Orders older than the rule (exchange-attention-rule.ts)."""
+  stuck: Int!
+}
+
 """Returned if the user authentication credentials are not valid"""
 type InvalidCredentialsError implements ErrorResult {
   authenticationError: String!
@@ -14202,6 +14214,11 @@ type Query {
   One row per stream: union of the event contract, configured topics and inbox rows, with Kafka lag, inbox backlog and drift (issue #195).
   """
   integrationStreamHealth: IntegrationStreamHealthReport!
+
+  """
+  Portal orders without an order.confirmed: reservation FAILED, or waiting for the manager (issue #525).
+  """
+  integrationUnsentOrderHealth: [IntegrationUnsentOrderHealth!]!
   job(jobId: ID!): Job
   jobBufferSize(bufferIds: [String!]): [JobBufferSize!]!
   jobQueues: [JobQueue!]!

@@ -23,12 +23,14 @@ onMounted(async () => {
     <MvBlockError v-if="failed" :title="t('common.blockLoadFailed')" message="" />
     <div v-else-if="attention" class="exchange-attention" data-testid="exchange-attention">
         <p
-            v-if="!attention.outbound.length && !attention.inbound.length"
+            v-if="
+                !attention.unsent.length && !attention.outbound.length && !attention.inbound.length
+            "
             class="exchange-attention__ok"
         >
             {{ t('dashboardParts.exchangeAttention.healthy') }}
         </p>
-        <template v-for="side in ['outbound', 'inbound'] as const" :key="side">
+        <template v-for="side in ['unsent', 'outbound', 'inbound'] as const" :key="side">
             <template v-if="attention[side].length">
                 <h3 class="exchange-attention__side">
                     {{ t(`dashboardParts.exchangeAttention.${side}`) }}
@@ -38,19 +40,28 @@ onMounted(async () => {
                         <MvStatusBadge variant="danger">{{ item.count }}</MvStatusBadge>
                         <span class="exchange-attention__text">
                             {{
-                                side === 'outbound'
-                                    ? t('dashboardParts.exchangeAttention.outboundLine', {
-                                          type: item.name,
-                                          stuck: item.count,
-                                          retries: item.retries,
-                                          age: item.age,
-                                      })
-                                    : t('dashboardParts.exchangeAttention.inboundLine', {
-                                          stream: item.name,
-                                          failed: item.count,
-                                          pending: item.pending,
-                                          age: item.age,
-                                      })
+                                side === 'unsent'
+                                    ? t(
+                                          `dashboardParts.exchangeAttention.unsentLine.${item.name}`,
+                                          {
+                                              stuck: item.count,
+                                              total: item.pending,
+                                              age: item.age,
+                                          },
+                                      )
+                                    : side === 'outbound'
+                                      ? t('dashboardParts.exchangeAttention.outboundLine', {
+                                            type: item.name,
+                                            stuck: item.count,
+                                            retries: item.retries,
+                                            age: item.age,
+                                        })
+                                      : t('dashboardParts.exchangeAttention.inboundLine', {
+                                            stream: item.name,
+                                            failed: item.count,
+                                            pending: item.pending,
+                                            age: item.age,
+                                        })
                             }}
                             <span v-if="item.error" class="exchange-attention__error">{{
                                 item.error

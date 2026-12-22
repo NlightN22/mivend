@@ -14,6 +14,8 @@ import type { VariantUnitHealth } from './variant-unit-health.service';
 import { OrderCheckHealthService } from './order-checks/order-check-health.service';
 import type { OrderCheckHealthRow } from './order-checks/order-check-health.service';
 import { RejectedOrderHealthService } from './rejected-order-health.service';
+import { UnsentOrderHealthService } from './unsent-order-health.service';
+import type { UnsentOrderHealth } from './unsent-order-health.service';
 import { IntegrationInboxHealthService } from './integration-inbox-health.service';
 import { IntegrationOutboxHealthService } from './integration-outbox-health.service';
 import type { OutboxHealthByEventType } from './outbox-health';
@@ -42,6 +44,7 @@ export class IntegrationStreamHealthResolver {
         private readonly variantUnits: VariantUnitHealthService,
         private readonly rejectedOrders: RejectedOrderHealthService,
         private readonly orderChecks: OrderCheckHealthService,
+        private readonly unsentOrders: UnsentOrderHealthService,
     ) {}
 
     @Query()
@@ -101,6 +104,15 @@ export class IntegrationStreamHealthResolver {
     )
     async rejectedOrderCount(@Ctx() ctx: RequestContext): Promise<number> {
         return this.rejectedOrders.getRejectedCount(ctx);
+    }
+
+    @Query()
+    @Allow(
+        CustomPermission.ManageErpIntegration.Permission,
+        CustomPermission.ReadExchangeHealth.Permission,
+    )
+    async integrationUnsentOrderHealth(@Ctx() ctx: RequestContext): Promise<UnsentOrderHealth[]> {
+        return this.unsentOrders.getUnsentOrders(ctx);
     }
 
     @Query()

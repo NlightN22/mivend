@@ -20,7 +20,7 @@ vi.mock('@mivend/ui-kit', () => ({
 }));
 
 const UNITS = { s: 's', min: 'min', h: 'h', d: 'd' };
-const outRow = (o: Record<string, unknown>) => ({
+const outRow = (o: Record<string, unknown>): Record<string, unknown> => ({
     eventType: 'order.confirmed',
     pending: 0,
     stuck: 0,
@@ -32,13 +32,18 @@ const outRow = (o: Record<string, unknown>) => ({
 });
 
 beforeEach(() => {
-    outbox.mockReset().mockResolvedValue({ integrationOutboxHealth: [], rejectedOrderCount: 0 });
+    outbox.mockReset().mockResolvedValue({
+        integrationOutboxHealth: [],
+        rejectedOrderCount: 0,
+        integrationUnsentOrderHealth: [],
+    });
     streams.mockReset().mockResolvedValue({ integrationStreamHealth: { streams: [] } });
 });
 
 describe('exchange attention', () => {
     it('keeps only the rows the server marked, with retries and the last error', async () => {
         outbox.mockResolvedValue({
+            integrationUnsentOrderHealth: [],
             integrationOutboxHealth: [
                 outRow({ eventType: 'contract.changed' }),
                 outRow({
@@ -60,6 +65,18 @@ describe('exchange attention', () => {
             error: 'registry 409',
         });
         expect(result.inbound).toEqual([]);
+    });
+
+    it('lists unsent paid orders as separate failed and waiting rows', async () => {
+        outbox.mockResolvedValue({
+            integrationOutboxHealth: [],
+            integrationUnsentOrderHealth: [
+                { kind: 'failed', count: 4, stuck: 4, oldestAt: null, attention: true },
+                { kind: 'waiting', count: 11, stuck: 0, oldestAt: null, attention: false },
+            ],
+        });
+        const result = await fetchExchangeAttention(UNITS);
+        expect(result.unsent.map(u => [u.name, u.count, u.pending])).toEqual([['failed', 4, 4]]);
     });
 
     it('lists an inbound stream with attention', async () => {
@@ -87,7 +104,7 @@ describe('exchange attention', () => {
         expect(result.inbound.map(i => [i.name, i.count, i.pending])).toEqual([['product', 2, 7]]);
     });
 
-    async function render() {
+    async function render(): Promise<ReturnType<typeof mount>> {
         const router = createRouter({ history: createMemoryHistory(), routes: [] });
         const w = mount(ExchangeAttentionPanel, { global: { plugins: [router, i18n] } });
         await flushPromises();
@@ -102,6 +119,7 @@ describe('exchange attention', () => {
 
     it('shows a row per stuck type and a link to the exchange pages', async () => {
         outbox.mockResolvedValue({
+            integrationUnsentOrderHealth: [],
             integrationOutboxHealth: [
                 outRow({ stuck: 5, pending: 5, maxRetryCount: 14, attention: true }),
             ],

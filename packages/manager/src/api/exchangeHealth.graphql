@@ -168,6 +168,13 @@ query ExchangeOutboxHealth {
         schemaSource
     }
     rejectedOrderCount
+    integrationUnsentOrderHealth {
+        kind
+        count
+        stuck
+        oldestAt
+        attention
+    }
 }
 
 query ExchangeHealthSnapshot {

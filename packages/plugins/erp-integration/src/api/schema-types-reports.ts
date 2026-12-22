@@ -23,6 +23,16 @@ export const reportTypes = `
         status: String!
     }
 
+    type IntegrationUnsentOrderHealth {
+        "failed | waiting"
+        kind: String!
+        count: Int!
+        "Orders older than the rule (exchange-attention-rule.ts)."
+        stuck: Int!
+        oldestAt: DateTime
+        attention: Boolean!
+    }
+
     type IntegrationOutboxHealth {
         eventType: String!
         pending: Int!

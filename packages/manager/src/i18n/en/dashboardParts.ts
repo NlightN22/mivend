@@ -70,6 +70,12 @@ export default {
         title: 'Exchange health',
         healthy: 'All exchange queues are healthy',
         open: 'Open exchange health',
+        unsent: 'Orders without a send to the ERP',
+        unsentLine: {
+            failed: '{stuck} paid orders with a failed reservation ({total} in all), oldest {age}',
+            waiting:
+                '{stuck} paid orders waiting for confirmation too long ({total} waiting), oldest {age}',
+        },
         outbound: 'Outgoing',
         inbound: 'Incoming',
         outboundLine: '{type}: {stuck} stuck, up to {retries} retries, oldest {age}',
