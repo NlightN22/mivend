@@ -30,7 +30,7 @@ const VISIBLE: Record<'manager-a' | 'manager-b' | 'head-a' | 'director', Key[]> 
     director: ['own', 'foreign', 'team'],
 };
 
-// The partner of manager-a also holds b-own, which manager-a cannot see; the foreign partner holds b-team.
+// The partner of manager-a also holds b-own, outside his own scope but his through the partner he owns; the foreign partner holds b-team.
 beforeAll(async () => {
     const director = await staffToken('director');
     await freeFromSeedPartner(director, ['a-own', 'a-free', 'b-team', 'b-own']);
@@ -83,18 +83,18 @@ describe('partner visibility by scope', () => {
 });
 
 describe('partner counterparties of a partner', () => {
-    it('hide the counterparties the owner cannot see, in the list and the count', async () => {
+    it('show the owner every counterparty of the partner, also one outside his own scope', async () => {
         const manager = await staffToken('manager-a');
         const linked = await admin<{
             partnerCounterparties: { totalItems: number; items: { name: string }[] };
         }>(manager, LINKED, { id: ids.own });
         expect(linked.errors).toEqual([]);
-        expect(linked.data!.partnerCounterparties.totalItems).toBe(1);
-        expect(JSON.stringify(linked.data)).not.toContain('b-own');
+        expect(linked.data!.partnerCounterparties.totalItems).toBe(2);
+        expect(JSON.stringify(linked.data)).toContain('b-own');
         const one = await admin<{ partner: { counterpartyCount: number } }>(manager, ONE, {
             id: ids.own,
         });
-        expect(one.data!.partner.counterpartyCount).toBe(1);
+        expect(one.data!.partner.counterpartyCount).toBe(2);
         const all = await admin<{ partnerCounterparties: { totalItems: number } }>(
             await staffToken('director'),
             LINKED,

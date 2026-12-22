@@ -8,6 +8,7 @@ import { freeFromSeedPartner, restoreToSeedPartner, seedPartnerId } from './free
 
 const SUMMARY = `query($ids: [ID!]!) { partnerCommitmentSummaries(partnerIds: $ids) { partnerId worstState counts { unknown } partiallyVisible } }`;
 const SEEDED_SUMMARY = `query($ids: [ID!]!) { partnerCommitmentSummaries(partnerIds: $ids) { partnerId worstState counts { unknown onTrack } counterpartiesWithCommitments counterpartiesVisible partiallyVisible } }`;
+const SET_OWNER = `mutation($p: ID!, $a: ID!) { setPartnerOwner(partnerId: $p, administratorId: $a) { ownerAdministratorId } }`;
 const FIND = `query($n: String!) { partners(options: { take: 1, filter: { name: { eq: $n } } }) { items { id } } }`;
 
 describe('partner commitment summaries', () => {
@@ -220,6 +221,7 @@ describe('partner commitment summaries with live commitments', () => {
             const home = await seedPartnerId(root);
             await admin(root, UNLINK, { p: partners.partial, c: seed().counterparties['b-team'] });
             await admin(root, LINK, { p: home, c: seed().counterparties['b-team'] });
+            await admin(root, SET_OWNER, { p: partners.partial, a: seed().admins['head-a'] });
         }
     });
 
