@@ -1,4 +1,10 @@
-import { httpsLink } from '../request-links';
+import {
+    contractUrlFor,
+    customerUrlFor,
+    httpsLink,
+    linksField,
+    type RequestLink,
+} from '../request-links';
 import { reviewIdempotencyKey } from '../plan-review/plan-review-body';
 
 export const COMMITMENT_DECISION_KIND = 'contract.commitment-decision';
@@ -17,6 +23,7 @@ export interface CommitmentDecisionFacts {
     kind: string;
     target: string;
     contractId: number;
+    counterpartyId: number;
     contractUuid: string;
     contractNumber: string;
     currency: string | null;
@@ -42,6 +49,7 @@ export interface CommitmentDecisionBody {
     businessKey: string;
     revision: number;
     assignee: { system: 'erp'; id: string };
+    links?: RequestLink[];
     commitmentDecision?: Record<string, unknown>;
     closed?: true;
     resolution?: string;
@@ -108,6 +116,10 @@ export function buildCommitmentDecisionBody(input: {
         businessKey: input.businessKey,
         revision: input.revision,
         assignee: { system: 'erp', id: facts.ownerErpId },
+        ...linksField([
+            ['contract', contractUrlFor(input.managerPublicUrl, facts.contractId)],
+            ['counterparty', customerUrlFor(input.managerPublicUrl, facts.counterpartyId)],
+        ]),
         commitmentDecision: {
             contractNumber: clip(facts.contractNumber, 64),
             commitmentNumber: clip(facts.commitmentNumber, 64),

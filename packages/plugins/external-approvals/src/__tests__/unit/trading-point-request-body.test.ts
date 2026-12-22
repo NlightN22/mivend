@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import { approvalBodyViolations } from '../../request-contract/request-contract';
 import {
     buildTradingPointBody,
@@ -55,5 +56,22 @@ describe('trading point approval body', () => {
 
         expect(approvalBodyViolations(body)).toEqual([]);
         expect('participants' in body).toBe(managerErpId !== null);
+    });
+});
+
+describe('Work 7.0.0 links (trading-point.change)', () => {
+    it('names the counterparty and the trading point', () => {
+        const body = buildTradingPointBody(
+            {
+                changeUuid: '11111111-1111-4111-8111-111111111111',
+                initiator: { id: '7', name: 'Portal User' },
+                managerErpId: 'm1',
+                point: { id: 'p', name: 'Site' },
+                client: { id: 3, erpId: 'c', name: 'Client' },
+                changes: [],
+            },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
+        );
+        expectLinkKinds(body, ['counterparty', 'trading-point', 'document']);
     });
 });

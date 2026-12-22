@@ -34,3 +34,48 @@ export const partnerUrlFor = (base: string | undefined, partnerId: number): stri
 
 export const contractUrlFor = (base: string | undefined, contractId: number): string | undefined =>
     httpsLink(base, `/contracts/${contractId}`);
+
+export type LinkKind =
+    | 'counterparty'
+    | 'contract'
+    | 'partner'
+    | 'order'
+    | 'agreement'
+    | 'programme'
+    | 'settlement'
+    | 'document'
+    | 'trading-point';
+
+export interface RequestLink {
+    kind: LinkKind;
+    url: string;
+}
+
+export const MAX_REQUEST_LINKS = 20;
+
+export const tradingPointUrlFor = (
+    base: string | undefined,
+    counterpartyId: number,
+    pointId: string,
+): string | undefined =>
+    httpsLink(base, `/customers/${counterpartyId}?tradingPoint=${encodeURIComponent(pointId)}`);
+
+// The service refuses a repeated kind and address, so each pair goes once; a link that could not be built is left out.
+export function requestLinks(entries: Array<[LinkKind, string | undefined]>): RequestLink[] {
+    const seen = new Set<string>();
+    const links: RequestLink[] = [];
+    for (const [kind, url] of entries) {
+        const key = `${kind} ${url}`;
+        if (!url || seen.has(key) || links.length >= MAX_REQUEST_LINKS) continue;
+        seen.add(key);
+        links.push({ kind, url });
+    }
+    return links;
+}
+
+export const linksField = (
+    entries: Array<[LinkKind, string | undefined]>,
+): { links?: RequestLink[] } => {
+    const links = requestLinks(entries);
+    return links.length ? { links } : {};
+};

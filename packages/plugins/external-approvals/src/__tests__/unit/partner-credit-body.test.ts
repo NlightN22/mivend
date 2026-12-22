@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import { approvalBodyViolations } from '../../request-contract/request-contract';
 
 import {
@@ -212,5 +213,15 @@ describe('buildPartnerCreditBody with levels', () => {
         const { partnerCreditChange } = buildPartnerCreditBody(facts, options);
         expect(partnerCreditChange).not.toHaveProperty('counterpartyLines');
         expect(partnerCreditChange).not.toHaveProperty('contractLines');
+    });
+});
+
+describe('Work 7.0.0 links (partner.credit-change)', () => {
+    it('names the partner and the document', () => {
+        const body = buildPartnerCreditBody(
+            { ...facts, partnerId: 4 },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
+        );
+        expectLinkKinds(body, ['partner', 'document']);
     });
 });

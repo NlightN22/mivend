@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import { bodyOptions } from '../fixtures/credit-facts';
 import { discountFacts } from '../fixtures/discount-facts';
 import { chooseInitiator } from '../../discount-facts';
@@ -74,5 +75,14 @@ describe('chooseInitiator', () => {
         expect(chooseInitiator([{ setterErpId: null }], 'm')).toBe('m');
         expect(chooseInitiator([{ setterErpId: null }], null)).toBeNull();
         expect(chooseInitiator([{ setterErpId: 'a' }, { setterErpId: null }], null)).toBeNull();
+    });
+});
+
+describe('Work 7.0.0 links (discount.above-limit)', () => {
+    it('names the counterparty and the document', () => {
+        expectLinkKinds(buildDiscountRequestBody(discountFacts, 1, bodyOptions), [
+            'counterparty',
+            'document',
+        ]);
     });
 });

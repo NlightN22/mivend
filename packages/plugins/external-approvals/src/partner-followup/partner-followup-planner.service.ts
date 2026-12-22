@@ -166,6 +166,7 @@ export class PartnerFollowupPlannerService {
                   sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
                   businessKey,
                   revision: 1,
+                  managerPublicUrl: this.options.managerPublicUrl,
                   facts,
               })
             : null;

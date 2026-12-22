@@ -9,7 +9,7 @@ import type { ContractTermRow } from './contract-term-state';
 const MAX_CANDIDATES = 50_000;
 
 const FACTS_SQL = `SELECT c.id AS "contractId", c.uuid::text AS "contractUuid", c.number AS "contractNumber",
-        p."erpId" AS "counterpartyErpId",
+        p.id AS "counterpartyId", p."erpId" AS "counterpartyErpId",
         COALESCE(NULLIF(p."legalName", ''), NULLIF(p."shortName", '')) AS "counterpartyName",
         pt.uuid::text AS "partnerUuid", pt.number AS "partnerNumber", pt.name AS "partnerName",
         COALESCE(a."customFieldsErpid", p."managerErpId") AS "ownerErpId",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import {
     CREDIT_TERM_APPROVAL_TYPE,
     buildCreditTermBody,
@@ -83,5 +84,15 @@ describe('buildCreditTermBody', () => {
             managerPublicUrl: 'http://manager.example.com',
         });
         expect(http).not.toHaveProperty('documentUrl');
+    });
+});
+
+describe('Work 7.0.0 links (credit.term-extension)', () => {
+    it('names the counterparty and the document', () => {
+        const body = buildCreditTermBody(facts, {
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://manager.example.com',
+        });
+        expectLinkKinds(body, ['counterparty', 'document']);
     });
 });

@@ -1,4 +1,5 @@
 import Ajv from 'ajv';
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
 
@@ -122,5 +123,14 @@ describe('planFloorRequest', () => {
             kind: 'manager-decision',
             code: FLOOR_NO_PRODUCT_ID_CODE,
         });
+    });
+});
+
+describe('Work 7.0.0 links (price.below-floor)', () => {
+    it('names the counterparty and the document', () => {
+        expectLinkKinds(buildFloorRequestBody(floorFacts, 1, bodyOptions), [
+            'counterparty',
+            'document',
+        ]);
     });
 });

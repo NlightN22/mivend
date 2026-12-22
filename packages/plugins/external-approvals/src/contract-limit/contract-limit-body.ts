@@ -1,5 +1,11 @@
 import { boundedDays, nonNegative } from '../credit-request-body';
-import { contractUrlFor, customerUrlFor } from '../request-links';
+import {
+    contractUrlFor,
+    customerUrlFor,
+    linksField,
+    type LinkKind,
+    type RequestLink,
+} from '../request-links';
 import type { UserRef } from '../types';
 
 export const CONTRACT_CREDIT_CHANGE_APPROVAL_TYPE = 'contract.credit-change';
@@ -50,6 +56,7 @@ export interface ContractLimitBody {
     initiator: UserRef;
     currency: string;
     documentUrl?: string;
+    links?: RequestLink[];
     participants?: { manager: UserRef };
     contractCreditChange: {
         customer: { id: string; name: string; url?: string };
@@ -90,6 +97,13 @@ export function buildContractLimitBody(
         initiator: { system: 'erp', id: facts.initiatorErpId },
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
+        ...linksField([
+            ['counterparty', documentUrl],
+            ...facts.lines.map((l): [LinkKind, string | undefined] => [
+                'contract',
+                l.contractId ? contractUrlFor(options.managerPublicUrl, l.contractId) : undefined,
+            ]),
+        ]),
         ...(facts.managerErpId && {
             participants: { manager: { system: 'erp' as const, id: facts.managerErpId } },
         }),

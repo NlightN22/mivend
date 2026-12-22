@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import {
     GRANT_APPROVAL_TYPE,
     buildGrantRequestBody,
@@ -197,5 +198,15 @@ describe('buildGrantRequestBody', () => {
             managerPublicUrl: 'http://manager.example.com',
         });
         expect(http).not.toHaveProperty('documentUrl');
+    });
+});
+
+describe('Work 7.0.0 links (discount.grant)', () => {
+    it('names the document for a grant to customers and for a company-wide one', () => {
+        const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
+        expectLinkKinds(buildGrantRequestBody(facts, options), ['document']);
+        expectLinkKinds(buildGrantRequestBody({ ...facts, counterparties: [] }, options), [
+            'document',
+        ]);
     });
 });

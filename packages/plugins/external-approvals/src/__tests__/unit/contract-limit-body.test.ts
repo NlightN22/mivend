@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import {
     buildContractLimitBody,
     type ContractLimitFacts,
@@ -177,5 +178,17 @@ describe('CreditQualityService', () => {
             onTimePaymentShare: null,
             averagePaymentDelayDays: null,
         });
+    });
+});
+
+describe('Work 7.0.0 links (contract.credit-change)', () => {
+    it('names the counterparty, the contract and the document', () => {
+        expectLinkKinds(
+            buildContractLimitBody(
+                { ...facts, lines: facts.lines.map(l => ({ ...l, contractId: 17 })) },
+                options,
+            ),
+            ['counterparty', 'contract', 'document'],
+        );
     });
 });

@@ -1,5 +1,12 @@
 import { boundedDays, nonNegative } from '../credit-request-body';
-import { contractUrlFor, customerUrlFor, partnerUrlFor } from '../request-links';
+import {
+    contractUrlFor,
+    customerUrlFor,
+    httpsLink,
+    linksField,
+    partnerUrlFor,
+    type RequestLink,
+} from '../request-links';
 import type { UserRef } from '../types';
 
 export const PARTNER_CREDIT_CHANGE_APPROVAL_TYPE = 'partner.credit-change';
@@ -57,6 +64,7 @@ export interface PartnerCreditFacts {
 }
 
 export interface PartnerCreditBody {
+    links?: RequestLink[];
     source: string;
     approvalType: typeof PARTNER_CREDIT_CHANGE_APPROVAL_TYPE;
     documentId: string;
@@ -114,6 +122,15 @@ export function buildPartnerCreditBody(
         documentVersion: facts.version,
         initiator: { system: 'erp', id: facts.initiatorErpId },
         currency: facts.currency,
+        ...linksField([
+            ['partner', partnerUrl],
+            [
+                'document',
+                facts.partnerId === undefined
+                    ? undefined
+                    : httpsLink(base, `/partners/${facts.partnerId}?tab=finance`),
+            ],
+        ]),
         partnerCreditChange: {
             partner: {
                 id: facts.partnerUuid,

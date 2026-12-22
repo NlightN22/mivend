@@ -6,6 +6,7 @@ export const creditFacts: CreditFacts = {
     currency: 'RUB',
     orderTotalKopecks: 12_345_67,
     counterpartyErpId: 'counterparty-erp-1',
+    counterpartyId: 41,
     counterpartyName: 'Customer 123 LLC',
     managerErpId: 'manager-erp-1',
     creditLimitRubles: 100_000,

@@ -17,7 +17,7 @@ const FROM = `FROM contract_commitment_fact f
     LEFT JOIN administrator a ON a.id::text = p."assignedManagerId" AND a."deletedAt" IS NULL`;
 
 const FACTS_SQL = `SELECT cc.id AS "commitmentId", cc.uuid AS "commitmentUuid", cc.number AS "commitmentNumber", cc.kind,
-        cc.target::text AS target, c.id AS "contractId", c.uuid AS "contractUuid", c.number AS "contractNumber", c.currency,
+        cc.target::text AS target, c.id AS "contractId", p.id AS "counterpartyId", c.uuid AS "contractUuid", c.number AS "contractNumber", c.currency,
         pa.uuid AS "partnerUuid", p."shortName" AS "counterpartyName",
         COALESCE(a."customFieldsErpid", p."managerErpId") AS "ownerErpId",
         ${DAY('COALESCE(cc."validFrom", c."validFrom")')} AS "periodStart",

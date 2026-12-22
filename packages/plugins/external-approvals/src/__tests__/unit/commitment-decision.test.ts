@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import {
     buildCommitmentDecisionBody,
     buildCommitmentDecisionCloseBody,
@@ -14,6 +15,7 @@ const facts: CommitmentDecisionFacts = {
     kind: 'amount',
     target: '1000000.000',
     contractId: 3,
+    counterpartyId: 9,
     contractUuid: '7f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
     contractNumber: '0000000003',
     currency: 'RUB',
@@ -107,5 +109,11 @@ describe('commitment decision body', () => {
             resolution: { resolution: 'revised', reason: null },
         });
         expect(actionTaskViolations(body)).not.toEqual([]);
+    });
+});
+
+describe('Work 7.0.0 links (contract.commitment-decision)', () => {
+    it('names the counterparty and the contract', () => {
+        expectLinkKinds(buildCommitmentDecisionBody(input), ['counterparty', 'contract']);
     });
 });

@@ -5,6 +5,7 @@ export const floorFacts: FloorFacts = {
     orderCode: 'ORD-200',
     currency: 'RUB',
     counterpartyErpId: 'counterparty-erp-1',
+    counterpartyId: 41,
     counterpartyName: 'Customer 123 LLC',
     managerErpId: 'manager-erp-1',
     lines: [

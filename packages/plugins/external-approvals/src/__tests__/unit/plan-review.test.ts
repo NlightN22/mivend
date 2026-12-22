@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import {
     buildPlanReviewBody,
     buildPlanReviewCloseBody,
@@ -259,5 +260,11 @@ describe('planReview failures have a ceiling', () => {
         expect(
             planReview({ ...closing, plannerRequeues: MAX_PLANNER_REQUEUES }, false, 'head-1').kind,
         ).toBe('skip');
+    });
+});
+
+describe('Work 7.0.0 links (plan.review)', () => {
+    it('names the plan as the document', () => {
+        expectLinkKinds(buildPlanReviewBody(input), ['document']);
     });
 });

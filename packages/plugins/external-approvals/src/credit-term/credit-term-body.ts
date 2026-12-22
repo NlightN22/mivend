@@ -1,5 +1,5 @@
 import { boundedDays, nonNegative } from '../credit-request-body';
-import { customerUrlFor } from '../request-links';
+import { customerUrlFor, linksField, type RequestLink } from '../request-links';
 import type { UserRef } from '../types';
 
 export const CREDIT_TERM_APPROVAL_TYPE = 'credit.term-extension';
@@ -30,6 +30,7 @@ export interface CreditTermBody {
     initiator: UserRef;
     currency: string;
     documentUrl?: string;
+    links?: RequestLink[];
     participants?: { manager: UserRef };
     creditTermExtension: {
         customer: { id: string; name: string };
@@ -57,6 +58,7 @@ export function buildCreditTermBody(
         initiator: { system: 'erp', id: facts.initiatorErpId },
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
+        ...linksField([['counterparty', documentUrl]]),
         ...(facts.managerErpId && {
             participants: { manager: { system: 'erp' as const, id: facts.managerErpId } },
         }),

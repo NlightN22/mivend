@@ -1,4 +1,4 @@
-import { customerUrlFor } from '../request-links';
+import { customerUrlFor, linksField, tradingPointUrlFor } from '../request-links';
 import type { UserRef } from '../types';
 
 export const TRADING_POINT_APPROVAL_TYPE = 'trading-point.change';
@@ -86,6 +86,17 @@ export function buildTradingPointBody(
             name: (facts.initiator.name || facts.client.name).slice(0, 200),
         },
         ...(documentUrl && { documentUrl }),
+        ...linksField([
+            ['counterparty', documentUrl],
+            [
+                'trading-point',
+                tradingPointUrlFor(
+                    options.managerPublicUrl,
+                    facts.client.id,
+                    String(facts.point.id),
+                ),
+            ],
+        ]),
         ...(manager && { participants: { manager } }),
         tradingPointChange: {
             tradingPoint: { id: facts.point.id, name: facts.point.name.slice(0, 200) },

@@ -16,7 +16,7 @@ const FROM = `FROM partner_lifecycle_record r
     LEFT JOIN partner_lifecycle_state cur ON cur."partnerId" = p.id
     ${FOLLOWUP_ASSIGNEE_JOINS}`;
 
-const FACTS_SQL = `SELECT r.uuid::text AS "recordUuid", p.uuid::text AS "partnerUuid", p.number AS "partnerNumber",
+const FACTS_SQL = `SELECT r.uuid::text AS "recordUuid", p.id AS "partnerId", p.uuid::text AS "partnerUuid", p.number AS "partnerNumber",
         p.name AS "partnerName", t."toState" AS state, t."fromState" AS "previousState",
         rs.code AS "reasonCode", rs.title AS "reasonTitle", r.comment, r."actionText",
         to_char(r."followUpOn", 'YYYY-MM-DD') AS "dueDate", ${FOLLOWUP_ASSIGNEE_ERP_ID_SQL} AS "ownerErpId",

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import {
@@ -30,6 +31,7 @@ const contract: ContractTermRow = {
 };
 const facts: ContractTermFacts = {
     contractId: 5,
+    counterpartyId: 9,
     contractUuid: UUID,
     contractNumber: '3',
     counterpartyErpId: 'customer-123',
@@ -191,5 +193,25 @@ describe('contract term closed events', () => {
         });
         const handler = new ContractTermCloseHandler(noDatabase);
         expect(await handler.tryHandle({} as RequestContext, value)).toBeNull();
+    });
+});
+
+describe('Work 7.0.0 links (contract.expiry, contract.closing-blocked)', () => {
+    it('names the counterparty and the contract', () => {
+        const state = {
+            mode: 'no-renewal' as const,
+            endDate: '2027-01-01',
+            deadline: '2027-01-01',
+            daysLeft: 7,
+        };
+        expectLinkKinds(buildExpiryBody(head, 'https://manager.example.com', facts, state), [
+            'counterparty',
+            'contract',
+            'document',
+        ]);
+        expectLinkKinds(
+            buildBlockedBody(head, 'https://manager.example.com', facts, '2027-01-01', []),
+            ['counterparty', 'contract', 'document'],
+        );
     });
 });

@@ -1,6 +1,6 @@
 import type { ContractCloseReason } from '@mivend/plugin-counterparty';
 
-import { contractUrlFor } from '../request-links';
+import { contractUrlFor, customerUrlFor, linksField, type RequestLink } from '../request-links';
 
 export const CONTRACT_EXPIRY_KIND = 'contract.expiry';
 export const CONTRACT_BLOCKED_KIND = 'contract.closing-blocked';
@@ -33,6 +33,7 @@ export interface ContractTermFacts {
     contractId: number;
     contractUuid: string;
     contractNumber: string;
+    counterpartyId: number;
     counterpartyErpId: string;
     counterpartyName: string | null;
     partnerUuid: string | null;
@@ -56,6 +57,7 @@ export interface ContractTermBody {
     revision: number;
     assignee: { system: 'erp'; id: string };
     documentUrl?: string;
+    links?: RequestLink[];
     contractExpiry?: Record<string, unknown>;
     contractClosingBlocked?: Record<string, unknown>;
     closed?: true;
@@ -100,6 +102,15 @@ function subject(facts: ContractTermFacts): Record<string, unknown> {
     };
 }
 
+const contractLinks = (
+    base: string | undefined,
+    facts: ContractTermFacts,
+): { links?: RequestLink[] } =>
+    linksField([
+        ['contract', contractUrlFor(base, facts.contractId)],
+        ['counterparty', customerUrlFor(base, facts.counterpartyId)],
+    ]);
+
 const link = (url: string | undefined): { documentUrl?: string } =>
     url ? { documentUrl: url } : {};
 
@@ -119,6 +130,7 @@ export function buildExpiryBody(
     return {
         ...head(CONTRACT_EXPIRY_KIND, task),
         ...link(contractUrlFor(managerPublicUrl, facts.contractId)),
+        ...contractLinks(managerPublicUrl, facts),
         contractExpiry: {
             ...subject(facts),
             endDate: state.endDate,
@@ -140,6 +152,7 @@ export function buildBlockedBody(
     return {
         ...head(CONTRACT_BLOCKED_KIND, task),
         ...link(contractUrlFor(managerPublicUrl, facts.contractId)),
+        ...contractLinks(managerPublicUrl, facts),
         contractClosingBlocked: {
             ...subject(facts),
             endDate,

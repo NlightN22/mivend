@@ -1,3 +1,4 @@
+import { linksField, partnerUrlFor, type RequestLink } from '../request-links';
 import { reviewIdempotencyKey } from '../plan-review/plan-review-body';
 
 export const PARTNER_FOLLOWUP_KIND = 'partner.followup';
@@ -20,6 +21,7 @@ export const PARTNER_STATE_TITLES: Readonly<Record<string, string>> = {
 
 export interface PartnerFollowupFacts {
     recordUuid: string;
+    partnerId: number;
     partnerUuid: string;
     partnerNumber: string;
     partnerName: string;
@@ -39,6 +41,7 @@ export interface PartnerFollowupBody {
     businessKey: string;
     revision: number;
     assignee: { system: 'erp'; id: string };
+    links?: RequestLink[];
     partnerFollowup?: Record<string, unknown>;
     closed?: true;
 }
@@ -60,6 +63,7 @@ export function buildPartnerFollowupBody(input: {
     sourceId: string;
     businessKey: string;
     revision: number;
+    managerPublicUrl?: string;
     facts: PartnerFollowupFacts;
 }): PartnerFollowupBody | null {
     const { facts } = input;
@@ -71,6 +75,7 @@ export function buildPartnerFollowupBody(input: {
         businessKey: input.businessKey,
         revision: input.revision,
         assignee: { system: 'erp', id: facts.ownerErpId },
+        ...linksField([['partner', partnerUrlFor(input.managerPublicUrl, facts.partnerId)]]),
         partnerFollowup: {
             partner: {
                 id: facts.partnerUuid,

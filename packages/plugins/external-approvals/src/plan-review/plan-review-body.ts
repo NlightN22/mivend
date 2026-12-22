@@ -1,7 +1,7 @@
 import { createHash } from 'crypto';
 
 import { minorToDecimal } from '../plan/plan-request-body';
-import { httpsLink } from '../request-links';
+import { httpsLink, linksField, type RequestLink } from '../request-links';
 
 export const PLAN_REVIEW_KIND = 'plan.review';
 const MAX_SUMMARY = 2000;
@@ -30,6 +30,7 @@ export interface PlanReviewBody {
     businessKey: string;
     revision: number;
     assignee: { system: 'erp'; id: string };
+    links?: RequestLink[];
     department?: { id: string; name: string };
     planReview?: Record<string, unknown>;
     closed?: true;
@@ -76,6 +77,7 @@ export function buildPlanReviewBody(input: {
         businessKey: input.businessKey,
         revision: input.revision,
         assignee: { system: 'erp', id: facts.ownerErpId },
+        ...linksField([['document', revisionFormUrl]]),
         ...(facts.departmentName && {
             department: { id: facts.departmentErpId, name: clip(facts.departmentName, 200) },
         }),

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { canonicalJson } from '../canonical-json';
+import { linksField } from '../request-links';
 import type { HangFacts } from './partner-empty-rules';
 
 export const PARTNER_EMPTY_KIND = 'partner.no-counterparties';
@@ -57,12 +58,14 @@ export function buildPartnerEmptyBody(input: {
     businessKey: string;
     revision: number;
     data: Record<string, unknown>;
+    partnerUrl?: string;
 }): Record<string, unknown> {
     return {
         source: input.sourceId,
         kind: PARTNER_EMPTY_KIND,
         businessKey: input.businessKey,
         revision: input.revision,
+        ...linksField([['partner', input.partnerUrl]]),
         partnerNoCounterparties: input.data,
     };
 }

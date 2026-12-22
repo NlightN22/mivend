@@ -10,6 +10,7 @@ import {
 } from '@mivend/plugin-partners';
 import { ctxQuery, withAggregateLock } from 'shared';
 
+import { partnerUrlFor } from '../request-links';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import {
@@ -115,6 +116,7 @@ export class PartnerEmptyService implements OnModuleInit {
                         hash,
                         data,
                         false,
+                        partnerUrlFor(this.options.managerPublicUrl, partner.id),
                     );
                     return;
                 }
@@ -134,7 +136,17 @@ export class PartnerEmptyService implements OnModuleInit {
                     [partner.uuid, key],
                 );
                 const created = await this.latest(tx, partner.uuid);
-                if (created) await this.queue(tx, created.id, key, today, hash, data, false);
+                if (created)
+                    await this.queue(
+                        tx,
+                        created.id,
+                        key,
+                        today,
+                        hash,
+                        data,
+                        false,
+                        partnerUrlFor(this.options.managerPublicUrl, partner.id),
+                    );
             },
         );
     }
@@ -170,12 +182,13 @@ export class PartnerEmptyService implements OnModuleInit {
         hash: string | null,
         data: Record<string, unknown> | null,
         closes: boolean,
+        partnerUrl?: string,
     ): Promise<void> {
         const sourceId = this.options.sourceId ?? DEFAULT_SOURCE_ID;
         const body =
             closes || !data
                 ? buildPartnerEmptyCloseBody({ sourceId, businessKey, revision })
-                : buildPartnerEmptyBody({ sourceId, businessKey, revision, data });
+                : buildPartnerEmptyBody({ sourceId, businessKey, revision, data, partnerUrl });
         await ctxQuery(
             this.connection,
             ctx,

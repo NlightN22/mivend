@@ -1,4 +1,5 @@
 import Ajv from 'ajv';
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
 
@@ -104,5 +105,14 @@ describe('canonical hash', () => {
             bodyHash(buildCreditRequestBody(facts, 0, bodyOptions));
         expect(hashOf(creditFacts)).toBe(hashOf({ ...creditFacts }));
         expect(hashOf({ ...creditFacts, openUnconfirmedRubles: 1 })).not.toBe(hashOf(creditFacts));
+    });
+});
+
+describe('Work 7.0.0 links (credit.limit-exceeded)', () => {
+    it('names the counterparty and the document', () => {
+        expectLinkKinds(buildCreditRequestBody(creditFacts, 1, bodyOptions), [
+            'counterparty',
+            'document',
+        ]);
     });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import {
     buildPartnerFollowupBody,
     buildPartnerFollowupCloseBody,
@@ -10,6 +11,7 @@ import { actionTaskViolations } from '../../request-contract/request-contract';
 const UUID = '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f';
 const facts: PartnerFollowupFacts = {
     recordUuid: UUID,
+    partnerId: 4,
     partnerUuid: '7f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
     partnerNumber: '10000001',
     partnerName: 'Partner 123',
@@ -99,5 +101,14 @@ describe('partner follow-up body', () => {
         expect(
             actionTaskViolations({ ...body, kind: 'plan.review', planReview: undefined }),
         ).not.toEqual([]);
+    });
+});
+
+describe('Work 7.0.0 links (partner.followup)', () => {
+    it('names the partner', () => {
+        expectLinkKinds(
+            buildPartnerFollowupBody({ ...input, managerPublicUrl: 'https://manager.example.com' }),
+            ['partner'],
+        );
     });
 });

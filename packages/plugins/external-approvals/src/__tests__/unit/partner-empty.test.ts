@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import {
     buildPartnerEmptyBody,
     buildPartnerEmptyCloseBody,
@@ -123,5 +124,26 @@ describe('empty partner task body', () => {
         expect(dataHash(data)).not.toBe(
             dataHash({ ...data, reason: 'all-counterparties-inactive' }),
         );
+    });
+});
+
+describe('Work 7.0.0 links (partner.no-counterparties)', () => {
+    it('names the partner', () => {
+        const data = buildPartnerEmptyData({
+            partnerUuid: UUID,
+            partnerNumber: '10000001',
+            partnerName: 'Partner 123',
+            reason: 'no-links',
+            managerErpId: 'manager-1',
+            attached: NOTHING,
+        });
+        const body = buildPartnerEmptyBody({
+            sourceId: 'mivend',
+            businessKey: UUID,
+            revision: 1,
+            data,
+            partnerUrl: 'https://manager.example.com/partners/4',
+        });
+        expectLinkKinds(body, ['partner']);
     });
 });

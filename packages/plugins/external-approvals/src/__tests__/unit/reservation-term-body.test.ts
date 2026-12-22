@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectLinkKinds } from '../fixtures/link-kinds';
 import { approvalBodyViolations } from '../../request-contract/request-contract';
 import { buildReservationTermBody } from '../../reservation-term/reservation-term-body';
 import type { ReservationTermFacts } from '../../reservation-term/reservation-term-body';
@@ -93,5 +94,11 @@ describe('approvals service answers for a reservation term', () => {
         expect(failureCodeOf(null, 403)).toBe('rejected-body');
         expect(failureCodeOf(null, 503)).toBe('delivery');
         expect(failureCodeOf(null, null)).toBe('delivery');
+    });
+});
+
+describe('Work 7.0.0 links (reservation.extension)', () => {
+    it('names the counterparty and the document', () => {
+        expectLinkKinds(buildReservationTermBody(facts, options), ['counterparty', 'document']);
     });
 });
