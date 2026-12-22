@@ -67,7 +67,7 @@ import {
     createRebateAutoJoinTask,
     type RebateOptions,
 } from './rebate-accrual.scheduled-task';
-import { registerNotificationTypes } from '@mivend/plugin-notification';
+import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
 import { RebateAccrualReportNotice } from './entities/rebate-accrual-report-notice.entity';
 import {
     RebateAccrualReportNoticeService,
@@ -135,6 +135,7 @@ import {
         AccessControlPlugin,
         ChecksPlugin,
         CounterpartyPlugin,
+        NotificationPlugin,
     ],
     controllers: [RebateAgreementDocumentController],
     entities: [
