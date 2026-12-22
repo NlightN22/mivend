@@ -681,3 +681,7 @@ The settlement stays one in mivend: one number, one approval, one limit and one 
 - **Contract.** The recipient needs a contract with every organization of a part, else the settlement is skipped with that reason.
 - **Answers.** The ERP answers (`accepted`, `rejected`, `posted`) are keyed by the part uuid and stored in `rebate_settlement_part`; the settlement status is the roll-up: posted when every part is posted, rejected when any part is rejected, accepted when every part took it. The ERP document ids of the parts are in the parts; the settlement shows the first and the numbers of all. A staff resend of a refused settlement resets and copies the last set of the refused parts only; a part the ERP accepted or posted is never sent again. A document whose lines pay nothing is not sent, so its `-NN` is skipped. The uuid of a part is the SHA-1 of `rebate-settlement-part:<settlement uuid>:<organization id>` with the version-5 and variant bits set.
 
+
+## Recovery after a return runs by itself (2026-12-22)
+
+A return of goods shipped under a bonus programme is withheld without a person and without thresholds: the daily task `rebate-settlement` (07:00, central only) runs `settleAll`, which creates the due settlements and the recovery of the returns of settled goods, and sends the unsent ones. The twice-weekly accrual task no longer carries it alone. Tests: `rebate-recovery.int.test.ts` (reclaim, repeat and parallel runs create one recovery, an ended agreement still withholds).

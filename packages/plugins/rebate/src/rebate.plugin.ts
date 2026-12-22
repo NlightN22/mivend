@@ -67,6 +67,7 @@ import { RebateAccrualRunService } from './rebate-accrual-run.service';
 import {
     createRebateAccrualTask,
     createRebateAutoJoinTask,
+    createRebateSettlementTask,
     type RebateOptions,
 } from './rebate-accrual.scheduled-task';
 import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
@@ -304,6 +305,7 @@ import {
             ...(config.schedulerOptions.tasks ?? []),
             createRebateAccrualTask(RebatePlugin.options),
             createRebateAutoJoinTask(RebatePlugin.options),
+            createRebateSettlementTask(RebatePlugin.options),
             createRebateReportNoticeTask(RebatePlugin.options),
         ];
         return config;

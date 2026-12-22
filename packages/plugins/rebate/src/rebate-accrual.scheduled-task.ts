@@ -29,6 +29,24 @@ export function createRebateAccrualTask(options: RebateOptions): ScheduledTask {
     });
 }
 
+// Daily: a return of settled goods is withheld by a recovery within a day (owner 2026-12-22: automatic), not at the next accrual pass.
+export function createRebateSettlementTask(options: RebateOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'rebate-settlement',
+        description:
+            'Daily: creates the due settlements and the recoveries of returns of settled goods, and sends the unsent ones (central only).',
+        schedule: '0 0 7 * * *',
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            const ctx = await injector.get(RequestContextService).create({ apiType: 'admin' });
+            const today = new Date().toISOString().slice(0, 10);
+            const settlements = await injector.get(RebateAccrualRunService).settleAll(ctx, today);
+            Logger.verbose(`Rebate settlement pass: ${settlements}`, 'Rebate');
+            return { settlements };
+        },
+    });
+}
+
 export function createRebateAutoJoinTask(options: RebateOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'rebate-program-auto-join',
