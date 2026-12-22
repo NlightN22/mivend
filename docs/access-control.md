@@ -920,14 +920,20 @@ reads back must remember to opt in. Places that depend on it:
 | Parallel team loaders that bypass `AccessScopeService`: `partner-scope.service.ts:36`, `access-control/src/team-administrator.service.ts:39`, `settlement/src/manager-card.service.ts:66`, `territories/src/territory-scope.service.ts:32`, `sales-planning/src/sales-plan-scope.service.ts:77`, `analytics/src/order-analytics/order-analytics-scope.service.ts:51`, `rebate/src/rebate-client-application.ts:29` | Each decides itself which scope kinds get the team and whether a mutation does; there is no single function. |
 | Scope kind is named `department` but gates on branch, the caller and (for reads) the team (`access-scope.service.ts:76`); `departmentId` still decides in `team-directory.service.ts:232` (name visibility) and `territories/src/territory-unassigned-feed.service.ts:53` (unassigned feed) | Naming and two remaining department rules against "the hierarchy is the axis" (reporting-hierarchy rule). |
 
-Recommendation (issue filed): make the team part of the scope always, never of the request. `AccessScope` carries
+Recommendation (issue #522): make the team part of the scope always, never of the request. `AccessScope` carries
 `teamManagerIds` for every non-`all` scope (bounded, memoized per request, an over-bound team is an explicit error or an
 explicit flag, never a silent narrowing); remove `isReadRequest` and `withTeam`. The read-versus-write difference moves
-to the clause that a gate applies: `managerClause` splits into a read clause (branch, own, granted, team) and a write
-clause (no team), and each write gate names which one it uses. Then a mutation reading back what it just wrote sees the
-same rows as the list does, and "the hierarchy never grants a write" stays enforced where the write is decided, in one
-place. The parallel loaders above become callers of the one function. Until then, a mutation that reads back a row owned
-by a subordinate needs the opt-in and a test of the head-and-cross-department-subordinate shape (access matrix, below).
+out of the scope and into the clause each gate applies, named per resource: counterparty, order and document writes use
+the clause without the team (unchanged: the hierarchy never grants a write on them, `assertCounterpartyWritable` and the
+other counterparty write gates must not read `teamManagerIds`); partner, rebate and territory-member writes are scoped by
+the reporting subtree and use the clause with the team (#467, #470). `managerClause` splits into a read clause (branch,
+own, granted, team) and a write clause without the team, and every gate names which one it uses. The opposite risk is
+part of the change: once the team is always in `AccessScope`, a regression test must prove that a head with a
+cross-department subordinate still gets Forbidden on writing the subordinate's customer, as the partner-create-team
+integration test does today for the partner side. A mutation reading back what it just wrote then sees the same rows
+as the list does. The parallel loaders above become callers of the one function. Until then, a mutation that reads back
+a row owned by a subordinate needs the opt-in and a test of the head-and-cross-department-subordinate shape (access
+matrix).
 
 ## Layer 4: field-level redaction
 
