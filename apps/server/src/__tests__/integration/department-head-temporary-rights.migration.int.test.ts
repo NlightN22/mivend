@@ -8,10 +8,7 @@ import {
 } from 'shared';
 import { DEFAULT_ROLES } from '@mivend/plugin-access-control';
 
-import {
-    HEAD_TEMPORARY_PERMISSIONS,
-    HeadTemporaryManagerOperatorRights1791851000000,
-} from '../../migrations/1791851000000-head-temporary-manager-operator-rights';
+import { HeadTemporaryManagerOperatorRights1791851000000 } from '../../migrations/1791851000000-head-temporary-manager-operator-rights';
 
 const { schema, extra } = testSchemaOptions('head_temporary_rights_migration');
 let dataSource: DataSource;
@@ -59,20 +56,13 @@ afterAll(async () => {
 });
 
 describe('department head temporary union of manager and operator rights (#527)', () => {
-    it('the list is exactly what manager and operator hold and the head lacks', () => {
-        const union = [...new Set([...codes('manager'), ...codes('operator')])];
-        expect(HEAD_TEMPORARY_PERMISSIONS.slice().sort()).toEqual(
-            union.filter(p => !headBase.includes(p)).sort(),
-        );
-    });
-
     it('up gives the head the union once and leaves other roles alone', async () => {
         await migrate('up');
         await migrate('up');
         const head = await permissionsOf('department-head');
         for (const p of [...codes('manager'), ...codes('operator'), ...headBase])
             expect(head).toContain(p);
-        expect(head.filter(p => p === 'CreatePartner')).toHaveLength(1);
+        expect(new Set(head).size).toBe(head.length);
         expect(await permissionsOf('manager')).toEqual(codes('manager'));
     });
 

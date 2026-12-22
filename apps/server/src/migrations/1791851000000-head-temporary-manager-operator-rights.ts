@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // TEMPORARY (#527): the department head also holds what the manager and operator roles hold until 2027-01-12.
-export const HEAD_TEMPORARY_PERMISSIONS = [
+const HEAD_TEMPORARY_PERMISSIONS = [
     'CreateOrder',
     'UpdateOrder',
     'ConfirmOrder',
