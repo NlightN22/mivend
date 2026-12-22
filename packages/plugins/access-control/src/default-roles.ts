@@ -35,6 +35,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'RequestPriceAdjustmentApproval',
             'ManageContracts',
             'ReadPartners',
+            'RequestDiscountGrantApproval',
         ],
         accessScopeConfig: {
             counterparty: 'department',
@@ -77,10 +78,10 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadTerritories',
             'ReadPartners',
             'BeTerritoryAssignee',
-            'ManageMarketingActivity',
             'ReadRebate',
             'ReviewRebateSettlement',
             'RecordRebateAcceptance',
+            'ManageRebateAgreement',
         ],
         accessScopeConfig: {
             counterparty: 'own',
@@ -131,6 +132,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'BeTerritoryAssignee',
             'ReadRebate',
             'ReviewRebateSettlement',
+            'ManageRebateAgreement',
         ],
         accessScopeConfig: {
             counterparty: 'department',
@@ -274,6 +276,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ManageMarketingActivity',
             'RequestDiscountGrantApproval',
             'ManageCommercialScope',
+            'ManageRebateAgreement',
         ],
         // Builds rules from attributes and sees counts only; holds no client or partner rows.
         accessScopeConfig: { counterparty: 'own', order: 'own', partner: 'own' },

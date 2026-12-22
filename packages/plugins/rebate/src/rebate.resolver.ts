@@ -100,6 +100,8 @@ export class RebateResolver {
     ): Promise<Record<string, unknown> | null> {
         const { input } = args;
         return guarded(async () => {
+            await this.visibility.assertPartner(ctx, input.partnerUuid);
+            if (input.uuid) await this.visibility.assertAgreement(ctx, input.uuid);
             const uuid = await this.agreements.saveDraft(
                 ctx,
                 {
@@ -122,6 +124,7 @@ export class RebateResolver {
         @Args() args: { uuid: string },
     ): Promise<Record<string, unknown> | null> {
         return guarded(async () => {
+            await this.visibility.assertAgreement(ctx, args.uuid);
             await this.approvals.submit(ctx, args.uuid);
             return this.reads.agreement(ctx, args.uuid);
         });
@@ -183,6 +186,7 @@ export class RebateResolver {
         @Args() args: { uuid: string; published: boolean },
     ): Promise<Record<string, unknown> | null> {
         return guarded(async () => {
+            await this.visibility.assertAgreement(ctx, args.uuid);
             await this.agreements.setPublished(ctx, args.uuid, args.published);
             return this.reads.agreement(ctx, args.uuid);
         });
@@ -194,6 +198,7 @@ export class RebateResolver {
         to: RebateAgreementStatus,
     ): Promise<Record<string, unknown> | null> {
         return guarded(async () => {
+            await this.visibility.assertAgreement(ctx, uuid);
             await this.agreements.transition(ctx, uuid, to);
             return this.reads.agreement(ctx, uuid);
         });

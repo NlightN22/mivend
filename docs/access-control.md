@@ -436,6 +436,26 @@ Create-only: roles and scope rows, payment methods (`enabled` from the env only 
 A `Permission` gates an action (a mutation), never the sight of the status or the reason around it. A query that returns the state of an object (approval state, whether a request can be filed, payment state, why an order is held) is allowed for everyone who can read the object by scope (`ReadOrder` and the scope layer); the mutation behind the button needs the action permission. The client shows the information always and renders a forbidden action as a disabled control with a short note of the missing right (`frontend-rules` skill). Do not tie an informational field to an action permission.
 Values that carry their own documented read permission or audience (cost, margin, floor price, rebate economics, the client restricted view) keep it; this section is about status, reason, hint and can-do flags.
 
+### Disabled with a reason, never a silent redirect (#521, ADR-011)
+
+An action the user lacks the right for is a disabled control with a tooltip naming the missing right and who can grant it
+(ru and en); a tap shows the same text as a toast. A route guard never bounces silently: it shows a "no access" state with the
+reason. One shared mechanism does this (`docs/architecture/spm/adr-011-access-ux-disabled-with-reason.md`). Data scope is unchanged.
+
+### Who can create what (owner decision 2026-12-22)
+
+| Creation | Right | Roles |
+| --- | --- | --- |
+| Special terms (discount request) | `RequestDiscountGrantApproval` | manager, operator, marketer, general director |
+| Rebate agreement | `ManageRebateAgreement` | manager, department head, marketer, general director |
+| Mass rebate program | `ManageRebateProgram` | marketer, general director |
+| Marketing activity | `ManageMarketingActivity` | marketer, general director |
+| Contract | `ManageContracts` | unchanged |
+
+The department head does not request special terms. The manager lost `ManageMarketingActivity` (migration 1791848000000).
+A manager or department head writing a rebate agreement is held to the partners they see: save, submit, publish, state moves and
+document printing check partner visibility on the server, as the reads do.
+
 ## Layer 3: `AccessScopeService` — one service, reused everywhere
 
 **Per-request memo.** `resolveScope` is memoized per `RequestContext`, user and resource, because list resolvers ask for it per row. A grant or role change made earlier in the same request is not seen by later reads of that request; a failed lookup is not kept, so a retry re-reads it. Never hold one `RequestContext` across logical operations (a loop or background task): its memo and the per-request loaders are never refreshed. Batch loaders for nested fields (`CounterpartyBatchLoaders`, `ShopCollectionBreadcrumbsLoader`) use the same memoized scope and apply the same SQL filters as the per-row path.

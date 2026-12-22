@@ -1,5 +1,6 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, RequestContext } from '@vendure/core';
+import { RebateVisibilityService } from '../rebate-visibility.service';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import type { RebateAgreementDocument } from '../entities/rebate-agreement-document.entity';
@@ -23,7 +24,10 @@ function view(row: RebateAgreementDocument): Record<string, unknown> {
 
 @Resolver()
 export class RebateAgreementDocumentResolver {
-    constructor(private readonly documents: RebateAgreementDocumentService) {}
+    constructor(
+        private readonly documents: RebateAgreementDocumentService,
+        private readonly visibility: RebateVisibilityService,
+    ) {}
 
     @Query()
     @Allow(CustomPermission.ReadRebate.Permission)
@@ -31,6 +35,7 @@ export class RebateAgreementDocumentResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<Array<Record<string, unknown>>> {
+        await this.visibility.assertAgreement(ctx, args.uuid);
         return (await this.documents.list(ctx, args.uuid)).map(view);
     }
 
@@ -40,6 +45,7 @@ export class RebateAgreementDocumentResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<Record<string, unknown>> {
+        await this.visibility.assertAgreement(ctx, args.uuid);
         return view(await this.documents.printSupplement(ctx, args.uuid));
     }
 
@@ -49,6 +55,7 @@ export class RebateAgreementDocumentResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<Record<string, unknown>> {
+        await this.visibility.assertAgreement(ctx, args.uuid);
         return view(await this.documents.printAnnex(ctx, args.uuid));
     }
 
@@ -58,6 +65,7 @@ export class RebateAgreementDocumentResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string; month: string },
     ): Promise<Record<string, unknown>> {
+        await this.visibility.assertAgreement(ctx, args.uuid);
         return view(await this.documents.printAccrualReport(ctx, args.uuid, args.month));
     }
 }

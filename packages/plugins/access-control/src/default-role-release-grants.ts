@@ -106,7 +106,6 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         'ManageMarketingActivity',
         'ManageCommercialSettings',
     ].map(permission => ({ release: '1.1.181', roleCode: 'general-director', permission })),
-    { release: '1.1.181', roleCode: 'manager', permission: 'ManageMarketingActivity' },
     { release: '1.1.181', roleCode: 'operator', permission: 'ReadPartners' },
     ...['general-director', 'security-officer'].map(roleCode => ({
         release: '1.1.181',
@@ -129,6 +128,12 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         permission: 'RecordRebateAcceptance',
     })),
     { release: '1.1.193', roleCode: 'general-director', permission: 'AssignTerritoryHead' },
+    { release: '1.1.208', roleCode: 'operator', permission: 'RequestDiscountGrantApproval' },
+    ...['manager', 'department-head', 'marketer'].map(roleCode => ({
+        release: '1.1.208',
+        roleCode,
+        permission: 'ManageRebateAgreement',
+    })),
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [

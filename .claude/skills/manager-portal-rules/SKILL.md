@@ -105,3 +105,9 @@ Never query `facets { values }`; labels of stored ids are read by id (`facetValu
    hints are shown to everyone who can open the page; an action the caller may not take stays visible, inactive, with a
    short note naming who can (`orderDetail.rights.*`, `OrderRightsNote`). Hide a button only when the page state makes
    the action impossible (a cancelled order, no reservation yet), never because of a missing right; data scope still applies.
+
+5. **Rights disable actions with a reason, never hide them or redirect silently (ADR-011, #521).** A create or
+   action control the user lacks the right for is disabled with a tooltip and a tap toast naming the missing right;
+   a `requiresAnyPermission` route shows a "no access" state, not a bounce to the list. A guard-test-checked shared
+   mechanism does it (added in the next slice); do not write a bare `v-if="hasPermission(...)"` or a router redirect
+   for an action.
