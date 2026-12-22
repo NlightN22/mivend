@@ -5,7 +5,7 @@ import {
     isCommercialSetupPath,
     visibleCommercialSetupTabs,
     commercialTermsHome,
-    visibleCommercialTermsCreate,
+    commercialTermsCreateEntries,
     visibleCommercialTermsTabs,
 } from '../../api/commercialTerms';
 import {
@@ -107,17 +107,25 @@ describe('the Commercial terms section', () => {
         expect(groups.map(g => g.children?.length)).toEqual([1]);
     });
 
-    it('offers the create entries by right', () => {
-        expect(visibleCommercialTermsCreate(none)).toEqual([]);
-        expect(
-            visibleCommercialTermsCreate(only('ManageRebateAgreement')).map(e => e.path),
-        ).toEqual(['/commercial-terms/rebate-agreements/new']);
-        expect(visibleCommercialTermsCreate(only('ManageRebateProgram')).map(e => e.path)).toEqual([
+    it('lists every create entry and disables the ones without the right', () => {
+        const allowed = (has: (p: string) => boolean): string[] =>
+            commercialTermsCreateEntries(has)
+                .filter(e => e.allowed)
+                .map(e => e.path);
+        expect(allowed(none)).toEqual([]);
+        expect(commercialTermsCreateEntries(none).length).toBeGreaterThan(3);
+        expect(allowed(only('ManageRebateAgreement'))).toEqual([
+            '/commercial-terms/rebate-agreements/new',
+        ]);
+        expect(allowed(only('ManageRebateProgram'))).toEqual([
             '/commercial-terms/rebate-programs/new',
         ]);
+        expect(allowed(only('ManageMarketingActivity'))).toEqual([
+            '/commercial-terms/marketing/new',
+        ]);
         expect(
-            visibleCommercialTermsCreate(only('ManageMarketingActivity')).map(e => e.path),
-        ).toEqual(['/commercial-terms/marketing/new']);
+            allowed(p => p === 'RequestDiscountGrantApproval' || p === 'ReadCounterparty'),
+        ).toEqual(['/commercial-terms/special-terms/new']);
     });
 
     it('keeps every page key and path unique', () => {

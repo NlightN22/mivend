@@ -1,17 +1,9 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import { usePermissionGate } from '../../composables/usePermissionGate';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import {
-    MvStatusBadge,
-    MvAdvancedDataTable,
-    type AdvancedDataTableColumn,
-    MvButton,
-    MvDateTimeCell,
-    MvErrorState,
-    useDataTableState,
-    formatDocumentNumber,
-} from '@mivend/ui-kit';
+import { MvStatusBadge, MvAdvancedDataTable, type AdvancedDataTableColumn, MvDateTimeCell, MvErrorState, useDataTableState, formatDocumentNumber, MvPermissionButton } from '@mivend/ui-kit';
 import {
     BLANK_DISCOUNTS_FILTERS,
     restoreDiscountsFilters,
@@ -35,6 +27,7 @@ import {
 import type { DiscountRow } from './discountsRows';
 import { formatDate } from '../../i18n/format';
 
+const requestGate = usePermissionGate('RequestDiscountGrantApproval');
 const props = defineProps<{
     rows: DiscountRow[];
     loading: boolean;
@@ -206,9 +199,14 @@ const dateLabel = (value: string | null): string => (value ? formatDate(value) :
         </template>
 
         <template #toolbar-end>
-            <MvButton size="sm" @click="emit('new')">{{
-                t(special ? 'discounts.list.newSpecialTerms' : 'discounts.list.newGrant')
-            }}</MvButton>
+            <MvPermissionButton
+                v-if="special || nested"
+                :allowed="requestGate.allowed.value"
+                :reason="requestGate.reason.value"
+                size="sm"
+                @click="emit('new')"
+                >{{ t('discounts.list.newSpecialTerms') }}</MvPermissionButton
+            >
             <TableViewsMenu
                 :views-key="special ? 'special-terms' : 'discounts'"
                 :owner-key="administratorId"
@@ -285,13 +283,15 @@ const dateLabel = (value: string | null): string => (value ? formatDate(value) :
         <template #cell-validTo="{ data }">
             <span class="discounts-list-table__valid-to">
                 {{ dateLabel((data as DiscountRow).validTo) }}
-                <MvButton
+                <MvPermissionButton
                     v-if="(data as DiscountRow).status === 'expiring-soon'"
+                    :allowed="requestGate.allowed.value"
+                    :reason="requestGate.reason.value"
                     size="sm"
                     variant="ghost"
                     class="discounts-list-table__renew"
                     @click="emit('renew', data as DiscountRow)"
-                    >{{ t('discounts.list.renew') }}</MvButton
+                    >{{ t('discounts.list.renew') }}</MvPermissionButton
                 >
             </span>
         </template>

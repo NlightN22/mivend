@@ -6,6 +6,8 @@ export interface ActionMenuItem {
     key: string;
     label: string;
     disabled?: boolean;
+    title?: string;
+    blocked?: boolean;
     danger?: boolean;
 }
 
@@ -32,7 +34,11 @@ const emit = defineEmits<{ select: [key: string] }>();
                     :key="item.key"
                     :command="item.key"
                     :disabled="item.disabled"
-                    :class="{ 'mv-action-menu__item--danger': item.danger }"
+                    :title="item.title"
+                    :class="{
+                        'mv-action-menu__item--danger': item.danger,
+                        'mv-action-menu__item--blocked': item.blocked,
+                    }"
                 >
                     {{ item.label }}
                 </ElDropdownItem>
@@ -64,5 +70,10 @@ const emit = defineEmits<{ select: [key: string] }>();
 <style>
 .mv-action-menu__popper .mv-action-menu__item--danger {
     color: var(--app-danger-fg);
+}
+
+.mv-action-menu__popper .mv-action-menu__item--blocked {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 </style>

@@ -1,18 +1,9 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { usePermissionGate } from '../../composables/usePermissionGate';
 import { useI18n } from 'vue-i18n';
-import {
-    MvAdvancedDataTable,
-    MvButton,
-    MvErrorState,
-    MvFilterChips,
-    MvStatusBadge,
-    useDataTableState,
-    type AdvancedDataTableRowClickPayload,
-    type FilterChip,
-} from '@mivend/ui-kit';
-import { useAuthStore } from '../../stores/auth';
+import { MvAdvancedDataTable, MvErrorState, MvFilterChips, MvStatusBadge, useDataTableState, type AdvancedDataTableRowClickPayload, type FilterChip, MvPermissionButton } from '@mivend/ui-kit';
 import {
     BLANK_TERRITORIES_FILTERS,
     TERRITORY_VIEWS,
@@ -32,7 +23,6 @@ const props = defineProps<{ list: TerritoriesListState; administratorId: string 
 const list = props.list;
 const { t } = useI18n();
 const router = useRouter();
-const authStore = useAuthStore();
 
 const baseColumns = buildTerritoryColumns();
 const defaultSort: TerritoriesSort = { field: 'name', dir: 'ASC' };
@@ -116,7 +106,7 @@ const chips = computed<FilterChip[]>(() =>
     })),
 );
 
-const canCreate = computed(() => authStore.hasPermission('EditTerritories'));
+const createGate = usePermissionGate('EditTerritories');
 const openedWithLink = ['tsearch', 'tview', 'tfilters', 'tsortField', 'tpageSize'].some(
     k => k in useRoute().query,
 );
@@ -189,9 +179,12 @@ function applyView(state: TableViewState): void {
         </template>
 
         <template #toolbar-end>
-            <MvButton v-if="canCreate" @click="router.push('/territories/new')">{{
-                t('territories.list.create')
-            }}</MvButton>
+            <MvPermissionButton
+                :allowed="createGate.allowed.value"
+                :reason="createGate.reason.value"
+                @click="router.push('/territories/new')"
+                >{{ t('territories.list.create') }}</MvPermissionButton
+            >
             <TableViewsMenu
                 views-key="territories"
                 :owner-key="administratorId"

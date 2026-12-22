@@ -1,15 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { usePermissionGate } from '../../composables/usePermissionGate';
 import { useI18n } from 'vue-i18n';
-import {
-    MvAdvancedDataTable,
-    MvButton,
-    MvErrorState,
-    MvStatusBadge,
-    type AdvancedDataTableRowClickPayload,
-} from '@mivend/ui-kit';
-import { useAuthStore } from '../../stores/auth';
+import { MvAdvancedDataTable, MvErrorState, MvStatusBadge, type AdvancedDataTableRowClickPayload, MvPermissionButton } from '@mivend/ui-kit';
 import { BLANK_REGISTER_FILTERS } from '../../api/rebateRegister';
 import { withEntityOptions } from '../../api/entityFilters';
 import { activeTag, formatDate, formatMoney } from '../../i18n/format';
@@ -34,7 +28,6 @@ const props = defineProps<{
 const list = props.list;
 const { t } = useI18n();
 const router = useRouter();
-const authStore = useAuthStore();
 
 const baseColumns = buildAgreementColumns();
 const columns = computed(() => withEntityOptions(baseColumns));
@@ -45,7 +38,7 @@ const { tableState, update, captureView, applyView } = useRegisterTableState(
     props.defaultSort,
 );
 
-const canManage = computed(() => authStore.hasPermission('ManageRebateAgreement'));
+const manageGate = usePermissionGate('ManageRebateAgreement');
 const filtersActive = computed(
     () => !!list.filters.value.search || list.filters.value.conditions.length > 0,
 );
@@ -125,12 +118,13 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
         </template>
 
         <template #toolbar-end>
-            <MvButton
-                v-if="canManage"
+            <MvPermissionButton
+                :allowed="manageGate.allowed.value"
+                :reason="manageGate.reason.value"
                 native-type="button"
                 data-testid="rebate-create"
                 @click="router.push(newRebateAgreementLink())"
-                >{{ t('commercialTerms.rebates.create.button') }}</MvButton
+                >{{ t('commercialTerms.rebates.create.button') }}</MvPermissionButton
             >
             <TableViewsMenu
                 views-key="rebate-agreements"

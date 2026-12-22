@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import { usePermissionGate } from '../../composables/usePermissionGate';
 import { computed, toRef } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvErrorState, MvPanel, MvSkeleton } from '@mivend/ui-kit';
+import { MvErrorState, MvPanel, MvPermissionButton, MvSkeleton } from '@mivend/ui-kit';
 import { usePartnerTerms } from '../../composables/usePartnerTerms';
-import { useAuthStore } from '../../stores/auth';
 import {
     SPECIAL_TERMS_NEW_ROUTE_NAME,
     partnerMarketingLink,
@@ -17,9 +17,8 @@ import PartnerTermsMarketing from './PartnerTermsMarketing.vue';
 const props = defineProps<{ partnerId: string; partnerName: string }>();
 const { t } = useI18n();
 const router = useRouter();
-const auth = useAuthStore();
 const { data, loading, loaded, failed, reload } = usePartnerTerms(toRef(props, 'partnerId'));
-const canCreate = computed(() => auth.hasPermission('RequestDiscountGrantApproval'));
+const createGate = usePermissionGate('RequestDiscountGrantApproval');
 const termsLink = computed(() => partnerTermsLink(props.partnerId, props.partnerName));
 const marketingLink = computed(() => partnerMarketingLink(props.partnerId, props.partnerName));
 
@@ -40,12 +39,13 @@ function create(): void {
     <MvPanel v-else data-testid="partner-terms">
         <div class="partner-terms__head">
             <h2 class="partner-terms__title">{{ t('partners.terms.title') }}</h2>
-            <MvButton
-                v-if="canCreate"
+            <MvPermissionButton
+                :allowed="createGate.allowed.value"
+                :reason="createGate.reason.value"
                 native-type="button"
                 data-testid="partner-terms-create"
                 @click="create"
-                >{{ t('partners.terms.create') }}</MvButton
+                >{{ t('partners.terms.create') }}</MvPermissionButton
             >
         </div>
         <div class="partner-terms__counters">

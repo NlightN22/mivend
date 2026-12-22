@@ -45,7 +45,6 @@ export default {
         empty: 'No discounts match your filters',
         loadFailedTitle: 'Could not load discounts',
         loadFailedMessage: 'Check the connection and try again.',
-        newGrant: 'New discount grant',
         newSpecialTerms: 'Create special terms',
         renew: 'Renew',
         noEndDate: 'No end date',

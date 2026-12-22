@@ -78,24 +78,46 @@ describe('entries with the partner right', () => {
 });
 
 describe('quick actions', () => {
-    const links = (): unknown[] =>
+    const panel = (): ReturnType<typeof mount> =>
         mount(QuickActionsPanel, {
             global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
-        })
+        });
+    const links = (): unknown[] =>
+        panel()
             .findAllComponents(RouterLinkStub)
             .map(link => link.props('to'));
+    const blocked = (): string[] =>
+        panel()
+            .findAll('button.quick-actions__item--blocked')
+            .map(b => b.attributes('title') ?? '');
 
     it('offers the counterparty search only to the registry right without the partner right', () => {
-        expect(links()).toEqual(['/discounts?source=requests']);
+        expect(links()).toEqual([]);
         granted.add('ReadCounterpartyRegistry');
-        expect(links()).toEqual(['/customers', '/discounts?source=requests']);
+        expect(links()).toEqual(['/customers']);
+    });
+
+    it('disables the new special terms action with a reason instead of leading to a bounce', () => {
+        expect(links()).toEqual([]);
+        expect(blocked()).toHaveLength(1);
+        expect(blocked()[0]).toContain('No right');
+        granted.add('RequestDiscountGrantApproval');
+        expect(links()).toEqual(['/commercial-terms/special-terms/new']);
+        expect(blocked()).toEqual([]);
     });
 
     it('leads to partners, and to the creation page only with the edit right', () => {
         granted.add('ReadPartners');
         granted.add('ReadCounterpartyRegistry');
-        expect(links()).toEqual(['/partners', '/discounts?source=requests']);
+        granted.add('RequestDiscountGrantApproval');
+        expect(links()).toEqual(['/partners', '/commercial-terms/special-terms/new']);
+        expect(blocked()).toHaveLength(1);
         granted.add('EditPartners');
-        expect(links()).toEqual(['/partners', '/discounts?source=requests', '/partners/new']);
+        expect(links()).toEqual([
+            '/partners',
+            '/commercial-terms/special-terms/new',
+            '/partners/new',
+        ]);
+        expect(blocked()).toEqual([]);
     });
 });

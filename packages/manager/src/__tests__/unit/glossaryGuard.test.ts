@@ -14,6 +14,7 @@ const EXEMPT = new Set([
     'auth/TwoFactorRecoveryPage.vue',
     'error/ComingSoonPage.vue',
     'error/NotFoundPage.vue',
+    'error/NoAccessPage.vue',
     'dashboard/DashboardPage.vue',
     'partners/PartnerPage.vue',
     'orders/OrderDetailPage.vue',

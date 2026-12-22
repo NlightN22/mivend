@@ -1,16 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { notify } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
+import { permissionReason } from '../../utils/permissionReason';
 import { REGISTRY_RIGHT } from '../../utils/counterpartyRegistry';
 
-const { t } = useI18n();
+const i18n = useI18n();
+const { t } = i18n;
 const authStore = useAuthStore();
 
-const action = (name: string, to: string): { label: string; description: string; to: string } => ({
+interface QuickAction {
+    label: string;
+    description: string;
+    to: string;
+    reason: string;
+}
+
+const action = (name: string, to: string, right?: string): QuickAction => ({
     label: t(`dashboardParts.quick.${name}`),
     description: t(`dashboardParts.quick.${name}Hint`),
     to,
+    reason: right && !authStore.hasPermission(right) ? permissionReason(i18n, [right]) : '',
 });
 
 const actions = computed(() => {
@@ -21,25 +32,34 @@ const actions = computed(() => {
             : authStore.hasPermission(REGISTRY_RIGHT)
               ? [action('findCustomer', '/customers')]
               : []),
-        action('newDiscount', '/discounts?source=requests'),
-        ...(partners && authStore.hasPermission('EditPartners')
-            ? [action('newPartner', '/partners/new')]
-            : []),
+        action(
+            'newDiscount',
+            '/commercial-terms/special-terms/new',
+            'RequestDiscountGrantApproval',
+        ),
+        ...(partners ? [action('newPartner', '/partners/new', 'EditPartners')] : []),
     ];
 });
 </script>
 
 <template>
     <div class="quick-actions">
-        <RouterLink
-            v-for="action in actions"
-            :key="action.to"
-            class="quick-actions__item"
-            :to="action.to"
-        >
-            <strong>{{ action.label }}</strong>
-            <span>{{ action.description }}</span>
-        </RouterLink>
+        <template v-for="action in actions" :key="action.to">
+            <RouterLink v-if="!action.reason" class="quick-actions__item" :to="action.to">
+                <strong>{{ action.label }}</strong>
+                <span>{{ action.description }}</span>
+            </RouterLink>
+            <button
+                v-else
+                type="button"
+                class="quick-actions__item quick-actions__item--blocked"
+                :title="action.reason"
+                @click="notify(action.reason, 'warning', { ephemeral: true })"
+            >
+                <strong>{{ action.label }}</strong>
+                <span>{{ action.reason }}</span>
+            </button>
+        </template>
     </div>
 </template>
 
@@ -80,5 +100,11 @@ const actions = computed(() => {
     font-size: 12px;
     color: var(--el-text-color-secondary);
     line-height: 1.35;
+}
+.quick-actions__item--blocked {
+    font: inherit;
+    text-align: left;
+    cursor: not-allowed;
+    opacity: 0.6;
 }
 </style>

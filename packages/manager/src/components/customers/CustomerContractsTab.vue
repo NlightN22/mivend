@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { usePermissionGate } from '../../composables/usePermissionGate';
 import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
@@ -10,6 +11,7 @@ import {
     useLatestRequest,
     useUrlSyncedState,
     type FilterChip,
+    MvPermissionButton,
 } from '@mivend/ui-kit';
 import { RouterLink } from 'vue-router';
 import CustomerBrandCommitments from './CustomerBrandCommitments.vue';
@@ -33,7 +35,7 @@ const { t } = useI18n();
 const authStore = useAuthStore();
 const canManage = authStore.hasPermission('ManageContractFiles');
 const canReadCommitments = authStore.hasPermission('ReadCounterparty');
-const canEditTerms = authStore.hasPermission('ManageContracts');
+const editGate = usePermissionGate('ManageContracts');
 const { lookups, terms, settings, creating, loadTerms, startCreate, created } =
     useCustomerContractTerms(() => props.counterpartyId);
 
@@ -170,12 +172,13 @@ function applyView(state: TableViewState): void {
                 />
             </template>
             <template #toolbar-end>
-                <MvButton
-                    v-if="canEditTerms"
+                <MvPermissionButton
+                    :allowed="editGate.allowed.value"
+                    :reason="editGate.reason.value"
                     size="sm"
                     data-testid="contract-create"
                     @click="startCreate"
-                    >{{ t('contracts.list.create') }}</MvButton
+                    >{{ t('contracts.list.create') }}</MvPermissionButton
                 >
                 <TableViewsMenu
                     views-key="customer-contracts"

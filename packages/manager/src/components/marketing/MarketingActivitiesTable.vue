@@ -1,18 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { usePermissionGate } from '../../composables/usePermissionGate';
 import { useI18n } from 'vue-i18n';
-import {
-    MvAdvancedDataTable,
-    MvButton,
-    MvDateTimeCell,
-    MvErrorState,
-    MvStatusBadge,
-    formatDocumentNumber,
-    useDataTableState,
-    type AdvancedDataTableColumn,
-    type AdvancedDataTableRowClickPayload,
-} from '@mivend/ui-kit';
+import { MvAdvancedDataTable, MvDateTimeCell, MvErrorState, MvStatusBadge, formatDocumentNumber, useDataTableState, type AdvancedDataTableColumn, type AdvancedDataTableRowClickPayload, MvPermissionButton } from '@mivend/ui-kit';
 import {
     DISCOUNT_STATUS_BADGE_VARIANT,
     camelKey,
@@ -43,6 +34,7 @@ const props = defineProps<{
 const emit = defineEmits<{ new: [] }>();
 const list = props.list;
 const { t } = useI18n();
+const createGate = usePermissionGate('ManageMarketingActivity');
 const { formatMinor } = useCurrency();
 const router = useRouter();
 
@@ -202,9 +194,13 @@ function applyView(state: TableViewState): void {
             <slot name="view-chips" />
         </template>
         <template #toolbar-end>
-            <MvButton v-if="canCreate" size="sm" @click="emit('new')">{{
-                t('marketing.list.create')
-            }}</MvButton>
+            <MvPermissionButton
+                :allowed="canCreate"
+                :reason="createGate.reason.value"
+                size="sm"
+                @click="emit('new')"
+                >{{ t('marketing.list.create') }}</MvPermissionButton
+            >
             <TableViewsMenu
                 views-key="marketing"
                 :owner-key="administratorId"

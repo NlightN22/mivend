@@ -220,12 +220,13 @@ export function visibleCommercialTermsTabs(
     );
 }
 
-export function visibleCommercialTermsCreate(
+export function commercialTermsCreateEntries(
     has: (permission: string) => boolean,
-): CommercialTermsCreateEntry[] {
-    return COMMERCIAL_TERMS_CREATE.filter(
-        entry => has(entry.right) && (!entry.alsoRight || has(entry.alsoRight)),
-    );
+): (CommercialTermsCreateEntry & { allowed: boolean })[] {
+    return COMMERCIAL_TERMS_CREATE.map(entry => ({
+        ...entry,
+        allowed: has(entry.right) && (!entry.alsoRight || has(entry.alsoRight)),
+    }));
 }
 
 export function commercialTermsHome(has: (permission: string) => boolean): string | null {

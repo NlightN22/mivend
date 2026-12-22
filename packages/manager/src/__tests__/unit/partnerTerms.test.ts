@@ -171,9 +171,13 @@ describe('partner card special terms block', () => {
         warn.mockRestore();
     });
 
-    it('hides the create button without the right', async () => {
+    it('disables the create button with a reason without the right', async () => {
         answer([], []);
         const { wrapper } = await mountBlock(['ReadCatalog']);
-        expect(wrapper.find('[data-testid=partner-terms-create]').exists()).toBe(false);
+        const button = wrapper.get('[data-testid=partner-terms-create]');
+        expect(button.attributes('disabled')).toBeDefined();
+        expect(wrapper.get('[data-testid=permission-blocked]').attributes('title')).toContain(
+            'No right',
+        );
     });
 });

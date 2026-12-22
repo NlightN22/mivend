@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { usePermissionGate } from '../../composables/usePermissionGate';
 import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
@@ -10,6 +11,7 @@ import {
     MvStatusBadge,
     useDataTableState,
     type AdvancedDataTableRowClickPayload,
+    MvPermissionButton,
 } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import {
@@ -131,7 +133,8 @@ const emptyText = computed(() =>
 );
 const reviewOnly = computed(() => hasReviewCondition(list.filters.value.conditions));
 const unassignedOnly = computed(() => hasUnassignedCondition(list.filters.value.conditions));
-const canCreate = computed(() => !props.nested && authStore.hasPermission('EditPartners'));
+const createGate = usePermissionGate('EditPartners');
+const showCreate = computed(() => !props.nested);
 const urlPrefix = props.nested ? 'partners.' : 'p';
 const openedWithLink = ['search', 'filters', 'sortField', 'pageSize'].some(
     k => `${urlPrefix}${k}` in useRoute().query,
@@ -193,18 +196,24 @@ function applyView(state: TableViewState): void {
             />
             <div v-else-if="!list.loading.value" class="partners-empty">
                 {{ emptyText }}
-                <MvButton
-                    v-if="canCreate && !filtersActive"
+                <MvPermissionButton
+                    v-if="showCreate && !filtersActive"
+                    :allowed="createGate.allowed.value"
+                    :reason="createGate.reason.value"
                     @click="router.push('/partners/new')"
-                    >{{ t('partners.list.create') }}</MvButton
+                    >{{ t('partners.list.create') }}</MvPermissionButton
                 >
             </div>
         </template>
 
         <template #toolbar-end>
-            <MvButton v-if="canCreate" @click="router.push('/partners/new')">{{
-                t('partners.list.create')
-            }}</MvButton>
+            <MvPermissionButton
+                v-if="showCreate"
+                :allowed="createGate.allowed.value"
+                :reason="createGate.reason.value"
+                @click="router.push('/partners/new')"
+                >{{ t('partners.list.create') }}</MvPermissionButton
+            >
             <MvButton
                 :variant="reviewOnly ? 'primary' : 'secondary'"
                 :aria-pressed="reviewOnly"

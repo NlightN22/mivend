@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 // A right gates an action with MvPermissionButton (disabled with a reason), never with v-if on the button (ADR-011).
 // Each legacy hit moves onto the mechanism and the baseline only goes down.
-const LEGACY_HIDDEN_BY_RIGHT = 47;
+const LEGACY_HIDDEN_BY_RIGHT = 41;
 const SRC = join(__dirname, '..', '..');
 
 function vueFiles(dir: string): string[] {

@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvErrorState, MvNotice } from '@mivend/ui-kit';
-import { useAuthStore } from '../../stores/auth';
+import { useRouter } from 'vue-router';
+import { MvErrorState, MvNotice, MvPermissionButton } from '@mivend/ui-kit';
+import { usePermissionGate } from '../../composables/usePermissionGate';
 import { useRebatePrograms } from '../../composables/useRebatePrograms';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import RebateProgramsTable from '../../components/commercial-terms/RebateProgramsTable.vue';
 import OwnershipSwitch from '../../components/commercial-terms/OwnershipSwitch.vue';
 
 const { t } = useI18n();
-const authStore = useAuthStore();
+const router = useRouter();
+const createGate = usePermissionGate('ManageRebateProgram');
 const list = useRebatePrograms();
 </script>
 
@@ -18,10 +20,15 @@ const list = useRebatePrograms();
         :title="t('commercialTerms.programs.title')"
         :hint="t('commercialTerms.programs.hint')"
     >
-        <p v-if="authStore.hasPermission('ManageRebateProgram')">
-            <RouterLink to="/commercial-terms/rebate-programs/new" data-testid="program-create">
-                <MvButton native-type="button">{{ t('commercialTerms.programs.create') }}</MvButton>
-            </RouterLink>
+        <p>
+            <MvPermissionButton
+                :allowed="createGate.allowed.value"
+                :reason="createGate.reason.value"
+                native-type="button"
+                data-testid="program-create"
+                @click="router.push('/commercial-terms/rebate-programs/new')"
+                >{{ t('commercialTerms.programs.create') }}</MvPermissionButton
+            >
         </p>
         <OwnershipSwitch v-model="list.ownership.value" />
         <MvErrorState
