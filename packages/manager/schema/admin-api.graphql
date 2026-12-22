@@ -11939,6 +11939,11 @@ enum Permission {
   """Grants permission to create Order"""
   CreateOrder
 
+  """
+  Create a partner from a counterparty the caller sees; the caller becomes its responsible manager, no edit of other partners (#521)
+  """
+  CreatePartner
+
   """Grants permission to create PaymentMethod"""
   CreatePaymentMethod
 
