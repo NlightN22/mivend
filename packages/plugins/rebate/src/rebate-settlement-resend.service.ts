@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { withAggregateLock } from 'shared';
+import { ctxQuery, withAggregateLock } from 'shared';
 
 import { RebateSettlement } from './entities/rebate-settlement.entity';
 import { RebateReviewError } from './rebate-review-error';
@@ -31,6 +31,12 @@ export class RebateSettlementResendService {
             settlement.erpTransferStatus = 'not_sent';
             settlement.erpTransferNote = null;
             await repo.save(settlement);
+            await ctxQuery(
+                this.connection,
+                txCtx,
+                `UPDATE rebate_settlement_part SET "erpTransferStatus" = 'not_sent', "erpTransferNote" = NULL, "erpId" = NULL WHERE "settlementUuid" = $1`,
+                [uuid],
+            );
         });
     }
 }

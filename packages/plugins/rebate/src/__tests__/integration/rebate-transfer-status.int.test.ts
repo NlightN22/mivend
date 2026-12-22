@@ -31,6 +31,8 @@ beforeAll(async () => {
     await db.initialize();
     await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "unweighedAmount" bigint, "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, "erpTransferStatus" varchar default 'not_sent',
         "erpId" varchar, "erpTransferNote" varchar, "updatedAt" timestamp default now())`);
+    await db.query(`CREATE TABLE rebate_settlement_part (id serial primary key, uuid uuid, "settlementUuid" uuid, "organizationId" varchar, number varchar,
+        amount bigint, "erpTransferStatus" varchar default 'not_sent', "erpId" varchar, "erpTransferNote" varchar, "updatedAt" timestamp default now())`);
     service = new RebateTransferStatusService(createTestConnection(db));
 });
 
@@ -40,7 +42,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-    await db.query(`TRUNCATE rebate_settlement RESTART IDENTITY`);
+    await db.query(`TRUNCATE rebate_settlement, rebate_settlement_part RESTART IDENTITY`);
     await db.query(`INSERT INTO rebate_settlement (uuid) VALUES ($1)`, [UUID]);
 });
 
@@ -97,5 +99,47 @@ describe('RebateTransferStatusService on real Postgres', () => {
             }),
         ]);
         expect((await row()).status).toBe('posted');
+    });
+
+    describe('a settlement published as parts', () => {
+        const P1 = '66666666-6666-4666-8666-666666666661';
+        const P2 = '66666666-6666-4666-8666-666666666662';
+        const posted = (
+            n: number,
+        ): { type: 'posted'; version: number; documentId: string; documentNumber: string } => ({
+            type: 'posted' as const,
+            version: 1,
+            documentId: `doc-${n}`,
+            documentNumber: `N-${n}`,
+        });
+
+        beforeEach(async () => {
+            await db.query(
+                `INSERT INTO rebate_settlement_part (uuid, "settlementUuid", "organizationId", number, amount)
+                 VALUES ($1, $3, 'a', '1-01', 5), ($2, $3, 'b', '1-02', 7)`,
+                [P1, P2, UUID],
+            );
+        });
+
+        it('is posted only when every part is posted, and a repeat changes nothing', async () => {
+            expect(await service.apply(ctx, P1, posted(1))).toBe('applied');
+            expect((await row()).status).toBe('not_sent');
+            expect(await service.apply(ctx, P1, posted(1))).toBe('ignored');
+            expect(await service.apply(ctx, P2, posted(2))).toBe('applied');
+            expect(await row()).toEqual({ status: 'posted', erpId: 'doc-1', note: 'N-1, N-2' });
+        });
+
+        it('is refused when any part is refused, with its reason', async () => {
+            await service.apply(ctx, P1, posted(1));
+            await service.apply(ctx, P2, { type: 'rejected', version: 1, reason: 'no contract' });
+            expect(await row()).toMatchObject({ status: 'rejected', note: 'no contract' });
+        });
+
+        it('is accepted when every part at least took it', async () => {
+            await service.apply(ctx, P1, { type: 'accepted', version: 1 });
+            expect((await row()).status).toBe('not_sent');
+            await service.apply(ctx, P2, posted(2));
+            expect((await row()).status).toBe('accepted');
+        });
     });
 });

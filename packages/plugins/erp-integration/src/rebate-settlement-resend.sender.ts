@@ -36,11 +36,17 @@ export class RebateSettlementResendSender implements OnApplicationBootstrap {
                     this.connection,
                     txCtx,
                     `SELECT payload FROM integration_outbox WHERE event_type = 'rebate-settlement.ready'
-                       AND payload ->> 'settlementUuid' = $1 AND status IN ('pending', 'published', 'failed')
+                       AND (payload ->> 'settlementUuid' = $1 OR payload ->> 'parentSettlementUuid' = $1)
+                       AND status IN ('pending', 'published', 'failed')
                       ORDER BY id DESC LIMIT 1000`,
                     [settlementUuid],
                 );
-                const set = lastSet(rows.map(r => r.payload));
+                const byDocument = new Map<string, Array<Record<string, unknown>>>();
+                for (const { payload } of rows) {
+                    const key = String(payload.settlementUuid);
+                    byDocument.set(key, [...(byDocument.get(key) ?? []), payload]);
+                }
+                const set = [...byDocument.values()].flatMap(payloads => lastSet(payloads));
                 if (set.length === 0)
                     return outboundNoop('no ready event was ever queued for the settlement');
                 return outboundSend(

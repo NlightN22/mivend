@@ -286,7 +286,7 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
   before it sends.
 - The ERP event carries it as `recipientCounterpartyId`. Without a recipient that is a counterparty of the partner today
   the event is skipped with that reason and built again by the hourly republish once the cause is fixed.
-- The organization of the settlement is that of the agreement's covered contracts (a program: of all contracts of the\n  partner's counterparties); more than one organization is a recorded skip, so one agreement covers one organization.\n- The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
+- The organization of the settlement is that of the agreement's covered contracts (a program: of all contracts of the\n  partner's counterparties); more than one organization is published as one ERP document per organization (#501, below).\n- The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
   without one the event is skipped with that reason.
 - The approver reads it on the card: `rebate.agreement` and `rebate.settlement` send `recipient {id, name}` (Work 6.30.0),
   the id being the counterparty's ERP id.
@@ -671,3 +671,13 @@ Every reader of the turnover names the document it reads for, and the saved scop
 - **Activities:** our own expense first; funding by a supplier is a separate sign, a receivable, booked in the ERP (debt correction or sale of services, not decided), and is not built.
 - **ERP setup documents** (opening balances and other service documents) are never counted in retro-bonuses; an opening balance only feeds the starting debt of the paid ageing.
 - **Test equipment stock:** not needed; the accrual proof runs on a partner with ordinary goods. A second partner may be made on the integration contour at will.
+
+## Settlement over several organizations (#501)
+
+The settlement stays one in mivend: one number, one approval, one limit and one "settled before"; only its publication is split. When the contracts of the agreement belong to several organizations, `rebate-settlement.ready` (and `recovery`) is sent once per organization, each a part with its own lines set:
+
+- **Amount.** The amount of a part is the sum of the `rebateAmount` of its lines, so the parts add up to the settlement exactly and nothing is paid twice (a test pins the sum). A line belongs to the organization of its sale document (`settlement_document_entry`; a return follows its base sale). A line whose document has no single organization yet makes the whole settlement a recorded skip, built again by the hourly republish.
+- **Identity.** `settlementUuid` of a part is a name-based uuid of the settlement uuid and the organization, `settlementNumber` is `<settlement number>-NN` (NN in the order of the organization ids). The event adds the optional `parentSettlementUuid` and `parentSettlementNumber`; a one-organization settlement has none and keeps its own uuid and number, so nothing changes for it. A recovery names the part of the linked settlement of the same organization. `factBase`, `ratePercent` and `settledBefore` stay those of the whole settlement.
+- **Contract.** The recipient needs a contract with every organization of a part, else the settlement is skipped with that reason.
+- **Answers.** The ERP answers (`accepted`, `rejected`, `posted`) are keyed by the part uuid and stored in `rebate_settlement_part`; the settlement status is the roll-up: posted when every part is posted, rejected when any part is rejected, accepted when every part took it. The ERP document ids of the parts are in the parts; the settlement shows the first and the numbers of all. A staff resend of a refused settlement resets every part and copies the last set of each.
+
