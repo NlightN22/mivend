@@ -9,6 +9,22 @@ Screenshots for the audit (ru and en, light and dark, desktop and 390 px) need a
 (`apps/server/src/__tests__/e2e-stack/run.ts`): own database, server on `:3020`, storefront `:5193`, manager `:5194`.
 It runs under one host lock, `/tmp/mivend-e2e.lock`; one stack at a time.
 
+## Default: mock-only mode (seconds, no server, no database, no lock)
+
+Most shots need no real data: the scripts answer the Admin and Shop API in the browser (`page.route`). Run them with
+
+    make shots-mock TREE=<worktree> SCRIPT="<script.mjs> ..." [SHOT_ONLY=<label substrings>] [OUT_DIR=<dir>]
+
+It starts only the manager and storefront Vite servers of the tree on free 127.0.0.1 ports (the dev host stays closed),
+refreshes the tree's generated types, runs each script with `MOCK_ONLY=1` and stops what it started. Scripts import
+`infrastructure/scripts/mock-shots/mock-api.mjs` (`assertTarget`, `allPermissions`, `installMockApi`): the session
+(`ActiveAdministrator` with every right of the tree, or a subset to show a restricted role) is mocked, so there is no login;
+an operation nobody mocked answers with a GraphQL error and is listed in the index, so a missing mock is visible.
+The first run on a host warms the Vite dependency cache (about a minute); later runs take seconds.
+
+Use a seeded e2e stack (below) only for shots that need real server behaviour. Real data views use the integration
+contour in env mode (read-only for the script), which may be seeded for this purpose (`docs/environments.md`).
+
 ## Why a boot takes 30-60 minutes
 
 The stack clones a seeded template database. The template is named by a hash of the server, plugins, shared and

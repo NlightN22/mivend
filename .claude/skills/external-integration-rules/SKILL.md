@@ -578,8 +578,8 @@ Automated tests (any level) mock the external transport boundary (Kafka broker, 
 client, payment provider, fiscal registrar) — never a live connection. See
 `docs/environments.md`'s "Testing must stay within the local contour": `make dev`'s local contour
 runs with `INTEGRATION_KAFKA_ENABLED=false` and synthetic inbox messages from the seed gateway; only a
-deliberately-launched `make dev-staging-integration` talks to the real broker, and that database
-is never seeded. If a test needs data the seed set doesn't have, extend the seed
+deliberately-launched `make dev-staging-integration` talks to the real broker, and automated tests never
+use it (it may be seeded by hand for development checks, never as proof of a broker check). If a test needs data the seed set doesn't have, extend the seed
 (a record type in the seed gateway) or the test's own fixtures — never borrow real data from
 staging-integration.
 

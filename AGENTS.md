@@ -126,13 +126,10 @@ against `make dev-staging-integration`'s real Integration Service Kafka connecti
   `docs/testing-strategy.md`'s mocking strategy — external transport boundaries are exactly what's
   allowed to be mocked); they never require a live connection to `integration.example.com`, in any test
   level, including integration/component tests.
-- The staging-integration contour's own database is deliberately **never seeded** (see
-  "Environments / contours" in `docs/environments.md`) — it exists solely to validate the real
-  contract against Integration Service's actual broker, taking whatever real data arrives as-is.
-  Manually inserting synthetic rows there to make a manual check "work" defeats its entire purpose
-  (masking a real contract mismatch) and reintroduces the exact synthetic/real data mixing #68 was
-  about preventing, just via a different mechanism (manual seeding instead of an accidental Kafka
-  connection).
+- The staging-integration contour is our development contour: it may be topped up or seeded (SQL included) whenever a
+  check of real front and back mechanics or a screenshot of real data needs it. Two rules stay: data written by hand
+  there never counts as proof that an exchange or contract check against the real broker passed (such a check takes the
+  data that really arrives), and no automated suite ever points at it (`make e2e-integration` is the sole exception).
 - A manual, deliberate verification against the real broker (e.g. confirming a consumer fix
   actually decodes a real message) belongs in `make dev-staging-integration`, is not part of the
   automated suite, and is not a substitute for the automated tests above — both are required where

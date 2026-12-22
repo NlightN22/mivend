@@ -111,7 +111,7 @@ see-own/cannot-see-other browser layer runs in `make e2e-dev` (below). Do not ad
 `packages/e2e/visibility/` (projects `visibility-manager` and `visibility-storefront`) is the thin
 see-own/cannot-see-other layer that replaces the browser parts of staging groups `05`-`22`.
 Its seed runs only on the throwaway e2e database and must never run against staging-integration,
-whose database is never seeded (`docs/environments.md`).
+which is not a target of automated suites (`docs/environments.md`).
 `global-setup.ts` seeds its data through synthetic inbox messages and the Admin API (`fixtures/visibility/`): branches A/B, one actor per role and scope, clients `a-own`, `a-free`,
 `a-point` (point serviced by branch B), `b-own`, `b-team` (manager-a observer), `none` (no branch),
 a standing visibility grant, branch price type allow-lists, three pending company-wide discount grants and one

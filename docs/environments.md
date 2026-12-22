@@ -306,9 +306,7 @@ The production compose reads `S3_ENDPOINT` from the environment (default `http:/
 (`make e2e-dev` on its own throwaway e2e database, see "Database isolation").** Never against staging-integration's real Integration Service data — see
 AGENTS.md's Testing requirements ("Rule: automated tests run only against the local contour's
 seeded/synthetic data") for the full rule. In short: local is seed-only (no external source,
-`INTEGRATION_KAFKA_ENABLED=false`); staging-integration is real-source-only (no manual seeding,
-ever) — each contour has exactly one of "seeded" or "real external data," never both, and
-automated tests only ever run against the seeded one. If a test needs data the local seed set
+`INTEGRATION_KAFKA_ENABLED=false`); staging-integration carries real external data and, as our development contour, may also be topped up or seeded by hand (SQL included) for development checks and screenshots of real data (owner 2026-12-22); hand-written data there never counts as proof that an exchange or contract check against the real broker passed, and automated tests only ever run against the seeded contours. If a test needs data the local seed set
 doesn't have yet, extend the seed (a seed gateway record type, `seed-erp.mjs`) or the test's own
 fixtures — don't borrow real data from staging-integration to make a test pass.
 Sole exception: `make e2e-integration` (#255, `docs/e2e-testing.md`), run by hand against a running

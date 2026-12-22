@@ -272,6 +272,14 @@ filename prefix of specs and runs in isolation. The registry (name, covers, args
 - `e2e-integration` runs still announce any contour restart first.
 - Exception to the 30-minute run limit: the `category-feed` group waits for manual ERP-owner steps (per-step bounds 15/40 min, test timeout up to 125 min); run it with the owner at hand.
 
+## Screenshots
+
+Screenshots for an audit are taken in mock-only mode by default: `make shots-mock TREE=<path> SCRIPT="<file.mjs>"`
+runs the shot scripts against the tree's manager and storefront dev servers with the Admin/Shop API mocked in the browser
+(no server, no database, no e2e lock, seconds). A seeded e2e stack is only for shots that need real server behaviour;
+real-data views use the integration contour in env mode (it may be seeded for development checks, `docs/environments.md`).
+Procedure: `.claude/skills/screenshot-stack/SKILL.md`.
+
 ## E2E parallelism
 
 Playwright runs one worker by default; `infrastructure/scripts/e2e-playwright.sh` runs every `make e2e-*` invocation in

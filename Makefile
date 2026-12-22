@@ -423,6 +423,11 @@ E2E_NIGHT_PARALLEL ?= 4
 e2e-night: e2e-stack-build
 	E2E_SHARD_PARALLEL=$(E2E_NIGHT_PARALLEL) $(E2E_LOCK) bash infrastructure/scripts/e2e-shards.sh $(E2E_SHARDS)
 
+# Mock-only screenshots (no server, no database, no lock): make shots-mock TREE=<path> SCRIPT="<file.mjs> ..." [SHOT_ONLY=a,b] [OUT_DIR=<dir>]
+shots-mock:
+	@test -n "$(SCRIPT)" || { echo "usage: make shots-mock TREE=<path> SCRIPT=\"<file.mjs> ...\" [SHOT_ONLY=..]"; exit 1; }
+	SHOT_ONLY="$(SHOT_ONLY)" $(if $(OUT_DIR),OUT_DIR="$(OUT_DIR)") bash infrastructure/scripts/shots-mock.sh "$(or $(TREE),.)" $(SCRIPT)
+
 # Day stage: the groups the diff touches plus the smoke group on one stack: make e2e-day [BASE=<ref>] [DRY=1]
 e2e-day:
 	bash infrastructure/scripts/e2e-day-stage.sh $(if $(DRY),--dry-run) $(BASE)
