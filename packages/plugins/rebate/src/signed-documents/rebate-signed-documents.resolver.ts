@@ -61,6 +61,8 @@ export class RebateSignedDocumentsResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string; contractIds: ID[] },
     ): Promise<Record<string, unknown> | null> {
+        assertSeesPartners(ctx);
+        await this.visibility.assertAgreement(ctx, args.uuid);
         try {
             await this.covered.set(ctx, args.uuid, args.contractIds.map(contractKey));
         } catch (error) {

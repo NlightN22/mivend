@@ -1,5 +1,6 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, RequestContext } from '@vendure/core';
+import { assertSeesPartners } from '../rebate-identity';
 import { RebateVisibilityService } from '../rebate-visibility.service';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
@@ -35,6 +36,7 @@ export class RebateAgreementDocumentResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<Array<Record<string, unknown>>> {
+        assertSeesPartners(ctx);
         await this.visibility.assertAgreement(ctx, args.uuid);
         return (await this.documents.list(ctx, args.uuid)).map(view);
     }
@@ -45,6 +47,7 @@ export class RebateAgreementDocumentResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<Record<string, unknown>> {
+        assertSeesPartners(ctx);
         await this.visibility.assertAgreement(ctx, args.uuid);
         return view(await this.documents.printSupplement(ctx, args.uuid));
     }
@@ -55,6 +58,7 @@ export class RebateAgreementDocumentResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<Record<string, unknown>> {
+        assertSeesPartners(ctx);
         await this.visibility.assertAgreement(ctx, args.uuid);
         return view(await this.documents.printAnnex(ctx, args.uuid));
     }
@@ -65,6 +69,7 @@ export class RebateAgreementDocumentResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string; month: string },
     ): Promise<Record<string, unknown>> {
+        assertSeesPartners(ctx);
         await this.visibility.assertAgreement(ctx, args.uuid);
         return view(await this.documents.printAccrualReport(ctx, args.uuid, args.month));
     }

@@ -1,6 +1,8 @@
 import { ForbiddenError } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 
+import { RebatePartiesResolver } from '../../rebate-parties.resolver';
+import { RebateSignedDocumentsResolver } from '../../signed-documents/rebate-signed-documents.resolver';
 import { RebateAgreementDocumentResolver } from '../../documents/rebate-agreement-document.resolver';
 import { RebateResolver } from '../../rebate.resolver';
 
@@ -70,5 +72,28 @@ describe('agreement writes outside the hierarchy', () => {
             resolver.printRebateAccrualReport(ctx, { uuid: 'a', month: '2026-12' }),
         ).rejects.toThrow(ForbiddenError);
         for (const fn of Object.values(documents)) expect(fn).not.toHaveBeenCalled();
+    });
+
+    it('cannot change the recipient or the covered contracts of a hidden agreement', async () => {
+        const recipients = { setForAgreement: vi.fn() };
+        const covered = { set: vi.fn() };
+        const ctx = {} as never;
+        const parties = Object.assign(Object.create(RebatePartiesResolver.prototype), {
+            recipients,
+            visibility: forbidden(),
+        }) as RebatePartiesResolver;
+        const signed = Object.assign(Object.create(RebateSignedDocumentsResolver.prototype), {
+            covered,
+            visibility: forbidden(),
+        }) as RebateSignedDocumentsResolver;
+
+        await expect(
+            parties.setRebateAgreementRecipient(ctx, { uuid: 'a', counterpartyId: 1 }),
+        ).rejects.toThrow(ForbiddenError);
+        await expect(
+            signed.setRebateAgreementCoveredContracts(ctx, { uuid: 'a', contractIds: [1] }),
+        ).rejects.toThrow(ForbiddenError);
+        expect(recipients.setForAgreement).not.toHaveBeenCalled();
+        expect(covered.set).not.toHaveBeenCalled();
     });
 });

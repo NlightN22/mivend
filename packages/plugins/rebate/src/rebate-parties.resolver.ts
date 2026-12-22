@@ -10,6 +10,7 @@ import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebatePublicationService } from './rebate-publication.service';
 import { RebateReadService } from './rebate-read.service';
 import { RebateRecipientChangeService } from './rebate-recipient-change.service';
+import { RebateVisibilityService } from './rebate-visibility.service';
 import { RebateRecipientService } from './rebate-recipient.service';
 
 const MANAGE_AGREEMENT = CustomPermission.ManageRebateAgreement.Permission;
@@ -36,6 +37,7 @@ export class RebatePartiesResolver {
         private readonly publications: RebatePublicationService,
         private readonly agreements: RebateReadService,
         private readonly programs: RebateProgramReadService,
+        private readonly visibility: RebateVisibilityService,
     ) {}
 
     @Transaction()
@@ -45,6 +47,8 @@ export class RebatePartiesResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string; counterpartyId: ID },
     ): Promise<Row> {
+        assertSeesPartners(ctx);
+        await this.visibility.assertAgreement(ctx, args.uuid);
         try {
             await this.recipients.setForAgreement(
                 ctx,
