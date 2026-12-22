@@ -410,7 +410,7 @@ overrides the global one; default off, edited in "Controls and policies"). The o
 When off, the interceptor and reservation skip it and the storefront hides the Multiplicity cell/block.
 The pack rule below is unaffected. A ERP multiplicity > 1 therefore applies only where the policy is on.
 ERP import keeps writing the field. Both enforcement points call
-`PackagingPolicyService.requiredMultiple`, so they always agree. The same rule is reported as a
+`PackagingPolicyService.requiredMultiple`, so they always agree. The same rule is checked again when the order moves to payment (`multiplicityOrderProcess`, from `AddingItems` to `ArrangingPayment` and from there to `PaymentAuthorized`): a pack that changed after the line was added is refused in the cart with the step named, never discovered after payment at the reserve step (#525). The same rule is reported as a
 finding (`order.multiplicity`, stages `cart`, `pre-reserve`, `on-edit`; default consequence `hold` at
 `pre-reserve`, `warn` at `on-edit`), whatever the cart policy is.
 

@@ -17,6 +17,7 @@ import {
 import { MultiplicityCheckRegistrar } from './multiplicity-check.registrar';
 import { PackagingPolicyService } from './packaging-policy.service';
 import { MultiplicityOrderInterceptor } from './multiplicity-order.interceptor';
+import { multiplicityOrderProcess } from './multiplicity-order.process';
 import './types';
 
 // Pack-size / MOQ + branch-conditional packaging enforcement — see docs/order-flow.md's
@@ -63,6 +64,10 @@ import './types';
         config.orderOptions.orderInterceptors = [
             ...(config.orderOptions.orderInterceptors ?? []),
             new MultiplicityOrderInterceptor(),
+        ];
+        config.orderOptions.process = [
+            ...(config.orderOptions.process ?? []),
+            multiplicityOrderProcess,
         ];
         return config;
     },
