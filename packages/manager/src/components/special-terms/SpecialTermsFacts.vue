@@ -15,13 +15,19 @@ const props = defineProps<{ detail: SpecialTermsDetail }>();
 const { t } = useI18n();
 const labels = useMechanismTemplateLabels();
 
+const nameOf = (code: string | null | undefined): string | null =>
+    code ? (props.detail.codeNames.get(code) ?? code) : null;
+
 const partners = useCounterpartyPartners(() => props.detail.customers.map(c => c.id));
 
 const row = computed(
     () =>
         toDiscountRows(
             [props.detail.entry],
-            new Map(props.detail.customers.map(c => [c.id, c.name])),
+            new Map([
+                ...props.detail.codeNames,
+                ...props.detail.customers.map(c => [c.id, c.name] as const),
+            ]),
         )[0],
 );
 const approvalKey = computed(() => {
@@ -88,12 +94,12 @@ const dateOrDash = (value: string | null): string => (value ? formatDate(value) 
         </div>
         <div>
             <dt>{{ t('specialTerms.detail.priceType') }}</dt>
-            <dd>{{ detail.entry.priceTypeCode ?? '—' }}</dd>
+            <dd>{{ nameOf(detail.entry.priceTypeCode) ?? '—' }}</dd>
         </div>
         <div v-if="!detail.entry.productIds?.length">
             <dt>{{ t('specialTerms.detail.productGroup') }}</dt>
             <dd>
-                {{ detail.entry.facetValueCode ?? t('specialTerms.detail.allProducts') }}
+                {{ nameOf(detail.entry.facetValueCode) ?? t('specialTerms.detail.allProducts') }}
             </dd>
         </div>
         <div>

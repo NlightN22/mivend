@@ -268,3 +268,26 @@ describe('toDiscountRows', () => {
         expect(row({ status: 'materialized' }).ruleErpId).toBe('portal-uuid-1');
     });
 });
+
+describe('price type and product group names', () => {
+    it('shows the names, and the code when no name is known', () => {
+        const names = new Map([
+            ['wholesale', 'Wholesale'],
+            ['brand-uuid', 'ZIC'],
+        ]);
+        const [named] = toDiscountRows(
+            [item({ priceTypeCode: 'wholesale', facetValueCode: 'brand-uuid' })],
+            names,
+            NOW,
+        );
+        expect(named.priceType).toBe('Wholesale');
+        expect(named.productGroup).toBe('ZIC');
+        const [bare] = toDiscountRows(
+            [item({ priceTypeCode: 'other', facetValueCode: 'other-uuid' })],
+            names,
+            NOW,
+        );
+        expect(bare.priceType).toBe('other');
+        expect(bare.productGroup).toBe('other-uuid');
+    });
+});

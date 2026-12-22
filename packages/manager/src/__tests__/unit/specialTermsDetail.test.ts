@@ -67,6 +67,7 @@ describe('special terms detail', () => {
         api.fetch.mockResolvedValue({
             entry: entry(),
             customers: [{ id: '11', name: 'Customer 11' }],
+            codeNames: new Map(),
         });
         const w = mountPage();
         await flushPromises();
@@ -91,6 +92,7 @@ describe('special terms detail', () => {
                 status: 'materialized',
             }),
             customers: [],
+            codeNames: new Map(),
         });
         const w = mountPage();
         await flushPromises();
@@ -124,7 +126,11 @@ describe('special terms detail', () => {
                 user: { roles: [{ permissions: ['RequestDiscountGrantApproval'] }] },
             };
         };
-        const settled = { entry: entry({ status: 'materialized' }), customers: [] };
+        const settled = {
+            entry: entry({ status: 'materialized' }),
+            customers: [],
+            codeNames: new Map(),
+        };
 
         it('offers the action only with the right and a settled row', async () => {
             api.fetch.mockResolvedValue(settled);
@@ -132,7 +138,7 @@ describe('special terms detail', () => {
             await flushPromises();
             expect(without.find('[data-testid=special-terms-publish]').exists()).toBe(false);
             allow();
-            api.fetch.mockResolvedValue({ entry: entry(), customers: [] });
+            api.fetch.mockResolvedValue({ entry: entry(), customers: [], codeNames: new Map() });
             const pending = mountPage();
             await flushPromises();
             expect(pending.find('[data-testid=special-terms-publish]').exists()).toBe(false);

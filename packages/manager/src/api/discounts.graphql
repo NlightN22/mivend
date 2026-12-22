@@ -136,6 +136,15 @@ query SpecialTermsPriceType($counterpartyId: ID!) {
     }
 }
 
+query FacetValueNamesByCode($options: FacetValueListOptions) {
+    facetValues(options: $options) {
+        items {
+            code
+            name
+        }
+    }
+}
+
 query PriceTypeNames {
     priceTypes {
         code

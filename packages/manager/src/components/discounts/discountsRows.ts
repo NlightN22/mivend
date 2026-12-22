@@ -90,8 +90,12 @@ export function toDiscountRows(
             partner: item.partnerNames ?? '—',
             initiator: item.initiatorName ?? '—',
             shared: (item.counterpartyIds?.length ?? 0) !== 1,
-            priceType: item.priceTypeCode,
-            productGroup: item.facetValueCode ?? tr('discounts.rows.allProducts'),
+            priceType: item.priceTypeCode
+                ? (namesById.get(item.priceTypeCode) ?? item.priceTypeCode)
+                : null,
+            productGroup: item.facetValueCode
+                ? (namesById.get(item.facetValueCode) ?? item.facetValueCode)
+                : tr('discounts.rows.allProducts'),
             percent: item.percent,
             benefit:
                 item.benefitType === 'fixed-price'

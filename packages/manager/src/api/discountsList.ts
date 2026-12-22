@@ -5,6 +5,7 @@ import {
 } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { i18n } from '../i18n';
 import { adminApi } from './client';
+import { fetchCodeNames } from './codeNames';
 import {
     DiscountRegistryPageDocument,
     DiscountViewCountsDocument,
@@ -91,6 +92,7 @@ export function restoreDiscountsFilters(raw: unknown): DiscountsListFilters {
 export interface DiscountsPage {
     items: DiscountRegistryItem[];
     totalItems: number;
+    // Customer names by id and price type and product group names by code.
     names: Map<string, string>;
 }
 
@@ -115,8 +117,11 @@ export async function fetchDiscountsList(
         },
     });
     const { items, totalItems } = result.discountRegistryPage;
-    const names = await fetchCounterpartyNames(items.flatMap(i => i.counterpartyIds ?? []));
-    return { items, totalItems, names };
+    const [names, codeNames] = await Promise.all([
+        fetchCounterpartyNames(items.flatMap(i => i.counterpartyIds ?? [])),
+        fetchCodeNames(items),
+    ]);
+    return { items, totalItems, names: new Map([...codeNames, ...names]) };
 }
 
 export type DiscountsViewCounts = Record<DiscountsView, number>;
