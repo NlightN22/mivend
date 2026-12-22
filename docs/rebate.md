@@ -189,9 +189,9 @@ with `RequestDiscountGrantApproval` alone needs `ManageMarketingActivity` added 
 belongs to the external approvals service: `submitRebateAgreement` (draft, checking, approval in one transaction) queues a
 `rebate.agreement` request (outbox `external_rebate_agreement_approval_request`, unique agreement uuid + version). Approved
 makes the agreement active; rejected, returned and cancelled return it to a draft as the next version, with the comment kept
-on the outbox row; a result for another version is ignored. Owner decision 2026-12-15, not built yet: the manager of a partner and any
-superior head in the reporting hierarchy prepare and send settlements for approval; narrowing a manager to the partners of their
-reporting subtree is part of it.
+on the outbox row; a result for another version is ignored. Owner decision 2026-12-15, built: the manager of a partner and any superior head in the reporting hierarchy prepare and send settlements for approval
+(`ReviewRebateSettlement` of the manager and department-head roles; `RebateVisibilityService` admits a partner only when its account owner is the caller or a subordinate,
+whole-company scope sees all, a linked user and a partner without an owner are refused). The request carries the initiator; when the approver is the initiator the approvals service skips the step.
 
 ## Goal (#498, ADR-010 owner decisions 2026-12-14, item 1)
 
