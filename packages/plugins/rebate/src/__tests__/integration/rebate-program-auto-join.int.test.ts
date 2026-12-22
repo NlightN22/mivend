@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestConnection } from 'shared';
 
-import { RebateProgramAutoJoinService } from '../../rebate-program-auto-join.service';
+import {
+    RebateProgramAutoJoinService,
+    type AutoJoinResult,
+} from '../../rebate-program-auto-join.service';
 import {
     PARTNER_A,
     PARTNER_B,
@@ -25,7 +28,7 @@ beforeAll(() => startProgramHarness('rebate_program_auto_join'));
 afterAll(stopProgramHarness);
 beforeEach(resetProgramHarness);
 
-const run = (): Promise<{ programs: number; joined: number; skipped: number }> =>
+const run = (): Promise<AutoJoinResult> =>
     new RebateProgramAutoJoinService(createTestConnection(db), joins).run(ctx, '2027-03-01');
 const modes = async (uuid: string): Promise<string[]> =>
     (await reads.participants(ctx, uuid)).map(p => `${p.partnerUuid}:${p.joiningMode}`).sort();
@@ -70,5 +73,21 @@ describe('automatic joining of a program', () => {
         expect(await run()).toMatchObject({ joined: 0, skipped: 2 });
         setTurnover({ amount: 500, dataDate: new Date() });
         expect(await run()).toMatchObject({ joined: 2 });
+    });
+
+    it('goes on with the next partner when one fails', async () => {
+        const uuid = await activeProgram();
+        const poisoned = {
+            join: (c: never, i: { partnerUuid: string }, ...rest: never[]) =>
+                i.partnerUuid === PARTNER_A
+                    ? Promise.reject(new Error('lock timeout'))
+                    : joins.join(c, i as never, ...(rest as [never, never])),
+        };
+        const result = await new RebateProgramAutoJoinService(
+            createTestConnection(db),
+            poisoned as never,
+        ).run(ctx, '2027-03-01');
+        expect(result).toMatchObject({ joined: 1, failed: 1 });
+        expect(await modes(uuid)).toEqual([`${PARTNER_B}:automatic`]);
     });
 });

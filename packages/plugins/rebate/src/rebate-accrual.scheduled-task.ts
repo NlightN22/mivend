@@ -41,6 +41,8 @@ export function createRebateAutoJoinTask(options: RebateOptions): ScheduledTask 
             const today = new Date().toISOString().slice(0, 10);
             const result = await injector.get(RebateProgramAutoJoinService).run(ctx, today);
             Logger.verbose(`Rebate automatic joining: ${JSON.stringify(result)}`, 'Rebate');
+            if (result.failed > 0)
+                throw new Error(`Automatic joining failed for ${result.failed} partners`);
             return { ...result };
         },
     });

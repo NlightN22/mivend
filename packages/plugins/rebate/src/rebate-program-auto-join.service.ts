@@ -12,6 +12,7 @@ export interface AutoJoinResult {
     programs: number;
     joined: number;
     skipped: number;
+    failed: number;
 }
 
 // Joins the partners that match the rules of a program whose template allows automatic joining; later runs add new matches.
@@ -33,7 +34,12 @@ export class RebateProgramAutoJoinService {
               ORDER BY p.id LIMIT 200`,
             [today],
         );
-        const result: AutoJoinResult = { programs: programs.length, joined: 0, skipped: 0 };
+        const result: AutoJoinResult = {
+            programs: programs.length,
+            joined: 0,
+            skipped: 0,
+            failed: 0,
+        };
         for (const { uuid } of programs) await this.fill(ctx, uuid, result);
         return result;
     }
@@ -78,7 +84,15 @@ export class RebateProgramAutoJoinService {
             );
             result.joined += 1;
         } catch (error) {
-            if (!(error instanceof RebateProgramError)) throw error;
+            if (!(error instanceof RebateProgramError)) {
+                result.failed += 1;
+                Logger.error(
+                    `Automatic joining of ${partnerUuid} to ${programUuid} failed: ${error instanceof Error ? error.message : String(error)}`,
+                    error instanceof Error ? error.stack : undefined,
+                    LOG,
+                );
+                return;
+            }
             result.skipped += 1;
             if (['SCOPE_UNKNOWN', 'INVALID'].includes(error.code)) {
                 Logger.warn(

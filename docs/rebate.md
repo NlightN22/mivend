@@ -500,7 +500,9 @@ confirmation, the approval kind in Work (see below).
   a template (`RebateProgramAutoJoinService`, same checks as a manager join: scope, overlap, base period) with
   `joiningMode = 'automatic'`, no approval. Only a program with the single threshold goal and no acceptance is joined this
   way (a goal of the partner's own or a contractual acceptance is never replaced); anyone who ever had a row, an exit or
-  a declined application included, is never joined again. An unknown scope or base waits for the next run, a refusal
+  a declined application included, is never joined again. One partner that fails (lock timeout, bad data) is logged and counted and
+  the run goes on; the task then ends red. The cost is partners without a row times automatic programs per day; the page
+  skips nobody who is outside the rules, so a very large partner base would need a scope-side list. An unknown scope or base waits for the next run, a refusal
   (outside the rules, overlap, zero base) is a skip.
 - **Base period and zero base (#486, owner: best option taken 2026-12-22).** A program with a base period (before its own
   period) fixes each participant's `baseAmount` at joining from the sales fact of that period, over the program's rules;
