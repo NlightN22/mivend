@@ -167,6 +167,7 @@ const badge = (p: BonusProgram): string =>
                 </p>
                 <BonusLadder
                     v-if="detailed && !p.assortment && !p.growth"
+                    class="prog__ladder"
                     :steps="ladderOf(p.scale, p.progress ?? null)"
                     :currency="p.currency"
                     :metric="p.metric"
@@ -217,6 +218,9 @@ const badge = (p: BonusProgram): string =>
     margin: 8px 0;
     font-weight: 700;
     color: var(--app-nav-text-strong);
+}
+.prog__ladder {
+    margin-top: 14px;
 }
 .prog__muted {
     margin: 6px 0 0;

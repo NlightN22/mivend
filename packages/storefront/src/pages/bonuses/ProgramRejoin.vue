@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { MvNotice } from '@mivend/ui-kit';
-import { formatDate } from '../../i18n/format';
 import { formatDay } from './bonusView';
 import ProgramApplyButton from './ProgramApplyButton.vue';
 import type { BonusProgram } from './useProgramProgress';
@@ -32,16 +31,7 @@ const { t } = useI18n();
             {{ t('bonuses.participation.rejoinFrom', { date: formatDay(program.rejoinFrom) }) }}
         </p>
         <p v-if="program.reapplyAfter" class="bon-muted">
-            {{
-                t('bonuses.participation.reapplyAfter', {
-                    date: formatDate(program.reapplyAfter, {
-                        day: 'numeric',
-                        month: 'long',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                    }),
-                })
-            }}
+            {{ t('bonuses.participation.reapplyAfter', { date: formatDay(program.reapplyAfter) }) }}
         </p>
         <ProgramApplyButton
             :label="t('bonuses.participation.apply')"
