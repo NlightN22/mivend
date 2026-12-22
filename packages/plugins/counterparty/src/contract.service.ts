@@ -132,7 +132,7 @@ export class ContractService {
             if (row?.erpId === erpId) return { id: row.id };
             if (!row || row.erpId !== null || row.counterpartyId !== fields.counterpartyId) {
                 Logger.verbose(
-                    `Echoed uuid ${row?.uuid} not matched to erpId=${erpId}: the row belongs elsewhere`,
+                    `Echoed uuid of contract ${candidate.id} not matched to erpId=${erpId}: the row belongs elsewhere`,
                     loggerCtx,
                 );
                 return null;
