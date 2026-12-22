@@ -55,6 +55,8 @@ export class RebateOverlapService {
         input: OverlapRequestInput,
         userId: number | null,
     ): Promise<string> {
+        // Owner 2026-12-22: an overlap is forbidden outright; the filing is removed in the next step.
+        if (input.partnerUuid) throw new RebateOverlapError('OVERLAP_FORBIDDEN');
         const initiatorErpId = await this.accessScope.getActorErpId(ctx);
         if (!initiatorErpId) throw new RebateOverlapError('NO_ERP_ID');
         return withAggregateLock(

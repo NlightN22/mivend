@@ -15,7 +15,6 @@ import { FULFILMENT_METRIC } from './rebate-fulfilment';
 import { resolveGoal } from './rebate-fulfilment-snapshot';
 import { overlappingRebate, sameMetricRebates } from './rebate-live-overlap';
 import { replacesAnother, startsTooSoon, supersede, supersededBy } from './rebate-supersede';
-import { overlapCovered } from './overlap/rebate-overlap-coverage';
 import { keepRecipient } from './rebate-recipient';
 import { RebateSignedDocumentsService } from './signed-documents/rebate-signed-documents.service';
 import { termIssues } from './templates/document-terms';
@@ -110,7 +109,7 @@ export class RebateApprovalService {
     }
 
     // Number of a live rebate of the partner that would pay on the same turnover, or null. Same metric and period is always a clash;
-    // any metric clashes when period, goods and counterparties overlap. An approved overlap that holds both lifts a clash (#503).
+    // any metric clashes when period, goods and counterparties overlap. No approval lifts a clash (owner 2026-12-22).
     private async overlapWith(ctx: RequestContext, agreementUuid: string): Promise<string | null> {
         const [own] = await ctxQuery<Array<{ partnerUuid: string; from: string; to: string }>>(
             this.connection,
@@ -122,14 +121,8 @@ export class RebateApprovalService {
         const self = { kind: 'agreement', uuid: agreementUuid } as const;
         const same = await sameMetricRebates(this.connection, ctx, agreementUuid);
         const replaced = await supersededBy(this.connection, ctx, agreementUuid);
-        for (const other of same) {
-            if (other.uuid === replaced) continue;
-            const covered = await overlapCovered(this.connection, ctx, own.partnerUuid, self, {
-                kind: 'agreement',
-                uuid: other.uuid,
-            });
-            if (!covered) return other.number;
-        }
+        const clash = same.find(other => other.uuid !== replaced);
+        if (clash) return clash.number;
         return overlappingRebate(this.connection, ctx, this.facts, {
             replaced,
             owner: self,

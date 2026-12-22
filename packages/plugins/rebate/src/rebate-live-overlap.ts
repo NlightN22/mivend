@@ -2,7 +2,6 @@ import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQueryBounded } from 'shared';
 
 import type { RebateFactPort } from './rebate-fact-source';
-import { overlapCovered } from './overlap/rebate-overlap-coverage';
 import { scopesApart } from './rebate-scope-overlap';
 import type { RebateScopeOwner } from './rebate-turnover-filter';
 
@@ -66,20 +65,15 @@ export async function overlappingRebates(
     return clashes;
 }
 
-// The guard against paying twice: number of an overlapping live rebate that no approved overlap holds together with the subject, or null.
+// The guard against paying twice (owner 2026-12-22: any overlap is forbidden, no approval lifts it): number of an overlapping live rebate, or null.
 export async function overlappingRebate(
     connection: TransactionalConnection,
     ctx: RequestContext,
     facts: RebateFactPort,
     subject: LiveRebateSubject,
 ): Promise<string | null> {
-    const clashes = await overlappingRebates(connection, ctx, facts, subject);
-    for (const clash of clashes) {
-        if (!(await overlapCovered(connection, ctx, subject.partnerUuid, subject.owner, clash))) {
-            return clash.number;
-        }
-    }
-    return null;
+    const [first] = await overlappingRebates(connection, ctx, facts, subject);
+    return first?.number ?? null;
 }
 
 // Agreements of the partner with the same metric and an overlapping period: a clash whatever their goods are.
