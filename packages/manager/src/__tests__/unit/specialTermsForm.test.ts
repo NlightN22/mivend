@@ -203,17 +203,34 @@ describe('the special terms form', () => {
         expect(form).toMatchObject({ partnerId: '4', counterpartyIds: ['11'] });
     });
 
-    it('picks the only counterparty of a chosen partner and none of several', async () => {
+    it('picks every counterparty of a chosen partner, and none of a very large one', async () => {
         const { form, party } = await open();
-        const one = { counterpartyId: '11', name: 'customer-11' };
+        const rows = (n: number) =>
+            Array.from({ length: n }, (_, i) => ({
+                counterpartyId: `c${i}`,
+                name: `customer-${i}`,
+            }));
+        const serve = (all: ReturnType<typeof rows>) =>
+            api.partner.mockImplementation(async (_p: string, take: number, skip: number) => ({
+                items: all.slice(skip, skip + take),
+                totalItems: all.length,
+            }));
 
-        api.partner.mockResolvedValue({ items: [one], totalItems: 1 });
+        serve(rows(1));
         await party.choose({ value: '4', label: 'partner-4' });
-        expect(form.counterpartyIds).toEqual(['11']);
+        expect(form.counterpartyIds).toEqual(['c0']);
+        expect(party.total.value).toBe(1);
 
-        api.partner.mockResolvedValue({ items: [one], totalItems: 2 });
+        serve(rows(150));
         await party.choose({ value: '5', label: 'partner-5' });
-        expect(form).toMatchObject({ partnerId: '5', counterpartyIds: [] });
+        expect(form).toMatchObject({ partnerId: '5' });
+        expect(form.counterpartyIds).toHaveLength(150);
+        expect(party.total.value).toBe(150);
+
+        serve(rows(250));
+        await party.choose({ value: '6', label: 'partner-6' });
+        expect(form.counterpartyIds).toEqual([]);
+        expect(party.total.value).toBe(250);
     });
 
     it('saves a draft again into the same draft and submits that one', async () => {

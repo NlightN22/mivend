@@ -14,7 +14,7 @@ const auth = vi.hoisted(() => ({ administrator: { id: '7' } as { id: string } | 
 vi.mock('../../stores/auth', () => ({ useAuthStore: () => auth }));
 vi.mock('../../api/partners', () => ({
     fetchPartner: api.fetchPartner,
-    fetchPartnerCounterparties: vi.fn(),
+    fetchPartnerCounterparties: vi.fn(async () => ({ items: [], totalItems: 0 })),
 }));
 vi.mock('../../api/customers', () => ({ fetchCounterpartyNames: api.fetchCounterpartyNames }));
 vi.mock('../../api/specialTermsParties', () => ({ fetchCounterpartyParty: vi.fn() }));

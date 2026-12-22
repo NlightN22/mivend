@@ -4,6 +4,7 @@ import { fetchPartner, fetchPartnerCounterparties } from '../api/partners';
 import { fetchCounterpartyParty, type PartyOption } from '../api/specialTermsParties';
 
 const PAGE = 100;
+const ALL_UP_TO = 200;
 
 // The partner of the form: chosen by hand, or taken from a link, a draft or a renewal.
 export function useSpecialTermsParty(
@@ -11,6 +12,7 @@ export function useSpecialTermsParty(
     remember: (options: CounterpartyOption[]) => void,
 ) {
     const partner = ref<PartyOption | null>(null);
+    const total = ref<number | null>(null);
 
     function set(next: PartyOption | null): void {
         partner.value = next;
@@ -34,18 +36,27 @@ export function useSpecialTermsParty(
     async function choose(next: PartyOption | null): Promise<void> {
         set(next);
         form.counterpartyIds = [];
+        total.value = null;
         if (!next) return;
-        const { found, total } = await counterpartiesOf(next.value, 1);
-        if (total === 1 && found.length === 1 && form.partnerId === next.value) {
-            form.counterpartyIds = [found[0].value];
-        }
+        const read = await counterpartiesOf(next.value, ALL_UP_TO + 1);
+        if (form.partnerId !== next.value) return;
+        total.value = read.total;
+        if (read.total <= ALL_UP_TO) form.counterpartyIds = read.found.map(c => c.value);
+    }
+
+    async function selectAll(): Promise<void> {
+        if (!partner.value || total.value === null || total.value > ALL_UP_TO) return;
+        const { found } = await counterpartiesOf(partner.value.value, ALL_UP_TO);
+        form.counterpartyIds = found.map(c => c.value);
     }
 
     // Several partners (terms filed before the partner was required) leave the choice to the author.
     async function restore(partnerIds: string[] | null | undefined): Promise<void> {
         if (partnerIds?.length !== 1) return;
         const found = await fetchPartner(partnerIds[0]);
-        if (found) set({ value: found.id, label: found.name });
+        if (!found) return;
+        set({ value: found.id, label: found.name });
+        total.value = (await fetchPartnerCounterparties(found.id, 1, 0)).totalItems;
     }
 
     async function fromCounterparty(counterpartyId: string): Promise<void> {
@@ -58,5 +69,5 @@ export function useSpecialTermsParty(
         await choose(partner.value);
     }
 
-    return { partner, choose, restore, fromCounterparty, fromPartner };
+    return { partner, total, choose, selectAll, restore, fromCounterparty, fromPartner };
 }

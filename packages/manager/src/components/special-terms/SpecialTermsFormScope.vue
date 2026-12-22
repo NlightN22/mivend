@@ -1,24 +1,54 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvCheckbox, MvDateRangeField, MvFormField, MvInput, MvMultiSelect } from '@mivend/ui-kit';
+import {
+    MvButton,
+    MvCheckbox,
+    MvDateRangeField,
+    MvFormField,
+    MvInput,
+    MvMultiSelect,
+} from '@mivend/ui-kit';
 import { fieldId } from '../../composables/useSpecialTermsForm';
 import type { CounterpartyOption } from '../../api/discounts';
 import type { PartyOption } from '../../api/specialTermsParties';
 import SpecialTermsPartnerPicker from './SpecialTermsPartnerPicker.vue';
 import type { SpecialTermsErrors, SpecialTermsFormState } from './specialTermsForm';
 
-defineProps<{
+const props = defineProps<{
     errors: SpecialTermsErrors;
     customerOptions: CounterpartyOption[];
     partner: PartyOption | null;
+    partnerTotal: number | null;
 }>();
 const form = defineModel<SpecialTermsFormState>('form', { required: true });
 const search = defineModel<string>('search', { required: true });
-const emit = defineEmits<{ customers: [ids: string[]]; partner: [partner: PartyOption | null] }>();
+const emit = defineEmits<{
+    customers: [ids: string[]];
+    partner: [partner: PartyOption | null];
+    all: [];
+}>();
 const { t } = useI18n();
 
 const message = (key: string | undefined): string | undefined =>
     key ? t(`specialTerms.form.errors.${key}`) : undefined;
+
+const narrowing = ref(false);
+const chosen = computed(() => form.value.counterpartyIds.length);
+const coversAll = computed(
+    () => props.partnerTotal !== null && chosen.value === props.partnerTotal,
+);
+const showList = computed(
+    () => narrowing.value || !coversAll.value || !!props.errors.counterpartyIds,
+);
+const summary = computed(() => {
+    if (coversAll.value)
+        return props.partnerTotal === 1
+            ? t('specialTerms.form.appliesToOne')
+            : t('specialTerms.form.appliesToAll', { count: chosen.value });
+    if (props.partnerTotal === null || chosen.value === 0) return '';
+    return t('specialTerms.form.appliesToSome', { count: chosen.value, total: props.partnerTotal });
+});
 
 function setAll(value: boolean): void {
     form.value.allCustomers = value;
@@ -71,25 +101,57 @@ function setAll(value: boolean): void {
             />
         </div>
 
-        <MvFormField
+        <div
             v-if="!form.allCustomers && partner"
-            :label="t('specialTerms.form.fields.counterpartyIds')"
-            :error="message(errors.counterpartyIds)"
+            class="special-terms-scope__customers"
+            data-testid="special-terms-counterparties"
         >
-            <div :id="fieldId('counterpartyIds')" class="special-terms-scope__customers">
-                <MvInput
-                    v-model="search"
+            <p
+                v-if="summary"
+                class="special-terms-scope__summary"
+                data-testid="special-terms-applies"
+            >
+                {{ summary }}
+                <MvButton
+                    v-if="partnerTotal !== 1 && coversAll"
+                    variant="subtle"
                     size="sm"
-                    :placeholder="t('specialTerms.form.customerSearch')"
-                />
-                <MvMultiSelect
-                    :model-value="form.counterpartyIds"
-                    :options="customerOptions"
-                    :error="!!errors.counterpartyIds"
-                    @update:model-value="emit('customers', $event)"
-                />
-            </div>
-        </MvFormField>
+                    type="button"
+                    data-testid="special-terms-narrow"
+                    @click="narrowing = !narrowing"
+                >
+                    {{ t('specialTerms.form.narrowDown') }}
+                </MvButton>
+                <MvButton
+                    v-else-if="!coversAll && partnerTotal !== null"
+                    variant="subtle"
+                    size="sm"
+                    type="button"
+                    @click="emit('all')"
+                >
+                    {{ t('specialTerms.form.selectAll') }}
+                </MvButton>
+            </p>
+            <MvFormField
+                v-if="showList"
+                :label="t('specialTerms.form.fields.counterpartyIds')"
+                :error="message(errors.counterpartyIds)"
+            >
+                <div :id="fieldId('counterpartyIds')" class="special-terms-scope__customers">
+                    <MvInput
+                        v-model="search"
+                        size="sm"
+                        :placeholder="t('specialTerms.form.customerSearch')"
+                    />
+                    <MvMultiSelect
+                        :model-value="form.counterpartyIds"
+                        :options="customerOptions"
+                        :error="!!errors.counterpartyIds"
+                        @update:model-value="emit('customers', $event)"
+                    />
+                </div>
+            </MvFormField>
+        </div>
     </div>
 </template>
 
@@ -99,6 +161,11 @@ function setAll(value: boolean): void {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
+}
+
+.special-terms-scope__summary {
+    margin: 0;
+    font-size: 13px;
 }
 
 .special-terms-scope__error {

@@ -15,6 +15,11 @@ export default {
         changePartner: 'Change',
         noPartners: 'No partners found',
         customerSearch: 'Search by counterparty name or INN...',
+        appliesToAll: 'Applies to all {count} counterparties of the partner',
+        appliesToOne: 'Applies to the only counterparty of the partner',
+        appliesToSome: 'Applies to {count} of {total} counterparties of the partner',
+        narrowDown: 'Narrow down',
+        selectAll: 'Select all',
         commitmentMissing:
             "Enter the customer's commitment and target; without a commitment give the reason.",
         submit: 'Send for approval',

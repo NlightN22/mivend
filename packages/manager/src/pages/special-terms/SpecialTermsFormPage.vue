@@ -107,7 +107,9 @@ function setCustomers(ids: string[]): void {
                             :errors="errors"
                             :customer-options="customerOptions"
                             :partner="party.partner.value"
+                            :partner-total="party.total.value"
                             @partner="party.choose"
+                            @all="party.selectAll"
                             @customers="setCustomers"
                         />
                         <DocumentScopeBlock

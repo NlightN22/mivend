@@ -101,7 +101,7 @@ export default {
         noCommitment: 'No commitment',
         contractsFailed: 'Could not load the contracts',
         commitmentNeedsCustomers:
-            'A commitment can be linked when 1 to 20 counterparties are selected; otherwise give a reason below.',
+            'A commitment can be linked when 1 to 20 counterparties are selected (use Narrow down above); otherwise give a reason below.',
         commitmentException: 'Reason for terms without a commitment',
         commitmentExceptionHint:
             'Needed only when the policy lets the terms go without a commitment',
