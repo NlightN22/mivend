@@ -127,7 +127,7 @@ export default {
         budget: 'Budget',
         budgetHint: 'Leave empty when there is none',
         targetSales: 'Sales target',
-        targetSalesHint: 'Planned sales of the goods in the period; leave empty when there is none',
+        targetSalesHint: 'Planned sales in the period; optional',
         priceType: 'Price type',
         selectPriceType: 'Select a price type',
         productGroup: 'Product property',

@@ -127,7 +127,7 @@ export default {
         budget: 'Бюджет',
         budgetHint: 'Оставьте пустым, если его нет',
         targetSales: 'План продаж',
-        targetSalesHint: 'Плановые продажи товаров за период; оставьте пустым, если плана нет',
+        targetSalesHint: 'Плановые продажи за период; необязательно',
         priceType: 'Тип цены',
         selectPriceType: 'Выберите тип цены',
         productGroup: 'Свойство товара',
