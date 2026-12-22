@@ -34,6 +34,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'link written once with the activity at filing, never edited; the activity and its entries are journaled',
     RebateAccrualReportNotice:
         'record of a sent client notice, written once by the daily task; the accrual rows it reports are the source',
+    RebateSettlementPart:
+        'derived from a settlement when it is published and moved only by the ERP answers; the settlement is journaled',
     ContractTypeSetting: 'seeded reference row, no write path',
     ContractFile:
         'uploaded file record; it carries its own uploader and time, a replacement is a new row',
