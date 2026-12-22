@@ -3,6 +3,7 @@ import { ID } from '@vendure/common/lib/shared-types';
 import {
     CustomerService,
     EventBus,
+    ForbiddenError,
     Logger,
     PaginatedList,
     RequestContext,
@@ -19,6 +20,7 @@ import {
     ctxQuery,
     getManyBounded,
     getRawManyBounded,
+    partnerOwnerSql,
 } from 'shared';
 
 import { PortalPartnerGate } from './portal-partner.gate';
@@ -280,6 +282,33 @@ export class CounterpartyService {
         withTeam = false,
     ): Promise<SelectQueryBuilder<Counterparty>> {
         return applyCounterpartyVisibilityScope(this.accessScopeService, ctx, qb, withTeam);
+    }
+
+    // A write-side door for a partner's owner (or a superior in the hierarchy): the counterparty is linked today to a partner they own.
+    async assertWritableOrOfOwnedPartner(
+        ctx: RequestContext,
+        counterparty: Counterparty,
+    ): Promise<void> {
+        try {
+            await this.accessScopeService.assertCounterpartyWritable(ctx, counterparty);
+            return;
+        } catch (error) {
+            if (!(error instanceof ForbiddenError)) throw error;
+        }
+        const team = await this.accessScopeService.myTeamAdministratorIds(ctx);
+        const rows =
+            team.length === 0
+                ? []
+                : await ctxQuery<unknown[]>(
+                      this.connection,
+                      ctx,
+                      `SELECT 1 FROM partner_counterparty pco
+                       WHERE pco."counterpartyId" = $1
+                         AND pco."validFrom" <= CURRENT_DATE AND (pco."validTo" IS NULL OR pco."validTo" >= CURRENT_DATE)
+                         AND ${partnerOwnerSql('pco."partnerId"')}::text = ANY($2) LIMIT 1`,
+                      [counterparty.id, team],
+                  );
+        if (rows.length === 0) throw new ForbiddenError();
     }
 
     async getForCustomer(ctx: RequestContext, customerId: ID): Promise<Counterparty | null> {

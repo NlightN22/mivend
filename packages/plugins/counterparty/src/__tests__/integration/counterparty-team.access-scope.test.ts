@@ -7,6 +7,7 @@ import {
     dropTestSchema,
     testDataSourceConnectionOptions,
     testSchemaOptions,
+    createPartnerOwnerTables,
 } from 'shared';
 
 // Hand-rolled counterparty_team_member table mirrors prod schema: VendureEntity's id column
@@ -47,6 +48,7 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await createPartnerOwnerTables(dataSource, 'uuid');
 
     // applyOwnCounterpartyFilter doesn't need AdministratorService/RoleScopeConfigService —
     // it's a pure query-builder helper, so those constructor deps are unused stubs here.

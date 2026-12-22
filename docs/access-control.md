@@ -241,6 +241,10 @@ caller holds `ReadDeletedContractPowerOfAttorney`, granted in `default-roles.ts`
 security-officer and portal-admin, never to operator or manager; such rows are returned marked `contractDeleted`. Pinned by
 `access/document/power-of-attorney-visibility.test.ts`.
 
+### Partner owner and the counterparty scope (F6, staging check 2026-12-22)
+
+A manager whose role scope is `own` also sees a counterparty linked today (`partner_counterparty`, validity dates) to a partner they own (`partnerOwnerSql`), in `AccessScopeService.applyOwnCounterpartyFilter`, so a client without an ERP-assigned manager is still in the book of the partner's owner. The write door of an acting session and of order readiness (`CounterpartyService.assertWritableOrOfOwnedPartner`) accepts the same owner, and a superior of the owner in the reporting hierarchy; any other caller keeps the old rule (assigned manager, branch, grant). Tests: `counterparty/counterparty-partner-owner-scope.int.test.ts` (real Postgres: owner, superior, manager of another partner, ended link, unlinked client).
+
 ### Contract files (#405)
 
 A `ContractFile` (scan, power of attorney scan, other) belongs to an ERP contract and is never sent to the ERP. The file is not a Vendure Asset:

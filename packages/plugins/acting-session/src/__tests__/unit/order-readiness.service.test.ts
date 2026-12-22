@@ -21,7 +21,7 @@ function setup(over: { found?: unknown; contract?: unknown; scope?: Error } = {}
         }),
     };
     const scope = {
-        assertCounterpartyWritable: vi.fn(async () => {
+        assertWritableOrOfOwnedPartner: vi.fn(async () => {
             if (over.scope) throw over.scope;
         }),
     };

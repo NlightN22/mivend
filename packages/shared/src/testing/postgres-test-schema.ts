@@ -1,3 +1,4 @@
+import { PARTNER_OWNER_STUB_TABLES_SQL } from './partner-owner-tables';
 import { DataSource } from 'typeorm';
 
 // The `schema` option only qualifies table names TypeORM generates; hand-written raw SQL
@@ -28,6 +29,8 @@ export async function createTestSchema(schema: string): Promise<void> {
         // uuid_generate_v4() id defaults need uuid-ossp, which fresh Postgres images lack. Install it
         // into "public" so it resolves from every per-file schema's search_path. Idempotent.
         await runner.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+        // Empty stand-ins for the tables the counterparty scope reads (partner owner); a test with real rows creates its own in its schema.
+        await runner.query(PARTNER_OWNER_STUB_TABLES_SQL);
         await runner.query(`SELECT pg_advisory_unlock(${SCHEMA_DDL_LOCK})`);
     } finally {
         await runner.release();

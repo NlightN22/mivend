@@ -10,7 +10,7 @@ import {
 import { SUPER_ADMIN_ROLE_CODE } from '@vendure/common/lib/shared-constants';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
-import { QueryTooLargeError } from 'shared';
+import { QueryTooLargeError, partnerOwnerSql } from 'shared';
 
 import { RoleScopeConfigService } from './role-scope-config.service';
 import { VisibilityGrantReader } from './visibility-grant-reader.service';
@@ -157,7 +157,7 @@ export class AccessScopeService {
     }
 
     // Raw SQL EXISTS, not an entity import: access-control cannot depend on the counterparty plugin.
-    // 'Own' = assignedManagerId OR a counterparty_team_member row OR a granted manager's client.
+    // 'Own' = assignedManagerId OR a counterparty_team_member row OR a client linked today to a partner the caller owns OR a granted manager's client.
     applyOwnCounterpartyFilter<T extends ObjectLiteral>(
         qb: SelectQueryBuilder<T>,
         counterpartyAlias: string,
@@ -169,6 +169,11 @@ export class AccessScopeService {
                 SELECT 1 FROM counterparty_team_member ctm
                 WHERE ctm."counterpartyId" = ${counterpartyAlias}.id::text
                 AND ctm."administratorId" = :ownScopeAdminId
+            ) OR EXISTS (
+                SELECT 1 FROM partner_counterparty pco
+                WHERE pco."counterpartyId" = ${counterpartyAlias}.id
+                AND pco."validFrom" <= CURRENT_DATE AND (pco."validTo" IS NULL OR pco."validTo" >= CURRENT_DATE)
+                AND ${partnerOwnerSql('pco."partnerId"')}::text = :ownScopeAdminId
             )${granted ? ` OR ${granted.sql}` : ''})`,
             {
                 ownScopeAdminId:

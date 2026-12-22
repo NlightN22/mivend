@@ -7,7 +7,7 @@ const point = { id: 'tp-1', counterpartyId: 'cp-1', isActive: true, customerStat
 const technical = { id: 'cu-tech', user: { id: 'u-tech' } };
 interface SetupResult {
     service: ActingEligibilityService;
-    accessScope: { assertCounterpartyWritable: Mock<() => Promise<void>> };
+    accessScope: { assertWritableOrOfOwnedPartner: Mock<() => Promise<void>> };
     profiles: { findOrCreate: Mock };
 }
 
@@ -28,16 +28,17 @@ function setup(overrides: {
                 'customer' in overrides ? overrides.customer : { id: 'cu-1', user: { id: 'u-1' } },
             ),
     };
+    const accessScope = {
+        assertWritableOrOfOwnedPartner: vi.fn(async () => {
+            if (overrides.scopeError) throw overrides.scopeError;
+        }),
+    };
     const counterparties = {
+        ...accessScope,
         getLinkedCustomerId: async () => ('linkedId' in overrides ? overrides.linkedId : 'cu-1'),
     };
     const tradingPoints = {
         findById: async () => ('point' in overrides ? overrides.point : point),
-    };
-    const accessScope = {
-        assertCounterpartyWritable: vi.fn(async () => {
-            if (overrides.scopeError) throw overrides.scopeError;
-        }),
     };
     const profiles = {
         findOrCreate: vi
@@ -49,7 +50,6 @@ function setup(overrides: {
         customers as never,
         counterparties as never,
         tradingPoints as never,
-        accessScope as never,
         profiles as never,
     );
     return { service, accessScope, profiles };
@@ -132,6 +132,6 @@ describe('ActingEligibilityService', () => {
     it('skips the manager scope check on the exchange side, which has no manager context', async () => {
         const { service, accessScope } = setup({});
         await service.resolveByIds(ctx, 'cp-1', null);
-        expect(accessScope.assertCounterpartyWritable).not.toHaveBeenCalled();
+        expect(accessScope.assertWritableOrOfOwnedPartner).not.toHaveBeenCalled();
     });
 });

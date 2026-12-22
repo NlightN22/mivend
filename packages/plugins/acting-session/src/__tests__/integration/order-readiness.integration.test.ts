@@ -24,7 +24,7 @@ function service(): OrderReadinessService {
     };
     return new OrderReadinessService(
         connectionWithCounterparty as never,
-        { assertCounterpartyWritable: vi.fn() } as never,
+        { assertWritableOrOfOwnedPartner: vi.fn() } as never,
         { resolveOrderContract: async () => contract } as never,
         { hasPartner: async () => true } as never,
     );

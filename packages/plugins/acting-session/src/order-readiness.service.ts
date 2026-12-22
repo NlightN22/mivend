@@ -5,8 +5,12 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { AccessScopeService } from '@mivend/plugin-access-control';
-import { ContractService, Counterparty, PortalPartnerGate } from '@mivend/plugin-counterparty';
+import {
+    ContractService,
+    Counterparty,
+    CounterpartyService,
+    PortalPartnerGate,
+} from '@mivend/plugin-counterparty';
 import { ctxQuery } from 'shared';
 
 import { evaluateReadiness } from './order-readiness.rules';
@@ -24,7 +28,7 @@ export const ORDER_NOT_READY = 'ORDER_NOT_READY';
 export class OrderReadinessService {
     constructor(
         private connection: TransactionalConnection,
-        private accessScope: AccessScopeService,
+        private counterparties: CounterpartyService,
         private contracts: ContractService,
         private partners: PortalPartnerGate,
     ) {}
@@ -39,7 +43,7 @@ export class OrderReadinessService {
             .findOne({ where: { id: counterpartyId } });
         if (!counterparty) throw new UserInputError('Counterparty not found');
         try {
-            await this.accessScope.assertCounterpartyWritable(ctx, counterparty);
+            await this.counterparties.assertWritableOrOfOwnedPartner(ctx, counterparty);
         } catch {
             throw new ForbiddenError();
         }

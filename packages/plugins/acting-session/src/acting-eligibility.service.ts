@@ -7,7 +7,6 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { AccessScopeService } from '@mivend/plugin-access-control';
 import {
     Counterparty,
     CounterpartyService,
@@ -33,7 +32,6 @@ export class ActingEligibilityService {
         private customerService: CustomerService,
         private counterpartyService: CounterpartyService,
         private tradingPoints: TradingPointService,
-        private accessScope: AccessScopeService,
         private profiles: ActingProfileService,
     ) {}
 
@@ -44,7 +42,7 @@ export class ActingEligibilityService {
     ): Promise<ActingTarget> {
         const counterparty = await this.findCounterparty(ctx, counterpartyId);
         try {
-            await this.accessScope.assertCounterpartyWritable(ctx, counterparty);
+            await this.counterpartyService.assertWritableOrOfOwnedPartner(ctx, counterparty);
         } catch {
             throw new ForbiddenError();
         }
