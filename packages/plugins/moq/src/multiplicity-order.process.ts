@@ -30,8 +30,11 @@ export const multiplicityOrderProcess: OrderProcess<OrderState> = {
     },
     async onTransitionStart(fromState, toState, { ctx, order }) {
         const placement = toState === 'ArrangingPayment' && fromState === 'AddingItems';
-        const payment = fromState === 'ArrangingPayment' && toState === 'PaymentAuthorized';
-        if (!placement && !payment) return;
+        const payment =
+            fromState === 'ArrangingPayment' &&
+            (toState === 'PaymentAuthorized' || toState === 'PaymentSettled');
+        // Server-side replays (order sync) drive the same transitions for orders already paid elsewhere.
+        if (ctx.apiType !== 'shop' || (!placement && !payment)) return;
         const lines = await connection.getRepository(ctx, OrderLine).find({
             where: { order: { id: order.id } },
             relations: ['productVariant'],
