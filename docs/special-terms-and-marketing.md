@@ -74,7 +74,9 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   recalculated, the customer sees the new total and confirms again. Synced replicas and ERP orders are not booked.
 - A short reservation reprices a placed order: its booking is measured anew under the same lock, a lost step is given
   back and an activity that takes over is booked within its budget or taken off the order.
-- Not booked: line edits after confirmation.
+- A staff edit of a confirmed order's lines measures its booking anew in the edit transaction (same lock and rules as a
+  repricing): a lost activity is given back, one that now applies is booked within its budget or taken off the order
+  (the order may then get dearer). Lock order of the edit: proforma lock, order lock, budget lock, as in a repricing.
 - Discounts never add up: the largest one applies, and the card says so. There are no per-activity compatibility modes.
 - Threshold ladders are not offered. The engine can apply per-order weight or amount thresholds (one `DiscountRule` and
   grant per step), but the approval request, the customer's terms and the catalog tier badges (which ignore grant scope)

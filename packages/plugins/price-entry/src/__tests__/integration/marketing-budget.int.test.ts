@@ -17,6 +17,7 @@ import { MarketingActivity } from '../../marketing-activity.entity';
 import { MarketingActivityMechanic } from '../../marketing-activity-mechanic.entity';
 import { MarketingBudgetConsumption } from '../../marketing-budget-consumption.entity';
 import { BUDGET_ORDER_KEY, budgetExcludedRuleIds } from '../../marketing-budget-exclusion';
+import { OrderLinesEditBudgetAdapter } from '../../order-lines-edit-budget.adapter';
 import { MarketingBudgetService } from '../../marketing-budget.service';
 
 const ENTITIES = [
@@ -175,6 +176,43 @@ beforeEach(async () => {
     await dataSource.query(
         'TRUNCATE marketing_budget_consumption, marketing_activity, marketing_activity_mechanic, discount_registry_entry RESTART IDENTITY CASCADE',
     );
+});
+
+describe('staff line edit of a confirmed order', () => {
+    const edited = (o: Order | null, captured: string[] = []): OrderLinesEditBudgetAdapter =>
+        new OrderLinesEditBudgetAdapter(
+            { register: () => undefined } as never,
+            { findOne: async () => o } as never,
+            service,
+            { capture: async (_c: unknown, id: string) => void captured.push(id) } as never,
+        );
+
+    it('books what the edited order now takes and keeps within the budget', async () => {
+        await seed(100);
+        const first = order(1, 'PaymentAuthorized');
+        const second = order(2, 'PaymentAuthorized');
+        const captured: string[] = [];
+        active = [];
+        await edited(first, captured).afterLinesEdited({} as RequestContext, '1');
+        expect(await rows()).toEqual([]);
+        active = [RULE];
+        await edited(first, captured).afterLinesEdited({} as RequestContext, '1');
+        await edited(first, captured).afterLinesEdited({} as RequestContext, '1');
+        expect(await rows()).toEqual([[1, 60, 'reserved']]);
+        await edited(second, captured).afterLinesEdited({} as RequestContext, '2');
+        expect((await rows()).map(r => [r[0], r[2]])).toEqual([
+            [1, 'reserved'],
+            [2, 'refused'],
+        ]);
+        expect(second.totalWithTax).toBe(1000);
+        expect(captured).toEqual(['1', '1', '1', '2']);
+    });
+
+    it('refuses an edit of an order that does not exist', async () => {
+        await expect(edited(null).afterLinesEdited({} as RequestContext, '9')).rejects.toThrow(
+            /Order not found/,
+        );
+    });
 });
 
 describe('marketing activity budget', () => {
