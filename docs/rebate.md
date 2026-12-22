@@ -19,10 +19,11 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Facts back (`erp.rebate-settlement.events.v1`: accepted, rejected, posted) | implemented: inbox stream `rebate-settlement` (see "Facts back"); contract 0.123.0; topic and ACL wait for the owner |
 | Real rebate reserve in the floor (`RebateReserveProvider`) | decided 2026-12-15: highest step of every live agreement or program covering the goods; fail closed when the scale cannot be read; built (`LiveRebateReserveProvider`, `RebateReserveRateService`) |
 | Settlement approval in the approvals service, with adjustment and recalculation and the mine / department / all switch of the registries | implemented |
-| Progress, client view, partner card block, registers with the shared list engine | planned |
+| Progress, client view, partner card block, registers with the shared list engine | implemented (sections "Client portal of mass programmes", "Growth", partner card blocks) |
 | Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); submit for approval sends `rebate.program` to the approvals service |
 | Volume metric (kilograms) | implemented (section "Volume metric") |
 | Commitment fulfilment metric | implemented for individual agreements (section "Commitment fulfilment metric"); template stays draft, Work does not take the metric yet |
+| Base period and zero base, automatic joining of mass programs (#486) | implemented (section "Base period and zero base", daily task `rebate-program-auto-join`) |
 | Payment condition, progressive scale of mass programs | later |
 
 ## Model
