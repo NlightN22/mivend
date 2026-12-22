@@ -36,6 +36,7 @@ export type { Breadcrumb } from './components/MvPageHeader/MvPageHeader.vue';
 
 export { default as MvButton } from './components/MvButton/MvButton.vue';
 export type { ButtonVariant, ButtonSize } from './components/MvButton/MvButton.vue';
+export { default as MvPermissionButton } from './components/MvPermissionButton/MvPermissionButton.vue';
 
 export { default as MvStatusTag } from './components/MvStatusTag/MvStatusTag.vue';
 export type { StatusTagVariant } from './components/MvStatusTag/MvStatusTag.vue';

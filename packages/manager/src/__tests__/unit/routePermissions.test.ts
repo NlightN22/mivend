@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isMissingPermission } from '../../router/permissions';
+import { isMissingPermission, missingRightsQuery } from '../../router/permissions';
 
 const holder = (...names: string[]): { hasPermission: (n: string) => boolean } => ({
     hasPermission: n => names.includes(n),
@@ -18,5 +18,17 @@ describe('isMissingPermission', () => {
         expect(isMissingPermission(any, holder('B'))).toBe(false);
         expect(isMissingPermission(any, holder('C'))).toBe(true);
         expect(isMissingPermission({}, holder())).toBe(false);
+    });
+});
+
+describe('missingRightsQuery', () => {
+    it('names the rights and the place the user came from', () => {
+        expect(
+            missingRightsQuery(
+                { requiresAnyPermission: ['A', 'B'], requiresAllPermissions: ['C'] },
+                '/x',
+            ),
+        ).toEqual({ from: '/x', any: 'A,B', all: 'C' });
+        expect(missingRightsQuery({}, '/y')).toEqual({ from: '/y', any: '', all: '' });
     });
 });

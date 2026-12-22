@@ -14,3 +14,16 @@ export function isMissingPermission(
         (Array.isArray(all) && !all.every(name => auth.hasPermission(String(name))))
     );
 }
+
+// The no-access page names the rights the route asks for and where the user came from.
+export function missingRightsQuery(
+    meta: { requiresAnyPermission?: unknown; requiresAllPermissions?: unknown },
+    from: string,
+): Record<string, string> {
+    const join = (value: unknown): string => (Array.isArray(value) ? value.join(',') : '');
+    return {
+        from,
+        any: join(meta.requiresAnyPermission),
+        all: join(meta.requiresAllPermissions),
+    };
+}

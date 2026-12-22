@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import { isMissingPermission } from './permissions';
+import { isMissingPermission, missingRightsQuery } from './permissions';
 import { counterpartyCardRoutes } from './counterpartyCardRoutes';
 import { counterpartyRegistryGuard } from './counterpartyRegistryGuard';
 import { useAuthStore } from '../stores/auth';
@@ -835,6 +835,12 @@ export const router = createRouter({
                     }),
                 ),
                 {
+                    path: 'no-access',
+                    name: 'no-access',
+                    component: () => import('../pages/error/NoAccessPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: ':pathMatch(.*)*',
                     component: () => import('../pages/error/NotFoundPage.vue'),
                 },
@@ -851,7 +857,7 @@ router.beforeEach(async (to, _from, next) => {
     if (to.meta.requiresAuth && authStore.authStatus === 'unauthenticated') {
         next({ path: '/login', query: { redirect: to.fullPath } });
     } else if (isMissingPermission(to.meta, authStore)) {
-        next({ path: '/' });
+        next({ name: 'no-access', query: missingRightsQuery(to.meta, to.fullPath) });
     } else {
         next();
     }

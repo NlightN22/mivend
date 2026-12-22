@@ -1,0 +1,28 @@
+export default {
+    noRight: 'Нет права: нужно {rights}. Попросите администратора выдать роль с этим правом.',
+    page: {
+        title: 'Нет доступа',
+        how: 'Право выдаётся через роль пользователя; её может изменить ваш руководитель или администратор.',
+        home: 'На стартовую страницу',
+    },
+    rights: {
+        RequestDiscountGrantApproval: 'запрос особых условий',
+        ManageRebateAgreement: 'управление соглашениями о ретробонусе',
+        ManageRebateProgram: 'управление массовыми программами ретробонуса',
+        ManageMarketingActivity: 'управление маркетинговыми активностями',
+        ManageContracts: 'управление договорами',
+        ManageCommercialSettings: 'управление коммерческими настройками',
+        ManageCommercialScope: 'управление коммерческим охватом',
+        ManagePartnerStructure: 'управление структурой партнёров',
+        EditPartners: 'редактирование партнёров',
+        ReadPartners: 'просмотр партнёров',
+        ReadRebate: 'просмотр ретробонусов',
+        ReadCounterparty: 'просмотр контрагентов',
+        ReadCatalog: 'просмотр каталога',
+        ReadAnalytics: 'просмотр аналитики',
+        ReadTerritories: 'просмотр территорий',
+        ReadChangeJournal: 'просмотр журнала изменений',
+        ReadManagerCard: 'просмотр карточки менеджера',
+        ReadDocumentTemplate: 'просмотр шаблонов документов',
+    },
+};

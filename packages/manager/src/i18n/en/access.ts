@@ -1,0 +1,28 @@
+export default {
+    noRight: 'No right: this needs {rights}. Ask an administrator to give you a role with it.',
+    page: {
+        title: 'No access',
+        how: 'The right is given through the role of the user; your head or an administrator can change it.',
+        home: 'Back to the start page',
+    },
+    rights: {
+        RequestDiscountGrantApproval: 'requesting special terms',
+        ManageRebateAgreement: 'managing rebate agreements',
+        ManageRebateProgram: 'managing mass rebate programs',
+        ManageMarketingActivity: 'managing marketing activities',
+        ManageContracts: 'managing contracts',
+        ManageCommercialSettings: 'managing commercial settings',
+        ManageCommercialScope: 'managing the commercial scope',
+        ManagePartnerStructure: 'managing the partner structure',
+        EditPartners: 'editing partners',
+        ReadPartners: 'reading partners',
+        ReadRebate: 'reading rebates',
+        ReadCounterparty: 'reading counterparties',
+        ReadCatalog: 'reading the catalog',
+        ReadAnalytics: 'reading analytics',
+        ReadTerritories: 'reading territories',
+        ReadChangeJournal: 'reading the change journal',
+        ReadManagerCard: 'reading the manager card',
+        ReadDocumentTemplate: 'reading document templates',
+    },
+};
