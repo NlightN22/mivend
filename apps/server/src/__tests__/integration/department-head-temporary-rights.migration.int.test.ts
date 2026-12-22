@@ -60,8 +60,9 @@ describe('department head temporary union of manager and operator rights (#527)'
         await migrate('up');
         await migrate('up');
         const head = await permissionsOf('department-head');
-        for (const p of [...codes('manager'), ...codes('operator'), ...headBase])
-            expect(head).toContain(p);
+        expect(new Set(head)).toEqual(
+            new Set(['Authenticated', ...headBase, ...codes('manager'), ...codes('operator')]),
+        );
         expect(new Set(head).size).toBe(head.length);
         expect(await permissionsOf('manager')).toEqual(codes('manager'));
     });
