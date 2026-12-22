@@ -8,7 +8,7 @@ export default {
         summary: 'Fix the fields below',
         titleHint: 'Optional name of the terms',
         allProducts: 'All products',
-        anyValue: 'Any value',
+        valueNotChosen: 'Not chosen',
         coversAll: 'The terms cover all products.',
         coversFacet: 'Choose a value of {facet}: without one the terms cover no product.',
         coversValue: 'The terms cover products by {facet}: {value}.',

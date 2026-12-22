@@ -5,12 +5,14 @@ import { i18n, setLocale } from '../../i18n';
 import SpecialTermsSummary from '../../components/special-terms/SpecialTermsSummary.vue';
 import { blankSpecialTermsForm } from '../../components/special-terms/specialTermsForm';
 
-async function summary(names?: Map<string, string>) {
+async function summary(names?: Map<string, string>, over: Record<string, string> = {}) {
     await setLocale('en');
     return mount(SpecialTermsSummary, {
         props: {
-            form: { ...blankSpecialTermsForm(), priceTypeCode: 'price-type-wholesale' },
-            facets: [],
+            form: { ...blankSpecialTermsForm(), priceTypeCode: 'price-type-wholesale', ...over },
+            facets: [
+                { code: 'maker', name: 'Manufacturer', values: [{ code: 'zic', name: 'ZIC' }] },
+            ],
             partnerName: 'Partner',
             customerNames: [],
             template: null,
@@ -26,5 +28,11 @@ describe('special terms summary price type', () => {
             'Wholesale',
         );
         expect((await summary()).text()).toContain('price-type-wholesale');
+    });
+
+    it('names a facet without a value as not chosen, never as any value', async () => {
+        expect((await summary(undefined, { facetCode: 'maker' })).text()).toContain(
+            'Manufacturer: Not chosen',
+        );
     });
 });

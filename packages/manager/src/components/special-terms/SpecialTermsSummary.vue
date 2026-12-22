@@ -28,7 +28,7 @@ const lines = computed(() => {
     const products = f.productIds.length
         ? t('documentTemplates.summary.chosenProducts', { count: f.productIds.length })
         : facet
-          ? `${facet.name}: ${value?.name ?? t('specialTerms.form.anyValue')}`
+          ? `${facet.name}: ${value?.name ?? t('specialTerms.form.valueNotChosen')}`
           : t('specialTerms.form.allProducts');
     const benefit = benefitText({
         benefitType: f.benefitType,

@@ -163,7 +163,7 @@ function setScope(scope: string): void {
                     v-model="form.facetValueCode"
                     :title="facetName || t('specialTerms.form.fields.value')"
                     :options="[
-                        { value: '', label: t('specialTerms.form.anyValue') },
+                        { value: '', label: t('specialTerms.form.valueNotChosen') },
                         ...values.map(v => ({ value: v.code, label: v.name })),
                     ]"
                 />

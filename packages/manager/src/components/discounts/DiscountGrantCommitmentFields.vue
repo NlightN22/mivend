@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvSelect, MvNotice, MvTextarea } from '@mivend/ui-kit';
+import { MvButton, MvFormField, MvSelect, MvNotice, MvTextarea } from '@mivend/ui-kit';
 import { fetchCounterpartyContractTerms, type ContractView } from '../../api/contracts';
 import { fetchContractCommitments, type CommitmentView } from '../../api/contractCommitments';
 import { fetchCounterpartyParty } from '../../api/specialTermsParties';
@@ -116,8 +116,7 @@ void loadContracts(true);
 <template>
     <div class="discount-grant-commitment">
         <template v-if="pickerAvailable && !hideLink">
-            <label>
-                {{ t('discounts.form.contract') }}
+            <MvFormField :label="t('discounts.form.contract')">
                 <MvSelect
                     :model-value="contractId"
                     :options="[
@@ -126,9 +125,8 @@ void loadContracts(true);
                     ]"
                     @update:model-value="pickContract"
                 />
-            </label>
-            <label v-if="contractId">
-                {{ t('discounts.form.commitment') }}
+            </MvFormField>
+            <MvFormField v-if="contractId" :label="t('discounts.form.commitment')">
                 <MvSelect
                     :model-value="commitmentId"
                     :options="[
@@ -140,7 +138,7 @@ void loadContracts(true);
                     ]"
                     @update:model-value="pickCommitment"
                 />
-            </label>
+            </MvFormField>
             <MvButton
                 v-if="contract && canCreate"
                 variant="secondary"
@@ -163,13 +161,12 @@ void loadContracts(true);
         <MvNotice v-else-if="!hideLink" variant="info">{{
             t('discounts.form.commitmentNeedsCustomers')
         }}</MvNotice>
-        <label v-if="!commitmentId">
-            {{ t('discounts.form.commitmentException') }}
+        <MvFormField v-if="!commitmentId" :label="t('discounts.form.commitmentException')">
             <span class="discount-grant-commitment__hint">{{
                 t('discounts.form.commitmentExceptionHint')
             }}</span>
             <MvTextarea v-model="reason" :rows="2" :maxlength="500" />
-        </label>
+        </MvFormField>
     </div>
 </template>
 
@@ -182,20 +179,10 @@ void loadContracts(true);
 .discount-grant-commitment > button {
     align-self: flex-start;
 }
-.discount-grant-commitment label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-weight: 800;
-    color: var(--el-text-color-secondary);
-}
 
 .discount-grant-commitment__hint {
+    display: block;
     font-size: 11px;
-    text-transform: none;
     font-weight: 400;
     color: var(--el-text-color-secondary);
 }
