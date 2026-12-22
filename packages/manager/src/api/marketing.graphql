@@ -55,6 +55,30 @@ fragment MarketingActivityFields on MarketingActivity {
         version
         name
     }
+    mechanicEntries {
+        registryEntryId
+        number
+        status
+        kind
+        percent
+        fixedPrice
+        fixedPriceProductIds
+        facetCode
+        productGroup
+        gift {
+            triggerProductId
+            triggerQuantity
+            giftProductId
+            giftQuantity
+        }
+        bundle {
+            percent
+            parts {
+                productId
+                quantity
+            }
+        }
+    }
 }
 
 query MarketingActivityPage($options: MarketingActivityListOptions) {

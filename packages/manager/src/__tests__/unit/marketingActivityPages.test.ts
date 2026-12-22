@@ -71,6 +71,7 @@ const activity = {
     createdBy: 'manager-1',
     registryEntryId: '9',
     grantRequestNumber: '1000000006',
+    mechanicEntries: [],
 };
 
 async function mountCard(): Promise<ReturnType<typeof mount>> {

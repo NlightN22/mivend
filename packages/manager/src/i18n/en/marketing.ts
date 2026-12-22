@@ -89,6 +89,15 @@ export default {
         remove: 'Remove',
         hint: 'The discount applies to these products only when every one of them is in the order in the minimum quantity.',
     },
+    extra: {
+        title: 'Further mechanics',
+        hint: "Each further mechanic is approved on its own; the period, the clients and the budget are the activity's.",
+        add: 'Add a mechanic',
+        remove: 'Remove',
+        invalid: 'Complete or remove each further mechanic.',
+        entries: 'Further mechanics',
+        status: 'Status',
+    },
     form: {
         mechanic: 'Mechanic',
         quantityLocked:

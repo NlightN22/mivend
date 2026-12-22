@@ -13,6 +13,7 @@ import { useLadderText } from '../../composables/useLadderText';
 import { formatDate } from '../../i18n/format';
 import MarketingPublishButton from './MarketingPublishButton.vue';
 import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
+import MarketingExtraEntries from '../../components/marketing/MarketingExtraEntries.vue';
 import MarketingQuantityMechanic from '../../components/marketing/MarketingQuantityMechanic.vue';
 import MarketingCardSection from '../../components/marketing/MarketingCardSection.vue';
 import MarketingParticipantsSection from '../../components/marketing/MarketingParticipantsSection.vue';
@@ -123,6 +124,7 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
                         <dt>{{ t('marketing.columns.percent') }}</dt>
                         <dd>{{ activity.percent }}%</dd>
                     </template>
+                    <MarketingExtraEntries :entries="activity.mechanicEntries" />
                     <template v-if="!activity.gift && !activity.bundle">
                         <dt>{{ t('marketing.columns.productGroup') }}</dt>
                         <dd>{{ groupName || '—' }}</dd>

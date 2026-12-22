@@ -64,6 +64,8 @@ export interface MarketingMechanicEntryView {
     fixedPriceProductIds: string[] | null;
     facetCode: string | null;
     productGroup: string | null;
+    gift: GiftMechanic | null;
+    bundle: BundleMechanic | null;
 }
 
 export interface MarketingActivityView {

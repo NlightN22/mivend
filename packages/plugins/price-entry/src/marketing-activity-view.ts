@@ -15,14 +15,34 @@ function viewStatus(activity: MarketingActivity, now: Date): string {
     return to < now.getTime() + EXPIRING_SOON_DAYS * DAY_MS ? 'expiring-soon' : 'active';
 }
 
+const KIND_TYPE: Record<string, ActivityMechanic['type']> = {
+    ladder: 'volume-threshold',
+    gift: 'gift',
+    bundle: 'bundle',
+};
+
+// The activity's own gift, bundle or steps are the first mechanic's; later ones of a type belong to the extra entries.
 function mechanicOf<T extends ActivityMechanic['type']>(
     activity: MarketingActivity,
     type: T,
 ): Extract<ActivityMechanic, { type: T }> | null {
+    if (KIND_TYPE[activity.kind] !== type) return null;
     return (activity.mechanics?.find(m => m.type === type) ?? null) as Extract<
         ActivityMechanic,
         { type: T }
     > | null;
+}
+
+function extraMechanic(
+    activity: MarketingActivity,
+    kind: string,
+    taken: Map<string, number>,
+): ActivityMechanic | null {
+    const type = KIND_TYPE[kind];
+    if (!type) return null;
+    const seen = taken.get(type) ?? (KIND_TYPE[activity.kind] === type ? 1 : 0);
+    taken.set(type, seen + 1);
+    return activity.mechanics?.filter(m => m.type === type)[seen] ?? null;
 }
 
 export function toMarketingActivityView(
@@ -30,6 +50,7 @@ export function toMarketingActivityView(
     now: Date,
 ): MarketingActivityView {
     const entry = activity.registryEntry;
+    const taken = new Map<string, number>();
     return {
         id: activity.id,
         uuid: activity.uuid,
@@ -64,16 +85,21 @@ export function toMarketingActivityView(
         registryEntryId: activity.registryEntryId,
         grantRequestNumber: entry?.number ?? '',
         template: entry?.template ?? null,
-        mechanicEntries: (activity.extraEntries ?? []).map(extra => ({
-            registryEntryId: extra.id,
-            number: extra.number,
-            status: extra.status,
-            kind: extra.benefitType,
-            percent: extra.percent ?? 0,
-            fixedPrice: extra.benefitType === 'fixed-price' ? extra.fixedPrice : null,
-            fixedPriceProductIds: extra.benefitType === 'fixed-price' ? extra.productIds : null,
-            facetCode: extra.facetCode,
-            productGroup: extra.facetValueCode,
-        })),
+        mechanicEntries: (activity.extraEntries ?? []).map(extra => {
+            const own = extraMechanic(activity, extra.benefitType, taken);
+            return {
+                gift: own?.type === 'gift' ? own : null,
+                bundle: own?.type === 'bundle' ? own : null,
+                registryEntryId: extra.id,
+                number: extra.number,
+                status: extra.status,
+                kind: extra.benefitType,
+                percent: extra.percent ?? 0,
+                fixedPrice: extra.benefitType === 'fixed-price' ? extra.fixedPrice : null,
+                fixedPriceProductIds: extra.benefitType === 'fixed-price' ? extra.productIds : null,
+                facetCode: extra.facetCode,
+                productGroup: extra.facetValueCode,
+            };
+        }),
     };
 }

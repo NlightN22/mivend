@@ -7254,9 +7254,11 @@ input MarketingActivitySortParameter {
 }
 
 type MarketingMechanicEntry {
+  bundle: BundleMechanic
   facetCode: String
   fixedPrice: Int
   fixedPriceProductIds: [ID!]
+  gift: GiftMechanic
   kind: String!
   number: String!
   percent: Int!

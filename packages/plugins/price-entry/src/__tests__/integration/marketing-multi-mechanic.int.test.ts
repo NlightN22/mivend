@@ -162,6 +162,8 @@ describe('marketing activity with several mechanics', () => {
             ['gift', 'pending'],
         ]);
         expect(view.mechanicEntries[0].fixedPrice).toBe(900);
+        expect(view.gift).toBeNull();
+        expect(view.mechanicEntries[1].gift).toMatchObject({ triggerQuantity: 10 });
         expect(await dataSource.getRepository(DiscountGrantRequest).count()).toBe(3);
         const links = await dataSource
             .getRepository(MarketingActivityMechanic)

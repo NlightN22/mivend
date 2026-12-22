@@ -42,6 +42,7 @@ import {
     type LadderForm,
 } from '../utils/ladderForm';
 import { quantityDefaults, type QuantityForm } from '../utils/giftBundleForm';
+import { extraInput, extraValid, type ExtraMechanicForm } from '../utils/marketingExtraMechanics';
 import { useMarketingMechanic } from './useMarketingMechanic';
 import type { PartyOption } from '../api/specialTermsParties';
 import { usePartnerCounterpartyOptions } from './usePartnerCounterpartyOptions';
@@ -61,6 +62,7 @@ export interface MarketingFormState {
             ladder: LadderForm;
             fixedPrice: string;
             productIds: string[];
+            extras: ExtraMechanicForm[];
             contractCommitmentId: string;
             commitmentExceptionReason: string;
         };
@@ -119,6 +121,7 @@ export function useMarketingForm(
         ...quantityDefaults(),
         fixedPrice: '',
         productIds: [] as string[],
+        extras: [] as ExtraMechanicForm[],
         periodFrom: '',
         periodTo: '',
         justification: '',
@@ -273,6 +276,10 @@ export function useMarketingForm(
             focusField(first);
             return null;
         }
+        if (form.extras.some(e => !extraValid(e))) {
+            serverError.value = t('marketing.extra.invalid');
+            return null;
+        }
         if (!scopeReady(scope)) {
             serverError.value = t('scopeBuilder.document.incomplete');
             return null;
@@ -290,6 +297,7 @@ export function useMarketingForm(
                 facetCode: quantityKind.value || byProducts.value ? null : form.facetCode,
                 facetValueCode: quantityKind.value || byProducts.value ? null : form.facetValueCode,
                 ...input(),
+                extraMechanics: form.extras.length ? form.extras.map(extraInput) : null,
                 periodFrom: new Date(form.periodFrom).toISOString(),
                 periodTo: new Date(form.periodTo).toISOString(),
                 justification: form.justification.trim(),

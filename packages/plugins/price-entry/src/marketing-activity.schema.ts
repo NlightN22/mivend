@@ -64,6 +64,8 @@ export const marketingActivitySchema = gql`
         fixedPriceProductIds: [ID!]
         facetCode: String
         productGroup: String
+        gift: GiftMechanic
+        bundle: BundleMechanic
     }
 
     type GiftMechanic {

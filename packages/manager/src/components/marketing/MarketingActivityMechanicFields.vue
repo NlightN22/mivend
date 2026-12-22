@@ -7,6 +7,7 @@ import TemplateRangeHint from '../document-template/TemplateRangeHint.vue';
 import FixedPriceFields from './FixedPriceFields.vue';
 import GiftBundleFields from './GiftBundleFields.vue';
 import LadderFields from './LadderFields.vue';
+import MarketingExtraMechanics from './MarketingExtraMechanics.vue';
 
 const props = defineProps<{ state: MarketingFormState }>();
 const { t } = useI18n();
@@ -64,6 +65,11 @@ const quantityError = computed(() =>
         <MvNotice v-if="quantityError" variant="error">{{ quantityError }}</MvNotice>
         <FixedPriceFields v-model:price="form.fixedPrice" v-model:product-ids="form.productIds" />
     </div>
+    <MarketingExtraMechanics
+        v-if="!m.templates.options.value.required && !m.templates.selected.value"
+        :extras="form.extras"
+        :facets="m.facets.value"
+    />
 </template>
 
 <style scoped>
