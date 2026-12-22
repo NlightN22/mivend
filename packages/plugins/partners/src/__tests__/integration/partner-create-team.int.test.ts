@@ -107,8 +107,7 @@ describe('partner creation by a head of another branch', () => {
         const narrow = { kind: 'own', administratorId: HEAD.id };
         const resolve = f.accessScope as { resolvePartnerScope: unknown };
         const kept = resolve.resolvePartnerScope;
-        resolve.resolvePartnerScope = async (_ctx: unknown, forWrite: boolean) =>
-            forWrite ? { kind: 'all' } : narrow;
+        resolve.resolvePartnerScope = async () => narrow;
         try {
             await expect(f.read.get(mutation(), Number(created.id))).resolves.toBeNull();
             await expect(f.read.getCreated(mutation(), Number(created.id))).resolves.toMatchObject({
