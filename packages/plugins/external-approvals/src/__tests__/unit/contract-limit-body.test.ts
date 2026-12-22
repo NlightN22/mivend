@@ -192,7 +192,7 @@ describe('Work 7.0.0 links (contract.credit-change)', () => {
         );
     });
 
-    it('has no contract link when only the counterparty level changes (Work must accept it)', () => {
+    it('sends no contract link when only the counterparty level changes (optional in Work 7.0.0)', () => {
         const only = facts.lines.filter(l => l.level === 'counterparty');
         expect(only.length).toBeGreaterThan(0);
         expectLinkKinds(buildContractLimitBody({ ...facts, lines: only }, options), [
