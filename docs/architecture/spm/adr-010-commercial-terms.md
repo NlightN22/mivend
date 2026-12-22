@@ -258,7 +258,7 @@ stored at the period end, and an unreadable debt holds. Early exit: covered (an 
 - **Volume rebate.** Thresholds are kilograms net of returns; the weight reached picks the percent, which applies to the
   money of the same goods (the agreement scope). No separate money goal stands beside the kilogram scale.
 - **Goods without a unit weight** are not counted, and the page shows that part was left out.
-- **Commitment fulfilment.** The fact is the purchases under the commitment itself; commitments in kilograms are allowed;
+- **Commitment fulfilment.** The fact is the PAID purchases under the commitment itself (owner 2026-12-22: nothing is paid out to a client who has not paid; the commitment card counts shipped goods for its own purpose, the rebate does not); commitments in kilograms are allowed;
   nothing is paid below 100%; one rate, no over-fulfilment steps for now. The evaluation period follows best practice and
   is recorded here with its implementation.
 - **Evaluation period (recorded with the implementation, #482).** The commitment's own period (or the contract term) is one

@@ -97,7 +97,7 @@ rate; nothing is paid below 100%, nothing more above it. Code: `rebate-fulfilmen
   (`COMMITMENT_SCOPE_CONFLICT`).
 - The fact is the paid sales lines of the partner over the commitment's goods (whole, brand or category) and the whole
   period; a kilogram commitment counts weighed goods only (the rest is shown as not counted). The payout is the rate on
-  the money of those lines. Unpaid sales are not counted; a period that is not fulfilled yet creates no settlement and is
+  the money of those lines. Unpaid sales are not counted (owner decision 2026-12-22: the rebate follows payment, never shipment, although the commitment card itself counts shipped goods); a period that is not fulfilled yet creates no settlement and is
   checked again by the next run. Holders merged into the partner earlier are counted only by their counterparty links.
 - Interval `end` only. Progress is read live; below 100% no slice is booked. A return that drops the fact below 100%
   reclaims the whole rebate. The price floor reserves the rate; without own scope conditions it reserves on all goods.
