@@ -903,6 +903,32 @@ Admin `discountSetups` / `discountSetupCounts` (`price-entry`, `Permission.ReadC
 
 A setup bound to a price type the caller cannot see (`PriceTypeAccessService.allowedCodes`) is neither listed nor counted. Pinned by `discount-setup-list.int.test.ts` and `access/discount-setup`.
 
+### Where scope depends on the kind of request (audit 2026-12-22)
+
+Incident: a department head created a partner for a subordinate of another department and the read-back inside the same
+mutation saw the head only himself. Root cause: the reporting team is loaded only when `withTeam || isReadRequest(ctx)`
+(`access-control/src/access-scope.service.ts:275`), and `isReadRequest` parses the GraphQL body of the request
+(`read-operation.ts:24`). The team is therefore a property of the request, not of the person, and every mutation that
+reads back must remember to opt in. Places that depend on it:
+
+| Where | What depends on the request kind |
+| --- | --- |
+| `access-scope.service.ts:275`, `:245` | Team loaded for a read request or `withTeam`; the memo key includes `withTeam`, so one request can hold two different scopes for the same user and resource. |
+| `read-operation.ts:24` | A `GET ?query=`, a job, a consumer, a batched request with a mutation among queries get no team (documented, fail closed). |
+| `access-scope.service.ts:218-225` | A team over the 5000 bound silently narrows to the branch rule (warning only); a head with a large area loses sight without an error. |
+| Explicit opt-ins: `partners/src/partner-write.service.ts:40`, `partner-site-link.service.ts:88`, `partner-scope.service.ts:77`, `rebate/src/rebate-visibility.service.ts:19`, territory member add/fill (`visibleFilteredQb(..., true)`) | Each write that reads back must pass `true`; a new one that forgets sees a team-less scope with no error. |
+| Parallel team loaders that bypass `AccessScopeService`: `partner-scope.service.ts:36`, `access-control/src/team-administrator.service.ts:39`, `settlement/src/manager-card.service.ts:66`, `territories/src/territory-scope.service.ts:32`, `sales-planning/src/sales-plan-scope.service.ts:77`, `analytics/src/order-analytics/order-analytics-scope.service.ts:51`, `rebate/src/rebate-client-application.ts:29` | Each decides itself which scope kinds get the team and whether a mutation does; there is no single function. |
+| Scope kind is named `department` but gates on branch, the caller and (for reads) the team (`access-scope.service.ts:76`); `departmentId` still decides in `team-directory.service.ts:232` (name visibility) and `territories/src/territory-unassigned-feed.service.ts:53` (unassigned feed) | Naming and two remaining department rules against "the hierarchy is the axis" (reporting-hierarchy rule). |
+
+Recommendation (issue filed): make the team part of the scope always, never of the request. `AccessScope` carries
+`teamManagerIds` for every non-`all` scope (bounded, memoized per request, an over-bound team is an explicit error or an
+explicit flag, never a silent narrowing); remove `isReadRequest` and `withTeam`. The read-versus-write difference moves
+to the clause that a gate applies: `managerClause` splits into a read clause (branch, own, granted, team) and a write
+clause (no team), and each write gate names which one it uses. Then a mutation reading back what it just wrote sees the
+same rows as the list does, and "the hierarchy never grants a write" stays enforced where the write is decided, in one
+place. The parallel loaders above become callers of the one function. Until then, a mutation that reads back a row owned
+by a subordinate needs the opt-in and a test of the head-and-cross-department-subordinate shape (access matrix, below).
+
 ## Layer 4: field-level redaction
 
 **Rule: a field that must never reach a role (e.g. the purchase or floor price) is protected
