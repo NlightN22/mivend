@@ -32,11 +32,11 @@ const live = (count: number): Promise<unknown> =>
          SELECT gen_random_uuid(), 'N' || g, $1, 'active', '2027-01-01', '2027-12-31' FROM generate_series(1, $2) g`,
         [PARTNER, count],
     );
-const run = (): Promise<string | null> =>
+const run = (scope: 'outside' | null = 'outside'): Promise<string | null> =>
     overlappingRebate(
         createTestConnection(db),
         ctx,
-        { scopeFilter: async () => 'outside' } as unknown as RebateFactPort,
+        { scopeFilter: async () => scope } as unknown as RebateFactPort,
         subject,
     );
 
@@ -46,6 +46,9 @@ beforeAll(async () => {
     await db.initialize();
     await db.query(`CREATE TABLE rebate_agreement ("supersedesUuid" uuid, "commitmentTerms" jsonb, metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', growth jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
         status varchar, "periodFrom" date, "periodTo" date)`);
+    await db.query(
+        `CREATE TABLE rebate_overlap_approval (id serial primary key, "partnerUuid" uuid, status varchar, items jsonb)`,
+    );
     await db.query(
         `CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', id serial primary key, uuid uuid, number varchar, status varchar, "periodFrom" date, "periodTo" date)`,
     );
@@ -60,7 +63,9 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-    await db.query(`TRUNCATE rebate_agreement, rebate_program, rebate_program_participation`);
+    await db.query(
+        `TRUNCATE rebate_overlap_approval, rebate_agreement, rebate_program, rebate_program_participation`,
+    );
 });
 
 describe('overlappingRebate ceiling', () => {
@@ -72,5 +77,26 @@ describe('overlappingRebate ceiling', () => {
     it('refuses with QueryTooLargeError above the ceiling instead of checking part of them', async () => {
         await live(LIVE_REBATE_CEILING + 1);
         await expect(run()).rejects.toBeInstanceOf(QueryTooLargeError);
+    });
+});
+
+describe('overlappingRebate refusal (owner 2026-12-22: no approval lifts an overlap)', () => {
+    it('names the clashing rebate when the goods overlap', async () => {
+        await live(1);
+        expect(await run(null)).toBe('N1');
+    });
+
+    it('does not let an approved overlap approval lift the clash', async () => {
+        await live(1);
+        await db.query(
+            `INSERT INTO rebate_overlap_approval ("partnerUuid", status, items) VALUES ($1, 'approved', '[]')`,
+            [PARTNER],
+        );
+        expect(await run(null)).toBe('N1');
+    });
+
+    it('lets rebates on different goods stand together', async () => {
+        await live(1);
+        expect(await run('outside')).toBeNull();
     });
 });
