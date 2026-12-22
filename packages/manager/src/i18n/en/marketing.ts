@@ -112,8 +112,6 @@ export default {
     },
     form: {
         mechanic: 'Mechanic',
-        quantityLocked:
-            'A gift or a bundle cannot be made from a template yet; they are offered when no template is required or chosen.',
         mechanics: {
             'additional-discount': 'Percent discount',
             ladder: 'Steps by weight or amount',

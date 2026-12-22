@@ -65,6 +65,7 @@ const version = async (
     allowedRoles: string[] = [],
     documentKinds: string[] = ['marketing-activity'],
     extraRules: FieldRule[] = [],
+    mechanics: string[] = ['extra-discount-percent'],
 ): Promise<string> => {
     const uuid = `00000000-0000-4000-8000-00000000000${n}`;
     await dataSource.getRepository(MechanismTemplate).save(
@@ -75,7 +76,7 @@ const version = async (
             number: '1000000001',
             name: 'Promo',
             status,
-            mechanics: ['extra-discount-percent'],
+            mechanics,
             documentKinds,
             allowedRoles,
             fieldRules: [
@@ -217,5 +218,35 @@ describe('documents made from a published template', () => {
         roles = ['manager'];
         await retire(restricted);
         await expect(apply(undefined)).resolves.toMatchObject({ template: null });
+    });
+
+    it('lets a published marketing template allow a gift or a bundle, and refuses them otherwise', async () => {
+        roles = ['manager'];
+        const gift = (uuid: string, benefitType: string): ReturnType<typeof templates.apply> =>
+            templates.apply(
+                ctx,
+                'marketing-activity',
+                { benefitType, templateUuid: uuid, percent: null },
+                'submit',
+            );
+        const percentOnly = await version(7, 'published', 10);
+        await expect(gift(percentOnly, 'gift')).rejects.toThrow('BENEFIT');
+        await retire(percentOnly);
+        const quantity = await version(
+            8,
+            'published',
+            10,
+            [],
+            ['marketing-activity'],
+            [],
+            ['extra-discount-percent', 'buy-x-get-y', 'bundle'],
+        );
+        await expect(gift(quantity, 'gift')).resolves.toMatchObject({
+            template: { uuid: quantity },
+        });
+        await expect(gift(quantity, 'bundle')).resolves.toMatchObject({
+            template: { uuid: quantity },
+        });
+        await retire(quantity);
     });
 });

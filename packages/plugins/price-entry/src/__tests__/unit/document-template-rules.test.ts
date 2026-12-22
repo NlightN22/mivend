@@ -76,7 +76,8 @@ describe('template rules on a document', () => {
         expect(
             isUsable('special-terms', PERCENT, [rule('commitment', 'locked', { default: '1' })]),
         ).toBe(false);
-        expect(isUsable('marketing-activity', ['buy-x-get-y'], [])).toBe(false);
+        expect(isUsable('special-terms', ['buy-x-get-y'], [])).toBe(false);
+        expect(isUsable('marketing-activity', ['buy-x-get-y'], [])).toBe(true);
         expect(isUsable('special-terms', PERCENT, [rule('discountPercent', 'hidden')])).toBe(false);
     });
 });
@@ -106,6 +107,43 @@ describe('the threshold mechanic of a marketing template', () => {
         min: null,
         max: 4,
     };
+
+    it('offers a gift and a bundle only for marketing and only for their mechanics', () => {
+        expect(benefitTypesOf('marketing-activity', ['buy-x-get-y'], [])).toEqual(['gift']);
+        expect(
+            benefitTypesOf('marketing-activity', ['bundle', 'extra-discount-percent'], []),
+        ).toEqual(['additional-discount', 'bundle']);
+        expect(benefitTypesOf('special-terms', ['buy-x-get-y', 'bundle'], [])).toEqual([]);
+    });
+
+    it('does not rule a gift or a bundle out by a hidden percent, nor apply the percent rules to them', () => {
+        const field = { default: null, min: null, max: null };
+        const hidden = [{ field: 'discountPercent', presence: 'hidden', ...field }];
+        expect(benefitTypesOf('marketing-activity', ['buy-x-get-y'], hidden)).toEqual(['gift']);
+        const locked = [{ field: 'discountPercent', presence: 'locked', ...field, default: '5' }];
+        for (const benefitType of ['gift', 'bundle']) {
+            const result = applyRules(
+                'marketing-activity',
+                ['buy-x-get-y', 'bundle'],
+                locked,
+                { benefitType, percent: 20 },
+                'submit',
+            );
+            expect(result.issues).toEqual([]);
+            expect(result.input.percent).toBe(20);
+        }
+    });
+
+    it('refuses a gift when the template does not allow the mechanic', () => {
+        const result = applyRules(
+            'marketing-activity',
+            PERCENT,
+            [],
+            { benefitType: 'gift' },
+            'submit',
+        );
+        expect(result.issues).toEqual([{ code: 'BENEFIT', field: 'benefitType' }]);
+    });
 
     it('offers a ladder only for the volume-threshold mechanic', () => {
         expect(benefitTypesOf('marketing-activity', ['volume-threshold'], [])).toEqual(['ladder']);

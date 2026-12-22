@@ -84,7 +84,6 @@ export interface MarketingFormState {
     pickMechanic: (value: string) => void;
     quantityKind: ComputedRef<'gift' | 'bundle' | null>;
     byProducts: ComputedRef<boolean>;
-    quantityLocked: ComputedRef<boolean>;
     ladderLocked: ComputedRef<boolean>;
     stepErrors: ComputedRef<Record<string, LadderError>>;
     clearError: (field: MarketingFormField) => void;
@@ -164,10 +163,7 @@ export function useMarketingForm(
         () => clearError('templateUuid'),
     );
     // Without a template the mechanics are open; a template offers only its own.
-    const { mechanics, quantityKind, quantityLocked, byProducts, input } = useMarketingMechanic(
-        form,
-        templates,
-    );
+    const { mechanics, quantityKind, byProducts, input } = useMarketingMechanic(form, templates);
     watch(
         () => templates.selected.value,
         template => {
@@ -342,7 +338,6 @@ export function useMarketingForm(
         byProducts,
         pickMechanic,
         quantityKind,
-        quantityLocked,
         ladderLocked,
         stepErrors,
         clearError,

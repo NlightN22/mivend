@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DocumentTemplate } from '../../api/documentTemplates';
 import {
     applyTemplate,
+    fieldApplies,
     fieldState,
     replacedByTemplate,
     templateErrors,
@@ -102,5 +103,16 @@ describe('values a template replaces', () => {
 
     it('ignores a price field that does not apply to the chosen benefit type', () => {
         expect(replacedByTemplate(locked, keys, { percent: '7' }, 'fixed-price')).toEqual([]);
+    });
+});
+
+describe('fieldApplies for quantity mechanics', () => {
+    it('does not apply the percent or the price to a ladder, a gift or a bundle', () => {
+        for (const type of ['ladder', 'gift', 'bundle']) {
+            expect(fieldApplies('discountPercent', type)).toBe(false);
+            expect(fieldApplies('fixedPrice', type)).toBe(false);
+        }
+        expect(fieldApplies('discountPercent', 'additional-discount')).toBe(true);
+        expect(fieldApplies('basis', 'gift')).toBe(true);
     });
 });

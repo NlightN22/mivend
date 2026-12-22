@@ -16,6 +16,8 @@ const BENEFITS: Record<TemplatedKind, Array<[benefitType: string, mechanic: stri
     'marketing-activity': [
         ['additional-discount', 'extra-discount-percent'],
         ['ladder', 'volume-threshold'],
+        ['gift', 'buy-x-get-y'],
+        ['bundle', 'bundle'],
     ],
 };
 
@@ -31,6 +33,9 @@ const BENEFIT_FIELDS = ['discountPercent', 'fixedPrice', 'fixedAmount'];
 const fixes = (rule: FieldRule): boolean =>
     rule.presence === 'locked' || (rule.presence === 'hidden' && !!rule.default?.trim());
 
+// A ladder, a gift and a bundle carry their own figures in the mechanic, so the percent field does not apply to them.
+const QUANTITY_BENEFITS = ['ladder', 'gift', 'bundle'];
+
 // A document cannot exist without its percent or price, so hiding it with no value rules that kind of benefit out.
 export function benefitTypesOf(
     kind: TemplatedKind,
@@ -44,7 +49,7 @@ export function benefitTypesOf(
         .map(([type]) => type)
         .filter(
             type =>
-                type === 'ladder' ||
+                QUANTITY_BENEFITS.includes(type) ||
                 !hidden(type === 'fixed-price' ? 'fixedPrice' : 'discountPercent'),
         );
 }
@@ -93,7 +98,7 @@ const ACCESS: Record<string, FieldAccess> = {
         key: 'percent',
         scale: asIs,
         numeric: true,
-        applies: type => type !== 'fixed-price' && type !== 'ladder',
+        applies: type => type !== 'fixed-price' && !QUANTITY_BENEFITS.includes(type),
     },
     fixedPrice: {
         key: 'fixedPrice',
