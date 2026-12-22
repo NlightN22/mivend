@@ -155,6 +155,11 @@ const ru: typeof en = {
         notifications: 'Уведомления',
     },
     notifications: {
+        rebateReport: {
+            title: 'Отчёт по скидке за оборот за {month}',
+            message:
+                'Соглашение {agreement}: начислено {inMonth} {currency} за {month}, {toDate} {currency} с начала действия соглашения. Начисление ещё не является выплатой.',
+        },
         commitmentShortfall: {
             title: 'Обязательство по вашему договору отстаёт от плана',
             message:

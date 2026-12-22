@@ -149,6 +149,11 @@ export default {
         notifications: 'Notifications',
     },
     notifications: {
+        rebateReport: {
+            title: 'Rebate report for {month}',
+            message:
+                'Agreement {agreement}: accrued {inMonth} {currency} in {month}, {toDate} {currency} since the start of the agreement. The accrual is not yet a payout.',
+        },
         commitmentShortfall: {
             title: 'Your contract commitment is behind plan',
             message:

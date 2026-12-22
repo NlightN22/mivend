@@ -32,6 +32,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'ledger written by order confirmation and cancellation; the orders are journaled',
     MarketingActivityMechanic:
         'link written once with the activity at filing, never edited; the activity and its entries are journaled',
+    RebateAccrualReportNotice:
+        'record of a sent client notice, written once by the daily task; the accrual rows it reports are the source',
     ContractTypeSetting: 'seeded reference row, no write path',
     ContractFile:
         'uploaded file record; it carries its own uploader and time, a replacement is a new row',

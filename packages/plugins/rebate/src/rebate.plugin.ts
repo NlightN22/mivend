@@ -67,6 +67,13 @@ import {
     createRebateAutoJoinTask,
     type RebateOptions,
 } from './rebate-accrual.scheduled-task';
+import { registerNotificationTypes } from '@mivend/plugin-notification';
+import { RebateAccrualReportNotice } from './entities/rebate-accrual-report-notice.entity';
+import {
+    RebateAccrualReportNoticeService,
+    REBATE_REPORT_NOTIFICATION_TYPE,
+} from './rebate-accrual-report-notice.service';
+import { createRebateReportNoticeTask } from './rebate-accrual-report-notice.scheduled-task';
 import { RebateAccrualService } from './rebate-accrual.service';
 import { RebateFactPort } from './rebate-fact-source';
 import { MechanismTemplate } from './entities/mechanism-template.entity';
@@ -135,6 +142,7 @@ import {
         RebateAgreement,
         RebateRecipientChange,
         RebateAccrualSlice,
+        RebateAccrualReportNotice,
         RebateSettlement,
         RebateSettlementAdjustment,
         RebateSettlementLine,
@@ -160,6 +168,8 @@ import {
         RebateOverlapApprovalPort,
         RebateAccrualService,
         RebateAccrualRunService,
+        RebateAccrualReportNoticeService,
+        registerNotificationTypes([REBATE_REPORT_NOTIFICATION_TYPE]),
         RebateSettlementService,
         RebateSettlementLinesService,
         RebateGrowthBaseService,
@@ -288,6 +298,7 @@ import {
             ...(config.schedulerOptions.tasks ?? []),
             createRebateAccrualTask(RebatePlugin.options),
             createRebateAutoJoinTask(RebatePlugin.options),
+            createRebateReportNoticeTask(RebatePlugin.options),
         ];
         return config;
     },

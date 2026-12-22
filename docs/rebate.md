@@ -404,7 +404,18 @@ only for prints issued before (migration `1791835000000`).
   `REBATE_REPORT_NOT_ACTIVE`. Growth agreements book no slices, so they have no report until the settlement.
 - Manager portal: the agreement page "Printed documents" block prints the supplement, Annex 1 and the report (month input), and
   lists all prints with number and month. Placeholders of the new kinds are on the document templates page.
-- Not built: sending the report to the customer (channel and the 3 working days deadline), the offset act.
+- **Sending the report (decided 2026-12-22, producer decision, owner may correct).** A daily task (07:30, after the accrual pass,
+  central only) tells the live portal logins of the partner of every published, active, suspended or ended agreement what
+  the agreement accrued in the last ended calendar month: one in-app notification of the type `rebate-accrual-report`
+  (the existing notification subsystem; source id `<agreement number>:<YYYY-MM>`; the portal words it in ru/en from the
+  stored `<agreement>|<month>|<accrued in the month>|<accrued to date>|<currency>`; it says the accrual is not a payout).
+  The type is registered off (`enabledFrom` empty): nothing is sent or remembered until the owner sets a date, and then the
+  last ended month is sent once. `rebate_accrual_report_notice` keeps one row per agreement and month (unique), written
+  under a per-agreement-and-month lock, so a repeat or parallel run sends nothing twice. A month without booked accrual is
+  never reported (no zero report) and a growth agreement has none until its settlement. The 3 working days are met by sending
+  on the first daily pass after the month's last slice is booked; slices come from the twice-weekly accrual pass, so the
+  last slice of a month can land up to 3 days late. Not built: e-mail (the notification subsystem has no e-mail channel and
+  no per-type channel settings), the PDF for the client (the printed report stays a staff document), the offset act.
 
 ## Internal agreements and programs
 

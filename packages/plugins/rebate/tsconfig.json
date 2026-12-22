@@ -10,6 +10,7 @@
         { "path": "../access-control" },
         { "path": "../checks" },
         { "path": "../counterparty" },
+        { "path": "../notification" },
         { "path": "../numbering" },
         { "path": "../../shared" }
     ]

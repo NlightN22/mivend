@@ -25,6 +25,7 @@ import {
 const EMAIL_CONFIRMATION_SOURCE = 'email-confirmation';
 const RESERVATION_RELEASED_SOURCE = 'reservation-released';
 const COMMITMENT_SHORTFALL_SOURCE = 'contract-commitment-shortfall-client';
+const REBATE_REPORT_SOURCE = 'rebate-accrual-report';
 
 function localizedText(
     sourceType: string,
@@ -54,6 +55,16 @@ function localizedText(
                 commitment,
                 percent,
             }),
+        };
+    }
+    if (sourceType === REBATE_REPORT_SOURCE) {
+        // The server stores `<agreement>|<month>|<accrued in the month>|<accrued to date>|<currency>`.
+        const [agreement = '', month = '', inMonth = '', toDate = '', currency = ''] =
+            message.split('|');
+        const values = { agreement, month, inMonth, toDate, currency };
+        return {
+            title: i18n.global.t('notifications.rebateReport.title', values),
+            message: i18n.global.t('notifications.rebateReport.message', values),
         };
     }
     return null;
