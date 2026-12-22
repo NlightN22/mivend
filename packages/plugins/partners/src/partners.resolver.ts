@@ -114,7 +114,7 @@ export class PartnersResolver {
         @Args() args: { input: PartnerCreateInput },
     ): Promise<PartnerDto | null> {
         const created = await this.write.createManual(ctx, args.input);
-        return this.read.get(ctx, Number(created.id));
+        return this.read.getCreated(ctx, Number(created.id));
     }
 
     @Mutation()

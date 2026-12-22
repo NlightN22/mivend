@@ -99,4 +99,22 @@ describe('partner creation by a head of another branch', () => {
             ForbiddenError,
         );
     });
+
+    it('returns the partner it created even when the read scope does not show its owner', async () => {
+        const id = await client('Team client', SUBORDINATE);
+        const created = await create(id);
+        const narrow = { kind: 'own', administratorId: HEAD.id };
+        const resolve = f.accessScope as { resolvePartnerScope: unknown };
+        const kept = resolve.resolvePartnerScope;
+        resolve.resolvePartnerScope = async (_ctx: unknown, forWrite: boolean) =>
+            forWrite ? { kind: 'all' } : narrow;
+        try {
+            await expect(f.read.get(mutation(), Number(created.id))).resolves.toBeNull();
+            await expect(f.read.getCreated(mutation(), Number(created.id))).resolves.toMatchObject({
+                id: Number(created.id),
+            });
+        } finally {
+            resolve.resolvePartnerScope = kept;
+        }
+    });
 });

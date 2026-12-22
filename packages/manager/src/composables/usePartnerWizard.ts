@@ -25,7 +25,7 @@ export interface PartnerWizardState {
     extraSites: Ref<PartnerSiteItem[]>;
     name: Ref<string>;
     managerId: Ref<string>;
-    ownsWhatItCreates: boolean;
+    lacksEditPartners: boolean;
     people: Ref<Array<{ value: string; label: string }>>;
     issues: ComputedRef<WizardIssue[]>;
     errors: ComputedRef<WizardIssue[]>;
@@ -57,8 +57,8 @@ export function usePartnerWizard(
     const name = ref('');
     const nameTouched = ref(false);
     const auth = useAuthStore();
-    const ownsWhatItCreates = !auth.hasPermission('EditPartners');
-    const managerId = ref(ownsWhatItCreates ? (auth.administrator?.id ?? '') : '');
+    const lacksEditPartners = !auth.hasPermission('EditPartners');
+    const managerId = ref(lacksEditPartners ? (auth.administrator?.id ?? '') : '');
     const people = ref<Array<{ value: string; label: string }>>([]);
     const showErrors = ref(false);
     const submitting = ref(false);
@@ -156,7 +156,7 @@ export function usePartnerWizard(
     }
 
     onMounted(() => {
-        if (!ownsWhatItCreates) {
+        if (!lacksEditPartners) {
             fetchResponsibleCandidates()
                 .then(list => {
                     people.value = list;
@@ -177,7 +177,7 @@ export function usePartnerWizard(
         extraSites,
         name,
         managerId,
-        ownsWhatItCreates,
+        lacksEditPartners,
         people,
         issues,
         errors,

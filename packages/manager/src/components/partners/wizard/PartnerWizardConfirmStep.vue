@@ -28,7 +28,7 @@ const blockerText = (): string =>
             </MvFormField>
         </div>
         <div data-field="manager">
-            <MvNotice v-if="wizard.ownsWhatItCreates" variant="info">{{
+            <MvNotice v-if="wizard.lacksEditPartners" variant="info">{{
                 t('partners.wizard.confirm.selfResponsible')
             }}</MvNotice>
             <MvFormField

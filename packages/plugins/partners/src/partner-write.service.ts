@@ -32,7 +32,7 @@ export class PartnerWriteService {
 
     // The manual path: the responsible manager is mandatory; the sync and population write their own rows.
     async createManual(ctx: RequestContext, raw: PartnerCreateInput): Promise<Partner> {
-        const input = (await this.ownsWhatItCreates(ctx))
+        const input = (await this.lacksEditPartners(ctx))
             ? { ...raw, responsibleAdministratorId: await this.scopes.currentAdministratorId(ctx) }
             : raw;
         assertManualCreate(input);
@@ -40,7 +40,7 @@ export class PartnerWriteService {
     }
 
     // A holder of the narrow create right alone becomes the responsible manager of what they create.
-    private async ownsWhatItCreates(ctx: RequestContext): Promise<boolean> {
+    private async lacksEditPartners(ctx: RequestContext): Promise<boolean> {
         return !ctx.userHasPermissions([CustomPermission.EditPartners.Permission]);
     }
 

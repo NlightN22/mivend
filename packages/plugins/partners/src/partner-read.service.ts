@@ -118,6 +118,14 @@ export class PartnerReadService {
         return row ? (await this.hydrate(ctx, [row]))[0] : null;
     }
 
+    // The caller just created this partner, so it is returned whatever its read scope shows.
+    async getCreated(ctx: RequestContext, id: number): Promise<PartnerDto | null> {
+        const row = await (await this.baseQuery(ctx, { all: true, administratorIds: [] }))
+            .andWhere('"p"."id" = :id', { id })
+            .getOne();
+        return row ? (await this.hydrate(ctx, [row]))[0] : null;
+    }
+
     async counterparties(
         ctx: RequestContext,
         partnerId: number,
