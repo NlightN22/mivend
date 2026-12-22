@@ -135,7 +135,7 @@ lost is published again by the scheduled run.
 
 ## Settlement lines and recovery
 
-The runtime rules, limits and the deployment dependency are in `docs/rebate-settlement-lines.md`. A recovery is created confirmed and goes to the ERP automatically: it has no review step and no approval request, only regular settlements are approved. Source of the decision: the owner, by voice on 2026-12-16 (relayed by the release and the planning sessions): there is no sense approving it, the decision was already taken in the documents. If the confirmed event is lost, the send to the ERP can be delayed until the next accrual run after one hour, which republishes every confirmed settlement still not sent; the reconciliation block shows such a recovery as not sent.
+The runtime rules, limits and the deployment dependency are in `docs/rebate-settlement-lines.md`. A recovery is created confirmed and goes to the ERP automatically: it has no review step and no approval request, only regular settlements are approved. Owner decision 2026-12-22: a recovery after a return of goods shipped under a bonus programme runs automatically, with no threshold. Source of the earlier decision: the owner, by voice on 2026-12-16 (relayed by the release and the planning sessions): there is no sense approving it, the decision was already taken in the documents. If the confirmed event is lost, the send to the ERP can be delayed until the next accrual run after one hour, which republishes every confirmed settlement still not sent; the reconciliation block shows such a recovery as not sent.
 
 ## Registry switch
 
@@ -157,8 +157,8 @@ again" on the settlement page) works only on a `confirmed` settlement the ERP `r
 queues a copy of the last sent `ready` event through the outbox: same data, uuid and version, new `eventId`; nothing is
 rebuilt, so the recipient and every figure stay as the ERP first saw them. The settlement returns to `not_sent`, so the
 answer about the new delivery (`accepted` included) applies; `posted` stays final. It runs under the lock of the
-incoming facts, so a double click queues one event. Changing the recipient or other data before a resend is not built
-(owner decision pending).
+incoming facts, so a double click queues one event. Changing the recipient or other data is allowed only
+before the first send, through a new approval; a sent settlement is never edited, a correction is a new settlement (owner decision 2026-12-22).
 
 **ERP reconciliation.** The registry page shows what was handed to the ERP per state and the differences to look at, read only and never a condition of any flow; see `docs/rebate-erp-reconciliation.md`.
 
@@ -572,7 +572,7 @@ A program carries `requiresAcceptance` (default false, set in the draft with `sa
 - Gate: a participation of a program that requires acceptance and has no acceptance of the current `termsVersion` is not accrued (the run counts it in `skipped` and `termsNotAccepted`) and is not settled. The acceptances of a program are read once per accrual or settlement pass and shared by its participations (a stale copy only skips a participant until the next pass, because acceptances are never withdrawn). Turnover is recomputed whole from the participation start, so the first accrual after the acceptance books the period from its start and the next settlement run settles every due period; the acceptance date never cuts the period. Nothing is retroactive the other way: booked slices stay.
 - Version rise: a participation stops accruing under the new version until it is accepted. Approved terms cannot change in place, so today a rise happens only before activation; the gate already checks the current version for when an approved program can be edited.
 - Shop API (`Permission.Owner`, the partner of the signed-in customer's counterparty today, as the other rebate queries): `rebateProgramsForMe` adds `requiresAcceptance`, `termsVersion`, `acceptedTermsVersion` (highest accepted, null if never) and `needsAcceptance`. `acceptRebateProgramTerms(programUuid, termsVersion)` returns the acceptance; a repeat returns the stored row (one effect, also for parallel calls: the program lock serializes them and the unique index backs it). Refused with `rebate.NOT_FOUND` when the program is not running, not published to the client, the participation is not joined or not published, or the partner is another one; `rebate.ACCEPTANCE_NOT_REQUIRED`; `rebate.TERMS_VERSION_CHANGED` for a stale version (the client reloads and shows the new terms).
-- Who may accept: any signed-in portal user of a counterparty of the partner (`Permission.Owner`) accepts on the partner's behalf, not only a designated signatory; the name is recorded. A stricter authorised-signatory rule is an owner decision not yet taken.
+- Who may accept: any signed-in portal user of a counterparty of the partner (`Permission.Owner`) accepts on the partner's behalf, not only a designated signatory; the name is recorded. Owner decision 2026-12-22: the client's manager or the partner's owner may also accept on behalf of the client, recorded as `manager-on-behalf` with the confirming document; no stricter signatory rule.
 - Admin API: `rebateProgramAcceptances(programUuid, partnerUuid, take)` (`ReadRebate`, `ReadPartners`, partners of the caller's hierarchy) and `recordRebateProgramAcceptanceOnBehalf(programUuid, partnerUuid, termsVersion, note)` (`RecordRebateAcceptance`; works for a running program with a joined partner whether or not it is published). The participation view carries `acceptedTermsVersion` and `needsAcceptance`.
 - Not built: the Shop and manager screens (other sessions); the signed-paper variant, which a program can later also require through the required-signed-document rule; withdrawing an acceptance.
 
@@ -602,7 +602,7 @@ An agreement or a program can pay for growth of the turnover over a base. Owner 
 
 ## Overlapping rebates (#503)
 
-Two rebates of one partner that overlap in period and goods are forbidden by default (the guard of the assortment metric work); an overlap is lifted only by a separate approval that applies a compatibility policy. Everything about it is in [`rebate-overlap.md`](rebate-overlap.md).
+Two rebates of one partner that overlap in period and goods are forbidden by default (the guard of the assortment metric work); an overlap is lifted only by a separate approval that applies a compatibility policy. Everything about it is in [`rebate-overlap.md`](rebate-overlap.md). Owner decision 2026-12-22: any overlap is refused outright, with no approval route and no threshold; a filter that cannot tell the programmes apart is reworked, not bypassed.
 
 ## Partner card
 
@@ -662,3 +662,12 @@ Every reader of the turnover names the document it reads for, and the saved scop
 - Goods conditions the sales service can filter by: products, brands and categories, included or excluded, and a fixed (frozen) list of at most 10000 products. A name condition, `not in` as an inclusion, two conditions of one kind that must both hold, more than 20 alternatives or a value without an ERP id make the turnover **unknown**, never the whole turnover.
 - Approval request: the Work contract of `rebate.agreement` takes the counterparty count (`scopeSize`) and the included brands and categories (`facts.brandIds`, `facts.categoryIds`). It has no field for the scope conditions, exclusions or products. A goal that follows a partner commitment is sent in the fields the contract already has: `goalCommitmentId` is the partner commitment uuid and `goalCommitmentTarget` the copied target in minor units of the agreement currency (with `goalAmount` null); a typed goal is `goalAmount` alone.
 - Approver facts (contract 6.34.0): `rebateAgreement.approverFacts` carries `agreementNumber` (the document number), `belowFloorAllowed` (the agreement column of the same name, default false, set in the draft input `belowFloorAllowed`; no manager form control yet), `plannedEffect` (the `facts.concessionEstimate` in minor units, `null` when it cannot be estimated, never zero) and `hasCommitments` (a linked partner commitment as the goal, or an effective partner commitment still in force). The link of the agreement is the request `documentUrl` (`/commercial-terms/rebate-agreements/<uuid>`).
+
+## Owner decisions of 2026-12-22 (closed, never re-ask)
+
+- **Settlement per organisation (#501):** one settlement per organisation of the partner's covered contracts, allowed only if it never overpays: the rate comes from the whole agreement turnover and the payout is split by each organisation's paid share, so the parts sum to one common settlement (pinned by a test).
+- **Enabling date:** the policies (#463) and the two notifications are on from 2026-12-28, when retro-bonuses start to be tried through employees.
+- **Another legal entity's purchases:** no bonus by default; only the recipient's own counterparties count unless a separate approval says otherwise.
+- **Activities:** our own expense first; funding by a supplier is a separate sign, a receivable, booked in the ERP (debt correction or sale of services, not decided), and is not built.
+- **ERP setup documents** (opening balances and other service documents) are never counted in retro-bonuses; an opening balance only feeds the starting debt of the paid ageing.
+- **Test equipment stock:** not needed; the accrual proof runs on a partner with ordinary goods. A second partner may be made on the integration contour at will.
