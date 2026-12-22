@@ -16,7 +16,7 @@ export default {
         noPartners: 'No partners found',
         customerSearch: 'Search by counterparty name or INN...',
         commitmentMissing:
-            'No contract commitment is linked: depending on the policy, give a reason or the request is refused.',
+            "Enter the customer's commitment and target; without a commitment give the reason.",
         submit: 'Send for approval',
         saveDraft: 'Save draft',
         saved: 'The draft is saved',
