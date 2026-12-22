@@ -5,6 +5,7 @@ import { Counterparty, CounterpartyService } from '@mivend/plugin-counterparty';
 import { dropTestSchema } from 'shared';
 
 import { Partner } from '../../entities/partner.entity';
+import { PartnerScopeService } from '../../partner-scope.service';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
 
 // Real Postgres and the real access checks: a head of another branch creates from a subordinate's client (#467).
@@ -116,5 +117,18 @@ describe('partner creation by a head of another branch', () => {
         } finally {
             resolve.resolvePartnerScope = kept;
         }
+    });
+
+    it('reads a subordinate owner from another department inside a mutation, as in a query', async () => {
+        const id = await client('Team client', SUBORDINATE);
+        await create(id);
+        const own = new PartnerScopeService(
+            real,
+            { findOneByUserId: async () => ({ id: HEAD.id }) } as never,
+            { team: async () => ({ administratorIds: [String(HEAD.id), SUBORDINATE] }) } as never,
+            {} as never,
+        );
+        const scope = await own.resolve(mutation());
+        expect(scope.administratorIds).toContain(SUBORDINATE);
     });
 });

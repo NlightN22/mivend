@@ -23,8 +23,9 @@ export class PartnerScopeService {
         return administrator ? String(administrator.id) : null;
     }
 
+    // The team is always loaded: a read inside a mutation (createPartner reads back) must not drop it.
     async resolve(ctx: RequestContext, forWrite = false): Promise<PartnerScope> {
-        const scope = await this.accessScope.resolvePartnerScope(ctx, forWrite);
+        const scope = await this.accessScope.resolvePartnerScope(ctx, true);
         if (scope.kind === 'all') return { all: true, administratorIds: [] };
         // Empty owners keep every owner-based read closed; only reads that handle `linked` open up.
         if (scope.kind === 'linked') return { all: false, administratorIds: [], linked: !forWrite };
