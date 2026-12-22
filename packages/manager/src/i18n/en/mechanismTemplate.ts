@@ -177,6 +177,7 @@ export default {
         },
         joiningMode: {
             manager: 'Added by a manager',
+            automatic: 'Joined automatically by the rules',
         },
         controlLevel: {
             standard: 'Standard',

@@ -118,7 +118,9 @@ export async function startProgramHarness(name: string): Promise<void> {
     await createTestSchema(schema);
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
-    await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
+    await db.query(
+        `CREATE TABLE partner (id serial primary key, uuid uuid, name varchar, status varchar default 'active')`,
+    );
     await db.query(
         `CREATE TABLE applicability_scope (id serial primary key, uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar, "subjectType" varchar, version int default 1)`,
     );
@@ -227,7 +229,7 @@ export async function resetProgramHarness(): Promise<void> {
                 intervals: ['quarter'],
                 goalKinds: ['threshold', 'commitment', 'agreed'],
                 budgetPolicies: ['stop'],
-                joiningModes: ['manager'],
+                joiningModes: ['manager', 'automatic'],
             }),
         ],
     );

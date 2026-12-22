@@ -469,7 +469,7 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
 - Client view and application: section "Client portal of mass programmes".
 
 Not built (later): client
-confirmation and automatic joining, the approval kind in Work (see below).
+confirmation, the approval kind in Work (see below).
 
 - **Goal kinds (6.45.0).** `threshold`: one figure of the programme. `commitment`: each participant links a partner
   commitment in money of the programme's currency and period (its target is copied). `agreed`: a figure typed per
@@ -495,6 +495,13 @@ confirmation and automatic joining, the approval kind in Work (see below).
   A repeat save of the same rules is a no-op. Other conditions need a new program; participations stay. A dynamic scope
   still follows the data: the rules are approved, not a member list.
 - **Participant base and goal.** `goalAmount` of a participation is typed by a manager. The base follows "Base period and zero base".
+- **Automatic joining (#486, best option taken 2026-12-22).** A template may list the joining mode `automatic`. The daily task
+  `rebate-program-auto-join` (central, 05:30) joins every active partner that matches the rules of an active program of such
+  a template (`RebateProgramAutoJoinService`, same checks as a manager join: scope, overlap, base period) with
+  `joiningMode = 'automatic'`, no approval. Only a program with the single threshold goal and no acceptance is joined this
+  way (a goal of the partner's own or a contractual acceptance is never replaced); anyone who ever had a row, an exit or
+  a declined application included, is never joined again. An unknown scope or base waits for the next run, a refusal
+  (outside the rules, overlap, zero base) is a skip.
 - **Base period and zero base (#486, owner: best option taken 2026-12-22).** A program with a base period (before its own
   period) fixes each participant's `baseAmount` at joining from the sales fact of that period, over the program's rules;
   it is not retyped and not recomputed. A typed base is refused (`BASE_FROM_FACT`), an unknown fact fails closed

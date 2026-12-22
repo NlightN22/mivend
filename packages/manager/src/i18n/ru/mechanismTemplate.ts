@@ -176,6 +176,7 @@ export default {
         },
         joiningMode: {
             manager: 'Добавляет менеджер',
+            automatic: 'Присоединяется автоматически по правилам',
         },
         controlLevel: {
             standard: 'Стандартный',

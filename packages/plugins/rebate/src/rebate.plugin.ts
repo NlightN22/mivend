@@ -5,6 +5,7 @@ import type { RuntimeVendureConfig } from '@vendure/core';
 import { RebateAccrualSlice } from './entities/rebate-accrual-slice.entity';
 import { RebateAgreement } from './entities/rebate-agreement.entity';
 import { RebateRecipientChange } from './entities/rebate-recipient-change.entity';
+import { RebateProgramAutoJoinService } from './rebate-program-auto-join.service';
 import { RebateRecipientChangeService } from './rebate-recipient-change.service';
 import { RebateSettlement } from './entities/rebate-settlement.entity';
 import { RebateSettlementAdjustment } from './entities/rebate-settlement-adjustment.entity';
@@ -61,7 +62,11 @@ import { rebateRegisterSchema } from './rebate-register.schema';
 import { RebateRegisterResolver } from './rebate-register.resolver';
 import { RebateRegisterService } from './rebate-register.service';
 import { RebateAccrualRunService } from './rebate-accrual-run.service';
-import { createRebateAccrualTask, type RebateOptions } from './rebate-accrual.scheduled-task';
+import {
+    createRebateAccrualTask,
+    createRebateAutoJoinTask,
+    type RebateOptions,
+} from './rebate-accrual.scheduled-task';
 import { RebateAccrualService } from './rebate-accrual.service';
 import { RebateFactPort } from './rebate-fact-source';
 import { MechanismTemplate } from './entities/mechanism-template.entity';
@@ -181,6 +186,7 @@ import {
         RebateAgreementService,
         RebateApprovalService,
         RebateRecipientChangeService,
+        RebateProgramAutoJoinService,
         RebateVersionService,
         RebateApprovalPort,
         RebateReadService,
@@ -281,6 +287,7 @@ import {
         config.schedulerOptions.tasks = [
             ...(config.schedulerOptions.tasks ?? []),
             createRebateAccrualTask(RebatePlugin.options),
+            createRebateAutoJoinTask(RebatePlugin.options),
         ];
         return config;
     },

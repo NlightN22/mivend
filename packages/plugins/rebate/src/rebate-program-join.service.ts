@@ -47,12 +47,13 @@ interface ProgramRow {
     basePeriodFrom: string | null;
     basePeriodTo: string | null;
     zeroBaseAllowed: boolean;
+    requiresAcceptance: boolean;
 }
 
 const MODE = 'manager';
 
 // 'client' is a portal application, joining or rejoining: the approvals service decides it.
-export type JoinChannel = 'manager' | 'client';
+export type JoinChannel = 'manager' | 'client' | 'automatic';
 
 // Progress is not restored: the turnover of a rejoin counts from today, past the earlier exit.
 function rejoinOf(
@@ -161,7 +162,12 @@ export class RebateProgramJoinService {
                         existing = undefined;
                     }
                 }
-                if (existing?.status === 'joined' || existing?.status === 'approval') {
+                // Whoever has a row, an exited or declined one included, is never joined automatically again.
+                if (
+                    existing?.status === 'joined' ||
+                    existing?.status === 'approval' ||
+                    (existing && channel === 'automatic')
+                ) {
                     return existing.uuid;
                 }
                 if (program.status !== 'active') throw new RebateProgramError('PROGRAM_NOT_ACTIVE');
@@ -169,7 +175,15 @@ export class RebateProgramJoinService {
                     throw new RebateProgramError('PROGRAM_ENDED');
                 }
                 await this.assertInsideScope(txCtx, input.programUuid, partnerId);
-                if (!(program.joiningModes ?? []).includes(MODE)) {
+                const mode = channel === 'automatic' ? 'automatic' : MODE;
+                if (!(program.joiningModes ?? []).includes(mode)) {
+                    throw new RebateProgramError('JOINING_MODE_NOT_ALLOWED');
+                }
+                // A contractual acceptance and a goal of the partner's own are never replaced by automatic joining.
+                if (
+                    channel === 'automatic' &&
+                    (program.requiresAcceptance || program.goalKind !== 'threshold')
+                ) {
                     throw new RebateProgramError('JOINING_MODE_NOT_ALLOWED');
                 }
                 const goalIssues = goalKindIssues(
@@ -335,7 +349,7 @@ export class RebateProgramJoinService {
         const [row] = await ctxQuery<ProgramRow[]>(
             this.connection,
             ctx,
-            `SELECT p.currency, p.version, p.status, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo", p.metric, p."goalKind", p."goalAmount"::text AS "goalAmount", p."basePeriodFrom"::text AS "basePeriodFrom", p."basePeriodTo"::text AS "basePeriodTo", p."zeroBaseAllowed", t.definition -> 'joiningModes' AS "joiningModes"
+            `SELECT p.currency, p.version, p.status, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo", p.metric, p."goalKind", p."goalAmount"::text AS "goalAmount", p."basePeriodFrom"::text AS "basePeriodFrom", p."basePeriodTo"::text AS "basePeriodTo", p."zeroBaseAllowed", p."requiresAcceptance", t.definition -> 'joiningModes' AS "joiningModes"
                FROM rebate_program p LEFT JOIN rebate_template t ON t.uuid = p."templateUuid" WHERE p.uuid = $1 LIMIT 1`,
             [uuid],
         );

@@ -22,7 +22,7 @@ export interface ParticipationValues {
     joinedByUserId: number | null;
     goalPartnerCommitmentUuid: string | null;
     // 'client' rows are visible to the client at once: it filed them itself.
-    joiningMode: 'manager' | 'client';
+    joiningMode: 'manager' | 'client' | 'automatic';
 }
 
 export interface RejoinValues {

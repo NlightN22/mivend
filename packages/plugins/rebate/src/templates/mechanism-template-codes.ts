@@ -49,7 +49,7 @@ export const CALCULATED_METRICS = [
 export const INTERVALS = ['month', 'quarter', 'half-year', 'year', 'end'];
 export const GOAL_KINDS = ['threshold', 'commitment', 'agreed'];
 export const BUDGET_POLICIES = ['stop', 'cut-proportionally', 'forecast-only'];
-export const JOINING_MODES = ['manager'];
+export const JOINING_MODES = ['manager', 'automatic'];
 
 export interface TemplateFieldDef {
     code: string;
