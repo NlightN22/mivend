@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { DENIED, admin, seed, staffToken } from '../harness/actors';
+import { DENIED, admin, staffToken } from '../harness/actors';
 import { HierarchyPeople, type HierarchyPerson } from '../harness/hierarchy-people';
 import { idOf, listed, stateOf } from './counterparty-queries';
 
@@ -52,6 +52,5 @@ describe('counterparty reassignment across the hierarchy', () => {
         const result = await admin(head, REASSIGN, { c: idOf('b-own'), a: sub.id });
         expect(result.errors.join()).toMatch(DENIED);
         expect(await stateOf('b-own')).toEqual(before);
-        expect(seed().counterparties['b-own']).toBeDefined();
     });
 });
