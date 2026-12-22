@@ -13,6 +13,7 @@ export type { LadderScale, LadderStep, TemplateLadder } from './src/templates/la
 export { RebateAccrualSlice } from './src/entities/rebate-accrual-slice.entity';
 export { RebateAgreementContract } from './src/entities/rebate-agreement-contract.entity';
 export { RebateSettlement } from './src/entities/rebate-settlement.entity';
+export { RebateSettlementPart } from './src/entities/rebate-settlement-part.entity';
 export { RebateAccrualService } from './src/rebate-accrual.service';
 export { RebateFactPort } from './src/rebate-fact-source';
 export { RebateScopePort } from './src/rebate-scope-port';

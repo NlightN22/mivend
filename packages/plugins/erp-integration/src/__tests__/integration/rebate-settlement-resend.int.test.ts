@@ -6,6 +6,7 @@ import {
     RebateReviewError,
     RebateAgreementContract,
     RebateSettlement,
+    RebateSettlementPart,
     RebateSettlementResendPort,
     RebateSettlementResendService,
     RebateTransferStatusService,
@@ -43,14 +44,19 @@ let resend: RebateSettlementResendService;
 let status: RebateTransferStatusService;
 
 beforeAll(async () => {
-    setEntityIdStrategy(new AutoIncrementIdStrategy(), [RebateSettlement]);
+    setEntityIdStrategy(new AutoIncrementIdStrategy(), [RebateSettlement, RebateSettlementPart]);
     await createTestSchema(schema);
     db = new DataSource({
         type: 'postgres',
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [RebateSettlement, RebateAgreementContract, IntegrationOutboxEntry],
+        entities: [
+            RebateSettlement,
+            RebateSettlementPart,
+            RebateAgreementContract,
+            IntegrationOutboxEntry,
+        ],
         synchronize: true,
     });
     await db.initialize();
@@ -83,7 +89,9 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-    await db.query('TRUNCATE rebate_settlement, integration_outbox, rebate_agreement');
+    await db.query(
+        'TRUNCATE rebate_settlement_part, rebate_settlement, integration_outbox, rebate_agreement',
+    );
     await db.query(
         `INSERT INTO rebate_agreement (uuid, "partnerUuid") VALUES ('77777777-7777-4777-8777-777777777777', gen_random_uuid())`,
     );

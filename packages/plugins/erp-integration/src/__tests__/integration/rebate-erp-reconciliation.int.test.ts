@@ -5,6 +5,7 @@ import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-str
 import {
     RebateAgreementContract,
     RebateSettlement,
+    RebateSettlementPart,
     RebateSettlementResendPort,
     RebateSettlementResendService,
 } from '@mivend/plugin-rebate';
@@ -40,7 +41,7 @@ let reads: RebateErpReconciliationService;
 let resend: RebateSettlementResendService;
 
 beforeAll(async () => {
-    setEntityIdStrategy(new AutoIncrementIdStrategy(), [RebateSettlement]);
+    setEntityIdStrategy(new AutoIncrementIdStrategy(), [RebateSettlement, RebateSettlementPart]);
     await createTestSchema(schema);
     db = new DataSource({
         type: 'postgres',
@@ -49,6 +50,7 @@ beforeAll(async () => {
         extra,
         entities: [
             RebateSettlement,
+            RebateSettlementPart,
             RebateAgreementContract,
             IntegrationOutboxEntry,
             IntegrationInboxEvent,
@@ -88,7 +90,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await db.query(
-        `TRUNCATE rebate_settlement, integration_outbox, integration_inbox_event, partner, rebate_agreement, partner_counterparty, staff_position, partner_owner_assignment RESTART IDENTITY`,
+        `TRUNCATE rebate_settlement_part, rebate_settlement, integration_outbox, integration_inbox_event, partner, rebate_agreement, partner_counterparty, staff_position, partner_owner_assignment RESTART IDENTITY`,
     );
     await db.query(
         `INSERT INTO partner (uuid, name) VALUES ('${PARTNER[0]}', 'Partner one'), ('${PARTNER[1]}', 'Partner two')`,

@@ -85,12 +85,14 @@ beforeAll(async () => {
     await db.initialize();
     await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "unweighedAmount" bigint, "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, "erpTransferStatus" varchar default 'not_sent',
         "erpId" varchar, "erpTransferNote" varchar, "updatedAt" timestamp default now())`);
+    await db.query(`CREATE TABLE rebate_settlement_part (id serial primary key, uuid uuid, "settlementUuid" uuid, "organizationId" varchar, number varchar,
+        amount bigint, "erpTransferStatus" varchar default 'not_sent', "erpId" varchar, "erpTransferNote" varchar, "updatedAt" timestamp default now())`);
     inbox = new IntegrationInboxService(createTestConnection(db));
 });
 
 afterEach(async () => {
     await db.getRepository(IntegrationInboxEvent).clear();
-    await db.query(`TRUNCATE rebate_settlement RESTART IDENTITY`);
+    await db.query(`TRUNCATE rebate_settlement_part, rebate_settlement RESTART IDENTITY`);
 });
 
 afterAll(async () => {
