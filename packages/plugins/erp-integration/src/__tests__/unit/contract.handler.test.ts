@@ -57,6 +57,26 @@ describe('ContractStreamHandler', () => {
         );
     });
 
+    it('hands the echoed mivend uuid to the contract service, null when the ERP sent none', async () => {
+        const { handler, contractService } = makeHandler();
+        const base = {
+            name: 'General contract',
+            isActive: true,
+            counterpartyId: 'erp-cp-1',
+            organizationId: 'org-1',
+            priceTypeId: 'pt-1',
+            contractKind: 'СПокупателем',
+            contractType: 'ТоварыИУслуги',
+        };
+
+        await handler.apply(ctx, 'contract-1', { ...base, externalUuid: 'uuid-from-mivend' });
+        await handler.apply(ctx, 'contract-2', base);
+
+        const [first, second] = contractService.upsertActiveState.mock.calls.map(call => call[2]);
+        expect(first.externalUuid).toBe('uuid-from-mivend');
+        expect(second.externalUuid).toBeNull();
+    });
+
     it('passes the contract date and end date as calendar days, null when the ERP has none', async () => {
         const { handler, contractService } = makeHandler();
         const named = { name: 'General contract', isActive: true, counterpartyId: 'erp-cp-1' };

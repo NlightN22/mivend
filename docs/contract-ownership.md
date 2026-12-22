@@ -28,8 +28,9 @@ Contract type is chosen at creation and never edited in mivend, so a non-empty E
 - `contract_erp` mirrors the last ERP-sent state and is written only by `ContractService.upsertActiveState`.
 - Stream rule: a contract with `version = 0` is overwritten as before; once edited (`version > 0`) the stream keeps the
   portal-owned fields and still writes the ERP-owned ones. An ERP tombstone still deactivates the contract even when it was edited in mivend: the ERP deletion is authoritative. The same holds for an ERP `isActive = false` on an edited contract; an ERP `isActive = true` never re-activates it.
-- Matching an inbound event to a contract created in mivend by the echoed uuid is a named seam in
-  `ContractService.upsertActiveState` (`MATCH-BY-UUID SEAM`); the echo field is not in the event contract yet.
+- An inbound event whose `external_uuid` is the uuid of a contract created in mivend (erpId still empty, same counterparty) gives that
+  row the ERP id under the contract lock (`ContractService.upsertActiveState`), instead of adding a second contract. An echo of another
+  counterparty's contract, or of a row that already holds an ERP id, is never matched.
 - Term: `validFrom` and `validTo` are mandatory on create and whenever an update touches them (service validation); the columns stay nullable
   for ERP-imported contracts, whose status is `unknown-term`. The maximum term is the global setting
   `contractMaxTermMonths` (default 12) and the "expiring" threshold `contractExpiringDays` (default 30); both are edited
@@ -260,7 +261,7 @@ recovery) turns it into one outbox row of type `contract.changed`, sent as plain
   renewal still bumps the version and publishes an unchanged snapshot.
 - The order date against the term is the order check `erp.order-date-in-contract-term` (`docs/order-contracts.md`, check 3), a
   warning by default; a contract without a term never triggers it.
-- The ERP echo (`ContractChanged.external_uuid`) is matched by the existing seam in `upsertActiveState`; nothing in
+- The ERP echo (`ContractChanged.external_uuid`) is matched in `upsertActiveState` as described above; nothing in
   mivend waits for it.
 
 ## Credit limit change through the approvals service (#469, slice 5b)

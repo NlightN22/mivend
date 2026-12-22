@@ -36,6 +36,7 @@ export interface ContractStreamFields {
     // Calendar days; null when the ERP has none. There is no term start in the stream.
     contractDate?: string | null;
     validTo?: string | null;
+    externalUuid?: string | null;
 }
 
 @Injectable()
@@ -65,9 +66,9 @@ export class ContractService {
             currency: fields.currency,
             brandManufacturerId: fields.brandManufacturerId,
         });
-        const known = await repo.findOne({ where: { erpId }, select: { id: true } });
-        // MATCH-BY-UUID SEAM (#469): a contract created in mivend (erpId null) is matched here by the uuid the
-        // ERP echoes back, then given this erpId. The echo field is not in the event contract yet.
+        const known =
+            (await repo.findOne({ where: { erpId }, select: { id: true } })) ??
+            (fields.externalUuid ? await this.claimPortalRow(ctx, erpId, fields) : null);
         if (known) {
             await withAggregateLock(this.connection, ctx, `contract:${known.id}`, tx =>
                 this.applyToKnown(tx, known.id, fields),
@@ -99,6 +100,37 @@ export class ContractService {
             }),
         );
         Logger.verbose(`Created contract erpId=${erpId} from Kafka stream`, loggerCtx);
+    }
+
+    // The ERP echoes the uuid of a contract mivend created: that row, still without an erpId, becomes the ERP's contract
+    // instead of getting a second row. Another counterparty's contract is never claimed.
+    private async claimPortalRow(
+        ctx: RequestContext,
+        erpId: string,
+        fields: ContractStreamFields,
+    ): Promise<{ id: ID } | null> {
+        const repo = this.connection.getRepository(ctx, Contract);
+        const candidate = await repo.findOne({
+            where: { uuid: fields.externalUuid as string, erpId: IsNull() },
+            select: { id: true },
+        });
+        if (!candidate) return null;
+        return withAggregateLock(this.connection, ctx, `contract:${candidate.id}`, async tx => {
+            const row = await this.connection
+                .getRepository(tx, Contract)
+                .findOne({ where: { id: candidate.id } });
+            if (row?.erpId === erpId) return { id: row.id };
+            if (!row || row.erpId !== null || row.counterpartyId !== fields.counterpartyId) {
+                return null;
+            }
+            row.erpId = erpId;
+            await this.connection.getRepository(tx, Contract).save(row);
+            Logger.verbose(
+                `Contract ${row.uuid} matched to erpId=${erpId} by the echoed uuid`,
+                loggerCtx,
+            );
+            return { id: row.id };
+        });
     }
 
     // Under the contract lock, so a portal edit that committed meanwhile is seen as version > 0.

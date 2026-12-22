@@ -100,6 +100,7 @@ export class ContractStreamHandler implements InboundStreamHandler {
                     ? await this.currencies.codeOf(ctx, `contract ${entityId}`, payload.currencyId)
                     : undefined,
             controlledIndividually,
+            externalUuid: typeof payload.externalUuid === 'string' ? payload.externalUuid : null,
             debtDaysLimit,
             paymentKind:
                 'paymentKind' in payload
