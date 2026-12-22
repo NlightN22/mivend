@@ -15,6 +15,7 @@ const props = defineProps<{
     partnerName: string;
     customerNames: string[];
     template: DocumentTemplate | null;
+    priceTypeNames?: Map<string, string>;
 }>();
 const { t } = useI18n();
 const labels = useMechanismTemplateLabels();
@@ -56,7 +57,10 @@ const lines = computed(() => {
             value: `${benefitTypeLabel(f.benefitType)}: ${benefit}`,
         },
         { label: t('specialTerms.form.fields.productGroup'), value: products },
-        { label: t('specialTerms.form.fields.priceTypeCode'), value: f.priceTypeCode },
+        {
+            label: t('specialTerms.form.fields.priceTypeCode'),
+            value: props.priceTypeNames?.get(f.priceTypeCode) ?? f.priceTypeCode,
+        },
         {
             label: t('documentTemplates.summary.period'),
             value: `${day(f.validFrom)} — ${day(f.validTo)}`,

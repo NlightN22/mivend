@@ -149,6 +149,7 @@ function setCustomers(ids: string[]): void {
                         <SpecialTermsSummary
                             :form="form"
                             :facets="facets"
+                            :price-type-names="priceTypeNames"
                             :partner-name="party.partner.value?.label ?? ''"
                             :customer-names="
                                 customerOptions
