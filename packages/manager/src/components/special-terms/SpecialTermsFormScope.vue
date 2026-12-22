@@ -46,7 +46,7 @@ const summary = computed(() => {
         return props.partnerTotal === 1
             ? t('specialTerms.form.appliesToOne')
             : t('specialTerms.form.appliesToAll', { count: chosen.value });
-    if (props.partnerTotal === null || chosen.value === 0) return '';
+    if (props.partnerTotal === null) return '';
     return t('specialTerms.form.appliesToSome', { count: chosen.value, total: props.partnerTotal });
 });
 

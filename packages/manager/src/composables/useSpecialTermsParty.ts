@@ -23,7 +23,13 @@ export function useSpecialTermsParty(
         const found: CounterpartyOption[] = [];
         let total = 1;
         while (found.length < Math.min(total, limit)) {
-            const page = await fetchPartnerCounterparties(partnerId, PAGE, found.length);
+            const page = await fetchPartnerCounterparties(
+                partnerId,
+                PAGE,
+                found.length,
+                undefined,
+                true,
+            );
             if (!page.items.length) break;
             total = page.totalItems;
             found.push(...page.items.map(c => ({ value: c.counterpartyId, label: c.name })));
@@ -56,7 +62,9 @@ export function useSpecialTermsParty(
         const found = await fetchPartner(partnerIds[0]);
         if (!found) return;
         set({ value: found.id, label: found.name });
-        total.value = (await fetchPartnerCounterparties(found.id, 1, 0)).totalItems;
+        total.value = (
+            await fetchPartnerCounterparties(found.id, 1, 0, undefined, true)
+        ).totalItems;
     }
 
     async function fromCounterparty(counterpartyId: string): Promise<void> {

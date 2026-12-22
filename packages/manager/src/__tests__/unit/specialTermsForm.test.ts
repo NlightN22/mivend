@@ -186,7 +186,7 @@ describe('the special terms form', () => {
 
         const { form } = await open();
 
-        expect(api.partner).toHaveBeenCalledWith('4', 100, 0);
+        expect(api.partner).toHaveBeenCalledWith('4', 100, 0, undefined, true);
         expect(form.counterpartyIds).toEqual(['11']);
         expect(form.partnerId).toBe('4');
     });
