@@ -49,6 +49,16 @@ const message = (key: string | undefined): string | undefined =>
 const values = computed(
     () => props.facets.find(f => f.code === form.value.facetCode)?.values ?? [],
 );
+const facetName = computed(
+    () => props.facets.find(f => f.code === form.value.facetCode)?.name ?? '',
+);
+const coverage = computed(() => {
+    if (!form.value.facetCode) return t('specialTerms.form.coversAll');
+    const value = values.value.find(v => v.code === form.value.facetValueCode)?.name;
+    return value
+        ? t('specialTerms.form.coversValue', { facet: facetName.value, value })
+        : t('specialTerms.form.coversFacet', { facet: facetName.value });
+});
 const fixed = computed(() => form.value.benefitType === 'fixed-price');
 const HINTS: Record<string, string> = {
     'final-discount': 'finalHint',
@@ -145,16 +155,22 @@ function setScope(scope: string): void {
                     />
                 </MvFormField>
             </div>
-            <MvFormField v-if="values.length" :label="t('specialTerms.form.fields.value')">
+            <MvFormField
+                v-if="values.length"
+                :label="facetName || t('specialTerms.form.fields.value')"
+            >
                 <MvSelect
                     v-model="form.facetValueCode"
-                    :title="t('specialTerms.form.fields.value')"
+                    :title="facetName || t('specialTerms.form.fields.value')"
                     :options="[
                         { value: '', label: t('specialTerms.form.anyValue') },
                         ...values.map(v => ({ value: v.code, label: v.name })),
                     ]"
                 />
             </MvFormField>
+            <p class="special-terms-benefit__hint" data-testid="special-terms-coverage">
+                {{ coverage }}
+            </p>
         </template>
         <MvFormField
             :label="
