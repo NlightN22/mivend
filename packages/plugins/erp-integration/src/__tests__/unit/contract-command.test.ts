@@ -79,6 +79,28 @@ describe('contract command payload', () => {
         expect(snapshot.debtDaysLimit).toBe(30);
     });
 
+    it('a days-only change on a contract with no known limit leaves the limit unset, never 0 (0 switches the control off)', () => {
+        const { snapshot } = decode({
+            ...contract,
+            creditChangeVersion: 3,
+            creditLimit: null,
+            debtDaysLimit: 14,
+        } as Contract);
+        expect(snapshot.creditLimit).toBeUndefined();
+        expect(snapshot.debtDaysLimit).toBe(14);
+    });
+
+    it('sends an explicit zero limit and zero days, which switch the controls off', () => {
+        const { snapshot } = decode({
+            ...contract,
+            creditChangeVersion: 3,
+            creditLimit: '0.00',
+            debtDaysLimit: 0,
+        } as Contract);
+        expect(snapshot.creditLimit).toBe('0.00');
+        expect(snapshot.debtDaysLimit).toBe(0);
+    });
+
     it('never sends the ERP-owned credit fields on a plain create or edit', () => {
         for (const c of [contract, { ...contract, erpId: 'erp-9' } as Contract]) {
             const { snapshot } = decode(c);
