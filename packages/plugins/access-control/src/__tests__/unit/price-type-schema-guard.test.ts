@@ -93,6 +93,8 @@ const INVENTORY: Record<string, string> = {
     'price-entry/src/price-entry.schema.ts::priceTypeCode':
         'discount rule/registry/entry types, filtered by allowed codes',
     'price-entry/src/price-entry.schema.ts::priceTypeCodes': 'PriceTypeAccessService.allowedCodes',
+    'price-entry/src/price-entry.schema.ts::specialTermsPriceType':
+        'RequestDiscountGrantApproval and SpecialTermsPriceTypeService: only the own contract type of a customer the caller sees, no price',
     'price-entry/src/price-entry.schema.ts::requestPriceAdjustment':
         'mutation, decision only, floor never returned',
     'price-entry/src/price-entry.schema.ts::upsertPriceEntry': 'assertCodeAllowed',
