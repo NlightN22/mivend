@@ -34,7 +34,7 @@ export class RebateSettlementResendService {
             await ctxQuery(
                 this.connection,
                 txCtx,
-                `UPDATE rebate_settlement_part SET "erpTransferStatus" = 'not_sent', "erpTransferNote" = NULL, "erpId" = NULL WHERE "settlementUuid" = $1`,
+                `UPDATE rebate_settlement_part SET "erpTransferStatus" = 'not_sent', "erpTransferNote" = NULL, "erpId" = NULL WHERE "settlementUuid" = $1 AND "erpTransferStatus" = 'rejected'`,
                 [uuid],
             );
         });

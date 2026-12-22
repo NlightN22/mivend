@@ -45,7 +45,6 @@ export { RebateSettlementApprovalService } from './src/rebate-settlement-approva
 export { RebateSettlementResendPort } from './src/rebate-settlement-resend.port';
 export { RebateSettlementResendService } from './src/rebate-settlement-resend.service';
 export { RebateSettlementOutboundService } from './src/rebate-settlement-outbound.service';
-export { partUuid } from './src/rebate-settlement-parts';
 export { RebateSettlementPartsService } from './src/rebate-settlement-parts.service';
 export type { SettlementPartData } from './src/rebate-settlement-parts.service';
 export type {

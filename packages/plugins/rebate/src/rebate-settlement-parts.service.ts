@@ -89,4 +89,19 @@ export class RebateSettlementPartsService {
         );
         return row?.erpId ?? null;
     }
+
+    // The document of the settlement a recovery withholds from, for the organization of the recovery: its part when that settlement was published in parts, else the settlement itself.
+    async linkedDocumentUuid(
+        ctx: RequestContext,
+        linkedSettlementUuid: string,
+        organizationId: string,
+    ): Promise<string> {
+        const [row] = await ctxQuery<Array<{ uuid: string }>>(
+            this.connection,
+            ctx,
+            `SELECT uuid FROM rebate_settlement_part WHERE "settlementUuid" = $1 AND "organizationId" = $2 LIMIT 1`,
+            [linkedSettlementUuid, organizationId],
+        );
+        return row?.uuid ?? linkedSettlementUuid;
+    }
 }

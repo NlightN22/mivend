@@ -46,6 +46,14 @@ export class RebateSettlementResendSender implements OnApplicationBootstrap {
                     const key = String(payload.settlementUuid);
                     byDocument.set(key, [...(byDocument.get(key) ?? []), payload]);
                 }
+                // A part the ERP already took or posted stays as it is; only the refused ones are sent again.
+                const done = await ctxQuery<Array<{ uuid: string }>>(
+                    this.connection,
+                    txCtx,
+                    `SELECT uuid FROM rebate_settlement_part WHERE "settlementUuid" = $1 AND "erpTransferStatus" IN ('accepted', 'posted') LIMIT 1000`,
+                    [settlementUuid],
+                );
+                for (const part of done) byDocument.delete(part.uuid);
                 const set = [...byDocument.values()].flatMap(payloads => lastSet(payloads));
                 if (set.length === 0)
                     return outboundNoop('no ready event was ever queued for the settlement');

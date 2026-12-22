@@ -3,7 +3,6 @@ import type { RequestContext } from '@vendure/core';
 import { TransactionalConnection } from '@vendure/core';
 import { randomUUID } from 'crypto';
 import {
-    partUuid,
     RebateSettlementOutboundService,
     RebateSettlementPartsService,
 } from '@mivend/plugin-rebate';
@@ -77,7 +76,14 @@ export class RebateSettlementReadyBuilder {
                     'the recipient counterparty of the bonus has no contract with the organization of the settlement',
                 );
             }
-            events.push(...this.documentEvents(s, doc, contract, single));
+            const linked = s.linkedSettlementUuid
+                ? await this.parts.linkedDocumentUuid(
+                      ctx,
+                      s.linkedSettlementUuid,
+                      doc.organizationId,
+                  )
+                : null;
+            events.push(...this.documentEvents(s, doc, contract, single, linked));
         }
         return outboundSend(events);
     }
@@ -93,6 +99,7 @@ export class RebateSettlementReadyBuilder {
         },
         recipientContractId: string,
         single: boolean,
+        linkedUuid: string | null,
     ): OutboundEventDraft[] {
         const lines = doc.lines;
         const events: OutboundEventDraft[] = [];
@@ -143,10 +150,7 @@ export class RebateSettlementReadyBuilder {
                     ? {
                           type: 'recovery',
                           ...common,
-                          linkedSettlementUuid:
-                              single || !s.linkedSettlementUuid
-                                  ? s.linkedSettlementUuid
-                                  : partUuid(s.linkedSettlementUuid, doc.organizationId),
+                          linkedSettlementUuid: linkedUuid,
                           linkedSettlementNumber: s.linkedSettlementNumber,
                           reason: `Returns after the payout of settlement ${s.linkedSettlementNumber}`,
                       }

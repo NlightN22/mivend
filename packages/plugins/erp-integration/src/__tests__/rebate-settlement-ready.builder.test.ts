@@ -43,7 +43,11 @@ function builder(
     value: RebateSettlementOutbound | null,
     queued = false,
     lines: OutboundLine[] = [saleLine(1)],
-    parts: unknown = { partsOf: async () => null, recipientContract: async () => 'k-org' },
+    parts: unknown = {
+        partsOf: async () => null,
+        recipientContract: async () => 'k-org',
+        linkedDocumentUuid: async (_c: unknown, uuid: string) => uuid,
+    },
 ): RebateSettlementReadyBuilder {
     const connection = {
         getRepository: () => ({ query: async () => (queued ? [{ id: 1 }] : []) }),
@@ -166,6 +170,7 @@ describe('RebateSettlementReadyBuilder', () => {
             [saleLine(1)],
             {
                 partsOf: async () => parts,
+                linkedDocumentUuid: async (_c: unknown, _u: string, org: string) => `doc-of-${org}`,
                 recipientContract: async (_c: unknown, _r: string, org: string) => `k-${org}`,
             },
         ).build(ctx, 'x');
@@ -183,5 +188,41 @@ describe('RebateSettlementReadyBuilder', () => {
     it('skips a settlement with a line that belongs to no organization', async () => {
         const result = await builder(settlement({ organizationIds: ['a', 'b'] })).build(ctx, 'x');
         expect(result.kind).toBe('skip');
+    });
+
+    it('names in a recovery the document of the same organization of the settlement it withholds from', async () => {
+        const part = (n: number) => ({
+            uuid: `5000000${n}-0000-5000-8000-000000000000`,
+            number: `1000000001-0${n}`,
+            organizationId: `org-${n}`,
+            amount: -3,
+            lines: [
+                {
+                    ...saleLine(n),
+                    documentType: 'return' as const,
+                    baseDocumentId: 'd',
+                    rebateAmount: -3,
+                },
+            ],
+        });
+        const result = await builder(
+            settlement({
+                kind: 'recovery',
+                linkedSettlementUuid: '44444444-4444-4444-8444-444444444444',
+                linkedSettlementNumber: '1000000000',
+                organizationIds: ['org-1', 'org-2'],
+                amount: -6,
+            }),
+            false,
+            [saleLine(1)],
+            {
+                partsOf: async () => [part(1), part(2)],
+                recipientContract: async () => 'k',
+                linkedDocumentUuid: async (_c: unknown, _u: string, org: string) => `doc-of-${org}`,
+            },
+        ).build(ctx, 'x');
+        if (result.kind !== 'send') throw new Error('expected send');
+        const headers = result.events.map(e => e.payload).filter(p => p.type === 'recovery');
+        expect(headers.map(h => h.linkedSettlementUuid)).toEqual(['doc-of-org-1', 'doc-of-org-2']);
     });
 });
