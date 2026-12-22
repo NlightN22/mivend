@@ -65,8 +65,11 @@ describe('partner access', () => {
     it('lets only the editors write and the readers read', () => {
         const edit = [CustomPermission.EditPartners.Permission];
         const read = [CustomPermission.ReadPartners.Permission];
+        const create = [...edit, CustomPermission.CreatePartner.Permission];
+        for (const m of ['createPartner', 'partnerCandidates'] as const) {
+            expect(allowed(m)).toEqual(create);
+        }
         for (const m of [
-            'createPartner',
             'updatePartner',
             'linkPartnerCounterparty',
             'unlinkPartnerCounterparty',

@@ -156,11 +156,13 @@ export function usePartnerWizard(
     }
 
     onMounted(() => {
-        fetchResponsibleCandidates()
-            .then(list => {
-                people.value = list;
-            })
-            .catch(e => console.warn('[partners] could not load the managers:', e));
+        if (!ownsWhatItCreates) {
+            fetchResponsibleCandidates()
+                .then(list => {
+                    people.value = list;
+                })
+                .catch(e => console.warn('[partners] could not load the managers:', e));
+        }
         if (preselected) {
             fetchPartnerCandidate(preselected)
                 .then(found => (found ? pick(found) : undefined))
