@@ -6,6 +6,8 @@ import {
     DiscountFacetsDocument,
     ExpiringDiscountGrantsDocument,
     PriceTypeCodesDocument,
+    PriceTypeNamesDocument,
+    SpecialTermsPriceTypeDocument,
     RequestDiscountGrantDocument,
     SaveDiscountGrantDraftDocument,
     SubmitDiscountGrantDraftDocument,
@@ -140,4 +142,24 @@ export interface CounterpartyOption {
 export async function searchDiscountCounterparties(term: string): Promise<CounterpartyOption[]> {
     const result = await adminApi(DiscountCounterpartySearchDocument, { search: term.trim() });
     return result.counterparties.items.map(c => ({ value: c.id, label: c.legalName }));
+}
+
+export interface PriceTypeName {
+    code: string;
+    name: string;
+}
+
+// The price type of the customer's main contract; null when it has none.
+export async function fetchContractPriceType(
+    counterpartyId: string,
+): Promise<PriceTypeName | null> {
+    const { specialTermsPriceType } = await adminApi(SpecialTermsPriceTypeDocument, {
+        counterpartyId,
+    });
+    return specialTermsPriceType;
+}
+
+// A caller who may not read price types gets none and the form shows the codes.
+export async function fetchPriceTypeNames(): Promise<PriceTypeName[]> {
+    return (await adminApi(PriceTypeNamesDocument)).priceTypes;
 }

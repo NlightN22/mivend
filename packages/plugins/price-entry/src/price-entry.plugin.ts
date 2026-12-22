@@ -78,6 +78,7 @@ import { LineDiscountService } from './line-discount.service';
 import { OrderLineDiscountService } from './order-line-discount.service';
 import { PriceAdjustmentResolver } from './price-adjustment.resolver';
 import { DiscountGrantResolver } from './discount-grant.resolver';
+import { SpecialTermsPriceTypeService } from './special-terms-price-type.service';
 import { DiscountGrantStopService } from './discount-grant-stop.service';
 import { GrantClientNamesResolver, RegistryClientNamesResolver } from './client-names.resolver';
 import { DiscountRegistryResolver } from './discount-registry.resolver';
@@ -199,6 +200,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         OrderFloorPriceCheck,
         PriceAdjustmentService,
         DiscountGrantService,
+        SpecialTermsPriceTypeService,
         DiscountGrantApplyService,
         DiscountGrantWorkRequestService,
         DiscountGrantDraftService,

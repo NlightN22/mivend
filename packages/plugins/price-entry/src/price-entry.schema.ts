@@ -249,7 +249,14 @@ export const adminApiSchema: DocumentNode = gql`
         status: String
     }
 
+    type SpecialTermsPriceType {
+        code: String!
+        name: String!
+    }
+
     extend type Query {
+        "The price type of the customer's main contract; null when it has none or the customer is not visible."
+        specialTermsPriceType(counterpartyId: ID!): SpecialTermsPriceType
         # Restricted to ReadConfidentialPriceTypes — see PriceAdjustmentResolver.
         floorPrice(variantId: ID!): Float
         floorPricesForVariants(variantIds: [ID!]!): [FloorPriceEntry!]!

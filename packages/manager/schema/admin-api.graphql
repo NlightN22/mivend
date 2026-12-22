@@ -14825,6 +14825,11 @@ type Query {
   specialTermsEconomics(input: SpecialTermsEconomicsInput!): SpecialTermsEconomics!
   specialTermsPayback(input: SpecialTermsEconomicsInput!): SpecialTermsPayback!
 
+  """
+  The price type of the customer's main contract; null when it has none or the customer is not visible.
+  """
+  specialTermsPriceType(counterpartyId: ID!): SpecialTermsPriceType
+
   """Positions of the caller's area, vacancies first (EditTerritories)."""
   staffPositions(options: StaffPositionListOptions): StaffPositionList!
   stockLocation(id: ID!): StockLocation
@@ -18212,6 +18217,11 @@ type SpecialTermsPayback {
   ok, not_payable (margin not above the discount) or unavailable (never shown as zero).
   """
   state: String!
+}
+
+type SpecialTermsPriceType {
+  code: String!
+  name: String!
 }
 
 """

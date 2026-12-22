@@ -161,12 +161,14 @@ export class DiscountRegistryService {
             .getRepository(ctx, DiscountRegistryEntry)
             .findOne({ where: { id: Number(id) } });
         if (!entry) return null;
+        const own =
+            viewerAdministratorId !== null &&
+            entry.initiatorAdministratorId === viewerAdministratorId;
         const visible =
-            entry.status === 'draft'
-                ? entry.initiatorAdministratorId === viewerAdministratorId &&
-                  viewerAdministratorId !== null
-                : entry.priceTypeCode !== null &&
-                  allowedPriceTypeCodes.includes(entry.priceTypeCode);
+            own ||
+            (entry.status !== 'draft' &&
+                entry.priceTypeCode !== null &&
+                allowedPriceTypeCodes.includes(entry.priceTypeCode));
         return visible ? entry : null;
     }
 

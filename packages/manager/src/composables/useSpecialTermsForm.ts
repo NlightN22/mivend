@@ -60,6 +60,10 @@ export function useSpecialTermsForm() {
         });
     const { currencyCode } = useCurrency();
     watch(currencyCode, code => (form.currencyCode = code ?? ''), { immediate: true });
+    // The customer's own price type is the default; a person who picked another one keeps it.
+    watch(options.contractPriceType, found => {
+        if (found && !form.priceTypeCode) form.priceTypeCode = found.code;
+    });
     const errors = ref<SpecialTermsErrors>({});
     const serverError = ref('');
     const busy = ref<'' | 'draft' | 'submit'>('');

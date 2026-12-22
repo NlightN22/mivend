@@ -1,6 +1,6 @@
 import { beforeAll, expect, it } from 'vitest';
 
-import { DENIED, admin, staffToken } from '../harness/actors';
+import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { GRANTS, PRICE_TYPES, grantJustification, type GrantKey } from '../seed/fixture-plan';
 
 const REQUEST = `mutation($i: DiscountGrantInput!) { requestDiscountGrant(input: $i) { id status } }`;
@@ -50,6 +50,25 @@ it('the manager cannot request a grant for a hidden or confidential type, and no
         });
         expect(result.errors.join(), `request for ${code}`).toMatch(DENIED);
         expect(result.data).toBeNull();
+    }
+    expect((await registry(superadmin)).totalItems, 'no request was created').toBe(before);
+});
+
+it("naming a visible customer does not open a type that is not that customer's own contract type", async () => {
+    const before = (await registry(superadmin)).totalItems;
+    const day = 24 * 3600 * 1000;
+    for (const code of [PRICE_TYPES.b, PRICE_TYPES.purchase]) {
+        const result = await admin(manager, REQUEST, {
+            i: {
+                priceTypeCode: code,
+                counterpartyIds: [seed().counterparties['a-own']],
+                percent: 1,
+                validFrom: new Date().toISOString(),
+                validTo: new Date(Date.now() + 30 * day).toISOString(),
+                justification: 'access-grant-denied-named',
+            },
+        });
+        expect(result.errors.join(), `request for ${code}`).toMatch(DENIED);
     }
     expect((await registry(superadmin)).totalItems, 'no request was created').toBe(before);
 });

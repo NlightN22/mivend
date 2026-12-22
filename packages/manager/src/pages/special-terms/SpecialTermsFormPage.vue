@@ -37,7 +37,15 @@ const {
     restored,
     discardDraft,
 } = useSpecialTermsForm();
-const { priceTypes, facets, customerSearch, customerOptions, remember } = options;
+const {
+    priceTypes,
+    priceTypeNames,
+    contractPriceType,
+    facets,
+    customerSearch,
+    customerOptions,
+    remember,
+} = options;
 
 function setCustomers(ids: string[]): void {
     remember(customerOptions.value);
@@ -112,6 +120,8 @@ function setCustomers(ids: string[]): void {
                             v-model:form="form"
                             :errors="errors"
                             :price-types="priceTypes"
+                            :price-type-names="priceTypeNames"
+                            :contract-price-type="contractPriceType"
                             :facets="facets"
                             :template="templates.selected.value"
                         />

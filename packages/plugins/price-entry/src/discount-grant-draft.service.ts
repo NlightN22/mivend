@@ -134,7 +134,7 @@ export class DiscountGrantDraftService {
     async submit(
         ctx: RequestContext,
         id: ID,
-        assertAllowed: (priceTypeCode: string) => Promise<void>,
+        assertAllowed: (priceTypeCode: string, counterpartyIds: string[]) => Promise<void>,
     ): Promise<DiscountGrantRequestResult> {
         const actor = await this.actor(ctx);
         const { requestId, uuid } = await this.requestOfEntry(ctx, id);
@@ -156,8 +156,8 @@ export class DiscountGrantDraftService {
                 await this.scopes.exists(tx, { ownerType: 'special-terms', ownerUuid: uuid }),
             );
             // Access may have been taken away since the draft was saved.
-            if (input.priceTypeCode) await assertAllowed(input.priceTypeCode);
             const ids = (input.counterpartyIds ?? []).map(String);
+            if (input.priceTypeCode) await assertAllowed(input.priceTypeCode, ids);
             const rules = await this.work.filingRules(tx, input, ids, false);
             const prepared = await this.work.prepare(tx, input, ids, rules);
             await this.work.assertParties(tx, prepared.ids, input.partnerId, true);

@@ -14,11 +14,34 @@ import type { SpecialTermsErrors, SpecialTermsFormState } from './specialTermsFo
 const props = defineProps<{
     errors: SpecialTermsErrors;
     priceTypes: string[];
+    priceTypeNames: Map<string, string>;
+    contractPriceType: { code: string; name: string } | null;
     facets: FacetOption[];
     template: DocumentTemplate | null;
 }>();
 const form = defineModel<SpecialTermsFormState>('form', { required: true });
 const { t } = useI18n();
+
+// The codes the person may pick plus the customer's own; a name is shown, never the code.
+const priceTypeChoices = computed(() => {
+    const codes = new Set(props.priceTypes);
+    if (props.contractPriceType) codes.add(props.contractPriceType.code);
+    return [...codes].map(code => ({
+        value: code,
+        label:
+            props.priceTypeNames.get(code) ??
+            (props.contractPriceType?.code === code ? props.contractPriceType.name : code),
+    }));
+});
+const priceTypeFixed = computed(() => priceTypeChoices.value.length <= 1);
+watch(
+    priceTypeChoices,
+    choices => {
+        if (choices.length === 1 && !form.value.priceTypeCode)
+            form.value.priceTypeCode = choices[0].value;
+    },
+    { immediate: true },
+);
 
 const message = (key: string | undefined): string | undefined =>
     key ? t(`specialTerms.form.errors.${key}`) : undefined;
@@ -144,13 +167,20 @@ function setScope(scope: string): void {
             :error="message(errors.priceTypeCode)"
         >
             <div :id="fieldId('priceTypeCode')">
+                <p
+                    v-if="priceTypeFixed && priceTypeChoices.length"
+                    data-testid="special-terms-price-type"
+                >
+                    {{ priceTypeChoices[0].label }}
+                </p>
                 <MvSelect
+                    v-else
                     v-model="form.priceTypeCode"
                     :title="t('specialTerms.form.fields.priceTypeCode')"
                     :error="!!errors.priceTypeCode"
                     :options="[
                         { value: '', label: t('specialTerms.form.selectPriceType') },
-                        ...priceTypes.map(p => ({ value: p, label: p })),
+                        ...priceTypeChoices,
                     ]"
                 />
             </div>

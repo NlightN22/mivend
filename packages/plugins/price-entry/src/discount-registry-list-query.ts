@@ -127,7 +127,7 @@ export function applyVisibility(
         : 'TRUE';
     qb.andWhere(
         `((${E}."status" <> 'draft' AND ${priced})
-            OR (${E}."status" = 'draft' AND ${E}."initiatorAdministratorId" = :viewerAdministratorId))`,
+            OR ${E}."initiatorAdministratorId" = :viewerAdministratorId)`,
         {
             viewerAdministratorId: viewerAdministratorId ?? null,
             ...(allowedPriceTypeCodes && {

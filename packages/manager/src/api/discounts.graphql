@@ -129,6 +129,20 @@ query PriceTypeCodes {
     priceTypeCodes
 }
 
+query SpecialTermsPriceType($counterpartyId: ID!) {
+    specialTermsPriceType(counterpartyId: $counterpartyId) {
+        code
+        name
+    }
+}
+
+query PriceTypeNames {
+    priceTypes {
+        code
+        name
+    }
+}
+
 query DiscountFacets {
     discountFacetOptions {
         code
