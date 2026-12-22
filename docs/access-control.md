@@ -462,6 +462,7 @@ reason. One shared mechanism does this (`docs/architecture/spm/adr-011-access-ux
 `CreatePartner` creates a partner from a counterparty the caller sees and nothing else: the caller becomes its responsible manager (a choice sent by the client is ignored), and `EditPartners` stays the right to edit all partners in scope. The department head does not request special terms and does not create a rebate agreement (he assigns and approves; migration 1791849000000). The manager lost `ManageMarketingActivity` (migration 1791848000000).
 
 TEMPORARY grant (#527, until 2027-01-12): during a learning period the department head also holds every right of the manager and operator roles (union, including the creation rights above and order handling); data scope stays the reporting hierarchy. Migration 1791851000000 adds the rights and does not touch `default-roles.ts`, so the matrix above stays the permanent decision. Revert step: on 2027-01-12 the release owner orders a revert migration written from the then-current rights; `HEAD_TEMPORARY_PERMISSIONS` in migration 1791851000000 lists what this grant added. A head who approves his own document is skipped by the no-self-approval rule.
+
 An operator or manager writing a rebate agreement is held to the partners they see: save, submit, publish, state moves and
 document printing check partner visibility on the server, as the reads do.
 
