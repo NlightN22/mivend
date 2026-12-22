@@ -36,7 +36,7 @@ beforeAll(async () => {
     const connection = {
         getRepository: (c: unknown, entity: unknown) =>
             managerOf(c).getRepository(entity === ContractErp ? ContractErp : TestContract),
-        withTransaction: (_c: unknown, work: (c: unknown) => unknown) =>
+        withTransaction: (_c: unknown, work: (c: unknown) => Promise<unknown>) =>
             dataSource.transaction(manager => work({ manager })),
     } as unknown as TransactionalConnection;
     service = new ContractService(connection, new ContractErpMirrorService(connection), {
