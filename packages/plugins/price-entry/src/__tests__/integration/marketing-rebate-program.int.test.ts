@@ -182,6 +182,19 @@ describe('mass rebate program inside a marketing activity', () => {
         ).rejects.toThrow();
     });
 
+    it('refuses to link a program to a stopped activity but lets it be unlinked', async () => {
+        const view = await activity();
+        const p = await program();
+        await rebates.setProgram(ctx, view.id, p.uuid, [TYPE]);
+        await dataSource.query(
+            `UPDATE discount_registry_entry SET status = 'materialized', "stoppedAt" = now()`,
+        );
+        await expect(rebates.setProgram(ctx, view.id, p.uuid, [TYPE])).rejects.toThrow(
+            /stopped activity/,
+        );
+        expect((await rebates.setProgram(ctx, view.id, null, [TYPE])).rebateProgram).toBeNull();
+    });
+
     it('needs the right to manage programs', async () => {
         const view = await activity();
         const p = await program();

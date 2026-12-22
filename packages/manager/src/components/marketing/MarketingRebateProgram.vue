@@ -11,9 +11,13 @@ const props = defineProps<{ activity: MarketingActivityDetail }>();
 const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
 const auth = useAuthStore();
-const editable = computed(
-    () =>
-        auth.hasPermission('ManageMarketingActivity') && auth.hasPermission('ManageRebateProgram'),
+const canManageActivity = computed(() => auth.hasPermission('ManageMarketingActivity'));
+const canManageProgram = computed(() => auth.hasPermission('ManageRebateProgram'));
+const editable = computed(() => canManageActivity.value && canManageProgram.value);
+const missingRight = computed(() =>
+    canManageActivity.value
+        ? t('marketing.rebate.needsProgramRight')
+        : t('marketing.rebate.needsActivityRight'),
 );
 const options = ref<{ value: string; label: string }[]>([]);
 const picked = ref('');
@@ -21,7 +25,7 @@ const busy = ref(false);
 const failed = ref(false);
 
 onMounted(async () => {
-    if (!editable.value) return;
+    if (!canManageProgram.value) return;
     try {
         options.value = (await fetchRebatePrograms())
             .filter(p => p.status !== 'ended')
@@ -60,9 +64,9 @@ async function change(programUuid: string | null): Promise<void> {
             {{ formatDate(activity.rebateProgram.periodFrom) }} –
             {{ formatDate(activity.rebateProgram.periodTo) }}
             <MvButton
-                v-if="editable"
                 size="sm"
                 variant="ghost"
+                :disabled="!editable"
                 :loading="busy"
                 @click="change(null)"
             >
@@ -71,17 +75,30 @@ async function change(programUuid: string | null): Promise<void> {
         </template>
         <template v-else>
             <span>{{ t('marketing.rebate.none') }}</span>
-            <template v-if="editable && options.length">
+            <span v-if="activity.status === 'stopped'">{{ t('marketing.rebate.stopped') }}</span>
+            <template v-else>
                 <MvSelect
+                    :disabled="!editable || options.length === 0"
                     :model-value="picked"
                     :options="[{ value: '', label: t('marketing.rebate.pick') }, ...options]"
                     @update:model-value="picked = $event"
                 />
-                <MvButton size="sm" :disabled="!picked" :loading="busy" @click="change(picked)">
+                <MvButton
+                    size="sm"
+                    :disabled="!editable || !picked"
+                    :loading="busy"
+                    @click="change(picked)"
+                >
                     {{ t('marketing.rebate.link') }}
                 </MvButton>
+                <small
+                    v-if="editable && options.length === 0"
+                    data-testid="marketing-rebate-empty"
+                    >{{ t('marketing.rebate.noPrograms') }}</small
+                >
             </template>
         </template>
+        <small v-if="!editable" data-testid="marketing-rebate-right">{{ missingRight }}</small>
         <MvNotice v-if="failed" variant="error">{{ t('marketing.rebate.failed') }}</MvNotice>
     </dd>
 </template>

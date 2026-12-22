@@ -125,6 +125,8 @@ An activity may name one mass rebate program (`setMarketingActivityRebateProgram
 - The program must not be ended, its period must lie within the activity's, and one program belongs to one activity
   (unique `rebateProgramUuid`). The card shows the program's number, status and period.
 - The activity budget counts the price mechanics only; rebate accruals are not taken from it.
+- A program cannot be linked to a stopped activity; stopping an activity does not end its program (the program is
+  ended or suspended on its own page).
 
 ## Publishing to the client
 

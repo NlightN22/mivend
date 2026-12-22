@@ -37,12 +37,15 @@ export class MarketingActivityRebateService {
         return withAggregateLock(
             this.connection,
             ctx,
-            `marketing-activity-published:${String(id)}`,
+            'marketing-activity-rebate-program',
             async txCtx => {
                 const found = await this.activities.findOne(txCtx, id, allowedPriceTypeCodes);
                 if (!found) throw new EntityNotFoundError('MarketingActivity', id);
                 const repo = this.connection.getRepository(txCtx, MarketingActivity);
                 const activity = await repo.findOneOrFail({ where: { id: Number(found.id) } });
+                if (programUuid && found.status === 'stopped') {
+                    throw new UserInputError('A program cannot be linked to a stopped activity');
+                }
                 if (programUuid) await this.assertLinkable(txCtx, activity, programUuid);
                 activity.rebateProgramUuid = programUuid;
                 await repo.save(activity);

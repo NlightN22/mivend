@@ -90,6 +90,10 @@ export default {
         hint: 'The discount applies to these products only when every one of them is in the order in the minimum quantity.',
     },
     rebate: {
+        needsProgramRight: 'Needs the right to manage rebate programs.',
+        needsActivityRight: 'Needs the right to manage marketing activities.',
+        stopped: 'The activity is stopped; a program cannot be linked.',
+        noPrograms: 'No program is open for linking.',
         title: 'Mass rebate program',
         none: 'No rebate program linked',
         pick: 'Choose a program',
