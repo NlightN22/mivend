@@ -6,7 +6,7 @@ import { testDbConnection } from '../harness/test-database';
 import { STAFF, VISIBLE_ORDERS, type ActorKey, type OrderKey } from '../seed/fixture-plan';
 import { ALL_ORDERS, NOT_FOUND, orderOf } from './order-queries';
 
-const TRACE = `query($id: ID!) { orderLineDecisionTrace(orderId: $id) { orderLineId confirmationNo isCurrentSet
+const TRACE = `query($id: ID!, $allSets: Boolean) { orderLineDecisionTrace(orderId: $id, allSets: $allSets) { orderLineId confirmationNo isCurrentSet
     kind ruleId basePrice unitPrice storedUnitPrice captureMismatch matchesCurrentPrice setMatchesCurrentPrices
     candidates { ruleId reason } } }`;
 
@@ -55,11 +55,11 @@ describe('order decision trace is not a client surface', () => {
     });
 });
 
-async function trace(orderId: string): Promise<TraceRow[]> {
+async function trace(orderId: string, allSets = false): Promise<TraceRow[]> {
     const result = await admin<{ orderLineDecisionTrace: TraceRow[] }>(
         await staffToken('superadmin'),
         TRACE,
-        { id: orderId },
+        { id: orderId, allSets },
     );
     expect(result.errors).toEqual([]);
     return result.data!.orderLineDecisionTrace;
@@ -86,13 +86,17 @@ describe('the real placement transition writes the decision trace', () => {
         restore = null;
     });
 
-    it('every seeded placed order has set 1 for its lines, matching the line price', async () => {
+    it('every seeded placed order has a current set matching its lines, and its sets run 1..N without a gap', async () => {
         for (const o of ALL_ORDERS) {
-            const rows = await trace(orderOf(o).id);
+            const rows = await trace(orderOf(o).id, true);
             expect(rows.length, `order ${o}`).toBeGreaterThan(0);
+            const sets = [...new Set(rows.map(r => r.confirmationNo))];
+            expect(sets, `order ${o}`).toEqual(sets.map((_, i) => i + 1));
+            const newest = sets[sets.length - 1];
             for (const row of rows) {
-                expect(row.confirmationNo, `order ${o}`).toBe(1);
-                expect(row.isCurrentSet).toBe(true);
+                expect(row.isCurrentSet, `order ${o}`).toBe(row.confirmationNo === newest);
+            }
+            for (const row of rows.filter(r => r.isCurrentSet)) {
                 expect(row.captureMismatch, `order ${o}`).toBe(false);
             }
         }
