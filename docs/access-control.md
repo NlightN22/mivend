@@ -916,6 +916,7 @@ mutation saw the head only himself. Root cause: the reporting team is loaded onl
 (`access-control/src/access-scope.service.ts:275`), and `isReadRequest` parses the GraphQL body of the request
 (`read-operation.ts:24`). The team is therefore a property of the request, not of the person, and every mutation that
 reads back must remember to opt in. Places that depend on it:
+| Partner owner is not part of the counterparty scope (`access-scope.service.ts:161-202` `applyOwnCounterpartyFilter` and `managerClause`, used by `counterparty/src/counterparty-visibility.ts:7-32`, `counterparty.service.ts:176-241`; the owner SQL lives in `shared/src/partner-owner-sql.ts:6-18`) | The owner of a partner whose counterparty has no assigned manager cannot start an acting session, place orders for it or attach a signed document to its contract (`acting-session.service.ts` start, `contract-file.service.ts:73-80`); each such place needs its own owner clause. Reported by the contract-documents session (F3, F6). |
 
 | Where | What depends on the request kind |
 | --- | --- |
