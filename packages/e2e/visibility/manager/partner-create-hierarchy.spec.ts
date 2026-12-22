@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Browser } from '@playwright/test';
 
 import { deactivatePartner, partnerIdByName, attemptKey } from '../../fixtures/partners/setup';
 import { choose, clickAndAwait, field } from '../../fixtures/partners/ui';
@@ -9,41 +9,54 @@ import { openManagerAs } from '../session';
 // visible to the head and the partner is created for that subordinate (the read-back inside the mutation).
 const SUBORDINATE = 'E2E Vis manager-b';
 
+async function createPartnerAs(
+    browser: Browser,
+    actor: 'head-a' | 'manager-a',
+    client: 'b-own' | 'a-own',
+    owner: string,
+): Promise<string> {
+    const s = await openManagerAs(browser, actor);
+    try {
+        const page = s.page;
+        const main = page.getByRole('main');
+        const name = `E2E Hierarchy Partner ${attemptKey()}`;
+        await page.goto('/partners/new');
+        await main.getByPlaceholder('Name or tax id').fill(clientName(client));
+        const row = main.getByRole('listitem').filter({ hasText: clientName(client) });
+        await expect(row).toHaveCount(1);
+        await row.getByRole('button', { name: 'Choose' }).click();
+        await main.getByRole('button', { name: 'Next' }).click();
+        await main.getByRole('button', { name: 'Next' }).click();
+        await field(main, 'Name').getByRole('textbox').fill(name);
+        await choose(page, field(main, 'Account owner'), owner);
+        await clickAndAwait(
+            page,
+            main.getByRole('button', { name: 'Create partner' }),
+            'createPartner',
+        );
+        await expect(page).toHaveURL(/\/partners\/\d+$/);
+        await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+        return name;
+    } finally {
+        await s.context.close();
+    }
+}
+
 test.describe('partner creation for a subordinate of another department', () => {
     test.describe.configure({ timeout: 120_000 });
-    let created: string | null = null;
+    const created: string[] = [];
 
     test.afterAll(async () => {
-        if (created) await deactivatePartner(await partnerIdByName(created));
+        for (const name of created) await deactivatePartner(await partnerIdByName(name));
     });
 
     test('a department head creates a partner of a subordinate client from another department', async ({
         browser,
     }) => {
-        const s = await openManagerAs(browser, 'head-a');
-        try {
-            const page = s.page;
-            const main = page.getByRole('main');
-            const name = `E2E Hierarchy Partner ${attemptKey()}`;
-            await page.goto('/partners/new');
-            await main.getByPlaceholder('Name or tax id').fill(clientName('b-own'));
-            const row = main.getByRole('listitem').filter({ hasText: clientName('b-own') });
-            await expect(row).toHaveCount(1);
-            await row.getByRole('button', { name: 'Choose' }).click();
-            await main.getByRole('button', { name: 'Next' }).click();
-            await main.getByRole('button', { name: 'Next' }).click();
-            await field(main, 'Name').getByRole('textbox').fill(name);
-            await choose(page, field(main, 'Account owner'), SUBORDINATE);
-            await clickAndAwait(
-                page,
-                main.getByRole('button', { name: 'Create partner' }),
-                'createPartner',
-            );
-            created = name;
-            await expect(page).toHaveURL(/\/partners\/\d+$/);
-            await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-        } finally {
-            await s.context.close();
-        }
+        created.push(await createPartnerAs(browser, 'head-a', 'b-own', SUBORDINATE));
+    });
+
+    test('a manager creates a partner of an own client', async ({ browser }) => {
+        created.push(await createPartnerAs(browser, 'manager-a', 'a-own', 'E2E Vis manager-a'));
     });
 });
