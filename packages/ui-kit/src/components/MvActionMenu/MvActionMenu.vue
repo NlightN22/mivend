@@ -73,7 +73,8 @@ const emit = defineEmits<{ select: [key: string] }>();
 }
 
 .mv-action-menu__popper .mv-action-menu__item--blocked {
-    opacity: 0.5;
+    color: var(--el-text-color-regular);
+    opacity: var(--app-disabled-opacity);
     cursor: not-allowed;
 }
 </style>

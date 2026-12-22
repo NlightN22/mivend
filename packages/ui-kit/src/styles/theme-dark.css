@@ -54,7 +54,7 @@ html[data-theme='dark'] {
     --app-text-body2: var(--palette-night-300);
     --app-text-body3: var(--palette-night-300);
     --app-text-disabled: var(--palette-night-500);
-    --app-disabled-opacity: 0.65;
+    --app-disabled-opacity: 0.78;
     --app-text-placeholder: var(--palette-night-500);
     --app-on-accent: var(--palette-ink-0);
     --app-ok-bg: var(--palette-brand-900);
