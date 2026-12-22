@@ -21,6 +21,7 @@ import ApprovalStatusList from '../../components/dashboard/ApprovalStatusList.vu
 import ExpiringDiscountsBanner from '../../components/dashboard/ExpiringDiscountsBanner.vue';
 import QuickActionsPanel from '../../components/dashboard/QuickActionsPanel.vue';
 import ActivityFeed from '../../components/dashboard/ActivityFeed.vue';
+import ExchangeAttentionPanel from '../../components/dashboard/ExchangeAttentionPanel.vue';
 import IntegrationInboxErrorsPanel from '../../components/dashboard/IntegrationInboxErrorsPanel.vue';
 import ReservationReconciliationPanel from '../../components/dashboard/ReservationReconciliationPanel.vue';
 import PaymentReconciliationPanel from '../../components/dashboard/PaymentReconciliationPanel.vue';
@@ -195,6 +196,16 @@ onMounted(load);
                         :message="failedSections.approvals ?? ''"
                     />
                     <ApprovalStatusList v-else :approvals="data.recentApprovals.slice(0, 5)" />
+                </MvPanel>
+
+                <MvPanel
+                    v-if="
+                        authStore.hasPermission('ReadExchangeHealth') ||
+                        authStore.hasPermission('ManageErpIntegration')
+                    "
+                    :title="t('dashboardParts.exchangeAttention.title')"
+                >
+                    <ExchangeAttentionPanel />
                 </MvPanel>
 
                 <MvPanel

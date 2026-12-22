@@ -215,6 +215,59 @@ describe('integrationOutboxHealth', () => {
         }
     });
 
+    describe('attention flag (#525)', () => {
+        const saveRow = (o: Record<string, unknown>) =>
+            dataSource.getRepository(IntegrationOutboxEntry).save({
+                eventId: randomUUID(),
+                eventType: 'order.confirmed',
+                payload: { orderId: 'o-1' },
+                ...o,
+            });
+        const confirmed = async () =>
+            (await resolver.integrationOutboxHealth(testRequestContext)).find(
+                r => r.eventType === 'order.confirmed',
+            )!;
+        const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+
+        it('is off for a fresh pending row with few retries and for held or skipped rows', async () => {
+            await saveRow({ status: 'pending', retryCount: 5 });
+            await saveRow({ status: 'skipped', lastError: 'x', createdAt: ago(600) });
+            expect(await confirmed()).toMatchObject({
+                stuck: 0,
+                attention: false,
+                maxRetryCount: 5,
+            });
+        });
+
+        it('lights up for a pending row older than 30 minutes', async () => {
+            await saveRow({ status: 'pending', createdAt: ago(31) });
+            expect(await confirmed()).toMatchObject({ stuck: 1, attention: true });
+        });
+
+        it('lights up for a pending row retried more than 5 times and reports the retry count and next retry', async () => {
+            const next = new Date(Date.now() + 600_000);
+            await saveRow({
+                status: 'pending',
+                retryCount: 14,
+                nextRetryAt: next,
+                lastError: 'Schema Registry rejected registration: 409',
+                lastErrorAt: new Date(),
+            });
+            const row = await confirmed();
+            expect(row).toMatchObject({ stuck: 1, attention: true, maxRetryCount: 14 });
+            expect(row.nextRetryAt?.getTime()).toBe(next.getTime());
+        });
+
+        it('lights up for a failed row and drops back once the row is published', async () => {
+            const failed = await saveRow({ status: 'failed', retryCount: 3 });
+            expect((await confirmed()).attention).toBe(true);
+            await dataSource
+                .getRepository(IntegrationOutboxEntry)
+                .update({ id: failed.id }, { status: 'published', publishedAt: new Date() });
+            expect(await confirmed()).toMatchObject({ stuck: 0, attention: false });
+        });
+    });
+
     it('counts skipped rows separately and reports the last skip reason, not as a publish error', async () => {
         await dataSource.getRepository(IntegrationOutboxEntry).save({
             eventId: randomUUID(),

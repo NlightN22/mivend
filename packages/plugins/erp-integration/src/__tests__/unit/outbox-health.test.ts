@@ -17,6 +17,10 @@ const row = (
     lastError: null,
     lastErrorAt: null,
     lastSkipReason: null,
+    stuck: 0,
+    maxRetryCount: 0,
+    nextRetryAt: null,
+    attention: false,
     schemaSource: null,
     ...overrides,
 });
@@ -39,5 +43,18 @@ describe('mergeOutboxHealth', () => {
     it('keeps a type that is in the outbox but no longer registered', () => {
         const merged = mergeOutboxHealth([row('legacy.event', { failed: 1 })], ['order.confirmed']);
         expect(merged.map(r => r.eventType)).toEqual(['legacy.event', 'order.confirmed']);
+    });
+
+    it('derives attention from the stuck count of the row', () => {
+        const [stuck] = mergeOutboxHealth(
+            [row('order.confirmed', { stuck: 2 })],
+            ['order.confirmed'],
+        );
+        expect(stuck.attention).toBe(true);
+        const [calm] = mergeOutboxHealth(
+            [row('order.confirmed', { pending: 3 })],
+            ['order.confirmed'],
+        );
+        expect(calm.attention).toBe(false);
     });
 });

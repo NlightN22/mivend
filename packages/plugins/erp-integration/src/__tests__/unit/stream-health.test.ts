@@ -113,4 +113,45 @@ describe('buildStreamHealthRows', () => {
             lastContactFailure: null,
         });
     });
+
+    describe('attention (#525)', () => {
+        const NOW = new Date('2026-12-22T12:00:00Z');
+        const backlog = (o: Record<string, unknown>) => ({
+            stream: 'bank',
+            pending: 0,
+            processing: 0,
+            failed: 0,
+            dependencyMissing: 0,
+            replayPending: 0,
+            oldestPendingAt: null,
+            ...o,
+        });
+        const attentionFor = (o: Record<string, unknown> | null): boolean =>
+            find(
+                buildStreamHealthRows(
+                    input({
+                        contractStreams: ['bank'],
+                        consumedStreams: ['bank'],
+                        backlogByStream: new Map(o ? [['bank', backlog(o) as never]] : []),
+                        now: NOW,
+                    }),
+                ),
+                'bank',
+            ).attention;
+
+        it('is off without a backlog, for a fresh pending row and for parked dependency rows', () => {
+            expect(attentionFor(null)).toBe(false);
+            expect(
+                attentionFor({ pending: 2, oldestPendingAt: new Date('2026-12-22T11:45:00Z') }),
+            ).toBe(false);
+            expect(attentionFor({ dependencyMissing: 4 })).toBe(false);
+        });
+
+        it('lights up for a failed row or a pending row older than 30 minutes', () => {
+            expect(attentionFor({ failed: 1 })).toBe(true);
+            expect(
+                attentionFor({ pending: 1, oldestPendingAt: new Date('2026-12-22T11:29:00Z') }),
+            ).toBe(true);
+        });
+    });
 });

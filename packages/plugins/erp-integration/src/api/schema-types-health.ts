@@ -150,6 +150,8 @@ export const healthTypes = `
         lastNoopReason: String
         "Applied messages whose contact step was rolled back in the last 24 h (issue #332); re-seed or resume the stream from the ERP side, or wait for the entity's next event."
         contactFailures24h: Int!
+        "A failed row, or a pending row older than the inbox rule (exchange-attention-rule.ts)."
+        attention: Boolean!
         lastContactFailure: String
     }
 

@@ -13,6 +13,11 @@ export interface OutboxHealthByEventType {
     lastError: string | null;
     lastErrorAt: Date | null;
     lastSkipReason: string | null;
+    // Rows that need a person: failed, pending longer than the rule age, or retried above the rule count.
+    stuck: number;
+    maxRetryCount: number;
+    nextRetryAt: Date | null;
+    attention: boolean;
     // 'contract' = schema comes from @nlightn22/event-contracts, 'local' = this plugin's own copy.
     schemaSource: 'contract' | 'local' | null;
 }
@@ -35,6 +40,10 @@ const emptyRow = (eventType: string): OutboxHealthByEventType => ({
     lastError: null,
     lastErrorAt: null,
     lastSkipReason: null,
+    stuck: 0,
+    maxRetryCount: 0,
+    nextRetryAt: null,
+    attention: false,
     schemaSource: schemaSourceOf(eventType),
 });
 
@@ -48,6 +57,8 @@ export function mergeOutboxHealth(
     const types = [...new Set([...registered, ...byType.keys()])].sort();
     return types.map(type => {
         const row = byType.get(type);
-        return row ? { ...row, schemaSource: schemaSourceOf(type) } : emptyRow(type);
+        return row
+            ? { ...row, attention: row.stuck > 0, schemaSource: schemaSourceOf(type) }
+            : emptyRow(type);
     });
 }

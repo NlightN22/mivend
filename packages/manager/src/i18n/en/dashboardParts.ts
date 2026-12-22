@@ -66,6 +66,15 @@ export default {
         title: 'Discounts expiring soon',
         line: '{customer} — expires {date}',
     },
+    exchangeAttention: {
+        title: 'Exchange health',
+        healthy: 'All exchange queues are healthy',
+        open: 'Open exchange health',
+        outbound: 'Outgoing',
+        inbound: 'Incoming',
+        outboundLine: '{type}: {stuck} stuck, up to {retries} retries, oldest {age}',
+        inboundLine: '{stream}: {failed} failed, {pending} pending, oldest {age}',
+    },
     inbox: {
         empty: 'No failed inbox events',
         noError: 'No error message recorded',

@@ -6040,6 +6040,7 @@ type IntegrationInboxReplayResult {
 }
 
 type IntegrationOutboxHealth {
+  attention: Boolean!
   eventType: String!
   failed: Int!
 
@@ -6049,6 +6050,8 @@ type IntegrationOutboxHealth {
   lastErrorAt: DateTime
   lastPublishedAt: DateTime
   lastSkipReason: String
+  maxRetryCount: Int!
+  nextRetryAt: DateTime
   oldestPendingAt: DateTime
   pending: Int!
 
@@ -6059,6 +6062,11 @@ type IntegrationOutboxHealth {
 
   """Events that could not be built and were never published (issue #200)."""
   skipped: Int!
+
+  """
+  Rows that need a person: failed, pending too long or retried too often (rule in exchange-attention-rule.ts).
+  """
+  stuck: Int!
 }
 
 """
@@ -6139,6 +6147,10 @@ input IntegrationOutboxProblemSortParameter {
 }
 
 type IntegrationStreamHealth {
+  """
+  A failed row, or a pending row older than the inbox rule (exchange-attention-rule.ts).
+  """
+  attention: Boolean!
   consumed: Boolean!
 
   """

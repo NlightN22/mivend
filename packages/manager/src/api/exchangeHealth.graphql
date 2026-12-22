@@ -132,6 +132,7 @@ query ExchangeStreamHealth {
             dependencyMissing
             replayPending
             oldestPendingAt
+            attention
             noop24h
             lag {
                 totalLag
@@ -160,6 +161,10 @@ query ExchangeOutboxHealth {
         lastPublishedAt
         lastError
         lastSkipReason
+        stuck
+        maxRetryCount
+        nextRetryAt
+        attention
         schemaSource
     }
     rejectedOrderCount

@@ -8,6 +8,7 @@ import { APPROVAL_SKIP_REASON } from './order-checks/approval-send-hold';
 import { PAYMENT_SKIP_REASON } from './order-checks/payment-send-hold';
 import { CREDIT_SKIP_REASON } from '@mivend/plugin-external-approvals';
 import { sanitizeErrorText } from './error-text';
+import { OUTBOX_ATTENTION_RULE } from './exchange-attention-rule';
 import { mergeOutboxHealth } from './outbox-health';
 import type { OutboxHealthByEventType } from './outbox-health';
 
@@ -27,6 +28,10 @@ export class IntegrationOutboxHealthService {
                 COUNT(*) FILTER (WHERE e.status = 'skipped' AND NOT COALESCE(e.last_error = ANY($1::text[]), false))::int AS skipped,
                 COUNT(*) FILTER (WHERE e.status = 'skipped' AND e.last_error = ANY($1::text[]))::int AS held,
                 MIN(e.created_at) FILTER (WHERE e.status = 'pending') AS "oldestPendingAt",
+                COUNT(*) FILTER (WHERE e.status = 'failed' OR (e.status = 'pending'
+                    AND (e.created_at < now() - make_interval(mins => $2) OR e.retry_count > $3)))::int AS stuck,
+                COALESCE(MAX(e.retry_count) FILTER (WHERE e.status IN ('pending', 'failed')), 0)::int AS "maxRetryCount",
+                MIN(e.next_retry_at) FILTER (WHERE e.status = 'pending') AS "nextRetryAt",
                 MAX(e.published_at) AS "lastPublishedAt",
                 (ARRAY_AGG(e.last_error ORDER BY e.last_error_at DESC)
                     FILTER (WHERE e.last_error IS NOT NULL AND e.status IN ('pending', 'failed')))[1]
@@ -41,7 +46,11 @@ export class IntegrationOutboxHealthService {
             GROUP BY e.event_type
             ORDER BY e.event_type
         `,
-            [[HELD_SKIP_REASON, APPROVAL_SKIP_REASON, PAYMENT_SKIP_REASON, CREDIT_SKIP_REASON]],
+            [
+                [HELD_SKIP_REASON, APPROVAL_SKIP_REASON, PAYMENT_SKIP_REASON, CREDIT_SKIP_REASON],
+                OUTBOX_ATTENTION_RULE.pendingOlderThanMinutes,
+                OUTBOX_ATTENTION_RULE.retriesAbove,
+            ],
         );
         return mergeOutboxHealth(
             rows.map(r => ({

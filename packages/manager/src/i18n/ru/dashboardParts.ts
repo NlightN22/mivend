@@ -68,6 +68,15 @@ const dashboardParts: typeof en = {
         title: 'Скидки скоро истекают',
         line: '{customer} — действует до {date}',
     },
+    exchangeAttention: {
+        title: 'Здоровье обмена',
+        healthy: 'Все очереди обмена в порядке',
+        open: 'Открыть здоровье обмена',
+        outbound: 'Исходящие',
+        inbound: 'Входящие',
+        outboundLine: '{type}: застряло {stuck}, до {retries} повторов, старейшая {age}',
+        inboundLine: '{stream}: с ошибкой {failed}, в ожидании {pending}, старейшая {age}',
+    },
     inbox: {
         empty: 'Событий с ошибками нет',
         noError: 'Текст ошибки не записан',

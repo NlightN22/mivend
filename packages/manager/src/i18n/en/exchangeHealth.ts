@@ -73,6 +73,8 @@ export default {
             eventType: 'Event type',
             schemaSource: 'Schema',
             pending: 'Pending',
+            stuck: 'Stuck',
+            maxRetryCount: 'Retries',
             failed: 'Failed',
             skipped: 'Skipped',
             held: 'Held',

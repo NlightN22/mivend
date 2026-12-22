@@ -75,6 +75,8 @@ const exchangeHealth: typeof en = {
             eventType: 'Тип события',
             schemaSource: 'Схема',
             pending: 'В очереди',
+            stuck: 'Застряло',
+            maxRetryCount: 'Повторов',
             failed: 'Сбои',
             skipped: 'Пропущено',
             held: 'Удержано',

@@ -39,6 +39,8 @@ const columns: AdvancedDataTableColumn[] = [
     col('schemaSource', 100, { priority: 3 }),
     col('pending', 70, { align: 'end', priority: 7 }),
     col('failed', 70, { align: 'end', priority: 9 }),
+    col('stuck', 70, { align: 'end', priority: 10 }),
+    col('maxRetryCount', 80, { align: 'end', priority: 8 }),
     col('skipped', 80, { align: 'end', priority: 9 }),
     col('held', 70, { align: 'end', priority: 4 }),
     col('oldest', 70, { align: 'end', priority: 6 }),

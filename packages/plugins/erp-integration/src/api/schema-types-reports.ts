@@ -36,6 +36,11 @@ export const reportTypes = `
         lastError: String
         lastErrorAt: DateTime
         lastSkipReason: String
+        "Rows that need a person: failed, pending too long or retried too often (rule in exchange-attention-rule.ts)."
+        stuck: Int!
+        maxRetryCount: Int!
+        nextRetryAt: DateTime
+        attention: Boolean!
         "contract = schema from the shared contract package, local = this plugin's own copy."
         schemaSource: String
     }

@@ -1,3 +1,4 @@
+import { INBOX_ATTENTION_RULE } from './exchange-attention-rule';
 export type StreamDrift = 'NOT_CONSUMED' | 'NOT_IN_CONTRACT' | 'UNKNOWN_STREAM' | null;
 
 export interface StreamHealthLag {
@@ -26,6 +27,13 @@ export interface StreamHealthNoop {
     lastReason: string | null;
 }
 
+const inboxNeedsAttention = (backlog: StreamHealthBacklog | undefined, now: Date): boolean =>
+    Boolean(backlog) &&
+    (backlog!.failed > 0 ||
+        (backlog!.oldestPendingAt !== null &&
+            now.getTime() - backlog!.oldestPendingAt.getTime() >
+                INBOX_ATTENTION_RULE.pendingOlderThanMinutes * 60_000));
+
 export interface StreamHealthInput {
     contractStreams: readonly string[];
     consumedStreams: readonly string[];
@@ -35,6 +43,7 @@ export interface StreamHealthInput {
     backlogByStream: ReadonlyMap<string, StreamHealthBacklog>;
     noopByStream: ReadonlyMap<string, StreamHealthNoop>;
     contactFailureByStream?: ReadonlyMap<string, StreamHealthNoop>;
+    now?: Date;
 }
 
 export interface StreamHealthRow {
@@ -55,6 +64,8 @@ export interface StreamHealthRow {
     lastNoopReason: string | null;
     contactFailures24h: number;
     lastContactFailure: string | null;
+    // A failed row, or a pending row older than the inbox rule (#525).
+    attention: boolean;
 }
 
 // Streams that share a topic (the order streams) all show that topic's lag.
@@ -120,6 +131,7 @@ export function buildStreamHealthRows(input: StreamHealthInput): StreamHealthRow
             lastNoopReason: input.noopByStream.get(stream)?.lastReason ?? null,
             contactFailures24h: input.contactFailureByStream?.get(stream)?.count ?? 0,
             lastContactFailure: input.contactFailureByStream?.get(stream)?.lastReason ?? null,
+            attention: inboxNeedsAttention(backlog, input.now ?? new Date()),
         };
     });
 }
