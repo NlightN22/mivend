@@ -57,7 +57,7 @@ describe('ContractStreamHandler', () => {
         );
     });
 
-    it('hands the echoed mivend uuid to the contract service, null when the ERP sent none', async () => {
+    it('hands a canonical echoed mivend uuid to the contract service, null for none or anything else', async () => {
         const { handler, contractService } = makeHandler();
         const base = {
             name: 'General contract',
@@ -71,10 +71,22 @@ describe('ContractStreamHandler', () => {
 
         await handler.apply(ctx, 'contract-1', { ...base, externalUuid: 'uuid-from-mivend' });
         await handler.apply(ctx, 'contract-2', base);
+        await handler.apply(ctx, 'contract-3', {
+            ...base,
+            externalUuid: '{F8169883-5D1E-4B23-8380-04BE21FF4346}',
+        });
+        await handler.apply(ctx, 'contract-4', {
+            ...base,
+            externalUuid: 'F8169883-5D1E-4B23-8380-04BE21FF4346',
+        });
 
-        const [first, second] = contractService.upsertActiveState.mock.calls.map(call => call[2]);
-        expect(first.externalUuid).toBe('uuid-from-mivend');
+        const [first, second, braced, upper] = contractService.upsertActiveState.mock.calls.map(
+            call => call[2],
+        );
+        expect(first.externalUuid).toBeNull();
         expect(second.externalUuid).toBeNull();
+        expect(braced.externalUuid).toBeNull();
+        expect(upper.externalUuid).toBe('f8169883-5d1e-4b23-8380-04be21ff4346');
     });
 
     it('passes the contract date and end date as calendar days, null when the ERP has none', async () => {

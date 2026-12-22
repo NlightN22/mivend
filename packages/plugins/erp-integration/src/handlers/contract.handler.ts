@@ -3,6 +3,7 @@ import type { RequestContext } from '@vendure/core';
 import {
     ContractService,
     CounterpartyService,
+    canonicalUuid,
     localIsoDay,
     PowerOfAttorneyErpService,
 } from '@mivend/plugin-counterparty';
@@ -100,7 +101,7 @@ export class ContractStreamHandler implements InboundStreamHandler {
                     ? await this.currencies.codeOf(ctx, `contract ${entityId}`, payload.currencyId)
                     : undefined,
             controlledIndividually,
-            externalUuid: typeof payload.externalUuid === 'string' ? payload.externalUuid : null,
+            externalUuid: canonicalUuid(payload.externalUuid),
             debtDaysLimit,
             paymentKind:
                 'paymentKind' in payload

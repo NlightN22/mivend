@@ -8,7 +8,7 @@ export { TradingPointContactFactsService } from './src/trading-point-contact-fac
 export { TradingPointLocationReportService } from './src/trading-point-location-report.service';
 export type { TradingPointUpsertPayload } from './src/trading-point.service';
 export { ErpIdLookupService } from './src/erp-id-lookup.service';
-export { ContractService } from './src/contract.service';
+export { ContractService, canonicalUuid } from './src/contract.service';
 export { ContractFileStorageService } from './src/contract-file/contract-file-storage.service';
 export { ContractStreamFileService } from './src/contract-file/contract-stream-file.service';
 export { detectErpFileMime } from './src/contract-file/contract-file-signature';

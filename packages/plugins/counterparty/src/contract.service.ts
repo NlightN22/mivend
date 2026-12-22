@@ -15,6 +15,14 @@ import { IsNull, Not } from 'typeorm';
 
 // Fields from the `contract` Kafka stream (ContractChanged, issue #105) — `undefined` means "not
 // sent, leave unchanged" on update, mirroring CounterpartyService.upsertActiveState.
+const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// The ERP fills the echoed uuid freely for contracts it created itself: only a canonical uuid may reach the uuid column.
+export function canonicalUuid(value: unknown): string | null {
+    const lower = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    return CANONICAL_UUID.test(lower) ? lower : null;
+}
+
 export interface ContractStreamFields {
     name: string | null;
     counterpartyId: string;
@@ -68,7 +76,9 @@ export class ContractService {
         });
         const known =
             (await repo.findOne({ where: { erpId }, select: { id: true } })) ??
-            (fields.externalUuid ? await this.claimPortalRow(ctx, erpId, fields) : null);
+            (canonicalUuid(fields.externalUuid)
+                ? await this.claimPortalRow(ctx, erpId, fields)
+                : null);
         if (known) {
             await withAggregateLock(this.connection, ctx, `contract:${known.id}`, tx =>
                 this.applyToKnown(tx, known.id, fields),
@@ -111,7 +121,7 @@ export class ContractService {
     ): Promise<{ id: ID } | null> {
         const repo = this.connection.getRepository(ctx, Contract);
         const candidate = await repo.findOne({
-            where: { uuid: fields.externalUuid as string, erpId: IsNull() },
+            where: { uuid: canonicalUuid(fields.externalUuid) as string, erpId: IsNull() },
             select: { id: true },
         });
         if (!candidate) return null;
@@ -121,6 +131,10 @@ export class ContractService {
                 .findOne({ where: { id: candidate.id } });
             if (row?.erpId === erpId) return { id: row.id };
             if (!row || row.erpId !== null || row.counterpartyId !== fields.counterpartyId) {
+                Logger.verbose(
+                    `Echoed uuid ${row?.uuid} not matched to erpId=${erpId}: the row belongs elsewhere`,
+                    loggerCtx,
+                );
                 return null;
             }
             row.erpId = erpId;

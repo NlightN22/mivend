@@ -135,6 +135,18 @@ describe('ContractService.upsertActiveState: the echo of a contract mivend creat
         expect((await rows()).map(r => r.erpId).sort()).toEqual(['erp-2', 'erp-3', null]);
     });
 
+    it('ignores an echoed value that is not a uuid and still creates the ERP row', async () => {
+        await portalContract();
+        await service.upsertActiveState(ctx, 'erp-junk', echo('not-a-uuid'));
+        await service.upsertActiveState(
+            ctx,
+            'erp-braced',
+            echo('{F8169883-5D1E-4B23-8380-04BE21FF4346}'),
+        );
+
+        expect((await rows()).map(r => r.erpId).sort()).toEqual(['erp-braced', 'erp-junk', null]);
+    });
+
     it('never takes the contract of another counterparty', async () => {
         const portal = await portalContract('cp-2');
         await service.upsertActiveState(ctx, 'erp-1', echo(portal.uuid, 'cp-1'));
