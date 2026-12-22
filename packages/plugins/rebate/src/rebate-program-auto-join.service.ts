@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery } from 'shared';
+import { ctxQuery, ctxQueryBounded } from 'shared';
 
 import { RebateProgramJoinService } from './rebate-program-join.service';
 import { RebateProgramError } from './rebate-program-error';
@@ -24,14 +24,13 @@ export class RebateProgramAutoJoinService {
     ) {}
 
     async run(ctx: RequestContext, today: string): Promise<AutoJoinResult> {
-        const programs = await ctxQuery<Array<{ uuid: string }>>(
+        const programs = await ctxQueryBounded<{ uuid: string }>(
             this.connection,
             ctx,
-            // unbounded-ok: capped by LIMIT 200 active programs of one template mode
             `SELECT p.uuid FROM rebate_program p JOIN rebate_template t ON t.uuid = p."templateUuid"
               WHERE p.status = 'active' AND p."periodTo" >= $1::date AND NOT p."requiresAcceptance"
                 AND p."goalKind" = 'threshold' AND t.definition -> 'joiningModes' ? 'automatic'
-              ORDER BY p.id LIMIT 200`,
+              ORDER BY p.id`,
             [today],
         );
         const result: AutoJoinResult = {
