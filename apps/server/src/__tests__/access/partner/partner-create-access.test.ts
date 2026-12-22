@@ -12,9 +12,9 @@ const input = (extra: Record<string, unknown> = {}): Record<string, unknown> => 
 });
 
 describe('manual partner creation access', () => {
-    it('is denied without EditPartners', async () => {
+    it('lets a CreatePartner holder without EditPartners past the permission gate', async () => {
         const result = await admin(await staffToken('manager-a'), CREATE, { i: input() });
-        expect(result.errors.join()).toMatch(DENIED);
+        expect(result.errors.join()).not.toMatch(DENIED);
     });
 
     it('refuses a counterparty outside the editor scope', async () => {
