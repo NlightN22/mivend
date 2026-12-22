@@ -77,6 +77,10 @@ describe('validateProgram', () => {
         [{ limitProgram: 0 }, 'LIMIT_INVALID'],
         [{ limitPerParticipant: 200, limitProgram: 100 }, 'LIMIT_INVALID'],
         [{ basePeriodFrom: '2026-01-01' }, 'BASE_PERIOD_INVALID'],
+        [
+            { metric: 'volume', basePeriodFrom: '2026-01-01', basePeriodTo: '2026-06-30' },
+            'BASE_PERIOD_NOT_FOR_VOLUME',
+        ],
         [{ basePeriodFrom: '2026-06-01', basePeriodTo: '2027-02-01' }, 'BASE_PERIOD_INVALID'],
         [{ scale: [{ threshold: 1, ratePercent: 11 }] }, 'RATE_ABOVE_TEMPLATE_MAXIMUM'],
         [{ scale: [] }, 'EMPTY'],

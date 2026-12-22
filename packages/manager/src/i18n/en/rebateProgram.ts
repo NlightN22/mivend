@@ -191,6 +191,7 @@ export default {
         LIMIT_INVALID:
             'a limit must be a whole amount above zero, per participant not above the program limit',
         BASE_PERIOD_INVALID: 'the base period is not valid',
+        BASE_PERIOD_NOT_FOR_VOLUME: 'a base period is money; a kilogram scale takes none',
         BUDGET_POLICY_NOT_ALLOWED: 'the budget policy is not allowed by the template',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'a rate is above the template maximum',
         VOLUME_GOAL_NOT_ALLOWED: 'a kilogram scale takes no money goal',

@@ -40,6 +40,7 @@ export type ProgramIssue =
     | 'GOAL_AMOUNT_INVALID'
     | 'LIMIT_INVALID'
     | 'BASE_PERIOD_INVALID'
+    | 'BASE_PERIOD_NOT_FOR_VOLUME'
     | 'BUDGET_POLICY_NOT_ALLOWED'
     | 'RATE_ABOVE_TEMPLATE_MAXIMUM'
     | 'VOLUME_GOAL_NOT_ALLOWED';
@@ -88,6 +89,9 @@ export function validateProgram(
     if (draft.metric === GROWTH_METRIC && draft.goalKind !== 'threshold')
         issues.add('GOAL_NOT_APPLICABLE');
     if (!baseValid(draft)) issues.add('BASE_PERIOD_INVALID');
+    if (draft.metric === VOLUME_METRIC && draft.basePeriodFrom !== null) {
+        issues.add('BASE_PERIOD_NOT_FOR_VOLUME');
+    }
     const ceiling = rules.maxRatePercent;
     if (ceiling !== undefined && draft.scale.some(step => step.ratePercent > ceiling)) {
         issues.add('RATE_ABOVE_TEMPLATE_MAXIMUM');

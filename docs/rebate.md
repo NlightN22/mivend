@@ -500,7 +500,8 @@ confirmation and automatic joining, the approval kind in Work (see below).
   it is not retyped and not recomputed. A typed base is refused (`BASE_FROM_FACT`), an unknown fact fails closed
   (`BASE_UNKNOWN`), and a partner with no sales in the base period joins only when `zeroBaseAllowed` is set
   (`ZERO_BASE_NOT_ALLOWED`; the base is then 0). A program without a base period keeps the optional typed figure. The base
-  is information and a goal reference: the scale still decides the money. No migration.
+  is information and a goal reference in money: the scale still decides the payout, and a kilogram (volume) program takes no
+  base period (`BASE_PERIOD_NOT_FOR_VOLUME`). No migration.
 - **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
 - **Rejoining after an exit (6.45.0)** is a new application with a new approval; progress is not restored.
   `joinRebateProgram` of an exited partner adds a participation row in status `approval` (only rows that are not `exited`
