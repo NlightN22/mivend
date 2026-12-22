@@ -142,6 +142,35 @@ describe('RebateAccrualReportNoticeService on real Postgres', () => {
         expect(sent).toHaveLength(1);
     });
 
+    it('waits until accrual is booked through the last day of the month', async () => {
+        await db.query(`DELETE FROM rebate_accrual_slice WHERE "sliceFrom" = '2027-01-16'`);
+        await slice(A1, '2027-01-16', '2027-01-25', 1000);
+        await service.run({ ...testRequestContext } as never, TODAY);
+        expect(sent).toHaveLength(0);
+        // A slice that crosses into February proves January is booked; it belongs to February.
+        await slice(A1, '2027-01-26', '2027-02-02', 500);
+        await service.run({ ...testRequestContext } as never, TODAY);
+        expect(sent.map(s => s.message)).toEqual(['1000000001|2027-01|40.00|40.00|RUB']);
+    });
+
+    it('keeps notifying the others when one agreement fails, and reports the failure', async () => {
+        await db.query(`UPDATE rebate_agreement SET "publishedToClient" = true WHERE uuid = $1`, [
+            A2,
+        ]);
+        await slice(A2, '2027-01-02', '2027-02-02', 100);
+        const send = (service as unknown as { sender: { send: unknown } }).sender;
+        const original = send.send as (c: unknown, i: { sourceId: string }) => Promise<unknown>;
+        send.send = async (c: unknown, input: { sourceId: string }) => {
+            if (input.sourceId.startsWith('1000000001')) throw new Error('boom');
+            return original(c, input);
+        };
+        await expect(service.run({ ...testRequestContext } as never, TODAY)).rejects.toThrow(
+            /1 rebate report/,
+        );
+        expect(sent.map(s => s.sourceId)).toEqual(['1000000002:2027-01']);
+        send.send = original;
+    });
+
     it('does not report a month without a booked accrual', async () => {
         await db.query(`TRUNCATE rebate_accrual_slice`);
         const result = await service.run({ ...testRequestContext } as never, TODAY);

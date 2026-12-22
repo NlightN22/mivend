@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { notActingProfileSql } from '@mivend/plugin-counterparty';
 import { NotificationSender, NotificationTypeSettingService } from '@mivend/plugin-notification';
-import { ctxQueryBounded, findBounded, KEYSET_CEILING, withAggregateLock } from 'shared';
+import { ctxQuery, ctxQueryBounded, findBounded, KEYSET_CEILING, withAggregateLock } from 'shared';
 
 import { monthSlices } from './documents/rebate-document-sources';
+import { RebateDocumentError } from './documents/rebate-document-error';
 import { reportMonthRange } from './documents/rebate-report-values';
 import { thresholdText } from './documents/rebate-supplement-values';
 import { RebateAccrualReportNotice } from './entities/rebate-accrual-report-notice.entity';
@@ -38,6 +39,7 @@ export function reportNoticeMessage(
     return [number, month, money(inMonth), money(toDate), currency].join('|');
 }
 
+// The month is sent only once accrual has been booked through its last day, and a failing agreement does not stop the others.
 // Tells the partner's portal users what their published agreement accrued in the last ended month, once per agreement and month.
 @Injectable()
 export class RebateAccrualReportNoticeService {
@@ -60,12 +62,23 @@ export class RebateAccrualReportNoticeService {
             },
             KEYSET_CEILING,
         );
+        let failed = 0;
         for (const agreement of agreements) {
             if (!['active', 'suspended', 'ended'].includes(agreement.status)) continue;
-            const count = await this.notice(ctx, agreement, month, today);
-            if (count === null) result.skipped += 1;
-            else result.sent += count;
+            try {
+                const count = await this.notice(ctx, agreement, month, today);
+                if (count === null) result.skipped += 1;
+                else result.sent += count;
+            } catch (error) {
+                failed += 1;
+                Logger.error(
+                    `Report notice of agreement ${agreement.uuid} for ${month} failed: ${String(error)}`,
+                    'Rebate',
+                );
+            }
         }
+        // One failing agreement must not stop the rest; the task still shows red.
+        if (failed > 0) throw new Error(`${failed} rebate report notice(s) failed for ${month}`);
         return result;
     }
 
@@ -79,8 +92,9 @@ export class RebateAccrualReportNoticeService {
         let range;
         try {
             range = reportMonthRange(month, agreement.periodFrom, agreement.periodTo, today);
-        } catch {
-            return null;
+        } catch (error) {
+            if (error instanceof RebateDocumentError) return null;
+            throw error;
         }
         return withAggregateLock(
             this.connection,
@@ -98,6 +112,8 @@ export class RebateAccrualReportNoticeService {
                     range,
                 );
                 if (slices.length === 0) return null;
+                // Accrual runs twice a week: the month is complete only once a booked slice reaches its last day.
+                if ((await this.bookedUntil(txCtx, agreement)) < range.to) return null;
                 const inMonth = slices.reduce((sum, s) => sum + s.amountAccrued, 0);
                 const message = reportNoticeMessage(
                     agreement.number,
@@ -130,6 +146,17 @@ export class RebateAccrualReportNoticeService {
                 return sent;
             },
         );
+    }
+
+    private async bookedUntil(ctx: RequestContext, agreement: RebateAgreement): Promise<string> {
+        const [row] = await ctxQuery<Array<{ last: string | null }>>(
+            this.connection,
+            ctx,
+            `SELECT max("sliceTo")::text AS last FROM rebate_accrual_slice
+              WHERE "agreementUuid" = $1 AND "agreementVersion" = $2`,
+            [agreement.uuid, agreement.version],
+        );
+        return row?.last ?? '';
     }
 
     // The partner's live portal logins today.
