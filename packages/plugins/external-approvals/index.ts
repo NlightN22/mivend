@@ -17,3 +17,5 @@ export {
     ORDER_PRICE_APPROVAL,
     OrderSendChecksRegistrar,
 } from './src/order-send-checks.registrar';
+export { ExchangeStuckTaskService } from './src/exchange-stuck/exchange-stuck-task.service';
+export type { ExchangeStuckFact } from './src/exchange-stuck/exchange-stuck-body';

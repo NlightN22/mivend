@@ -138,6 +138,7 @@ import { ExchangePrioritiesClient } from './exchange-priorities.client';
 import { ExchangePrioritiesService } from './exchange-priorities.service';
 import { ExchangeHealthPollerService } from './exchange-health-poller.service';
 import { createExchangeHealthPollTask } from './exchange-health-poll.scheduled-task';
+import { createExchangeStuckTaskTask } from './exchange-stuck-task.scheduled-task';
 import { ExchangeHealthResolver } from './exchange-health.resolver';
 import { IntegrationStreamHealthResolver } from './integration-stream-health.resolver';
 import { IntegrationOutboxHealthService } from './integration-outbox-health.service';
@@ -352,6 +353,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
                 createConsistencyRetentionTask(ErpIntegrationPlugin.options),
                 createKafkaLagPollTask(ErpIntegrationPlugin.options),
                 createExchangeHealthPollTask(ErpIntegrationPlugin.options),
+                createExchangeStuckTaskTask(ErpIntegrationPlugin.options),
                 createProductPhotoRecoveryTask(ErpIntegrationPlugin.options),
                 createContractFileRecoveryTask(ErpIntegrationPlugin.options),
             ];

@@ -53,6 +53,7 @@ import { TransferRequestSenderService } from './transfer/transfer-request-sender
 import { ExternalTerritoryTaskEpisode } from './entities/external-territory-task-episode.entity';
 import { ExternalCommitmentDecisionTask } from './entities/external-commitment-decision-task.entity';
 import { ExternalPartnerEmptyTask } from './entities/external-partner-empty-task.entity';
+import { ExchangeStuckTaskService } from './exchange-stuck/exchange-stuck-task.service';
 import { PartnerEmptyCloseHandler } from './partner-empty/partner-empty-close.handler';
 import { PartnerEmptyHangService } from './partner-empty/partner-empty-hang.service';
 import { PartnerEmptyPlannerService } from './partner-empty/partner-empty-planner.service';
@@ -217,6 +218,7 @@ import type { ExternalApprovalsOptions } from './types';
         OrderDiscountGuardService,
         OrderPaymentGuardService,
         OrderCreditGuardService,
+        ExchangeStuckTaskService,
     ],
     providers: [
         { provide: EXTERNAL_APPROVALS_OPTIONS, useFactory: () => ExternalApprovalsPlugin.options },
@@ -340,6 +342,7 @@ import type { ExternalApprovalsOptions } from './types';
         PartnerEmptyPlannerService,
         PartnerEmptySenderService,
         PartnerEmptyCloseHandler,
+        ExchangeStuckTaskService,
     ],
     shopApiExtensions: {
         schema: unpaidDifferenceSchema,

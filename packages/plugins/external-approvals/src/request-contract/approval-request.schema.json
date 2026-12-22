@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 7.0.0, commit 4ac216b)",
-        "sha256": "28bd1c03ea7b9019804f9494fd1d6dbf5e411c10d8860e1171dbcd075d043231"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 7.1.0, commit ddb3942)",
+        "sha256": "6918e9addd377d86372f757fb14f12d374c3539fb6e28577b222c79dfa92e310"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -1974,7 +1974,8 @@
                         "partner.followup",
                         "partner.no-counterparties",
                         "contract.expiry",
-                        "contract.closing-blocked"
+                        "contract.closing-blocked",
+                        "exchange.stuck-row"
                     ]
                 },
                 "businessKey": { "$ref": "#/$defs/t128" },
@@ -2020,6 +2021,7 @@
                 "commitmentDecision": { "$ref": "#/$defs/commitmentDecision" },
                 "partnerFollowup": { "$ref": "#/$defs/partnerFollowup" },
                 "partnerNoCounterparties": { "$ref": "#/$defs/partnerNoCounterparties" },
+                "exchangeStuckRow": { "$ref": "#/$defs/exchangeStuckRow" },
                 "resolution": {
                     "enum": [
                         "revised",
@@ -2036,7 +2038,8 @@
             "anyOf": [
                 { "required": ["department"] },
                 { "required": ["assignee"] },
-                { "properties": { "kind": { "const": "partner.no-counterparties" } } }
+                { "properties": { "kind": { "const": "partner.no-counterparties" } } },
+                { "properties": { "kind": { "const": "exchange.stuck-row" } } }
             ],
             "allOf": [
                 {
@@ -2112,6 +2115,31 @@
                         ]
                     },
                     "else": { "not": { "required": ["partnerNoCounterparties"] } }
+                },
+                {
+                    "if": { "properties": { "kind": { "const": "exchange.stuck-row" } } },
+                    "then": {
+                        "properties": { "items": { "maxItems": 0 } },
+                        "not": {
+                            "anyOf": [
+                                { "required": ["assignee"] },
+                                { "required": ["department"] },
+                                { "required": ["resolution"] },
+                                { "required": ["planReview"] },
+                                { "required": ["commitmentDecision"] },
+                                { "required": ["partnerFollowup"] },
+                                { "required": ["partnerNoCounterparties"] }
+                            ]
+                        },
+                        "anyOf": [
+                            { "required": ["exchangeStuckRow"] },
+                            {
+                                "required": ["closed"],
+                                "properties": { "closed": { "const": true } }
+                            }
+                        ]
+                    },
+                    "else": { "not": { "required": ["exchangeStuckRow"] } }
                 },
                 {
                     "if": { "required": ["resolution"] },
@@ -2331,6 +2359,28 @@
                 "reason": { "$ref": "#/$defs/codedTitle" },
                 "comment": { "type": ["string", "null"], "maxLength": 2000 },
                 "dueDate": { "$ref": "#/$defs/date" }
+            }
+        },
+        "exchangeStuckRow": {
+            "type": "object",
+            "required": [
+                "subjectType",
+                "name",
+                "stuckCount",
+                "maxRetryCount",
+                "oldestAgeMinutes",
+                "lastError",
+                "episodeStartedAt"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "subjectType": { "enum": ["outbox", "inbox"] },
+                "name": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+                "stuckCount": { "type": "integer", "minimum": 1 },
+                "maxRetryCount": { "type": "integer", "minimum": 0 },
+                "oldestAgeMinutes": { "type": "integer", "minimum": 0 },
+                "lastError": { "type": "string", "maxLength": 1000 },
+                "episodeStartedAt": { "type": "string" }
             }
         },
         "partnerNoCounterparties": {

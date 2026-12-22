@@ -27,7 +27,7 @@ export interface StreamHealthNoop {
     lastReason: string | null;
 }
 
-const inboxNeedsAttention = (backlog: StreamHealthBacklog | undefined, now: Date): boolean =>
+export const inboxNeedsAttention = (backlog: StreamHealthBacklog | undefined, now: Date): boolean =>
     Boolean(backlog) &&
     (backlog!.failed > 0 ||
         (backlog!.oldestPendingAt !== null &&

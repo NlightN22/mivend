@@ -5,6 +5,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 
 import { ApprovalsClient } from '../approvals.client';
 import { ApprovalsClientError } from '../approvals-errors';
+import { EXCHANGE_STUCK_KIND } from '../exchange-stuck/exchange-stuck-body';
 import { loggerCtx } from '../types';
 import { territoryTaskLockKey } from './episode-queue';
 import { RANGE_GAIN_TASK_KIND } from './range-gain-body';
@@ -38,7 +39,8 @@ export class TerritoryTaskSenderService {
         return { claimed: rows.length };
     }
 
-    private replan(ctx: RequestContext, row: ClaimedEpisode): Promise<boolean> {
+    private async replan(ctx: RequestContext, row: ClaimedEpisode): Promise<boolean> {
+        if (row.taskKind === EXCHANGE_STUCK_KIND) return false;
         return row.taskKind === RANGE_GAIN_TASK_KIND
             ? this.gainPlanner.planOne(ctx, row.subjectErpId)
             : this.planner.planOne(ctx, { kind: row.subjectKind, id: row.subjectErpId });

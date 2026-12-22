@@ -3,6 +3,7 @@ import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { ctxQuery, ctxQueryBounded, withAggregateLock } from 'shared';
 
+import { EXCHANGE_STUCK_KIND } from '../exchange-stuck/exchange-stuck-body';
 import { loggerCtx } from '../types';
 import { TERRITORY_TASK_KIND } from './territory-task-body';
 import type { TerritoryTaskKind } from '../entities/external-territory-task-episode.entity';
@@ -54,6 +55,10 @@ export class TerritoryTaskCloseHandler {
         if (event === null) {
             kind = RANGE_GAIN_TASK_KIND;
             event = parseClosed(value, kind);
+        }
+        if (event === null) {
+            kind = EXCHANGE_STUCK_KIND;
+            event = parseClosed(value, kind, ['not-needed']);
         }
         if (event === null) return null;
         if (event === 'invalid') {

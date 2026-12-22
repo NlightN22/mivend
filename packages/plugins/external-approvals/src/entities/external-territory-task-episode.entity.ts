@@ -2,7 +2,10 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
-export type TerritoryTaskKind = 'territory.unassigned' | 'territory.range-gain';
+export type TerritoryTaskKind =
+    | 'territory.unassigned'
+    | 'territory.range-gain'
+    | 'exchange.stuck-row';
 
 export type TerritoryTaskSendStatus = 'idle' | 'queued' | 'sent' | 'failed';
 
