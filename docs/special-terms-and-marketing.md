@@ -94,7 +94,9 @@ lower price of lines the customer put in the order; mechanics and rules are desc
   only while every one of them has its minimum. A fixed set price and free delivery are not built.
 - Quantities count the order's line quantities. The number of free units is flat: buying twice the trigger quantity does not
   double the gift.
-- Gifts and bundles are template-less for now: while a document template is required or chosen, the form does not offer them. The budget, the cap, the floor and the decision trace treat the result
+- A marketing template offers a gift with the `buy-x-get-y` mechanic and a bundle with the `bundle` mechanic; without them
+  the form does not offer these kinds. Their figures live in the mechanic, so the percent and fixed price rules of a
+  template do not apply to them. Special terms do not offer them. The budget, the cap, the floor and the decision trace treat the result
   as any discount; the trace shows the missing quantity when a trigger is not reached.
 
 ## Filter by partner
