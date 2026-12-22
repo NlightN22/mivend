@@ -8,7 +8,6 @@ import { freeFromSeedPartner, restoreToSeedPartner, seedPartnerId } from './free
 
 const SUMMARY = `query($ids: [ID!]!) { partnerCommitmentSummaries(partnerIds: $ids) { partnerId worstState counts { unknown } partiallyVisible } }`;
 const SEEDED_SUMMARY = `query($ids: [ID!]!) { partnerCommitmentSummaries(partnerIds: $ids) { partnerId worstState counts { unknown onTrack } counterpartiesWithCommitments counterpartiesVisible partiallyVisible } }`;
-const SET_OWNER = `mutation($p: ID!, $a: ID!) { setPartnerOwner(partnerId: $p, administratorId: $a) { ownerAdministratorId } }`;
 const FIND = `query($n: String!) { partners(options: { take: 1, filter: { name: { eq: $n } } }) { items { id } } }`;
 
 describe('partner commitment summaries', () => {
@@ -122,7 +121,7 @@ const day = (offset: number): string => {
 };
 
 // No daily worker runs here, so no fact exists and every live commitment reads UNKNOWN.
-// The partial partner keeps a-free (no seed partner) and returns b-team to the seed partner.
+// The partial partner returns b-team and, merged into the seed partner at the end, a-free to it.
 describe('partner commitment summaries with live commitments', () => {
     const suffix = Math.random().toString(36).slice(2, 8);
     const partners = {} as Record<'full' | 'partial' | 'out' | 'empty', string>;
@@ -221,7 +220,7 @@ describe('partner commitment summaries with live commitments', () => {
             const home = await seedPartnerId(root);
             await admin(root, UNLINK, { p: partners.partial, c: seed().counterparties['b-team'] });
             await admin(root, LINK, { p: home, c: seed().counterparties['b-team'] });
-            await admin(root, SET_OWNER, { p: partners.partial, a: seed().admins['head-a'] });
+            await restoreToSeedPartner(root, [partners.partial]);
         }
     });
 
