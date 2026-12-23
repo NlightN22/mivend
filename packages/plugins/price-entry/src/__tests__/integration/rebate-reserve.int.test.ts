@@ -142,7 +142,7 @@ describe('rebate reserve (integration, real Postgres)', () => {
         await grant(10, true, 5);
         const scopes = new DocumentScopePort();
         scopes.register({
-            outside: async (_ctx, requests) => new Set(requests),
+            outside: async (_ctx: unknown, requests: string[]) => new Set(requests),
         } as never);
         const scoped = new BelowFloorExemptionService(createTestConnection(dataSource), scopes);
         expect([...(await scoped.exempt(ctx, [10]))]).toEqual([]);
