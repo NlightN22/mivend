@@ -21,6 +21,8 @@ afterAll(async () => {
     await dropTestSchema(h.schema);
 });
 
+const PUBLIC = 'https://manager.example.com';
+
 async function seed(amount: string | null, days: number | null): Promise<void> {
     cp1 = (
         await h.dataSource.query(
@@ -112,12 +114,30 @@ describe('filing a partner credit change', () => {
             documentVersion: 1,
             initiator: { system: 'erp', id: 'staff-1' },
             currency: 'RUB',
+            links: expect.arrayContaining([
+                { kind: 'partner', url: `${PUBLIC}/partners/1` },
+                { kind: 'document', url: `${PUBLIC}/partners/1?tab=finance` },
+            ]),
             partnerCreditChange: {
-                partner: { id: expect.any(String), number: '7', name: 'Partner' },
+                partner: {
+                    id: expect.any(String),
+                    number: '7',
+                    name: 'Partner',
+                    url: `${PUBLIC}/partners/1`,
+                },
                 creditLimit: { current: '5000.00', requested: '6000.00' },
                 termDays: { current: 60, requested: 90 },
                 counterparties: [
-                    { id: 'cp-1', name: 'Short', poolAmount: '1000.00', mainContractTermDays: 30 },
+                    {
+                        id: 'cp-1',
+                        name: 'Short',
+                        poolAmount: '1000.00',
+                        mainContractTermDays: 30,
+                        url: `${PUBLIC}/customers/${cp1}`,
+                        mainContractUrl: expect.stringMatching(
+                            new RegExp(`^${PUBLIC}/contracts/\\d+$`),
+                        ),
+                    },
                 ],
                 counterpartiesTotal: 1,
                 justification: GOOD_REASON,

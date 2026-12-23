@@ -125,7 +125,11 @@ export async function startHarness(name: string): Promise<LimitHarness> {
                 averagePaymentDelayDays: null,
             }),
         } as never,
-        { instanceType: 'central', sourceId: 'mivend' },
+        {
+            instanceType: 'central',
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://manager.example.com',
+        },
     );
     requests.onApplicationBootstrap();
     const edits = {

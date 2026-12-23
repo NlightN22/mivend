@@ -132,6 +132,7 @@ export async function startPartnerCreditHarness(name: string): Promise<PartnerCr
     const requests = new PartnerCreditApprovalRequestService(connection, port, {
         instanceType: 'central',
         sourceId: 'mivend',
+        managerPublicUrl: 'https://manager.example.com',
     });
     requests.onApplicationBootstrap();
     return {

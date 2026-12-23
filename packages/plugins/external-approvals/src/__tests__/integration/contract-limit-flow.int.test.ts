@@ -66,17 +66,23 @@ describe('filing a limit change', () => {
             currency: 'RUB',
             initiator: { system: 'erp', id: 'staff-1' },
             contractCreditChange: {
-                customer: { id: 'cp-1', name: 'Short 1' },
+                customer: {
+                    id: 'cp-1',
+                    name: 'Short 1',
+                    url: expect.stringMatching(/^https:\/\/manager\.example\.com\/customers\/\d+$/),
+                },
                 limitChanges: [
                     {
                         level: 'counterparty',
                         subjectId: 'cp-1',
+                        url: expect.stringMatching(/\/customers\/\d+$/),
                         currentLimit: 1500,
                         requestedLimit: 1800,
                     },
                     {
                         level: 'contract',
                         subjectId: 'ct-second',
+                        url: expect.stringMatching(/\/contracts\/\d+$/),
                         requestedLimit: 800,
                         requestedDebtDays: 20,
                     },
