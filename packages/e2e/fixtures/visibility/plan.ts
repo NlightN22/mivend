@@ -87,11 +87,11 @@ export const CUSTOMERS: { key: CustomerKey; client: ClientKey }[] = [
 ];
 export const customerEmail = (key: CustomerKey): string => `e2e-vis-${key}@test.example`;
 
-// The union of docs/access-control.md for this seed, spelled out instead of recomputed.
+// The union of docs/access-control.md for this seed, spelled out instead of recomputed; head-a reads b-own through its subordinate manager-b (#467).
 export const VISIBLE_CLIENTS: Record<ActorKey, ClientKey[]> = {
     'manager-a': ['a-own', 'a-point', 'b-team'],
     'manager-b': ['b-own'],
-    'head-a': ['a-own', 'a-free', 'a-point'],
+    'head-a': ['a-own', 'a-free', 'a-point', 'b-own'],
     'operator-a': ['a-own', 'a-free', 'a-point', 'b-own'],
     'head-b': ['b-own', 'b-team'],
     director: ['a-own', 'a-free', 'a-point', 'b-own', 'b-team', 'none'],

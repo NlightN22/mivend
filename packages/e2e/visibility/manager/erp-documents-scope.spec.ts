@@ -6,7 +6,7 @@ import { expectNotReceived, openManagerAs } from '../session';
 const ROWS = '.mv-advanced-data-table__grid tbody tr';
 
 const CASES: { actor: ActorKey; visible: ClientKey[]; hidden: ClientKey[] }[] = [
-    { actor: 'head-a', visible: ['a-own', 'a-free'], hidden: ['b-own'] },
+    { actor: 'head-a', visible: ['a-own', 'a-free', 'b-own'], hidden: [] },
     { actor: 'manager-b', visible: ['b-own'], hidden: ['a-own', 'a-free'] },
 ];
 
