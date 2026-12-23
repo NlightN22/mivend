@@ -5,7 +5,7 @@ import { HierarchyPeople, type HierarchyPerson } from '../harness/hierarchy-peop
 import { idOf, stateOf } from '../counterparty/counterparty-queries';
 import { PRICE_TYPES } from '../seed/fixture-plan';
 
-const REFUSED = new RegExp(`${DENIED.source}|not found`, 'i');
+const REFUSED = new RegExp(`${DENIED.source}|counterparty not found`, 'i');
 const REASSIGN = `mutation($c: ID!, $a: ID!) { reassignCounterpartyManager(counterpartyId: $c, administratorId: $a) { id } }`;
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id version } }`;
 const UPDATE = `mutation($i: UpdateContractInput!) { updateContract(input: $i) { id version name } }`;
