@@ -48,14 +48,14 @@ async function enrichProducts(records, { admin, sql }) {
                 ],
             },
         });
-        // No product write path for the on-sale flag and the variant weight (read-only custom fields); throwaway e2e DB.
+        // No product write path for the on-sale flag and the variant unit weight (read-only custom fields; the record's weight is kg per piece); throwaway e2e DB.
         if (r.onSale != null)
             sql(
                 `UPDATE product SET "customFieldsOnsale" = ${r.onSale ? 'true' : 'false'} WHERE id = ${found.productId}`,
             );
         if (r.weight != null)
             sql(
-                `UPDATE product_variant SET "customFieldsWeight" = ${Number(r.weight)} WHERE id = ${found.variantId}`,
+                `UPDATE product_variant SET "customFieldsUnitweightkg" = ${Number(r.weight)}, "customFieldsUnitratiotobase" = 1 WHERE id = ${found.variantId}`,
             );
         // The record's own price is the variant's base price (the product stream carries none).
         if (r.price != null)
