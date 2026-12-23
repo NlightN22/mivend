@@ -260,7 +260,7 @@ stored at the period end, and an unreadable debt holds. Early exit: covered (an 
 - **The approver sees the consequences** before signing: the percent, the planned effect (`null` when it cannot be estimated, never zero) and who pays. The approval is one per document and counterparty set, never one per order.
 - **Funding is information.** Own expense and the supplier's share are stated on the document (amounts or shares) and shown to the approver and in the results. They change no price and no accrual. Booking a supplier's share (a receivable in the ERP) stays undecided and unbuilt.
 - **Marketing activity is the container** (see "Marketing activity"): ladder, gift, bundle, rebate, the floor attribute and the funding all live in its settings; a rebate inside it reuses the rebate rules and one accrual keeps one source.
-- Gap found 2026-12-23: `rebate_agreement.belowFloorAllowed` only reaches the approver; the floor ignores it, a rebate program has no such attribute, and funding is not stated on any document.
+- Gap found 2026-12-23: `rebate_agreement.belowFloorAllowed` only reaches the approver; the floor ignores it, a rebate program has no such attribute, and funding is not stated on any document. Discount grants (special terms, activities) carry `allowsBelowFloor`, which only gates the per-order floor approval and does not lift the highest-step reserve either.
 
 ## Owner decisions (2026-12-20): volume and commitment fulfilment
 
