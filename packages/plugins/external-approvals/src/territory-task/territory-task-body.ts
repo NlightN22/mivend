@@ -1,7 +1,7 @@
 import { createHash } from 'crypto';
 import type { UnassignedFeedItem } from '@mivend/plugin-territories';
 
-import { httpsLink } from '../request-links';
+import { httpsLink, partnerUrlFor } from '../request-links';
 
 export const TERRITORY_TASK_KIND = 'territory.unassigned';
 export const MAX_TASK_ITEMS = 500;
@@ -16,6 +16,7 @@ export interface TerritoryTaskItem {
     partnerNumber: string;
     partnerName: string;
     counterpartiesCount?: number;
+    url?: string;
 }
 
 export interface TerritoryTaskBody {
@@ -50,7 +51,15 @@ export const partnerLabel = (name: string, number: string): string => {
     return `${name.trim().slice(0, 200 - suffix.length) || number}${suffix}`.slice(0, 200);
 };
 
-export function toTaskItems(items: UnassignedFeedItem[]): TerritoryTaskItem[] {
+const partnerLink = (base: string | undefined, partnerId: number): { url?: string } => {
+    const url = partnerUrlFor(base, partnerId);
+    return url ? { url } : {};
+};
+
+export function toTaskItems(
+    items: UnassignedFeedItem[],
+    managerPublicUrl?: string,
+): TerritoryTaskItem[] {
     return items.slice(0, MAX_TASK_ITEMS).map(item => ({
         counterpartyId: item.partnerUuid,
         counterpartyName: partnerLabel(item.partnerName, item.partnerNumber),
@@ -63,6 +72,7 @@ export function toTaskItems(items: UnassignedFeedItem[]): TerritoryTaskItem[] {
         ...(item.counterpartiesCount >= 1 && {
             counterpartiesCount: Math.min(Math.trunc(item.counterpartiesCount), 1_000_000),
         }),
+        ...partnerLink(managerPublicUrl, item.partnerId),
     }));
 }
 

@@ -7,6 +7,7 @@ import { CONTROLLED_GROUPS_SQL } from './control-closure';
 import { todayIso } from './date-rules';
 
 export interface UnassignedFeedItem {
+    partnerId: number;
     partnerUuid: string;
     partnerNumber: string;
     partnerName: string;
@@ -86,7 +87,7 @@ export class TerritoryUnassignedFeedService {
         const rows = await ctxQueryBounded<UnassignedFeedItem>(
             this.connection,
             ctx,
-            `SELECT o."partnerUuid", o."partnerNumber", o."partnerName", o."counterpartiesCount",
+            `SELECT o."partnerId", o."partnerUuid", o."partnerNumber", o."partnerName", o."counterpartiesCount",
                     o."channelUuid", o."channelName", o."daysWithout"
              ${BASE} ${RECIPIENT_FILTER('$2', '$3')}
              ORDER BY o."daysWithout" DESC, o."partnerNumber", o."channelUuid"`,
@@ -95,6 +96,7 @@ export class TerritoryUnassignedFeedService {
         );
         return rows.map(row => ({
             ...row,
+            partnerId: Number(row.partnerId),
             counterpartiesCount: Number(row.counterpartiesCount),
             daysWithout: Number(row.daysWithout),
         }));

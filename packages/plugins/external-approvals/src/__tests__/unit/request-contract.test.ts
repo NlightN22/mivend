@@ -84,7 +84,7 @@ const transferFacts: TransferFacts = {
     number: '0010000099',
     fromTerritory: { uuid: 'ter-a', name: 'Territory A' },
     toTerritory: { uuid: 'ter-b', name: 'Territory B' },
-    counterparties: [{ erpId: 'cp-1', name: 'Customer 1' }],
+    counterparties: [{ erpId: 'cp-1', name: 'Customer 1', counterpartyId: 11 }],
     reason: 'Rebalancing',
     effectiveDate: '2026-12-10',
     initiatorErpId: 'staff-1',
@@ -339,7 +339,7 @@ const cases: Array<[string, () => unknown, string | null]> = [
         () =>
             transfer({
                 fromTerritory: { uuid: 'a', name: '' },
-                counterparties: [{ erpId: 'c', name: '  ' }],
+                counterparties: [{ erpId: 'c', name: '  ', counterpartyId: 12 }],
             }),
         null,
     ],
@@ -387,6 +387,7 @@ describe('every request body satisfies the approvals contract table', () => {
 
 describe('action task body', () => {
     const feed = {
+        partnerId: 7,
         partnerUuid: '4f1b2c3d-1111-4222-8333-444455556666',
         partnerNumber: '9000001',
         partnerName: 'Partner 1',
@@ -396,7 +397,11 @@ describe('action task body', () => {
         daysWithout: 3,
     };
     const task = (over: object, items: Array<typeof feed> = [feed]): unknown =>
-        buildTerritoryTaskBody({ ...taskInput, ...over, items: toTaskItems(items) });
+        buildTerritoryTaskBody({
+            ...taskInput,
+            ...over,
+            items: toTaskItems(items, taskInput.managerPublicUrl),
+        });
 
     it.each([
         ['valid', () => task({}), null],

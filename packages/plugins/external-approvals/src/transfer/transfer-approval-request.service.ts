@@ -18,7 +18,7 @@ interface FactsRow {
     version: number;
     number: string;
     status: string;
-    counterparties: Array<{ erpId: string; name: string }>;
+    counterparties: Array<{ erpId: string; name: string; counterpartyId?: number }>;
     kind: string;
     productCount: number | null;
     products: Array<{ erpId: string | null; name: string }> | null;
@@ -34,7 +34,12 @@ interface FactsRow {
     toName: string;
 }
 
-const FACTS_SQL = `SELECT r.id, r.uuid, r.version, r.number, r.status, r.counterparties, r.reason, r.kind,
+const COUNTERPARTIES_SQL = `(SELECT COALESCE(jsonb_agg(jsonb_build_object('erpId', e.v->>'erpId', 'name', e.v->>'name',
+        'counterpartyId', c.id) ORDER BY e.n), '[]'::jsonb)
+    FROM jsonb_array_elements(r.counterparties) WITH ORDINALITY e(v, n)
+    LEFT JOIN counterparty c ON c."erpId" = e.v->>'erpId')`;
+
+const FACTS_SQL = `SELECT r.id, r.uuid, r.version, r.number, r.status, ${COUNTERPARTIES_SQL} AS counterparties, r.reason, r.kind,
         jsonb_array_length(r."productMove"->'productIds') AS "productCount",
         r."productMove"->'products' AS products,
         (r."productMove"->>'affectedCustomers')::int AS "affectedCustomers",

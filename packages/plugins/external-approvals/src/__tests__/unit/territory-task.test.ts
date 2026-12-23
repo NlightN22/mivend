@@ -73,6 +73,7 @@ describe('planSubject', () => {
 describe('body', () => {
     const feed = (n: number): FeedItem[] =>
         Array.from({ length: n }, (_, i) => ({
+            partnerId: i + 1,
             partnerUuid: `pt-${i}`,
             partnerNumber: '9000001',
             partnerName: 'x'.repeat(300),
@@ -242,5 +243,25 @@ describe('parseClosed', () => {
         expect(
             parseClosed(msg({ kind: 'territory.unassigned', businessKey: 'd:1', outcome: 'x' })),
         ).toBe('invalid');
+    });
+});
+
+describe('item link', () => {
+    const base = 'https://manager.example.com';
+    const item = {
+        partnerId: 5,
+        partnerUuid: 'pt-5',
+        partnerNumber: '9',
+        partnerName: 'P',
+        counterpartiesCount: 1,
+        channelUuid: 'c',
+        channelName: 'C',
+        daysWithout: 1,
+    };
+    it('links the partner page', () => {
+        expect(toTaskItems([item], base)[0].url).toBe(`${base}/partners/5`);
+    });
+    it('omits the link without a public manager address', () => {
+        expect(toTaskItems([item])[0]).not.toHaveProperty('url');
     });
 });

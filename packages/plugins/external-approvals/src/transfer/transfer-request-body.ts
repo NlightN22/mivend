@@ -1,4 +1,4 @@
-import { documentNumberOf, httpsLink } from '../request-links';
+import { customerUrlFor, documentNumberOf, httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 
 export const TRANSFER_APPROVAL_TYPE = 'territory.transfer';
@@ -11,7 +11,7 @@ export interface TransferFacts {
     number: string;
     fromTerritory: { uuid: string; name: string };
     toTerritory: { uuid: string; name: string };
-    counterparties: Array<{ erpId: string; name: string }>;
+    counterparties: Array<{ erpId: string; name: string; counterpartyId?: number }>;
     // Set for a product range transfer; the counterparty list is empty then.
     products?: {
         count: number;
@@ -47,7 +47,7 @@ export interface TransferRequestBody extends RequestEnvelope {
         fromTerritory: { id: string; name: string };
         toTerritory: { id: string; name: string };
         counterpartiesCount: number;
-        counterparties: Array<{ id: string; name: string }>;
+        counterparties: Array<{ id: string; name: string; url?: string }>;
         reason: string;
         effectiveDate: string;
     };
@@ -104,10 +104,13 @@ export function buildTransferRequestBody(
             fromTerritory: territoryRef(facts.fromTerritory),
             toTerritory: territoryRef(facts.toTerritory),
             counterpartiesCount: facts.counterparties.length,
-            counterparties: facts.counterparties.map(c => ({
-                id: c.erpId,
-                name: clip(c.name, c.erpId),
-            })),
+            counterparties: facts.counterparties.map(c => {
+                const url =
+                    c.counterpartyId === undefined
+                        ? undefined
+                        : customerUrlFor(options.managerPublicUrl, c.counterpartyId);
+                return { id: c.erpId, name: clip(c.name, c.erpId), ...(url && { url }) };
+            }),
             reason: facts.reason.trim().slice(0, 4000),
             effectiveDate: facts.effectiveDate,
         },

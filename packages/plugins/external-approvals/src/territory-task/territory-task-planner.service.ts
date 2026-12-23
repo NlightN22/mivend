@@ -76,7 +76,7 @@ export class TerritoryTaskPlannerService {
                     return false;
                 }
                 const list = await this.feed.listForRecipient(txCtx, subject);
-                const items = toTaskItems(list);
+                const items = toTaskItems(list, this.options.managerPublicUrl);
                 const hash = contentHash(items);
                 return queueTaskList(this.connection, txCtx, TERRITORY_TASK_KIND, subject, {
                     count: list.length,
