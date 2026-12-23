@@ -81,7 +81,7 @@ test('the journal in the trading point card, the menu item and the page are hidd
     await expect(page.getByRole('link', { name: 'Change journal' })).toHaveCount(0);
 
     await page.goto('/change-journal');
-    await expect(page).not.toHaveURL(/change-journal/);
+    await expect(page).toHaveURL(/\/no-access\?from=\/change-journal/);
 });
 
 test('the journal page shows an access error to a role without access to all customers @on:manager-department-head @read-only', async ({
