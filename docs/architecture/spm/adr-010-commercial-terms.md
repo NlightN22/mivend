@@ -253,6 +253,15 @@ stored at the period end, and an unreadable debt holds. Early exit: covered (an 
 - **Commercial terms pages** (2026-12-18, #479): the Authority page is removed, the setup is one tab under one menu
   entry; Slice catalogue and Applicability scope stay.
 
+## Owner decisions (2026-12-23): below the floor for every commercial document
+
+- **One setting on every document.** Special terms, a marketing activity, a rebate agreement and a rebate program each carry a "below the floor allowed" attribute. It is a setting of the document, not of a form: it is set in the document's own data and carried to the approver.
+- **It changes the floor.** For the counterparties of such a document the floor does not reserve the highest rebate step, and a price under the floor is accepted without a separate approval per order. Without the attribute the floor reserves the highest step as before (2026-12-15).
+- **The approver sees the consequences** before signing: the percent, the planned effect (`null` when it cannot be estimated, never zero) and who pays. The approval is one per document and counterparty set, never one per order.
+- **Funding is information.** Own expense and the supplier's share are stated on the document (amounts or shares) and shown to the approver and in the results. They change no price and no accrual. Booking a supplier's share (a receivable in the ERP) stays undecided and unbuilt.
+- **Marketing activity is the container** (see "Marketing activity"): ladder, gift, bundle, rebate, the floor attribute and the funding all live in its settings; a rebate inside it reuses the rebate rules and one accrual keeps one source.
+- Gap found 2026-12-23: `rebate_agreement.belowFloorAllowed` only reaches the approver; the floor ignores it, a rebate program has no such attribute, and funding is not stated on any document.
+
 ## Owner decisions (2026-12-20): volume and commitment fulfilment
 
 - **Volume rebate.** Thresholds are kilograms net of returns; the weight reached picks the percent, which applies to the
