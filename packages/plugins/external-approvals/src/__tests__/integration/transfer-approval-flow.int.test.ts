@@ -35,6 +35,7 @@ let dataSource: DataSource;
 let requests: TransferApprovalRequestService;
 let results: TransferResultHandler;
 let port: TransferRequestPort;
+let linked: TransferApprovalRequestService;
 
 const { schema, extra } = testSchemaOptions('external_transfer_approvals');
 const ctx = testRequestContext;
@@ -69,6 +70,11 @@ beforeAll(async () => {
         sourceId: 'mivend',
     });
     requests.onApplicationBootstrap();
+    linked = new TransferApprovalRequestService(connection, new TransferRequestPort(), {
+        instanceType: 'central',
+        sourceId: 'mivend',
+        managerPublicUrl: 'https://manager.example.com',
+    });
     results = new TransferResultHandler(connection, transferApply(connection));
 });
 
@@ -140,6 +146,20 @@ describe('requesting an approval for a transfer', () => {
         expect(requestBody).not.toHaveProperty('currency');
         expect(requestBody.territoryTransfer.counterparties).toEqual([
             { id: 'cp-1', name: 'Short 1' },
+        ]);
+    });
+
+    it('links each counterparty to its page by the ERP id', async () => {
+        const seed = await submittedTransfer();
+        await linked.enqueue(ctx, seed.transferId);
+        const [{ requestBody }] = await dataSource.query(
+            `SELECT "requestBody" FROM external_transfer_approval_request`,
+        );
+        const [{ id }] = await dataSource.query(
+            `SELECT id FROM counterparty WHERE "erpId" = 'cp-1'`,
+        );
+        expect(requestBody.territoryTransfer.counterparties).toEqual([
+            { id: 'cp-1', name: 'Short 1', url: `https://manager.example.com/customers/${id}` },
         ]);
     });
 
