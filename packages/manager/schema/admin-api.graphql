@@ -15102,11 +15102,11 @@ type Query {
 type RebateAgreement {
   assortment: RebateAssortment
   belowFloorAllowed: Boolean!
-  fundingOwnPercent: Float
-  fundingSupplierPercent: Float
   commitmentTerms: RebateCommitmentTerms
   coveredContracts: [RebateCoveredContract!]!
   currency: String!
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   goalAmount: Float
   goalPartnerCommitmentNumber: String
 
@@ -15557,8 +15557,17 @@ type RebateProgram {
   assortment: RebateAssortment
   basePeriodFrom: String
   basePeriodTo: String
+
+  """
+  Below the floor allowed: the floor of the participants reserves nothing for this program.
+  """
+  belowFloorAllowed: Boolean!
   budgetPolicy: String!
   currency: String!
+
+  """Who pays, in percent; information only."""
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   goalAmount: Float
   goalKind: String!
   growth: RebateGrowth
@@ -15579,9 +15588,6 @@ type RebateProgram {
   Participations accrue only after the partner accepted the current terms version.
   """
   requiresAcceptance: Boolean!
-  belowFloorAllowed: Boolean!
-  fundingOwnPercent: Float
-  fundingSupplierPercent: Float
   scale: [RebateScaleStep!]!
   settlementInterval: String!
   status: String!
@@ -17508,10 +17514,10 @@ input SaveCommercialPolicyDraftInput {
 input SaveRebateAgreementDraftInput {
   assortment: RebateAssortmentInput
   belowFloorAllowed: Boolean
-  fundingOwnPercent: Float
-  fundingSupplierPercent: Float
   currency: String!
   expectedVersion: Int
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   goalAmount: Float
   goalPartnerCommitmentUuid: String
   growth: RebateGrowthInput
@@ -17530,9 +17536,12 @@ input SaveRebateProgramDraftInput {
   assortment: RebateAssortmentInput
   basePeriodFrom: String
   basePeriodTo: String
+  belowFloorAllowed: Boolean
   budgetPolicy: String!
   currency: String!
   expectedVersion: Int
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   goalAmount: Float
   goalKind: String!
   growth: RebateGrowthInput
@@ -17544,9 +17553,6 @@ input SaveRebateProgramDraftInput {
 
   """Editable only in a draft; false when omitted."""
   requiresAcceptance: Boolean
-  belowFloorAllowed: Boolean
-  fundingOwnPercent: Float
-  fundingSupplierPercent: Float
   scale: [RebateScaleStepInput!]!
   settlementInterval: String!
   templateUuid: String!
