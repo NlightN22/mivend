@@ -134,11 +134,22 @@ describe('contract.credit-change against the published Work schema', () => {
         expect(
             withChange({ creditQuality: { ...change.creditQuality, averageCheck: null } }),
         ).not.toBe('');
-        const many = Array.from({ length: 99 }, (_, i) => ({ ...line, subjectId: `c${i}` }));
-        expect(withChange({ limitChanges: [head, ...many] })).toBe('');
+        const [first, second] = change.limitChanges;
+        const many = Array.from({ length: 99 }, (_, i) => ({ ...second, subjectId: `c${i}` }));
+        expect(withChange({ limitChanges: [first, ...many] })).toBe('');
         expect(
-            withChange({ limitChanges: [head, ...many, { ...line, subjectId: 'extra' }] }),
+            withChange({ limitChanges: [first, ...many, { ...second, subjectId: 'extra' }] }),
         ).not.toBe('');
+    });
+
+    it('refuses a line without its page link', () => {
+        const change = buildContractLimitBody(facts, options).contractCreditChange;
+        const [first, second] = change.limitChanges;
+        const { url, ...bare } = second;
+        expect(url).toBeDefined();
+        expect(
+            violations({ contractCreditChange: { ...change, limitChanges: [first, bare] } }),
+        ).toMatch(/url/);
     });
 
     it('refuses days above 36500 and a missing currency', () => {

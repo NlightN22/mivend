@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 7.1.0, commit ddb3942)",
-        "sha256": "6918e9addd377d86372f757fb14f12d374c3539fb6e28577b222c79dfa92e310"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 8.0.0, commit 209ef82)",
+        "sha256": "0699c9192cb13b3f65d3998e6704dd63d2721991fa8447b17bfd2880e6023614"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -89,7 +89,22 @@
         "rebateParticipation": { "$ref": "#/$defs/rebateParticipation" },
         "reservationExtension": { "$ref": "#/$defs/reservationExtension" },
         "salesPlanCancellation": { "$ref": "#/$defs/salesPlanCancellation" },
-        "sliceSet": { "$ref": "#/$defs/sliceSet" }
+        "sliceSet": { "$ref": "#/$defs/sliceSet" },
+        "counterparties": {
+            "type": ["array", "null"],
+            "maxItems": 200,
+            "items": {
+                "type": "object",
+                "required": ["id", "name", "url"],
+                "additionalProperties": false,
+                "properties": {
+                    "id": { "$ref": "#/$defs/t128" },
+                    "number": { "type": ["string", "null"], "maxLength": 64 },
+                    "name": { "$ref": "#/$defs/t200" },
+                    "url": { "$ref": "#/$defs/link" }
+                }
+            }
+        }
     },
     "allOf": [
         {
@@ -652,11 +667,12 @@
                     "maxItems": 50,
                     "items": {
                         "type": "object",
-                        "required": ["number", "ratePercent"],
+                        "required": ["number", "ratePercent", "url"],
                         "additionalProperties": false,
                         "properties": {
                             "number": { "type": "string", "minLength": 1, "maxLength": 64 },
-                            "ratePercent": { "type": "number", "minimum": 0, "maximum": 100 }
+                            "ratePercent": { "type": "number", "minimum": 0, "maximum": 100 },
+                            "url": { "$ref": "#/$defs/link" }
                         }
                     }
                 }
@@ -818,7 +834,7 @@
                 "counterparties": {
                     "type": ["array", "null"],
                     "maxItems": 500,
-                    "items": { "$ref": "#/$defs/idName" }
+                    "items": { "$ref": "#/$defs/idNameUrl" }
                 },
                 "justification": { "$ref": "#/$defs/t4000" },
                 "supersedesDiscountRuleId": { "$ref": "#/$defs/t128" }
@@ -908,7 +924,14 @@
                     "maxItems": 50,
                     "items": {
                         "type": "object",
-                        "required": ["id", "name", "poolAmount", "mainContractTermDays"],
+                        "required": [
+                            "id",
+                            "name",
+                            "poolAmount",
+                            "mainContractTermDays",
+                            "url",
+                            "mainContractUrl"
+                        ],
                         "additionalProperties": false,
                         "properties": {
                             "id": { "$ref": "#/$defs/t128" },
@@ -1249,16 +1272,12 @@
                 "brands": {
                     "type": ["array", "null"],
                     "maxItems": 500,
-                    "items": {
-                        "$ref": "#/$defs/idName"
-                    }
+                    "items": { "$ref": "#/$defs/idName" }
                 },
                 "categories": {
                     "type": ["array", "null"],
                     "maxItems": 500,
-                    "items": {
-                        "$ref": "#/$defs/idName"
-                    }
+                    "items": { "$ref": "#/$defs/idName" }
                 },
                 "products": {
                     "type": ["array", "null"],
@@ -1268,24 +1287,13 @@
                         "required": ["id", "name"],
                         "additionalProperties": false,
                         "properties": {
-                            "id": {
-                                "$ref": "#/$defs/t128"
-                            },
-                            "name": {
-                                "$ref": "#/$defs/t200"
-                            },
-                            "sku": {
-                                "type": ["string", "null"],
-                                "maxLength": 64
-                            }
+                            "id": { "$ref": "#/$defs/t128" },
+                            "name": { "$ref": "#/$defs/t200" },
+                            "sku": { "type": ["string", "null"], "maxLength": 64 }
                         }
                     }
                 },
-                "productsTotal": {
-                    "type": ["integer", "null"],
-                    "minimum": 0,
-                    "maximum": 10000000
-                }
+                "productsTotal": { "type": ["integer", "null"], "minimum": 0, "maximum": 10000000 }
             }
         },
         "rebateScopeCriterion": {
@@ -1293,11 +1301,7 @@
             "required": ["title"],
             "additionalProperties": false,
             "properties": {
-                "title": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
-                },
+                "title": { "type": "string", "minLength": 1, "maxLength": 200 },
                 "comparison": {
                     "enum": [
                         "in",
@@ -1314,20 +1318,10 @@
                 "values": {
                     "type": ["array", "null"],
                     "maxItems": 200,
-                    "items": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 200
-                    }
+                    "items": { "type": "string", "minLength": 1, "maxLength": 200 }
                 },
-                "valuesTotal": {
-                    "type": ["integer", "null"],
-                    "minimum": 0,
-                    "maximum": 10000000
-                },
-                "exclude": {
-                    "type": ["boolean", "null"]
-                }
+                "valuesTotal": { "type": ["integer", "null"], "minimum": 0, "maximum": 10000000 },
+                "exclude": { "type": ["boolean", "null"] }
             }
         },
         "rebateScopeConditions": {
@@ -1335,15 +1329,11 @@
             "required": ["match"],
             "additionalProperties": false,
             "properties": {
-                "match": {
-                    "enum": ["all", "any"]
-                },
+                "match": { "enum": ["all", "any"] },
                 "criteria": {
                     "type": ["array", "null"],
                     "maxItems": 30,
-                    "items": {
-                        "$ref": "#/$defs/rebateScopeCriterion"
-                    }
+                    "items": { "$ref": "#/$defs/rebateScopeCriterion" }
                 },
                 "groups": {
                     "type": ["array", "null"],
@@ -1353,16 +1343,12 @@
                         "required": ["match", "criteria"],
                         "additionalProperties": false,
                         "properties": {
-                            "match": {
-                                "enum": ["all", "any"]
-                            },
+                            "match": { "enum": ["all", "any"] },
                             "criteria": {
                                 "type": "array",
                                 "minItems": 1,
                                 "maxItems": 30,
-                                "items": {
-                                    "$ref": "#/$defs/rebateScopeCriterion"
-                                }
+                                "items": { "$ref": "#/$defs/rebateScopeCriterion" }
                             }
                         }
                     }
@@ -1451,7 +1437,17 @@
                         "agreementNumber": { "type": ["string", "null"], "maxLength": 64 },
                         "belowFloorAllowed": { "type": ["boolean", "null"] },
                         "plannedEffect": { "type": ["integer", "null"], "minimum": 0 },
-                        "hasCommitments": { "type": ["boolean", "null"] }
+                        "hasCommitments": { "type": ["boolean", "null"] },
+                        "fundingOwnPercent": {
+                            "type": ["number", "null"],
+                            "minimum": 0,
+                            "maximum": 100
+                        },
+                        "fundingSupplierPercent": {
+                            "type": ["number", "null"],
+                            "minimum": 0,
+                            "maximum": 100
+                        }
                     }
                 },
                 "recipient": { "anyOf": [{ "$ref": "#/$defs/idName" }, { "type": "null" }] },
@@ -1514,22 +1510,16 @@
                                 "include": {
                                     "type": ["array", "null"],
                                     "maxItems": 20,
-                                    "items": {
-                                        "$ref": "#/$defs/rebateGoodsCondition"
-                                    }
+                                    "items": { "$ref": "#/$defs/rebateGoodsCondition" }
                                 },
                                 "exclude": {
                                     "type": ["array", "null"],
                                     "maxItems": 20,
-                                    "items": {
-                                        "$ref": "#/$defs/rebateGoodsCondition"
-                                    }
+                                    "items": { "$ref": "#/$defs/rebateGoodsCondition" }
                                 }
                             }
                         },
-                        {
-                            "type": "null"
-                        }
+                        { "type": "null" }
                     ]
                 },
                 "counterpartyScope": {
@@ -1537,22 +1527,10 @@
                     "required": ["id", "version", "name", "count"],
                     "additionalProperties": false,
                     "properties": {
-                        "id": {
-                            "$ref": "#/$defs/t128"
-                        },
-                        "version": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 1000000
-                        },
-                        "name": {
-                            "$ref": "#/$defs/t200"
-                        },
-                        "count": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100000000
-                        }
+                        "id": { "$ref": "#/$defs/t128" },
+                        "version": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+                        "name": { "$ref": "#/$defs/t200" },
+                        "count": { "type": "integer", "minimum": 0, "maximum": 100000000 }
                     }
                 },
                 "goalCommitmentTarget": {
@@ -1560,20 +1538,9 @@
                     "required": ["value"],
                     "additionalProperties": false,
                     "properties": {
-                        "value": {
-                            "type": "number",
-                            "minimum": 0,
-                            "maximum": 1000000000000000000
-                        },
-                        "currency": {
-                            "type": ["string", "null"],
-                            "pattern": "^[A-Z]{3}$"
-                        },
-                        "unit": {
-                            "type": ["string", "null"],
-                            "minLength": 1,
-                            "maxLength": 20
-                        }
+                        "value": { "type": "number", "minimum": 0, "maximum": 1000000000000000000 },
+                        "currency": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+                        "unit": { "type": ["string", "null"], "minLength": 1, "maxLength": 20 }
                     }
                 },
                 "facts": {
@@ -1674,12 +1641,8 @@
                         "name": { "$ref": "#/$defs/t200" },
                         "conditions": {
                             "anyOf": [
-                                {
-                                    "$ref": "#/$defs/rebateScopeConditions"
-                                },
-                                {
-                                    "type": "null"
-                                }
+                                { "$ref": "#/$defs/rebateScopeConditions" },
+                                { "type": "null" }
                             ]
                         },
                         "participantsCount": {
@@ -1698,6 +1661,25 @@
                         "concessionEstimate": { "type": ["integer", "null"], "minimum": 0 },
                         "maxRatePercent": { "type": "number", "minimum": 0, "maximum": 100 },
                         "periodDays": { "type": "integer", "minimum": 1, "maximum": 36600 }
+                    }
+                },
+                "approverFacts": {
+                    "type": ["object", "null"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "belowFloorAllowed": { "type": ["boolean", "null"] },
+                        "plannedEffect": { "type": ["integer", "null"], "minimum": 0 },
+                        "programNumber": { "type": ["string", "null"], "maxLength": 64 },
+                        "fundingOwnPercent": {
+                            "type": ["number", "null"],
+                            "minimum": 0,
+                            "maximum": 100
+                        },
+                        "fundingSupplierPercent": {
+                            "type": ["number", "null"],
+                            "minimum": 0,
+                            "maximum": 100
+                        }
                     }
                 }
             }
@@ -1730,7 +1712,8 @@
                             "currentLimit",
                             "requestedLimit",
                             "currentDebtDays",
-                            "requestedDebtDays"
+                            "requestedDebtDays",
+                            "url"
                         ],
                         "additionalProperties": false,
                         "properties": {
@@ -1921,7 +1904,7 @@
                     "type": "array",
                     "minItems": 1,
                     "maxItems": 500,
-                    "items": { "$ref": "#/$defs/idName" }
+                    "items": { "$ref": "#/$defs/idNameUrl" }
                 },
                 "reason": { "$ref": "#/$defs/t4000" },
                 "effectiveDate": { "$ref": "#/$defs/date" }
@@ -1992,7 +1975,8 @@
                             "counterpartyName",
                             "channelId",
                             "channelName",
-                            "daysWithoutTerritory"
+                            "daysWithoutTerritory",
+                            "url"
                         ],
                         "additionalProperties": false,
                         "properties": {
@@ -2008,7 +1992,8 @@
                                 "type": "integer",
                                 "minimum": 1,
                                 "maximum": 1000000
-                            }
+                            },
+                            "url": { "$ref": "#/$defs/link" }
                         }
                     }
                 },
@@ -2334,10 +2319,7 @@
             "type": "object",
             "required": ["code", "title"],
             "additionalProperties": false,
-            "properties": {
-                "code": { "$ref": "#/$defs/t64" },
-                "title": { "$ref": "#/$defs/t200" }
-            }
+            "properties": { "code": { "$ref": "#/$defs/t64" }, "title": { "$ref": "#/$defs/t200" } }
         },
         "partnerFollowup": {
             "type": "object",
@@ -2429,11 +2411,7 @@
                 }
             }
         },
-        "numberList64": {
-            "type": "array",
-            "maxItems": 100,
-            "items": { "$ref": "#/$defs/t64" }
-        },
+        "numberList64": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/t64" } },
         "commitmentDecision": {
             "description": "Work bounds: title 200 per language, unit 20 per language, periodEnd not before periodStart (the builder keeps it); 64 for the numbers is mivend's own clip.",
             "type": "object",
@@ -2528,6 +2506,16 @@
                     }
                 },
                 "revisionFormUrl": { "$ref": "#/$defs/link" }
+            }
+        },
+        "idNameUrl": {
+            "type": "object",
+            "required": ["id", "name", "url"],
+            "additionalProperties": false,
+            "properties": {
+                "id": { "$ref": "#/$defs/t128" },
+                "name": { "$ref": "#/$defs/t200" },
+                "url": { "$ref": "#/$defs/link" }
             }
         }
     }

@@ -24,13 +24,21 @@ const facts: PartnerCreditFacts = {
     currentTermDays: 60,
     requestedTermDays: 90,
     counterparties: [
-        { id: 'cp-1', name: 'Customer 1', poolAmount: 1000, mainContractTermDays: 30 },
+        {
+            id: 'cp-1',
+            name: 'Customer 1',
+            poolAmount: 1000,
+            mainContractTermDays: 30,
+            counterpartyId: 41,
+            mainContractId: 7,
+        },
     ],
     counterpartiesTotal: 1,
     justification: `  ${GOOD}  `,
     initiatorErpId: 'staff-1',
 };
-const options = { sourceId: 'mivend' };
+const base = 'https://manager.example.com';
+const options = { sourceId: 'mivend', managerPublicUrl: base };
 
 describe('buildPartnerCreditBody', () => {
     it('keys the document by the request uuid and names the initiator only', () => {
@@ -99,6 +107,7 @@ describe('buildPartnerCreditBody', () => {
             name: `Customer ${i}`,
             poolAmount: 1.5,
             mainContractTermDays: 14,
+            counterpartyId: 100 + i,
         }));
         const wide = buildPartnerCreditBody(
             { ...facts, counterparties: many, counterpartiesTotal: 3 },
@@ -113,22 +122,39 @@ describe('buildPartnerCreditBody', () => {
             ...facts,
             partnerId: 3,
             counterparties: [
-                { ...facts.counterparties[0]!, counterpartyId: 41, mainContractId: 7 },
-                { id: 'cp-2', name: 'Customer 2', poolAmount: 0, mainContractTermDays: 0 },
+                facts.counterparties[0]!,
+                {
+                    id: 'cp-2',
+                    name: 'Customer 2',
+                    poolAmount: 0,
+                    mainContractTermDays: 0,
+                    counterpartyId: 42,
+                },
             ],
         };
-        const body = buildPartnerCreditBody(linked, {
-            ...options,
-            managerPublicUrl: 'https://manager.example.com',
-        });
-        const base = 'https://manager.example.com';
+        const body = buildPartnerCreditBody(linked, options);
         expect(body.partnerCreditChange.partner.url).toBe(`${base}/partners/3`);
         expect(body.partnerCreditChange.counterparties[0]).toMatchObject({
             url: `${base}/customers/41`,
             mainContractUrl: `${base}/contracts/7`,
         });
-        expect(body.partnerCreditChange.counterparties[1]).not.toHaveProperty('url');
+        expect(body.partnerCreditChange.counterparties[1]).toMatchObject({
+            url: `${base}/customers/42`,
+            mainContractUrl: `${base}/customers/42`,
+        });
         expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('refuses a counterparty without its page links', () => {
+        const body = buildPartnerCreditBody(facts, options);
+        const [counterparty] = body.partnerCreditChange.counterparties;
+        const { url, mainContractUrl, ...bare } = counterparty!;
+        expect([url, mainContractUrl]).toEqual([`${base}/customers/41`, `${base}/contracts/7`]);
+        const stripped = {
+            ...body,
+            partnerCreditChange: { ...body.partnerCreditChange, counterparties: [bare] },
+        };
+        expect(approvalBodyViolations(stripped).join(' ')).toMatch(/url/);
     });
 
     it('refuses what the published contract refuses', () => {

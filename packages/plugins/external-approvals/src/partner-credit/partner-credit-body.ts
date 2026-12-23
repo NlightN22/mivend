@@ -153,7 +153,7 @@ export function buildPartnerCreditBody(
                         : customerUrlFor(base, c.counterpartyId);
                 const mainContractUrl = c.mainContractId
                     ? contractUrlFor(base, c.mainContractId)
-                    : undefined;
+                    : url;
                 return {
                     id: c.id.slice(0, 128),
                     name: c.name.slice(0, 200) || c.id.slice(0, 200),

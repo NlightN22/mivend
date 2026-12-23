@@ -66,7 +66,7 @@ export interface ContractLimitBody {
     };
 }
 
-// The contract's page for a contract line, the customer's for the derived counterparty line.
+// The contract's page for a contract line, the customer's for the derived counterparty line (and a contract without an id).
 function lineLink(
     base: string | undefined,
     line: LimitChangeLineFact,
@@ -77,7 +77,7 @@ function lineLink(
             ? customerUrl
             : line.contractId
               ? contractUrlFor(base, line.contractId)
-              : undefined;
+              : customerUrl;
     return url ? { url } : {};
 }
 
