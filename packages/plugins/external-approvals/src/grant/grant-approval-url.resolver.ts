@@ -2,7 +2,7 @@ import { Inject } from '@nestjs/common';
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { Ctx, RequestContext, TransactionalConnection } from '@vendure/core';
 import { gql } from 'graphql-tag';
-import { ctxQueryBounded } from 'shared';
+import { ctxQuery } from 'shared';
 
 import { approvalCardUrl } from '../list/approval-card-url';
 import { EXTERNAL_APPROVALS_OPTIONS } from '../types';
@@ -30,12 +30,11 @@ class GrantApprovalUrl {
     ) {}
 
     async byRequest(ctx: RequestContext, sql: string, id: unknown): Promise<string | null> {
-        const [row] = await ctxQueryBounded<{ approvalId: string }>(
+        const [row] = await ctxQuery<Array<{ approvalId: string }>>(
             this.connection,
             ctx,
-            `${sql} ORDER BY "documentVersion" DESC`,
+            `${sql} ORDER BY "documentVersion" DESC LIMIT 1`,
             [id],
-            1,
         );
         return approvalCardUrl(this.options.baseUrl, row?.approvalId);
     }
