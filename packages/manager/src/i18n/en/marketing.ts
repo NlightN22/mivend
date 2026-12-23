@@ -129,6 +129,7 @@ export default {
         targetSales: 'Sales target',
         targetSalesHint: 'Planned sales in the period; optional',
         priceType: 'Price type',
+        allPriceTypes: 'All selling price types',
         selectPriceType: 'Select a price type',
         productGroup: 'Product property',
         selectProperty: 'Select a property',

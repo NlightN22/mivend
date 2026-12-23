@@ -43,6 +43,7 @@ export interface MarketingFormValues {
     budget: string;
     targetSales: string;
     priceTypeCode: string;
+    priceTypeCodes: string[];
     facetCode: string;
     facetValueCode: string;
     percent: string;

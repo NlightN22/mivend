@@ -3,9 +3,11 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
+    MvCheckbox,
     MvDateRangeField,
     MvFormField,
     MvInput,
+    MvMultiSelect,
     MvNotice,
     MvSelect,
 } from '@mivend/ui-kit';
@@ -42,6 +44,15 @@ const err = (field: MarketingFormField): string =>
 async function submit(): Promise<void> {
     const id = await m.submit();
     if (id) emit('created', id);
+}
+const allTypes = computed(
+    () => m.priceTypes.value.length > 0 && form.priceTypeCodes.length === m.priceTypes.value.length,
+);
+
+function choosePriceTypes(codes: string[]): void {
+    form.priceTypeCodes = [...codes];
+    form.priceTypeCode = codes[0] ?? '';
+    m.clearError('priceTypeCode');
 }
 </script>
 
@@ -98,17 +109,16 @@ async function submit(): Promise<void> {
                 :error="err('priceTypeCode')"
                 required
             >
-                <MvSelect
-                    :model-value="form.priceTypeCode"
+                <MvCheckbox
+                    :model-value="allTypes"
+                    :label="t('marketing.form.allPriceTypes')"
+                    @update:model-value="choosePriceTypes($event ? m.priceTypes.value : [])"
+                />
+                <MvMultiSelect
+                    :model-value="form.priceTypeCodes"
                     :error="!!err('priceTypeCode')"
-                    :options="[
-                        { value: '', label: t('marketing.form.selectPriceType') },
-                        ...m.priceTypes.value.map(p => ({ value: p, label: p })),
-                    ]"
-                    @update:model-value="
-                        form.priceTypeCode = $event;
-                        m.clearError('priceTypeCode');
-                    "
+                    :options="m.priceTypes.value.map(p => ({ value: p, label: p }))"
+                    @update:model-value="choosePriceTypes"
                 />
             </MvFormField>
             <MvFormField

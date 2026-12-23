@@ -132,7 +132,7 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
                         <dd>{{ groupName || '—' }}</dd>
                     </template>
                     <dt>{{ t('marketing.columns.priceType') }}</dt>
-                    <dd>{{ activity.priceTypeCode }}</dd>
+                    <dd>{{ activity.priceTypeCodes.join(', ') }}</dd>
                     <dt>{{ t('marketing.card.compatibility') }}</dt>
                     <dd>{{ t('marketing.card.highestDiscountWins') }}</dd>
                     <dt>{{ t('marketing.card.justification') }}</dt>

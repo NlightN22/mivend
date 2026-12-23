@@ -62,6 +62,7 @@ const activity = {
     facetCode: 'group',
     productGroup: 'group-a',
     priceTypeCode: 'price-type-wholesale',
+    priceTypeCodes: ['price-type-wholesale', 'price-type-retail'],
     counterpartyIds: ['11'],
     justification: 'seasonal',
     publishedToClient: false,
@@ -141,6 +142,7 @@ describe('MarketingActivityPage', () => {
         expect(text).toContain('7%');
         expect(text).toContain('Sales growth');
         expect(text).toContain('12,500');
+        expect(text).toContain('price-type-wholesale, price-type-retail');
         expect(text).toContain('Group A');
         expect(text).toContain('Customer Eleven');
         expect(wrapper.find('a[href="/commercial-terms/special-terms/9"]').exists()).toBe(true);
@@ -199,7 +201,7 @@ describe('MarketingActivityForm', () => {
         expect(text).toContain('Enter the name');
         expect(text).toContain('Set the start and end dates');
         expect(wrapper.find('[data-field="title"] .mv-input--error').exists()).toBe(true);
-        expect(wrapper.find('[data-field="priceTypeCode"] [aria-invalid="true"]').exists()).toBe(
+        expect(wrapper.find('[data-field="priceTypeCode"] .mv-multi-select--error').exists()).toBe(
             true,
         );
         expect(api.createMarketingActivity).not.toHaveBeenCalled();
@@ -247,6 +249,40 @@ describe('MarketingActivityForm', () => {
         });
         expect(wrapper.text()).toContain('The period has already ended');
         expect(wrapper.emitted('created')).toBeUndefined();
+    });
+
+    it('sends every chosen price type, the first as the activity type, and none extra for one', async () => {
+        api.createMarketingActivity.mockResolvedValue({ id: '9' });
+        const filed = async (codes: string[]): Promise<Record<string, unknown>> => {
+            api.createMarketingActivity.mockClear();
+            const wrapper = mount(MarketingActivityForm, { global: { plugins: [i18n] } });
+            await flushPromises();
+            const vm = wrapper.vm as unknown as { $: { setupState: Record<string, object> } };
+            Object.assign(vm.$.setupState.form, {
+                title: 'T',
+                priceTypeCode: codes[0],
+                priceTypeCodes: codes,
+                facetCode: 'group',
+                facetValueCode: 'group-a',
+                percent: '7',
+                periodFrom: '2026-12-01',
+                periodTo: '2027-01-01',
+                justification: 'why',
+                allCustomers: true,
+            });
+            await wrapper.find('form').trigger('submit');
+            await flushPromises();
+            wrapper.unmount();
+            return api.createMarketingActivity.mock.calls[0][0] as Record<string, unknown>;
+        };
+        expect(await filed(['price-type-retail', 'price-type-vip'])).toMatchObject({
+            priceTypeCode: 'price-type-retail',
+            priceTypeCodes: ['price-type-retail', 'price-type-vip'],
+        });
+        expect(await filed(['price-type-vip'])).toMatchObject({
+            priceTypeCode: 'price-type-vip',
+            priceTypeCodes: null,
+        });
     });
 
     it('offers a viewer without the client right no participant picker and sends no customer', async () => {

@@ -129,6 +129,7 @@ export default {
         targetSales: 'План продаж',
         targetSalesHint: 'Плановые продажи за период; необязательно',
         priceType: 'Тип цены',
+        allPriceTypes: 'Все типы цен продажи',
         selectPriceType: 'Выберите тип цены',
         productGroup: 'Свойство товара',
         selectProperty: 'Выберите свойство',

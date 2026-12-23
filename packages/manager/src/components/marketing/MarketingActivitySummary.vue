@@ -53,7 +53,10 @@ const lines = computed(() => {
             label: t('marketing.columns.productGroup'),
             value: facet ? [facet.name, value?.label].filter(Boolean).join(': ') : '',
         },
-        { label: t('marketing.columns.priceType'), value: f.priceTypeCode },
+        {
+            label: t('marketing.columns.priceType'),
+            value: (f.priceTypeCodes[0] ? f.priceTypeCodes : [f.priceTypeCode]).join(', '),
+        },
         {
             label: t('documentTemplates.summary.period'),
             value: `${day(f.periodFrom)} — ${day(f.periodTo)}`,

@@ -41,6 +41,7 @@ fragment MarketingActivityFields on MarketingActivity {
     facetCode
     productGroup
     priceTypeCode
+    priceTypeCodes
     counterpartyIds
     partnerNames
     justification
