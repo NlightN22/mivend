@@ -5,7 +5,9 @@ import type { LadderScale, LadderStep } from '@mivend/plugin-rebate';
 export const isPortalOrigin = (erpId: string): boolean =>
     !!erpId && (erpId.startsWith('portal-') || erpId.startsWith('seed-grant-'));
 
-// A document filed for several price types keeps one rule set per type: `<id>:type-<code>`, then the step or part suffix.
+// One rule set per price type: `<id>:type-<code>`, then the step or part suffix; codes are generated, never contain ':'.
+export const MAX_PRICE_TYPES = 50;
+
 const STEP_SUFFIX = /(:type-[^:]+)?(:(step|part)-\d+)?$/;
 
 // The chosen types, the first one being the document's own; one value or none means a single-type document.

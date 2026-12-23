@@ -17,11 +17,9 @@ import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
 import { DiscountRule } from './discount-rule.entity';
 import { assertNamedParties } from './grant-party-check';
-import { documentRuleErpId } from './ladder-rules';
+import { MAX_PRICE_TYPES, documentRuleErpId } from './ladder-rules';
 
 const MAX_STOP_REASON = 500;
-
-const MAX_PRICE_TYPES = 50;
 
 // Ends an approved grant now. The rule and the grant take the new end, so every price and floor read honours it;
 // the registry row keeps the approved period and records the stop.

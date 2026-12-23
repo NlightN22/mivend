@@ -689,3 +689,5 @@ needs no recompute.
   product, with an amount only for a rule without a threshold. A product-side filter rule is never evaluated for it. Display only.
 
 The manager portal reads these documents through the admin queries `discountSetups` and `discountSetupCounts` (read-only; statuses running, expiring-soon, upcoming, expired, inactive are disjoint). Visibility rules: "Who sees which ERP discount" in `docs/access-control.md`.
+
+An activity filed for several price types writes one rule set and one grant per type under one document id and one budget. The below-floor scan at filing reads the first type only; lines of the other types that fall under the floor are still stopped by the order floor check.

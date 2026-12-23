@@ -19,7 +19,7 @@ import {
 
 import { MarketingActivityRebateService } from './marketing-activity-rebate.service';
 import { MarketingActivityService } from './marketing-activity.service';
-import { priceTypesOf } from './ladder-rules';
+import { MAX_PRICE_TYPES, priceTypesOf } from './ladder-rules';
 import type {
     CreateMarketingActivityInput,
     MarketingActivityListOptions,
@@ -76,7 +76,11 @@ export class MarketingActivityResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { input: CreateMarketingActivityInput },
     ): Promise<MarketingActivityView> {
-        for (const code of priceTypesOf(args.input)) {
+        const codes = priceTypesOf(args.input);
+        if (codes.length > MAX_PRICE_TYPES) {
+            throw new UserInputError(`An activity can name at most ${MAX_PRICE_TYPES} price types`);
+        }
+        for (const code of codes) {
             await this.priceTypeAccess.assertCodeAllowed(ctx, code);
         }
         return this.service.create(ctx, args.input);

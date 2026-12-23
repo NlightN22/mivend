@@ -7153,6 +7153,9 @@ type MarketingActivity {
   periodFrom: DateTime!
   periodTo: DateTime!
   priceTypeCode: String!
+
+  """Every price type of the activity, the first one being priceTypeCode."""
+  priceTypeCodes: [String!]!
   productGroup: String
   publishedToClient: Boolean!
 

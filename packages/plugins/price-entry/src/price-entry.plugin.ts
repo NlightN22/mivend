@@ -25,6 +25,7 @@ import { marketingBudgetProcess } from './marketing-budget.process';
 import { marketingBudgetProviders } from './marketing-budget.providers';
 import { MarketingActivityRebateService } from './marketing-activity-rebate.service';
 import { MarketingActivityResolver } from './marketing-activity.resolver';
+import { MarketingActivityPriceTypesResolver } from './marketing-activity-price-types.resolver';
 import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
 import { marketingActivitySchema } from './marketing-activity.schema';
 import { MarketingActivityService } from './marketing-activity.service';
@@ -157,6 +158,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
             RegistryClientNamesResolver,
             GrantClientNamesResolver,
             MarketingActivityResolver,
+            MarketingActivityPriceTypesResolver,
             OrderLineDiscountAdminResolver,
             DiscountSetupResolver,
             PriceDecisionTraceResolver,
