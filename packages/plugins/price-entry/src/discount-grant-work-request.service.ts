@@ -208,7 +208,7 @@ export class DiscountGrantWorkRequestService {
                 initiatorAdministratorId: initiator?.id ?? null,
                 title: input.title?.trim() || null,
                 allowsBelowFloor: needsFloorApproval,
-                floorRequired: needsFloorApproval ? ids.length : 0,
+                floorRequired: needsFloorApproval ? 1 : 0,
                 contractCommitmentId: commitment?.id ?? null,
                 commitmentExceptionReason: input.commitmentExceptionReason?.trim() || null,
             }),

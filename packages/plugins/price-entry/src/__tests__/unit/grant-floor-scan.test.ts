@@ -49,7 +49,9 @@ describe('classifyFloorLines', () => {
     });
 
     it('carries the rebate reserve and its agreements of the flagged position', () => {
-        const rebateRefs = [{ number: '7001', ratePercent: 10 }];
+        const rebateRefs = [
+            { number: '7001', ratePercent: 10, uuid: 'u7001', kind: 'agreement' as const },
+        ];
         const details = new Map([
             ['1', { floorPrice: 9_500, purchasePrice: 8_000, rebateReserve: 500, rebateRefs }],
         ]);

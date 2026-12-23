@@ -5,7 +5,7 @@ import { buildFloorRequestBody } from '../../floor-request-body';
 import { buildGrantFloorBody } from '../../grant/grant-floor-request-body';
 import { approvalBodyViolations } from '../../request-contract/request-contract';
 
-const options = { sourceId: 'mivend' };
+const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
 const floorFacts = {
     orderUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
     orderCode: '100200',
@@ -50,11 +50,21 @@ describe('floor breakdown and applied discounts', () => {
     });
 
     it('splits the floor into the purchase part and the rebate reserve, and sends the agreements', () => {
-        const refs = [{ number: '7001', ratePercent: 10 }];
-        expect(floorBreakdownOf(1_000, { reserve: 100, refs })).toEqual({
+        const refs = [
+            { number: '7001', ratePercent: 10, uuid: 'u7001', kind: 'agreement' as const },
+        ];
+        expect(
+            floorBreakdownOf(1_000, { reserve: 100, refs }, 'https://manager.example.com'),
+        ).toEqual({
             purchasePart: 900,
             maxRebateReserve: 100,
-            rebateRefs: refs,
+            rebateRefs: [
+                {
+                    number: '7001',
+                    ratePercent: 10,
+                    url: 'https://manager.example.com/commercial-terms/rebate-agreements/u7001',
+                },
+            ],
         });
         expect(floorBreakdownOf(1_000, { reserve: 0, refs })).toEqual({
             purchasePart: 1_000,
@@ -71,7 +81,17 @@ describe('floor breakdown and applied discounts', () => {
         );
         expect(body.lines[0]).toMatchObject({
             floorPrice: 88,
-            floorBreakdown: { purchasePart: 8_000, maxRebateReserve: 800, rebateRefs: refs },
+            floorBreakdown: {
+                purchasePart: 8_000,
+                maxRebateReserve: 800,
+                rebateRefs: [
+                    {
+                        number: '7001',
+                        ratePercent: 10,
+                        url: 'https://manager.example.com/commercial-terms/rebate-agreements/u7001',
+                    },
+                ],
+            },
         });
         expect(approvalBodyViolations(body)).toEqual([]);
     });
@@ -111,7 +131,7 @@ describe('floor breakdown and applied discounts', () => {
                 number: '0010000012',
                 initiatorErpId: 'staff-1',
                 currency: 'RUB',
-                counterparty: { id: 5, erpId: 'cp-1', name: 'Customer 1' },
+                counterparties: [{ id: 5, erpId: 'cp-1', name: 'Customer 1' }],
                 lines: [
                     {
                         productId: 'p-1',
@@ -121,7 +141,14 @@ describe('floor breakdown and applied discounts', () => {
                         floorPrice: 8_800,
                         purchasePrice: 7_000,
                         rebateReserve: 800,
-                        rebateRefs: [{ number: '7001', ratePercent: 9 }],
+                        rebateRefs: [
+                            {
+                                number: '7001',
+                                ratePercent: 9,
+                                uuid: 'u7001',
+                                kind: 'agreement' as const,
+                            },
+                        ],
                         reason: 'below-floor',
                     },
                 ],
@@ -131,7 +158,13 @@ describe('floor breakdown and applied discounts', () => {
         expect(body.lines[0].floorBreakdown).toEqual({
             purchasePart: 8_000,
             maxRebateReserve: 800,
-            rebateRefs: [{ number: '7001', ratePercent: 9 }],
+            rebateRefs: [
+                {
+                    number: '7001',
+                    ratePercent: 9,
+                    url: 'https://manager.example.com/commercial-terms/rebate-agreements/u7001',
+                },
+            ],
         });
         expect(approvalBodyViolations(body)).toEqual([]);
     });
@@ -143,7 +176,7 @@ describe('floor breakdown and applied discounts', () => {
             number: '0010000012',
             initiatorErpId: 'staff-1',
             currency: 'RUB',
-            counterparty: { id: 5, erpId: 'cp-1', name: 'Customer 1' },
+            counterparties: [{ id: 5, erpId: 'cp-1', name: 'Customer 1' }],
             lines: [
                 {
                     productId: 'p-1',

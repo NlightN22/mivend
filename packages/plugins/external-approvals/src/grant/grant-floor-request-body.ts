@@ -1,5 +1,5 @@
 import { counterpartyPart, initiatorFor, kopecksToDecimal } from '../credit-request-body';
-import { floorBreakdownOf } from '../floor-breakdown';
+import { floorBreakdownOf, type RebateRefFact } from '../floor-breakdown';
 import { floorDiscountPercent } from '../floor-request-body';
 import type { FloorApprovalBody } from '../floor-request-body';
 import { documentNumberOf, httpsLink } from '../request-links';
@@ -13,7 +13,7 @@ export interface GrantFloorLineFacts {
     floorPrice: number | null;
     purchasePrice: number | null;
     rebateReserve?: number;
-    rebateRefs?: Array<{ number: string; ratePercent: number }>;
+    rebateRefs?: RebateRefFact[];
     reason: 'below-floor' | 'no-floor';
 }
 
@@ -24,13 +24,12 @@ export interface GrantFloorFacts {
     number: string;
     initiatorErpId: string;
     currency: string;
-    counterparty: { id: number; erpId: string; name: string };
+    counterparties: Array<{ id: number; erpId: string; name: string }>;
     lines: GrantFloorLineFacts[];
 }
 
-// The approvals service keys an approval by (source, type, documentId) and a newer version cancels the open one, so each counterparty gets its own stable documentId.
-export const floorDocumentKey = (grantRequestUuid: string, counterpartyId: number): string =>
-    `${grantRequestUuid}:${counterpartyId}`;
+// One floor approval per grant document: the service keys it by (source, type, documentId) and a newer version cancels the open one.
+export const floorDocumentKey = (grantRequestUuid: string): string => `${grantRequestUuid}:floor`;
 
 // The same body as an order's floor approval; a grant has no quantity, so a line asks about one unit.
 export function buildGrantFloorBody(
@@ -42,17 +41,14 @@ export function buildGrantFloorBody(
     return {
         source: options.sourceId,
         approvalType: FLOOR_APPROVAL_TYPE,
-        documentId: floorDocumentKey(facts.grantRequestUuid, facts.counterparty.id),
+        documentId: floorDocumentKey(facts.grantRequestUuid),
         documentVersion: facts.version,
         documentKind: 'discount-grant',
         initiator: initiatorFor(facts.initiatorErpId),
         ...(documentNumber && { documentNumber }),
         ...(documentUrl && { documentUrl }),
-        counterparty: counterpartyPart(
-            facts.counterparty.erpId,
-            facts.counterparty.name,
-            facts.counterparty.id,
-            options.managerPublicUrl,
+        counterparties: facts.counterparties.map(c =>
+            counterpartyPart(c.erpId, c.name, c.id, options.managerPublicUrl),
         ),
         currency: facts.currency,
         lines: facts.lines.map(l => ({
@@ -67,10 +63,14 @@ export function buildGrantFloorBody(
             ...(l.purchasePrice !== null && { purchasePrice: kopecksToDecimal(l.purchasePrice) }),
             ...(l.reason === 'below-floor' &&
                 l.floorPrice !== null && {
-                    floorBreakdown: floorBreakdownOf(l.floorPrice, {
-                        reserve: l.rebateReserve,
-                        refs: l.rebateRefs,
-                    }),
+                    floorBreakdown: floorBreakdownOf(
+                        l.floorPrice,
+                        {
+                            reserve: l.rebateReserve,
+                            refs: l.rebateRefs,
+                        },
+                        options.managerPublicUrl,
+                    ),
                 }),
         })),
     };

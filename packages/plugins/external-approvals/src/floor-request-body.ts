@@ -24,7 +24,9 @@ export interface FloorApprovalBody extends TurnoverLinks {
     documentNumber?: string;
     // Contract 6.20.0: absent means an order; the approver's card words the document by it.
     documentKind?: 'order' | 'discount-grant';
-    counterparty: CounterpartyPart;
+    counterparty?: CounterpartyPart;
+    // One approval for a document on several counterparties (contract 8.0.0); never together with counterparty.
+    counterparties?: CounterpartyPart[];
     currency: string;
     documentUrl?: string;
     lines: Array<{
@@ -99,10 +101,14 @@ export function buildFloorRequestBody(
                 : { reason: 'below-floor' as const, floorPrice: kopecksToDecimal(l.floorPrice) }),
             ...(l.purchasePrice !== null && { purchasePrice: kopecksToDecimal(l.purchasePrice) }),
             ...(l.floorPrice !== null && {
-                floorBreakdown: floorBreakdownOf(l.floorPrice, {
-                    reserve: l.rebateReserve,
-                    refs: l.rebateRefs,
-                }),
+                floorBreakdown: floorBreakdownOf(
+                    l.floorPrice,
+                    {
+                        reserve: l.rebateReserve,
+                        refs: l.rebateRefs,
+                    },
+                    options.managerPublicUrl,
+                ),
             }),
             ...(l.appliedDiscounts?.length && { appliedDiscounts: l.appliedDiscounts }),
             ...(purchasesOf(l.purchases) && { purchases: purchasesOf(l.purchases) }),

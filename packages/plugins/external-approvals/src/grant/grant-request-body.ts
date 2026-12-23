@@ -1,4 +1,4 @@
-import { documentNumberOf, httpsLink } from '../request-links';
+import { customerUrlFor, documentNumberOf, httpsLink } from '../request-links';
 import { grantBenefitNote, type GrantBenefitFacts } from './grant-benefit-note';
 import { grantFactsBlock, type GrantApproverFacts } from './grant-facts';
 import type { UserRef } from '../types';
@@ -14,7 +14,7 @@ export interface GrantFacts {
     ruleErpId: string;
     percent: number;
     validTo: string;
-    counterparties: Array<{ erpId: string; name: string }>;
+    counterparties: Array<{ id: number; erpId: string; name: string }>;
     justification: string;
     commitmentMissAction?: string | null;
     supersedesDiscountRuleId: string | null;
@@ -63,7 +63,7 @@ export interface GrantRequestBody {
         fixedPrice?: { amount: number; currency: string };
         unmetConsequence?: UnmetConsequence;
         validTo: string;
-        counterparties?: Array<{ id: string; name: string }>;
+        counterparties?: Array<{ id: string; name: string; url?: string }>;
         justification: string;
         supersedesDiscountRuleId?: string;
         facts?: GrantApproverFacts;
@@ -99,10 +99,14 @@ export function buildGrantRequestBody(
             ...(unmet && { unmetConsequence: unmet }),
             validTo: facts.validTo,
             ...(facts.counterparties.length > 0 && {
-                counterparties: facts.counterparties.map(c => ({
-                    id: c.erpId,
-                    name: c.name.trim().slice(0, 200) || c.erpId.slice(0, 200),
-                })),
+                counterparties: facts.counterparties.map(c => {
+                    const url = customerUrlFor(options.managerPublicUrl, c.id);
+                    return {
+                        id: c.erpId,
+                        name: c.name.trim().slice(0, 200) || c.erpId.slice(0, 200),
+                        ...(url && { url }),
+                    };
+                }),
             }),
             justification: justificationOf(facts),
             ...(facts.supersedesDiscountRuleId && {

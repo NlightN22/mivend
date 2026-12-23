@@ -28,7 +28,22 @@ describe('FloorPriceService.forVariants', () => {
         const reserve = {
             unitReserves: vi.fn(
                 async () =>
-                    new Map([['v1', { reserve: 7, refs: [{ number: '12', ratePercent: 5 }] }]]),
+                    new Map([
+                        [
+                            'v1',
+                            {
+                                reserve: 7,
+                                refs: [
+                                    {
+                                        number: '12',
+                                        ratePercent: 5,
+                                        uuid: 'u12',
+                                        kind: 'agreement' as const,
+                                    },
+                                ],
+                            },
+                        ],
+                    ]),
             ),
         };
         const purchase = new Map([
@@ -43,7 +58,7 @@ describe('FloorPriceService.forVariants', () => {
         expect(details.get('v1')).toMatchObject({
             floorPrice: 157,
             rebateReserve: 7,
-            rebateRefs: [{ number: '12', ratePercent: 5 }],
+            rebateRefs: [{ number: '12', ratePercent: 5, uuid: 'u12', kind: 'agreement' as const }],
         });
         expect(details.get('v2')).toMatchObject({ rebateReserve: 0, rebateRefs: [] });
         expect(reserve.unitReserves).toHaveBeenCalledWith(

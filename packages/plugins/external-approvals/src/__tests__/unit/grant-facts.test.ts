@@ -12,12 +12,12 @@ const facts: GrantFacts = {
     ruleErpId: 'portal-6f1c2b9e',
     percent: 7,
     validTo: '2026-12-31',
-    counterparties: [{ erpId: 'cp-1', name: 'Customer 1' }],
+    counterparties: [{ id: 1, erpId: 'cp-1', name: 'Customer 1' }],
     justification: 'Volume held steady',
     supersedesDiscountRuleId: null,
     initiatorErpId: 'staff-1',
 };
-const options = { sourceId: 'mivend' };
+const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
 
 describe('approver fact helpers', () => {
     it('reads decimal amounts as whole minor units without floats', () => {

@@ -190,8 +190,8 @@ describe('rebate reserve (integration, real Postgres)', () => {
         await agreement(A2, [2, 5]);
         const refs = (await provider.unitReserves(ctx, [10], bases)).get('1')?.refs ?? [];
         expect([...refs].sort((a, b) => a.number.localeCompare(b.number))).toEqual([
-            { number: A1.slice(-2), ratePercent: 10 },
-            { number: A2.slice(-2), ratePercent: 5 },
+            { number: A1.slice(-2), ratePercent: 10, uuid: A1, kind: 'agreement' },
+            { number: A2.slice(-2), ratePercent: 5, uuid: A2, kind: 'agreement' },
         ]);
     });
 
@@ -251,7 +251,11 @@ describe('rebate reserve (integration, real Postgres)', () => {
             `INSERT INTO rebate_program_participation ("programUuid", "partnerUuid", status) VALUES ($1, $2, 'joined')`,
             [PROGRAM, PARTNER],
         );
-        expect((await provider.unitReserves(ctx, [10], bases)).get('1')?.reserve).toBe(100);
+        const unit = (await provider.unitReserves(ctx, [10], bases)).get('1');
+        expect(unit?.reserve).toBe(100);
+        expect(unit?.refs).toEqual([
+            { number: '7', ratePercent: 10, uuid: PROGRAM, kind: 'program' },
+        ]);
     });
 
     describe('a rebate document that allows prices below the floor (#529)', () => {

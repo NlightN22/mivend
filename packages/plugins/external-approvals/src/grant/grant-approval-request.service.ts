@@ -12,6 +12,7 @@ import { ExternalGrantApprovalRequest } from '../entities/external-grant-approva
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import { buildGrantFloorBody, floorDocumentKey } from './grant-floor-request-body';
+import type { RebateRefFact } from '../floor-breakdown';
 import type { GrantFloorLineFacts } from './grant-floor-request-body';
 import type { GrantBenefitFacts } from './grant-benefit-note';
 import { GrantFactsService } from './grant-facts.service';
@@ -54,7 +55,7 @@ interface FloorLine {
     floorPrice: number | null;
     purchasePrice: number | null;
     rebateReserve?: number;
-    rebateRefs?: Array<{ number: string; ratePercent: number }>;
+    rebateRefs?: RebateRefFact[];
     reason: 'below-floor' | 'no-floor';
 }
 
@@ -107,7 +108,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 percent: row.payload.approvalPercent ?? row.payload.percent,
                 benefit: await this.benefitOf(ctx, row.payload),
                 validTo: new Date(row.payload.validTo).toISOString().slice(0, 10),
-                counterparties: counterparties.map(c => ({ erpId: c.erpId, name: c.name })),
+                counterparties,
                 justification: row.payload.justification,
                 commitmentMissAction: row.payload.commitmentMissAction,
                 supersedesDiscountRuleId: row.payload.supersedesDiscountRuleId,
@@ -155,7 +156,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
         }
     }
 
-    // One price.below-floor approval per counterparty, filed in the same transaction as the grant's own request.
+    // One price.below-floor approval for the whole document, filed in the same transaction as the grant's own request.
     private async enqueueFloor(
         ctx: RequestContext,
         grantRequestId: number,
@@ -188,40 +189,38 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
             sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
             managerPublicUrl: this.options.managerPublicUrl,
         };
-        const repo = this.connection.getRepository(ctx, ExternalGrantApprovalRequest);
-        for (const counterparty of counterparties) {
-            const body = buildGrantFloorBody(
-                {
-                    documentPath,
-                    grantRequestUuid: row.uuid,
-                    version: row.version,
-                    number: row.number,
-                    initiatorErpId: row.initiatorErpId,
-                    currency: ctx.channel.defaultCurrencyCode,
-                    counterparty,
-                    lines,
-                },
-                options,
-            );
-            await repo
-                .createQueryBuilder()
-                .insert()
-                .values({
-                    uuid: randomUUID(),
-                    grantRequestId,
-                    documentUuid: row.uuid,
-                    documentVersion: row.version,
-                    component: 'floor',
-                    counterpartyId: counterparty.id,
-                    documentKey: floorDocumentKey(row.uuid, counterparty.id),
-                    requestBody: body as never,
-                    idempotencyKey: randomUUID(),
-                    status: 'queued',
-                    nextRetryAt: new Date(),
-                })
-                .orIgnore()
-                .execute();
-        }
+        const body = buildGrantFloorBody(
+            {
+                documentPath,
+                grantRequestUuid: row.uuid,
+                version: row.version,
+                number: row.number,
+                initiatorErpId: row.initiatorErpId,
+                currency: ctx.channel.defaultCurrencyCode,
+                counterparties,
+                lines,
+            },
+            options,
+        );
+        await this.connection
+            .getRepository(ctx, ExternalGrantApprovalRequest)
+            .createQueryBuilder()
+            .insert()
+            .values({
+                uuid: randomUUID(),
+                grantRequestId,
+                documentUuid: row.uuid,
+                documentVersion: row.version,
+                component: 'floor',
+                counterpartyId: 0,
+                documentKey: floorDocumentKey(row.uuid),
+                requestBody: body as never,
+                idempotencyKey: randomUUID(),
+                status: 'queued',
+                nextRetryAt: new Date(),
+            })
+            .orIgnore()
+            .execute();
     }
 
     private async benefitOf(

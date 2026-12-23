@@ -8,7 +8,7 @@
     "title": "FloorApprovalLines",
     "description": "Manually maintained neutral copy of the price.below-floor request fields. The yaml itself was not available when the final contract shipped.",
     "type": "object",
-    "required": ["approvalType", "lines", "initiator", "counterparty", "currency"],
+    "required": ["approvalType", "lines", "initiator", "currency"],
     "properties": {
         "approvalType": { "const": "price.below-floor" },
         "initiator": { "type": "object", "required": ["system", "id"] },

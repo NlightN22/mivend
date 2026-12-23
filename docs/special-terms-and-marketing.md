@@ -35,7 +35,7 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 
 ## Grant below the floor
 
-- A grant may ask for a price below the floor for one product group or facet value and 1 to 20 named customers
+- A grant may ask for a price below the floor for one product group or facet value and 1 to 200 named customers, one floor approval for the whole document
   (never company-wide). Zero price is refused.
 - Scan limits: at most 200 lines under the floor and 5000 variants per request.
 - One `price.below-floor` approval per customer, document id `<requestUuid>:<counterpartyId>`, document kind

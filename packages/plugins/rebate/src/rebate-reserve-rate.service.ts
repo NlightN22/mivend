@@ -18,6 +18,8 @@ export class RebateReserveUnreadableError extends Error {
 export interface RebateReserveRef {
     number: string;
     ratePercent: number;
+    uuid: string;
+    kind: 'agreement' | 'program';
 }
 
 export interface RebateReserveRate {
@@ -29,6 +31,8 @@ interface LiveDocument {
     scale: RebateScaleStep[];
     goodsScopeUuid: string | null;
     label: string;
+    uuid: string;
+    kind: RebateReserveRef['kind'];
 }
 
 // The highest scale step is the most the partner can still earn; rates are whole millionths of the sale price.
@@ -86,7 +90,12 @@ export class RebateReserveRateService {
                     if (covered.has(productId)) {
                         const sum = sums.get(variantId) ?? { ppm: 0, refs: [] };
                         sum.ppm += ppm;
-                        sum.refs.push({ number: doc.label, ratePercent: ppm / PPM_PER_PERCENT });
+                        sum.refs.push({
+                            number: doc.label,
+                            ratePercent: ppm / PPM_PER_PERCENT,
+                            uuid: doc.uuid,
+                            kind: doc.kind,
+                        });
                         sums.set(variantId, sum);
                     }
                 }
@@ -112,10 +121,14 @@ export class RebateReserveRateService {
             [partnerUuid],
             MAX_DOCUMENTS,
         );
-        const programs = await ctxQueryBounded<{ number: string; scale: RebateScaleStep[] }>(
+        const programs = await ctxQueryBounded<{
+            number: string;
+            uuid: string;
+            scale: RebateScaleStep[];
+        }>(
             this.connection,
             ctx,
-            `SELECT g.number, g.scale FROM rebate_program g
+            `SELECT g.number, g.uuid, g.scale FROM rebate_program g
                JOIN rebate_program_participation pp ON pp."programUuid" = g.uuid
               WHERE pp."partnerUuid" = $1 AND pp.status = 'joined' AND g.status IN ('active', 'suspended')
                 AND g."periodFrom" <= current_date AND g."periodTo" >= current_date`,
@@ -131,8 +144,16 @@ export class RebateReserveRateService {
                 scale: a.scale,
                 goodsScopeUuid: goodsScopes.get(a.uuid) ?? null,
                 label: a.number,
+                uuid: a.uuid,
+                kind: 'agreement' as const,
             })),
-            ...programs.map(p => ({ scale: p.scale, goodsScopeUuid: null, label: p.number })),
+            ...programs.map(p => ({
+                scale: p.scale,
+                goodsScopeUuid: null,
+                label: p.number,
+                uuid: p.uuid,
+                kind: 'program' as const,
+            })),
         ];
     }
 

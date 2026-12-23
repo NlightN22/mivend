@@ -206,6 +206,18 @@ function reservationRules(body: Rec): string[] {
     return problems;
 }
 
+function belowFloorRules(body: Rec): string[] {
+    const counterparties = list(body.counterparties);
+    const problems: string[] = [];
+    if (body.counterparty !== undefined && counterparties.length > 0) {
+        problems.push('counterparty and counterparties must not be sent together');
+    }
+    if (duplicates(counterparties.map(c => text(c.id)))) {
+        problems.push('counterparties repeats a counterparty');
+    }
+    return problems;
+}
+
 function transferRules(body: Rec): string[] {
     const transfer = isRec(body.territoryTransfer) ? body.territoryTransfer : {};
     const from = isRec(transfer.fromTerritory) ? transfer.fromTerritory : {};
@@ -239,6 +251,8 @@ function productTransferRules(body: Rec): string[] {
 export function crossFieldProblems(body: unknown, now: Date = new Date()): string[] {
     if (!isRec(body)) return [];
     switch (body.approvalType) {
+        case 'price.below-floor':
+            return belowFloorRules(body);
         case 'discount.above-limit':
             return discountRules(body);
         case 'discount.grant':

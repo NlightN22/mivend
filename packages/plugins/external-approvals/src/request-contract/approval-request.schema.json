@@ -162,6 +162,7 @@
                         "documentKind",
                         "initiator",
                         "counterparty",
+                        "counterparties",
                         "currency",
                         "documentUrl",
                         "links",

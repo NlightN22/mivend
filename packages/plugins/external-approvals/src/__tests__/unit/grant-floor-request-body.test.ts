@@ -20,7 +20,7 @@ const facts = (over: Partial<GrantFloorFacts> = {}): GrantFloorFacts => ({
     number: '1042',
     initiatorErpId: 'manager-erp-1',
     currency: 'RUB',
-    counterparty: { id: 77, erpId: 'counterparty-erp-1', name: 'Customer 123 LLC' },
+    counterparties: [{ id: 77, erpId: 'counterparty-erp-1', name: 'Customer 123 LLC' }],
     lines: [
         {
             productId: 'product-erp-1',
@@ -47,16 +47,22 @@ const facts = (over: Partial<GrantFloorFacts> = {}): GrantFloorFacts => ({
 describe('the floor approval body of a grant', () => {
     const body = buildGrantFloorBody(facts(), bodyOptions);
 
-    it('keeps the contract of an order floor approval with a stable per counterparty document id', () => {
+    it('keeps the contract of an order floor approval with one document id per grant', () => {
         expect(body).toMatchObject({
             source: 'mivend',
             approvalType: 'price.below-floor',
-            documentId: `${UUID}:77`,
+            documentId: `${UUID}:floor`,
             documentVersion: 1,
             documentNumber: '1042',
             documentKind: 'discount-grant',
             initiator: { system: 'erp', id: 'manager-erp-1' },
-            counterparty: { id: 'counterparty-erp-1', name: 'Customer 123 LLC' },
+            counterparties: [
+                {
+                    id: 'counterparty-erp-1',
+                    name: 'Customer 123 LLC',
+                    url: 'https://manager.example.com/customers/77',
+                },
+            ],
             currency: 'RUB',
             documentUrl: 'https://manager.example.com/discounts',
         });
@@ -115,7 +121,9 @@ describe('the document kind', () => {
                 discountRuleId: 'r',
                 percent: 5,
                 validTo: '2099-01-01',
-                counterparties: [{ id: 'c', name: 'C' }],
+                counterparties: [
+                    { id: 'c', name: 'C', url: 'https://manager.example.com/customers/1' },
+                ],
                 justification: 'j',
             },
         };
@@ -126,15 +134,37 @@ describe('the document kind', () => {
     });
 });
 
+describe('the counterparties of a floor document (contract 8.0.0)', () => {
+    it('lists every counterparty with its page, never together with counterparty', () => {
+        const two = facts({
+            counterparties: [
+                { id: 1, erpId: 'cp-1', name: 'One' },
+                { id: 2, erpId: 'cp-2', name: 'Two' },
+            ],
+        });
+        const body = buildGrantFloorBody(two, bodyOptions);
+        expect(body.counterparties?.map(c => c.url)).toEqual([
+            'https://manager.example.com/customers/1',
+            'https://manager.example.com/customers/2',
+        ]);
+        expect(approvalBodyViolations(body)).toEqual([]);
+        const both = { ...body, counterparty: { id: 'cp-1', name: 'One' } };
+        expect(approvalBodyViolations(both).join(' ')).toContain('must not be sent together');
+        const twice = {
+            ...body,
+            counterparties: [body.counterparties![0], body.counterparties![0]],
+        };
+        expect(approvalBodyViolations(twice).join(' ')).toContain('repeats a counterparty');
+    });
+});
+
 describe('the document id', () => {
-    it('is different for each counterparty, the same for each version, and short enough', () => {
-        const a = floorDocumentKey(UUID, 1);
-        const b = floorDocumentKey(UUID, 2);
-        expect(a).not.toBe(b);
+    it('is one per grant document, the same for each version, and short enough', () => {
+        expect(floorDocumentKey(UUID)).toBe(`${UUID}:floor`);
         expect(buildGrantFloorBody(facts({ version: 3 }), bodyOptions).documentId).toBe(
-            floorDocumentKey(UUID, 77),
+            floorDocumentKey(UUID),
         );
-        expect(floorDocumentKey(UUID, 2_147_483_647).length).toBeLessThanOrEqual(128);
+        expect(floorDocumentKey(UUID).length).toBeLessThanOrEqual(128);
     });
 
     it('links the page of the grant when its path is known', () => {

@@ -63,7 +63,7 @@ function bodyOf(d: VariantFloorDetails): FloorApprovalBody {
             ],
         },
         1,
-        { sourceId: 'mivend' },
+        { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
     );
 }
 
@@ -138,7 +138,13 @@ describe('floor breakdown facts carry the rebate reserve (integration, real Post
             floorBreakdown: {
                 purchasePart: 900,
                 maxRebateReserve: 100,
-                rebateRefs: [{ number: '7001', ratePercent: 10 }],
+                rebateRefs: [
+                    {
+                        number: '7001',
+                        ratePercent: 10,
+                        url: `https://manager.example.com/commercial-terms/rebate-agreements/${AGREEMENT}`,
+                    },
+                ],
             },
         });
         expect(approvalBodyViolations(body)).toEqual([]);

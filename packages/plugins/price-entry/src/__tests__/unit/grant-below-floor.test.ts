@@ -30,11 +30,13 @@ describe('grant below the floor price: filing rules', () => {
         expect(scanFn).not.toHaveBeenCalled();
     });
 
-    it('refuses a company-wide grant and more than twenty counterparties', async () => {
+    it('refuses a company-wide grant and more than the 200 one approval carries', async () => {
         const { service } = setup({ outcome: 'ok', lines: [] });
-        await expect(service.plan(ctx, input(), [])).rejects.toThrow(/1 to 20 counterparties/);
-        await expect(service.plan(ctx, input(), ids(21))).rejects.toThrow(/1 to 20 counterparties/);
-        await expect(service.plan(ctx, input(), ids(20))).resolves.toEqual([]);
+        await expect(service.plan(ctx, input(), [])).rejects.toThrow(/1 to 200 counterparties/);
+        await expect(service.plan(ctx, input(), ids(201))).rejects.toThrow(
+            /1 to 200 counterparties/,
+        );
+        await expect(service.plan(ctx, input(), ids(200))).resolves.toEqual([]);
     });
 
     it('refuses a grant without a product group: the whole assortment is not a scope', async () => {

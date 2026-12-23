@@ -14,7 +14,7 @@ import {
 } from './grant-approval-harness';
 import type { GrantHarness } from './grant-approval-harness';
 
-// Real Postgres: one grant approval plus one floor approval per counterparty, applied under the request lock.
+// Real Postgres: one grant approval plus one floor approval for the whole document, applied under the request lock.
 const ctx = {
     ...baseCtx,
     channel: { defaultCurrencyCode: 'RUB' },
@@ -146,47 +146,53 @@ const grants = (): Promise<Array<Row>> =>
     h.dataSource.query(`SELECT number, "allowsBelowFloor" FROM discount_grant`);
 
 describe('filing a grant below the floor', () => {
-    it('queues the grant approval and one floor approval per counterparty, each with its own stable document id', async () => {
+    it('queues the grant approval and one floor approval for the whole document, listing every counterparty', async () => {
         const { requestId, uuid } = await fileBelowFloor();
         const all = await rows();
-        expect(all.map(r => [r.component, r.counterpartyId > 0])).toEqual([
-            ['grant', false],
-            ['floor', true],
-            ['floor', true],
+        expect(all.map(r => [r.component, r.counterpartyId])).toEqual([
+            ['grant', 0],
+            ['floor', 0],
         ]);
-        const floor = all.filter(r => r.component === 'floor');
-        expect(new Set(floor.map(r => r.documentKey)).size).toBe(2);
-        for (const r of floor) {
-            expect(r.documentKey).toBe(`${uuid}:${r.counterpartyId}`);
-            expect(r.requestBody).toMatchObject({
-                approvalType: 'price.below-floor',
-                documentId: r.documentKey,
-                currency: 'RUB',
-                counterparty: { id: expect.stringMatching(/^cp-/) },
-                lines: [
-                    {
-                        productId: 'p-erp-1',
-                        productName: 'Bolt',
-                        quantity: 1,
-                        price: 93,
-                        reason: 'below-floor',
-                        floorPrice: 95,
-                        purchasePrice: 76,
-                    },
-                    {
-                        productId: 'p-erp-2',
-                        productName: 'Nut',
-                        quantity: 1,
-                        price: 93,
-                        reason: 'no-floor',
-                    },
-                ],
-            });
-            expect(r.requestBody.lines[1]).not.toHaveProperty('floorPrice');
-        }
+        const floor = all[1];
+        expect(floor.documentKey).toBe(`${uuid}:floor`);
+        expect(floor.requestBody).toMatchObject({
+            approvalType: 'price.below-floor',
+            documentId: floor.documentKey,
+            currency: 'RUB',
+            counterparties: [
+                {
+                    id: expect.stringMatching(/^cp-/),
+                    url: expect.stringMatching(/^https:\/\/.*\/customers\/\d+$/),
+                },
+                {
+                    id: expect.stringMatching(/^cp-/),
+                    url: expect.stringMatching(/^https:\/\/.*\/customers\/\d+$/),
+                },
+            ],
+            lines: [
+                {
+                    productId: 'p-erp-1',
+                    productName: 'Bolt',
+                    quantity: 1,
+                    price: 93,
+                    reason: 'below-floor',
+                    floorPrice: 95,
+                    purchasePrice: 76,
+                },
+                {
+                    productId: 'p-erp-2',
+                    productName: 'Nut',
+                    quantity: 1,
+                    price: 93,
+                    reason: 'no-floor',
+                },
+            ],
+        });
+        expect(floor.requestBody).not.toHaveProperty('counterparty');
+        expect(floor.requestBody.lines[1]).not.toHaveProperty('floorPrice');
         expect(await requestState(requestId)).toMatchObject({
             status: 'submitted',
-            floorRequired: 2,
+            floorRequired: 1,
             allowsBelowFloor: true,
         });
     });
@@ -219,15 +225,13 @@ describe('filing a grant below the floor', () => {
 });
 
 describe('the grant applies only when every approval is approved', () => {
-    it('waits for the floor approvals after the grant approval, then applies once with the flag', async () => {
+    it('waits for the floor approval after the grant approval, then applies once with the flag', async () => {
         const { requestId } = await fileBelowFloor();
-        const [grantRow, floor1, floor2] = await rows();
+        const [grantRow, floor1] = await rows();
         expect(await approve(grantRow)).toBe('applied');
         expect((await requestState(requestId)).status).toBe('submitted');
         expect(await grants()).toHaveLength(0);
         expect(await approve(floor1)).toBe('applied');
-        expect(await grants()).toHaveLength(0);
-        expect(await approve(floor2)).toBe('applied');
         expect((await requestState(requestId)).status).toBe('approved');
         expect(await grants()).toMatchObject([{ allowsBelowFloor: true }]);
         expect(await floorLines()).toEqual([
@@ -238,8 +242,7 @@ describe('the grant applies only when every approval is approved', () => {
 
     it('does not depend on the order of the results', async () => {
         const { requestId } = await fileBelowFloor();
-        const [grantRow, floor1, floor2] = await rows();
-        await approve(floor2);
+        const [grantRow, floor1] = await rows();
         await approve(floor1);
         expect(await grants()).toHaveLength(0);
         await approve(grantRow);
@@ -249,11 +252,10 @@ describe('the grant applies only when every approval is approved', () => {
 
     it('a refused floor approval settles the request at once; later approvals change nothing', async () => {
         const { requestId } = await fileBelowFloor();
-        const [grantRow, floor1, floor2] = await rows();
+        const [grantRow, floor1] = await rows();
         expect(await approve(floor1, 'rejected')).toBe('applied');
         expect((await requestState(requestId)).status).toBe('rejected');
         expect(await approve(grantRow)).toBe('stale');
-        expect(await approve(floor2)).toBe('stale');
         expect(await grants()).toHaveLength(0);
         expect(await requestState(requestId)).toMatchObject({
             floorApproved: 0,
@@ -263,12 +265,14 @@ describe('the grant applies only when every approval is approved', () => {
 
     it('creates exactly one grant when the last results arrive together', async () => {
         const { requestId } = await fileBelowFloor();
-        const [grantRow, floor1, floor2] = await rows();
-        await approve(grantRow);
-        await Promise.all([approve(floor1), approve(floor2)]);
+        const [grantRow, floor1] = await rows();
+        await Promise.all([approve(grantRow), approve(floor1)]);
         expect((await requestState(requestId)).status).toBe('approved');
         expect(await grants()).toHaveLength(1);
-        expect(await requestState(requestId)).toMatchObject({ floorApproved: 2 });
+        expect(await requestState(requestId)).toMatchObject({
+            floorApproved: 1,
+            grantApproved: true,
+        });
     });
 
     it('counts a floor approval once when its result is delivered twice', async () => {

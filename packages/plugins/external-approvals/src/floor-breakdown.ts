@@ -1,8 +1,23 @@
+import { httpsLink } from './request-links';
+
+export interface RebateRefFact {
+    number: string;
+    ratePercent: number;
+    uuid: string;
+    kind: 'agreement' | 'program';
+}
+
 export interface FloorBreakdown {
     purchasePart: number;
     maxRebateReserve: number;
-    rebateRefs: Array<{ number: string; ratePercent: number }>;
+    rebateRefs: Array<{ number: string; ratePercent: number; url?: string }>;
 }
+
+const rebateRefUrl = (base: string | undefined, ref: RebateRefFact): string | undefined =>
+    httpsLink(
+        base,
+        `/commercial-terms/${ref.kind === 'program' ? 'rebate-programs' : 'rebate-agreements'}/${ref.uuid}`,
+    );
 
 export interface AppliedDiscount {
     kind: string;
@@ -21,13 +36,20 @@ const KIND_CODES: Record<string, string> = {
 // Whole minor units, unlike floorPrice which leaves in currency units; the floor already includes the reserve, so the purchase part is the floor without it.
 export function floorBreakdownOf(
     floorPrice: number,
-    rebate: { reserve?: number; refs?: FloorBreakdown['rebateRefs'] } = {},
+    rebate: { reserve?: number; refs?: RebateRefFact[] } = {},
+    managerPublicUrl?: string,
 ): FloorBreakdown {
     const reserve = rebate.reserve ?? 0;
     return {
         purchasePart: floorPrice - reserve,
         maxRebateReserve: reserve,
-        rebateRefs: reserve > 0 ? (rebate.refs ?? []) : [],
+        rebateRefs:
+            reserve > 0
+                ? (rebate.refs ?? []).map(r => {
+                      const url = rebateRefUrl(managerPublicUrl, r);
+                      return { number: r.number, ratePercent: r.ratePercent, ...(url && { url }) };
+                  })
+                : [],
     };
 }
 

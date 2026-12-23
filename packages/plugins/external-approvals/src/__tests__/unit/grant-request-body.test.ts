@@ -16,8 +16,8 @@ const facts: GrantFacts = {
     percent: 7,
     validTo: '2026-12-31',
     counterparties: [
-        { erpId: 'cp-1', name: 'Customer 1' },
-        { erpId: 'cp-2', name: 'x'.repeat(300) },
+        { id: 1, erpId: 'cp-1', name: 'Customer 1' },
+        { id: 2, erpId: 'cp-2', name: 'x'.repeat(300) },
     ],
     justification: 'Volume held steady',
     supersedesDiscountRuleId: null,
@@ -35,18 +35,21 @@ describe('buildGrantRequestBody', () => {
             productNames: ['Product A'],
             productGroup: null,
         };
-        const fixed = buildGrantRequestBody({ ...facts, benefit }, { sourceId: 'mivend' });
+        const fixed = buildGrantRequestBody(
+            { ...facts, benefit },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
+        );
         expect(fixed.discountGrant.justification).toMatch(
             /^ФИКСИРОВАННАЯ ЦЕНА 123\.45 RUB[\s\S]*Product A[\s\S]*price-type-wholesale[\s\S]*Volume held steady$/,
         );
         const final = buildGrantRequestBody(
             { ...facts, benefit: { ...benefit, type: 'final-discount', percent: 30 } },
-            { sourceId: 'mivend' },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
         );
         expect(final.discountGrant.justification).toContain('FINAL discount 30%');
         const long = buildGrantRequestBody(
             { ...facts, justification: 'x'.repeat(5000), benefit },
-            { sourceId: 'mivend' },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
         );
         expect(long.discountGrant.justification.length).toBeLessThanOrEqual(4000);
     });
@@ -73,7 +76,7 @@ describe('buildGrantRequestBody', () => {
                     },
                 },
             },
-            { sourceId: 'mivend' },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
         );
         const bundle = buildGrantRequestBody(
             {
@@ -92,7 +95,7 @@ describe('buildGrantRequestBody', () => {
                     },
                 },
             },
-            { sourceId: 'mivend' },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
         );
         expect(gift.discountGrant.benefitKind).toBe('additional-discount');
         expect(gift.discountGrant.justification).toContain(
@@ -117,7 +120,7 @@ describe('buildGrantRequestBody', () => {
         };
         const body = buildGrantRequestBody(
             { ...facts, percent: -3, benefit, commitmentMissAction: 'target_only' },
-            { sourceId: 'mivend' },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
         );
         expect(body.discountGrant).toMatchObject({
             percent: -3,
@@ -127,14 +130,20 @@ describe('buildGrantRequestBody', () => {
         });
         expect(body.discountGrant.justification).toContain('above price list');
         expect(approvalBodyViolations(body)).toEqual([]);
-        const plain = buildGrantRequestBody(facts, { sourceId: 'mivend' }).discountGrant;
+        const plain = buildGrantRequestBody(facts, {
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://manager.example.com',
+        }).discountGrant;
         expect(plain.benefitKind).toBe('additional-discount');
         expect(plain).not.toHaveProperty('fixedPrice');
         expect(plain).not.toHaveProperty('unmetConsequence');
     });
 
     it('carries the agreed fields, a uuid document id, the rule percent and no currency', () => {
-        const body = buildGrantRequestBody(facts, { sourceId: 'mivend' });
+        const body = buildGrantRequestBody(facts, {
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://manager.example.com',
+        });
         expect(body).toMatchObject({
             source: 'mivend',
             approvalType: GRANT_APPROVAL_TYPE,
@@ -165,23 +174,29 @@ describe('buildGrantRequestBody', () => {
     it('marks a grant without counterparties as scope all-customers and sends no list', () => {
         const { discountGrant } = buildGrantRequestBody(
             { ...facts, counterparties: [] },
-            { sourceId: 'mivend' },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
         );
         expect(discountGrant.scope).toBe('all-customers');
         expect(discountGrant).not.toHaveProperty('counterparties');
     });
 
     it('sends no scope for a customer grant, so its body stays what it was', () => {
-        const { discountGrant } = buildGrantRequestBody(facts, { sourceId: 'mivend' });
+        const { discountGrant } = buildGrantRequestBody(facts, {
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://manager.example.com',
+        });
         expect(discountGrant).not.toHaveProperty('scope');
     });
 
     it('names the replaced rule only for a renewal', () => {
-        const plain = buildGrantRequestBody(facts, { sourceId: 'mivend' });
+        const plain = buildGrantRequestBody(facts, {
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://manager.example.com',
+        });
         expect(plain.discountGrant).not.toHaveProperty('supersedesDiscountRuleId');
         const renewal = buildGrantRequestBody(
             { ...facts, supersedesDiscountRuleId: 'portal-old', version: 2 },
-            { sourceId: 'mivend' },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
         );
         expect(renewal.discountGrant.supersedesDiscountRuleId).toBe('portal-old');
         expect(renewal.documentVersion).toBe(2);

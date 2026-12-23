@@ -167,7 +167,7 @@ export class DiscountGrantDraftService {
                 draft: null,
                 title: input.title?.trim() || null,
                 allowsBelowFloor: prepared.needsFloorApproval,
-                floorRequired: prepared.needsFloorApproval ? prepared.ids.length : 0,
+                floorRequired: prepared.needsFloorApproval ? 1 : 0,
                 contractCommitmentId: prepared.commitment?.id ?? null,
                 commitmentExceptionReason: input.commitmentExceptionReason?.trim() || null,
             });

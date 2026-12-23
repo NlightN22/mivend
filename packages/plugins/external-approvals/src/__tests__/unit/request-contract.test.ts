@@ -51,7 +51,7 @@ const grantFacts: GrantFacts = {
     ruleErpId: 'rule-1',
     percent: 7,
     validTo: '2026-12-31',
-    counterparties: [{ erpId: 'cp-1', name: 'Customer 1' }],
+    counterparties: [{ id: 1, erpId: 'cp-1', name: 'Customer 1' }],
     justification: 'Held steady',
     supersedesDiscountRuleId: null,
     initiatorErpId: 'staff-1',

@@ -2,7 +2,7 @@ import type { VariantFloorDetails } from './floor-price.service';
 import { priceAfterBestPercent } from './price-after-percent';
 
 export const MAX_FLOOR_LINES = 200;
-export const MAX_BELOW_FLOOR_COUNTERPARTIES = 20;
+export const MAX_BELOW_FLOOR_COUNTERPARTIES = 200;
 
 export type GrantFloorReason = 'below-floor' | 'no-floor';
 
