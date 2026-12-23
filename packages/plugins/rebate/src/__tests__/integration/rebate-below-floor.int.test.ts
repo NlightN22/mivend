@@ -84,20 +84,13 @@ describe('partners allowing prices below the floor', () => {
         expect(await found(A)).toEqual([]);
     });
 
-    it('counts a joined program that allows it and not a withdrawn one or one without the attribute', async () => {
+    it('does not count a joined program yet: its approver cannot see the flag', async () => {
         await program(true, 'joined');
-        expect(await found(A, B)).toEqual([A]);
-        await db.query(`UPDATE rebate_program_participation SET status = 'withdrawn'`);
-        expect(await found(A)).toEqual([]);
-        await db.query(
-            `UPDATE rebate_program_participation SET status = 'joined'; UPDATE rebate_program SET "belowFloorAllowed" = false`,
-        );
-        expect(await found(A)).toEqual([]);
+        expect(await found(A, B)).toEqual([]);
     });
 
-    it('names a partner once when an agreement and a program both allow it', async () => {
-        await agreement(A);
-        await program(true, 'joined');
+    it('counts a suspended agreement, which is still in force', async () => {
+        await agreement(A, { status: 'suspended' });
         expect(await found(A)).toEqual([A]);
     });
 

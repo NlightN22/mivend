@@ -48,6 +48,8 @@ export default {
             'With it the price floor of the counterparties of this document does not reserve the highest rebate step, and the approver sees the consequences.',
         own: 'Own expense, %',
         supplier: "Supplier's share, %",
+        programNote:
+            'For a program the setting takes effect on the floor once the approval service shows it to the approver.',
         hint: 'Information for the approver and the results. It changes no price and no accrual.',
         invalid: 'Each share is 0 to 100, and two shares make 100.',
     },

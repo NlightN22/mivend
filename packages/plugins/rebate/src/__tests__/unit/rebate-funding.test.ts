@@ -13,6 +13,7 @@ describe('fundingIssues', () => {
         [{ fundingOwnPercent: -1 }],
         [{ fundingSupplierPercent: 100.5 }],
         [{ fundingOwnPercent: Number.NaN }],
+        [{ fundingOwnPercent: 33.333, fundingSupplierPercent: 66.667 }],
         [{ fundingOwnPercent: 40, fundingSupplierPercent: 50 }],
     ])('refuses %j', terms => {
         expect(fundingIssues(terms)).toEqual(['FUNDING_INVALID']);

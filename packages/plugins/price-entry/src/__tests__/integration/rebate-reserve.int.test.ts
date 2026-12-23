@@ -277,7 +277,7 @@ describe('rebate reserve (integration, real Postgres)', () => {
             );
         });
 
-        it('does not lift it for an ended agreement, and a joined program that allows it does', async () => {
+        it('does not lift it for an ended agreement, nor yet for a joined program that allows it', async () => {
             await agreement(A1, [10], PARTNER, 'ended');
             await allow(A1);
             await agreement(A2, [10]);
@@ -293,7 +293,9 @@ describe('rebate reserve (integration, real Postgres)', () => {
                 `INSERT INTO rebate_program_participation ("programUuid", "partnerUuid", status) VALUES ($1, $2, 'joined')`,
                 [PROGRAM, PARTNER],
             );
-            expect((await provider.unitReserves(ctx, [10], bases)).size).toBe(0);
+            expect(
+                (await provider.unitReserves(ctx, [10], bases)).get('1')?.reserve,
+            ).toBeGreaterThan(0);
         });
     });
 });

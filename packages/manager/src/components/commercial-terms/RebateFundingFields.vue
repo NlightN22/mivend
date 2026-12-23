@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvCheckbox, MvFormField, MvInput } from '@mivend/ui-kit';
 import { fundingToInput, type FundingForm } from '../../utils/rebateFunding';
 
-defineProps<{ idPrefix: string }>();
+defineProps<{ idPrefix: string; belowFloorNote?: string }>();
 const form = defineModel<FundingForm>({ required: true });
 const { t } = useI18n();
 const invalid = computed(() =>
@@ -21,6 +21,7 @@ const invalid = computed(() =>
             data-testid="rebate-below-floor"
         />
         <p class="funding__hint">{{ t('rebatePages.funding.belowFloorHint') }}</p>
+        <p v-if="belowFloorNote" class="funding__hint">{{ belowFloorNote }}</p>
         <div class="funding__shares">
             <MvFormField
                 :id="`${idPrefix}-own`"
