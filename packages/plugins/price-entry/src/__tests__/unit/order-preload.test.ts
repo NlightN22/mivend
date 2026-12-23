@@ -17,13 +17,13 @@ interface SetupResult {
                 | {
                       id: string;
                       facetValues: never[];
-                      customFields: { weight: number };
+                      customFields: { unitWeightKg: number; unitRatioToBase: number };
                       product: { customFields: { externalId: string }; facetValues: never[] };
                   }
                 | {
                       id: string;
                       facetValues: never[];
-                      customFields: { weight?: undefined };
+                      customFields: { unitWeightKg?: undefined };
                       product: { customFields: { externalId?: undefined }; facetValues: never[] };
                   }
             )[]
@@ -42,7 +42,7 @@ function setup(): SetupResult {
         {
             id: 'v-a',
             facetValues: [],
-            customFields: { weight: 2 },
+            customFields: { unitWeightKg: 2, unitRatioToBase: 1 },
             product: { customFields: { externalId: 'erp-a' }, facetValues: [] },
         },
         {

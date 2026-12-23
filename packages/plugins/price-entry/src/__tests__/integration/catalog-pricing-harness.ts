@@ -50,7 +50,9 @@ export class CatalogProduct {
 }
 
 export class CatalogVariantFields {
-    @Column({ type: 'float', name: 'weight', nullable: true }) weight!: number | null;
+    @Column({ type: 'float', name: 'unitweightkg', nullable: true }) unitWeightKg!: number | null;
+    @Column({ type: 'float', name: 'unitratiotobase', nullable: true })
+    unitRatioToBase!: number | null;
     @Column({ type: 'varchar', name: 'organizationid', nullable: true })
     organizationid!: string | null;
 }
@@ -200,7 +202,11 @@ export async function seedCatalog(ds: DataSource, count: number): Promise<string
             facetValues: [fvs[i % 2]],
         });
         const variant = await ds.getRepository(CatalogVariant).save({
-            customFields: { weight: 2, organizationid: i % 5 === 0 ? null : 'org' },
+            customFields: {
+                unitWeightKg: 2,
+                unitRatioToBase: 1,
+                organizationid: i % 5 === 0 ? null : 'org',
+            },
             product,
             facetValues: [],
         });

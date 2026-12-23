@@ -29,7 +29,7 @@ query ProductDetail($slug: String!) {
                 multiplicity
                 unitName
                 unitRatioToBase
-                weight
+                unitWeightKg
             }
         }
         facetValues {

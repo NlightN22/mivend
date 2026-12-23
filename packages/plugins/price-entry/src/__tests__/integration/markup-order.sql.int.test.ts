@@ -31,7 +31,7 @@ const variant = {
     id: 1,
     facetValues: [],
     product: { facetValues: [], customFields: { externalId: 'product-1' } },
-    customFields: { weight: 0 },
+    customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
 };
 
 function mapEntity(base: TransactionalConnection): TransactionalConnection {

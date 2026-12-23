@@ -11,7 +11,7 @@ describe('tier progress for a manufacturer-scoped ladder', () => {
     it('names the progress after the synthetic manufacturer entry and sums the brand lines', async () => {
         const variant = {
             facetValues: [],
-            customFields: { weight: 1 },
+            customFields: { unitWeightKg: 1, unitRatioToBase: 1 },
             product: {
                 facetValues: [],
                 customFields: { manufacturer: { externalId: 'maker-1', name: 'Maker One' } },

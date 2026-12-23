@@ -56,7 +56,8 @@ export class TestProduct {
 }
 
 export class TestVariantCustomFields {
-    @Column({ type: 'float', nullable: true }) weight!: number | null;
+    @Column({ type: 'float', nullable: true }) unitWeightKg!: number | null;
+    @Column({ type: 'float', nullable: true }) unitRatioToBase!: number | null;
 }
 
 @Entity('product_variant')
@@ -124,9 +125,11 @@ export async function seedVariants(
             customFields: { externalId: null, manufacturer },
             facetValues: [fv],
         });
-        const variant = await dataSource
-            .getRepository(TestVariant)
-            .save({ customFields: { weight: 2 }, product, facetValues: [] });
+        const variant = await dataSource.getRepository(TestVariant).save({
+            customFields: { unitWeightKg: 2, unitRatioToBase: 1 },
+            product,
+            facetValues: [],
+        });
         ids.push(variant.id);
     }
     return ids;

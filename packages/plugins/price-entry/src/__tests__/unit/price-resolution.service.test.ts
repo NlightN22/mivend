@@ -18,7 +18,7 @@ interface FakeVariant {
     id: string;
     facetValues: FakeFacetValue[];
     product?: { facetValues: FakeFacetValue[]; customFields?: { externalId?: string | null } };
-    customFields: { weight: number | null };
+    customFields: { unitWeightKg: number | null; unitRatioToBase: number };
 }
 
 const variantsById: Record<string, FakeVariant> = {};
@@ -57,7 +57,7 @@ function brandVariant(
                 },
             ],
         },
-        customFields: { weight },
+        customFields: { unitWeightKg: weight, unitRatioToBase: 1 },
     };
 }
 
@@ -612,7 +612,7 @@ describe('PriceResolutionService', () => {
                 id: 'v1',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-1' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
             pricesByVariantId.v1 = 1000;
         });
@@ -678,7 +678,7 @@ describe('PriceResolutionService', () => {
                 id: 'v1',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-gift' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
 
             await service.resolve(mockCtx, 'v1');
@@ -691,7 +691,7 @@ describe('PriceResolutionService', () => {
                 id: 'v1',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-gift' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
             pricesByVariantId.v1 = 1000;
             discountRuleService.getBestPercent.mockResolvedValue(10);
@@ -709,7 +709,7 @@ describe('PriceResolutionService', () => {
                 id: 'v1',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-trigger' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
 
             const order = { lines: [] } as unknown as Order;
@@ -730,13 +730,13 @@ describe('PriceResolutionService', () => {
                 id: 'v1',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-trigger' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
             variantsById.v2 = {
                 id: 'v2',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-trigger' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
 
             const order = {
@@ -756,7 +756,7 @@ describe('PriceResolutionService', () => {
                 id: 'v1',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-x' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
             pricesByVariantId.v1 = 1000;
             discountRuleService.getBestPercent.mockResolvedValue(10);
@@ -775,7 +775,7 @@ describe('PriceResolutionService', () => {
                 id: 'v1',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-1' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
 
             await service.resolve(mockCtx, 'v1');
@@ -799,7 +799,7 @@ describe('PriceResolutionService', () => {
                 id: 'v1',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-1' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
             pricesByVariantId.v1 = 1000;
             discountRuleService.getBestPercent.mockResolvedValue(10);
@@ -817,7 +817,7 @@ describe('PriceResolutionService', () => {
                 id: 'v1',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-1' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
             pricesByVariantId.v1 = 1000;
             discountRuleService.getBestPercent.mockResolvedValue(40);
@@ -835,7 +835,7 @@ describe('PriceResolutionService', () => {
                 id: 'v1',
                 facetValues: [],
                 product: { facetValues: [], customFields: { externalId: 'prod-1' } },
-                customFields: { weight: 0 },
+                customFields: { unitWeightKg: 0, unitRatioToBase: 1 },
             };
             pricesByVariantId.v1 = 1000;
             discountRuleService.getBestPercent.mockResolvedValue(null);

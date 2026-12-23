@@ -36,7 +36,6 @@ query ActiveOrder {
                 stockLevel
                 availableForOrder
                 customFields {
-                    weight
                     unitName
                     unitRatioToBase
                     unitWeightKg

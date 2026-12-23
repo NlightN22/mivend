@@ -94,10 +94,10 @@ async function seedLadder(
     }
 }
 
-function variantOf(maker: string | null, weight: number): ProductVariant {
+function variantOf(maker: string | null, weight: number, ratio = 1): ProductVariant {
     return {
         facetValues: [],
-        customFields: { weight },
+        customFields: { unitWeightKg: weight, unitRatioToBase: ratio },
         product: {
             facetValues: [],
             customFields: {
@@ -111,6 +111,8 @@ interface CartLine {
     variantId: string;
     maker: string | null;
     weight: number;
+    // Pieces in the sales unit the weight belongs to; the line counts pieces.
+    ratio?: number;
     price: number;
     quantity: number;
 }
@@ -121,7 +123,7 @@ async function percentFor(lines: CartLine[], priced: string): Promise<number | n
         forVariant: async (_c, id) => byId.get(id)!.price,
         getVariantFacetsAndWeight: async (_c, id) => {
             const l = byId.get(id)!;
-            return toFacetsAndWeight(languageCtx, variantOf(l.maker, l.weight));
+            return toFacetsAndWeight(languageCtx, variantOf(l.maker, l.weight, l.ratio));
         },
     };
     const { facetValues } = await lookups.getVariantFacetsAndWeight(ctx, priced);
@@ -210,6 +212,32 @@ describe('manufacturer-scoped ladders (real Postgres)', () => {
         expect(await percentFor(two, 'v2')).toBe(10);
         const three = [...two, line('v3', 5, 2)];
         expect(await percentFor(three, 'v1')).toBe(15);
+    });
+
+    it('reaches the 20 kg step with one 20 kg canister and weighs a pack by its pieces', async () => {
+        await seedLadder('maker-a', 'minWeightKg', [
+            [10, 5],
+            [20, 10],
+        ]);
+        const canister: CartLine = {
+            variantId: 'c1',
+            maker: 'maker-a',
+            weight: 20,
+            price: 1000,
+            quantity: 1,
+        };
+        expect(await percentFor([canister], 'c1')).toBe(10);
+        // A pack of 5 weighs 3 kg, so 5 pieces are 3 kg and 40 pieces are 24 kg.
+        const pack = (quantity: number): CartLine => ({
+            variantId: 'p1',
+            maker: 'maker-a',
+            weight: 3,
+            ratio: 5,
+            price: 1000,
+            quantity,
+        });
+        expect(await percentFor([pack(5)], 'p1')).toBeNull();
+        expect(await percentFor([pack(40)], 'p1')).toBe(10);
     });
 
     it('does not mix two brands in one cart', async () => {

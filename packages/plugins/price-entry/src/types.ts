@@ -7,7 +7,8 @@ declare module '@vendure/core' {
         externalId?: string | null;
     }
     interface CustomProductVariantFields {
-        weight?: number | null;
+        unitWeightKg?: number | null;
+        unitRatioToBase?: number | null;
     }
     interface CustomOrderLineFields {
         manualUnitPrice?: number | null;

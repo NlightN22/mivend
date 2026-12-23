@@ -29,6 +29,7 @@ import {
 } from '../../composables/useSalesUnit';
 import { formatTierValue } from '../../utils/discount';
 import { discountLineReason, discountTierReachedReason } from '../../utils/discountMessages';
+import { pieceWeightKg } from '../../utils/pieceWeight';
 
 const props = defineProps<{ line: CartLine; checked: boolean }>();
 const emit = defineEmits<{ 'update:checked': [value: boolean] }>();
@@ -68,7 +69,7 @@ watch(
 const brand = computed(() => brandOf(props.line.productVariant.product.manufacturer));
 
 const totalWeightKg = computed(() => {
-    const weight = props.line.productVariant.customFields?.weight;
+    const weight = pieceWeightKg(props.line.productVariant.customFields);
     return weight != null ? weight * props.line.quantity : null;
 });
 

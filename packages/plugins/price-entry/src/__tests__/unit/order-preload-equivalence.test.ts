@@ -17,7 +17,7 @@ const variants = [
 ].map(([id, externalId]) => ({
     id,
     facetValues: [],
-    customFields: { weight: 1 },
+    customFields: { unitWeightKg: 1, unitRatioToBase: 1 },
     product: { facetValues: [], customFields: { externalId } },
 }));
 

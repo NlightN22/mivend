@@ -14,7 +14,7 @@ const categoryValue = {
 function variant(manufacturer: unknown): ProductVariant {
     return {
         facetValues: [],
-        customFields: { weight: 3 },
+        customFields: { unitWeightKg: 3, unitRatioToBase: 1 },
         product: { facetValues: [categoryValue], customFields: { manufacturer } },
     } as unknown as ProductVariant;
 }
@@ -51,5 +51,23 @@ describe('toFacetsAndWeight manufacturer entry', () => {
 
     it('loads the manufacturer through the same variant query as the facets', () => {
         expect(VARIANT_FACET_RELATIONS).toContain('product.customFields.manufacturer');
+    });
+});
+
+describe('toFacetsAndWeight weight', () => {
+    const withFields = (customFields: object): ProductVariant =>
+        ({
+            facetValues: [],
+            customFields,
+            product: { facetValues: [], customFields: {} },
+        }) as unknown as ProductVariant;
+
+    it('reads the ERP sales unit weight per piece, not the legacy weight field', () => {
+        const only = withFields({ unitWeightKg: 20, unitRatioToBase: 1 });
+        expect(toFacetsAndWeight(ctx, only).weight).toBe(20);
+        expect(
+            toFacetsAndWeight(ctx, withFields({ unitWeightKg: 0.3, unitRatioToBase: 5 })).weight,
+        ).toBeCloseTo(0.06);
+        expect(toFacetsAndWeight(ctx, withFields({ weight: 20 })).weight).toBe(0);
     });
 });

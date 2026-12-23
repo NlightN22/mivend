@@ -10,6 +10,7 @@ import { In } from 'typeorm';
 
 import { QUANTITY_BENEFITS } from './discount-benefit';
 import { DiscountRule } from './discount-rule.entity';
+import { pieceWeightKg } from './piece-weight';
 import { VariantFacetValue } from './discount-rule.service';
 import { LookupMemo, memoized } from './lookup-memo';
 import { PriceEntryService } from './price-entry.service';
@@ -64,7 +65,7 @@ export function toFacetsAndWeight(
     }
     return {
         facetValues,
-        weight: variant.customFields.weight ?? 0,
+        weight: pieceWeightKg(variant.customFields),
         productId: String(variant.product?.id ?? variant.productId),
     };
 }

@@ -329,10 +329,9 @@ lines.
 - `DiscountRule` has a nullable `minWeightKg` column
   (`packages/plugins/price-entry/src/discount-rule.entity.ts`). Flat facet+period rules
   keep it `null`; a ladder rung sets it. Both share the same table and matching method.
-- `ProductVariant` has a `weight` (kg) custom field, declared in
-  `apps/server/src/vendure-config.ts` (`customFields.ProductVariant`) and typed via
-  module augmentation in `packages/plugins/price-entry/src/types.ts`. Populated by
-  the product's weight from the product stream handler.
+- The weight of a line is `unitWeightKg / unitRatioToBase` per piece (`piece-weight.ts`; the ERP weight is that of the
+  sales unit, a line counts pieces); the legacy `weight` field is empty in production and nothing reads it. Unknown
+  weight or ratio counts as 0, never a guess.
 - `DiscountRuleService.getBestPercent(ctx, priceTypeCode, facetValues, now, weightByFacet)`
   — `weightByFacet: Map<'facetCode:valueCode', kg>` is empty for catalog display (no
   order/quantity context, so tiered rules never match there) and populated by

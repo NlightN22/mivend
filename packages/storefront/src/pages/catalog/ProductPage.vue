@@ -24,6 +24,7 @@ import ProductBuyPanel from './ProductBuyPanel.vue';
 import { nearestPackOf, salesUnitLabels, salesUnitOf } from '../../composables/useSalesUnit';
 import ProductSkeleton from './ProductSkeleton.vue';
 import { useProductLabels } from '../../composables/useProductLabels';
+import { pieceWeightKg } from '../../utils/pieceWeight';
 
 type Product = NonNullable<ProductDetailQuery['product']>;
 
@@ -107,7 +108,7 @@ const breadcrumbItems = computed(() => {
     ];
 });
 const extraSpecs = computed(() => {
-    const weight = variant.value?.customFields?.weight;
+    const weight = pieceWeightKg(variant.value?.customFields);
     const code = product.value?.customFields?.manufacturerPartNumber;
     return [
         ...(code ? [{ label: t('product.manufacturerCode'), value: code }] : []),
