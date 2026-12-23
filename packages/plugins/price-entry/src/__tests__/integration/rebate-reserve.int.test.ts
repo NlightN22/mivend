@@ -81,8 +81,8 @@ beforeAll(async () => {
         CREATE TABLE product_variant (id serial PRIMARY KEY, "productId" int);
         CREATE TABLE discount_grant (id serial PRIMARY KEY, "allowsBelowFloor" boolean, "validTo" timestamp, "sourceApprovalRequestId" varchar);
         CREATE TABLE discount_grant_counterparty ("discountGrantId" int, "counterpartyId" int);
-        CREATE TABLE rebate_agreement ("commitmentTerms" jsonb, metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', id serial PRIMARY KEY, number varchar, uuid uuid, "partnerUuid" uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
-        CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', id serial PRIMARY KEY, number varchar, uuid uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
+        CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, "commitmentTerms" jsonb, metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', id serial PRIMARY KEY, number varchar, uuid uuid, "partnerUuid" uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
+        CREATE TABLE rebate_program ("belowFloorAllowed" boolean not null default false, growth jsonb, metric varchar default 'turnover', id serial PRIMARY KEY, number varchar, uuid uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
         CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial PRIMARY KEY, "programUuid" uuid, "partnerUuid" uuid, status varchar);
         CREATE TABLE applicability_scope (id serial PRIMARY KEY, uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar);
         INSERT INTO product_variant ("productId") VALUES (1), (2);`);
@@ -252,5 +252,48 @@ describe('rebate reserve (integration, real Postgres)', () => {
             [PROGRAM, PARTNER],
         );
         expect((await provider.unitReserves(ctx, [10], bases)).get('1')?.reserve).toBe(100);
+    });
+
+    describe('a rebate document that allows prices below the floor (#529)', () => {
+        const allow = (uuid: string): Promise<unknown> =>
+            dataSource.query(
+                `UPDATE rebate_agreement SET "belowFloorAllowed" = true WHERE uuid = $1`,
+                [uuid],
+            );
+
+        it('lifts the whole reserve of the partner counterparties, the other agreements included', async () => {
+            await agreement(A1, [10]);
+            await agreement(A2, [5]);
+            await allow(A1);
+            expect((await provider.unitReserves(ctx, [10], bases)).size).toBe(0);
+        });
+
+        it('leaves the reserve of another partner counterparties as it was', async () => {
+            await agreement(A1, [10]);
+            await agreement(A2, [10], OTHER);
+            await allow(A1);
+            expect((await provider.unitReserves(ctx, [10, 20], bases)).get('1')?.reserve).toBe(
+                Math.ceil(900 / 0.9) - 900,
+            );
+        });
+
+        it('does not lift it for an ended agreement, and a joined program that allows it does', async () => {
+            await agreement(A1, [10], PARTNER, 'ended');
+            await allow(A1);
+            await agreement(A2, [10]);
+            expect((await provider.unitReserves(ctx, [10], bases)).get('1')?.reserve).toBe(
+                Math.ceil(900 / 0.9) - 900,
+            );
+            await dataSource.query(
+                `INSERT INTO rebate_program (number, uuid, status, "periodFrom", "periodTo", scale, "belowFloorAllowed")
+                 VALUES ('P1', $1, 'active', current_date - 5, current_date + 5, $2::jsonb, true)`,
+                [PROGRAM, scale(8)],
+            );
+            await dataSource.query(
+                `INSERT INTO rebate_program_participation ("programUuid", "partnerUuid", status) VALUES ($1, $2, 'joined')`,
+                [PROGRAM, PARTNER],
+            );
+            expect((await provider.unitReserves(ctx, [10], bases)).size).toBe(0);
+        });
     });
 });
