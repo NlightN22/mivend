@@ -187,6 +187,7 @@ export default {
         approval: 'Согласование',
         approvalHint: 'Подана как заявка на скидку {number}; статус следует за её согласованием.',
         openRegistryRow: 'Открыть заявку',
+        openInWork: 'Открыть в Work',
         economics: 'Экономика',
         publication: 'Публикация',
         results: 'Результаты',

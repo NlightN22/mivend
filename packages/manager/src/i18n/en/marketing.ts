@@ -186,6 +186,7 @@ export default {
         approval: 'Approval',
         approvalHint: 'Filed as discount request {number}; the status follows its approval.',
         openRegistryRow: 'Open the request',
+        openInWork: 'Open in Work',
         economics: 'Economics',
         publication: 'Publication',
         results: 'Results',

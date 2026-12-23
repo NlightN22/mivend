@@ -124,6 +124,11 @@ import {
     ReservationTermUrlResolver,
     reservationTermUrlSchema,
 } from './reservation-term/reservation-term-url.resolver';
+import {
+    ActivityApprovalUrlResolver,
+    RegistryEntryApprovalUrlResolver,
+    grantApprovalUrlSchema,
+} from './grant/grant-approval-url.resolver';
 import { TransferApprovalUrlResolver } from './transfer/transfer-approval-url.resolver';
 import { PlanApprovalRequestService } from './plan/plan-approval-request.service';
 import { PlanFactsService } from './plan/plan-facts.service';
@@ -359,6 +364,7 @@ import type { ExternalApprovalsOptions } from './types';
             approvalResendSchema,
             approvalRedriveSchema,
             reservationTermUrlSchema,
+            grantApprovalUrlSchema,
             contractLimitContextSchema,
         ]),
         resolvers: [
@@ -372,6 +378,8 @@ import type { ExternalApprovalsOptions } from './types';
             ApprovalResendResolver,
             ApprovalRedriveResolver,
             ReservationTermUrlResolver,
+            RegistryEntryApprovalUrlResolver,
+            ActivityApprovalUrlResolver,
             ContractLimitContextResolver,
         ],
     },

@@ -109,6 +109,20 @@ beforeEach(() => {
 });
 
 describe('MarketingActivityPage', () => {
+    it('links the approval card in Work only when the service has answered', async () => {
+        api.fetchMarketingActivity.mockResolvedValue({
+            ...activity,
+            approvalUrl: 'https://work.example.com/approvals/a1',
+        });
+        const linked = await mountCard();
+        const link = linked.get('[data-testid=marketing-open-in-work]');
+        expect(link.attributes('href')).toBe('https://work.example.com/approvals/a1');
+        expect(link.text()).toBe('Open in Work');
+        api.fetchMarketingActivity.mockResolvedValue({ ...activity, approvalUrl: null });
+        const none = await mountCard();
+        expect(none.find('[data-testid=marketing-open-in-work]').exists()).toBe(false);
+    });
+
     it('counts the named customers for a viewer who may not see them', async () => {
         rights.hasPermission.mockReturnValue(false);
         api.fetchMarketingActivity.mockResolvedValue(activity);

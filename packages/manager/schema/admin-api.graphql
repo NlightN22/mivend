@@ -4100,6 +4100,11 @@ type DiscountRegistryEntry {
   allowsBelowFloor: Boolean!
 
   """
+  Card of the grant approval in the approvals service; null until the service has answered.
+  """
+  approvalUrl: String
+
+  """
   additional-discount | final-discount (from the list price) | fixed-price (per unit)
   """
   benefitType: String!
@@ -7087,6 +7092,11 @@ type Manufacturer {
 A named, time-bounded promotion. Its mechanic (percent on a product group) is a discount grant request; the status follows that request.
 """
 type MarketingActivity {
+  """
+  Card of the grant approval in the approvals service; null until the service has answered.
+  """
+  approvalUrl: String
+
   """Planned spend in minor units."""
   budget: Float
 

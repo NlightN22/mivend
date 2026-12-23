@@ -134,6 +134,7 @@ export default {
         notFound: 'These special terms were not found or are not visible to you.',
         loadFailed: 'The special terms could not load',
         retry: 'Try again',
+        openInWork: 'Open in Work',
         number: 'Number',
         status: 'Status',
         discount: 'Discount',

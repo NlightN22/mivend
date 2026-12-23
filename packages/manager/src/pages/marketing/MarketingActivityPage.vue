@@ -204,6 +204,15 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
                 <RouterLink :to="`/commercial-terms/special-terms/${activity.registryEntryId}`">{{
                     t('marketing.card.openRegistryRow')
                 }}</RouterLink>
+                <a
+                    v-if="activity.approvalUrl"
+                    class="marketing-card__work-link"
+                    :href="activity.approvalUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="marketing-open-in-work"
+                    >{{ t('marketing.card.openInWork') }}</a
+                >
             </MarketingCardSection>
 
             <MarketingResultsSection :activity-id="activity.id" />
@@ -258,6 +267,10 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
 
 .marketing-card__note {
     margin: 0 0 8px;
+}
+
+.marketing-card__work-link {
+    margin-inline-start: 16px;
 }
 
 @media (max-width: 800px) {

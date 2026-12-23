@@ -134,6 +134,7 @@ export default {
         notFound: 'Эти особые условия не найдены или недоступны вам.',
         loadFailed: 'Не удалось загрузить особые условия',
         retry: 'Повторить',
+        openInWork: 'Открыть в Work',
         number: 'Номер',
         status: 'Статус',
         discount: 'Скидка',

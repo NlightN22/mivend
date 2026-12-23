@@ -48,6 +48,7 @@ fragment MarketingActivityFields on MarketingActivity {
     createdBy
     registryEntryId
     grantRequestNumber
+    approvalUrl
     template {
         uuid
         key

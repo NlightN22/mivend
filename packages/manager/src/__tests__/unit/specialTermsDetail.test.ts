@@ -80,6 +80,25 @@ describe('special terms detail', () => {
         );
     });
 
+    it('links the approval card in Work only when the service has answered', async () => {
+        const open = async (approvalUrl: string | null) => {
+            api.fetch.mockResolvedValue({
+                entry: entry({ approvalUrl }),
+                customers: [],
+                codeNames: new Map(),
+            });
+            const w = mountPage();
+            await flushPromises();
+            return w;
+        };
+        const linked = await open('https://work.example.com/approvals/a1');
+        const link = linked.get('[data-testid=special-terms-open-in-work]');
+        expect(link.attributes('href')).toBe('https://work.example.com/approvals/a1');
+        expect(link.text()).toBe('Open in Work');
+        const none = await open(null);
+        expect(none.find('[data-testid=special-terms-open-in-work]').exists()).toBe(false);
+    });
+
     it('says so when there is no commitment and shows the reason given instead', async () => {
         api.fetch.mockResolvedValue({
             entry: entry({

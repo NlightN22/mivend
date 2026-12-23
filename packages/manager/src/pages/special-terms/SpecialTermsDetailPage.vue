@@ -142,6 +142,15 @@ onMounted(load);
                         :allowed="canStop"
                         :stop="stop"
                     />
+                    <div v-if="detail.entry.approvalUrl" class="special-terms-detail__actions">
+                        <a
+                            :href="detail.entry.approvalUrl"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid="special-terms-open-in-work"
+                            >{{ t('specialTerms.detail.openInWork') }}</a
+                        >
+                    </div>
                     <SpecialTermsFacts :detail="detail" />
                 </MvPanel>
                 <MvPanel

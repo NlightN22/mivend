@@ -11,7 +11,10 @@ import type { DiscountRegistryItem } from './discountsList';
 
 export interface SpecialTermsDetail {
     codeNames: Map<string, string>;
-    entry: DiscountRegistryItem & { commitmentExceptionReason: string | null };
+    entry: DiscountRegistryItem & {
+        commitmentExceptionReason: string | null;
+        approvalUrl: string | null;
+    };
     customers: Array<{ id: string; name: string }>;
 }
 

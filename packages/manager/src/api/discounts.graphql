@@ -46,6 +46,7 @@ query DiscountRegistryEntry($id: ID!) {
     discountRegistryEntry(id: $id) {
         ...DiscountRegistryItemFields
         commitmentExceptionReason
+        approvalUrl
     }
 }
 
