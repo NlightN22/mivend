@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
+import { usePriceTypeNames } from '../../composables/usePriceTypeNames';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { MvErrorState, MvSkeleton, MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
@@ -21,6 +22,8 @@ import MarketingParticipantsSection from '../../components/marketing/MarketingPa
 import MarketingResultsSection from '../../components/marketing/MarketingResultsSection.vue';
 
 const { t } = useI18n();
+const { names: typeNames, load: loadTypeNames } = usePriceTypeNames();
+onMounted(() => void loadTypeNames());
 const labels = useMechanismTemplateLabels();
 const { formatMinor } = useCurrency();
 const ladderText = useLadderText();
@@ -132,7 +135,9 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
                         <dd>{{ groupName || '—' }}</dd>
                     </template>
                     <dt>{{ t('marketing.columns.priceType') }}</dt>
-                    <dd>{{ activity.priceTypeCodes.join(', ') }}</dd>
+                    <dd>
+                        {{ activity.priceTypeCodes.map(c => typeNames.get(c) ?? c).join(', ') }}
+                    </dd>
                     <dt>{{ t('marketing.card.compatibility') }}</dt>
                     <dd>{{ t('marketing.card.highestDiscountWins') }}</dd>
                     <dt>{{ t('marketing.card.justification') }}</dt>

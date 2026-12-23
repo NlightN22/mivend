@@ -8,6 +8,7 @@ import { formatDate } from '../../i18n/format';
 import { useLadderText } from '../../composables/useLadderText';
 import { ladderToValue } from '../../utils/ladderForm';
 import { parseBudgetMinor } from '../../utils/marketingBudget';
+import { usePriceTypeNames } from '../../composables/usePriceTypeNames';
 import TermsSummary from '../document-template/TermsSummary.vue';
 
 const props = defineProps<{ state: MarketingFormState }>();
@@ -17,6 +18,7 @@ const labels = useMechanismTemplateLabels();
 
 const ladderText = useLadderText();
 
+const { names: typeNames } = usePriceTypeNames();
 const lines = computed(() => {
     const m = props.state;
     const f = m.form;
@@ -55,7 +57,9 @@ const lines = computed(() => {
         },
         {
             label: t('marketing.columns.priceType'),
-            value: (f.priceTypeCodes[0] ? f.priceTypeCodes : [f.priceTypeCode]).join(', '),
+            value: (f.priceTypeCodes[0] ? f.priceTypeCodes : [f.priceTypeCode])
+                .map(c => typeNames.value.get(c) ?? c)
+                .join(', '),
         },
         {
             label: t('documentTemplates.summary.period'),

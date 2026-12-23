@@ -40,7 +40,7 @@ export const marketingActivitySchema = gql`
         facetCode: String
         productGroup: String
         priceTypeCode: String!
-        "Every price type of the activity, the first one being priceTypeCode."
+        "Every price type of the activity, the first one being priceTypeCode; two reads per row, ask for it on a single activity only."
         priceTypeCodes: [String!]!
         counterpartyIds: [String!]
         "Current partners of the named customers the caller sees; filled on list rows only."

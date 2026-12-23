@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
@@ -12,6 +12,7 @@ import {
     MvSelect,
 } from '@mivend/ui-kit';
 import { useMarketingForm } from '../../composables/useMarketingForm';
+import { usePriceTypeNames } from '../../composables/usePriceTypeNames';
 import type { MarketingFormField } from '../../utils/marketingFormValidation';
 import FormDraftNotice from '../commercial-terms/FormDraftNotice.vue';
 import MarketingActivityAudienceFields from './MarketingActivityAudienceFields.vue';
@@ -36,6 +37,8 @@ function focusField(field: MarketingFormField): void {
 
 const m = useMarketingForm(focusField, props.partnerId);
 const { form } = m;
+const typeNames = usePriceTypeNames();
+onMounted(() => void typeNames.load());
 const percentRule = computed(() => m.templates.state('discountPercent'));
 const basisRule = computed(() => m.templates.state('basis'));
 const err = (field: MarketingFormField): string =>
@@ -117,7 +120,12 @@ function choosePriceTypes(codes: string[]): void {
                 <MvMultiSelect
                     :model-value="form.priceTypeCodes"
                     :error="!!err('priceTypeCode')"
-                    :options="m.priceTypes.value.map(p => ({ value: p, label: p }))"
+                    :options="
+                        m.priceTypes.value.map(p => ({
+                            value: p,
+                            label: typeNames.names.value.get(p) ?? p,
+                        }))
+                    "
                     @update:model-value="choosePriceTypes"
                 />
             </MvFormField>
