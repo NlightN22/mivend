@@ -15,6 +15,7 @@ import {
 } from 'shared';
 
 import { BelowFloorExemptionService } from '../../below-floor-exemption.service';
+import { DocumentScopePort } from '../../document-scope.port';
 import { LiveRebateReserveProvider } from '../../rebate-reserve.provider';
 
 const PARTNER = '00000000-0000-4000-8000-000000000001';
@@ -134,6 +135,23 @@ describe('rebate reserve (integration, real Postgres)', () => {
         await grant(10, false, 5);
         await grant(10, true, -1);
         expect((await provider.unitReserves(ctx, [10], bases)).get('1')?.reserve).toBe(100);
+    });
+
+    it('keeps the reserve when the applicability scope of the document does not take the counterparty', async () => {
+        await agreement(A1, [5, 10]);
+        await grant(10, true, 5);
+        const scopes = new DocumentScopePort();
+        scopes.register({
+            outside: async (_ctx, requests) => new Set(requests),
+        } as never);
+        const scoped = new BelowFloorExemptionService(createTestConnection(dataSource), scopes);
+        expect([...(await scoped.exempt(ctx, [10]))]).toEqual([]);
+        expect([
+            ...(await new BelowFloorExemptionService(createTestConnection(dataSource)).exempt(
+                ctx,
+                [10],
+            )),
+        ]).toEqual([10]);
     });
 
     it('counts only the counterparties still reserved when a set mixes both', async () => {
