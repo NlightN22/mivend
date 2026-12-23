@@ -186,6 +186,8 @@ export const marketingActivitySchema = gql`
         "Planned sales in the period in minor units, a whole number not below 0."
         targetSales: Float
         priceTypeCode: String!
+        "All selling price types of the activity, the first one being priceTypeCode; omitted means that one only."
+        priceTypeCodes: [String!]
         "The product group; omitted for a gift, a bundle or a fixed price on chosen products."
         facetCode: String
         facetValueCode: String

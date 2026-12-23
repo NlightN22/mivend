@@ -68,6 +68,7 @@ export function grantInputOf(
     const hasProducts = resolved.fixed && !!mechanic.productIds?.length;
     return {
         priceTypeCode: activity.priceTypeCode,
+        priceTypeCodes: activity.priceTypeCodes ?? null,
         facetCode: mechanic.facetCode,
         facetValueCode: mechanic.facetValueCode,
         percent: resolved.percent,

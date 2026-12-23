@@ -2701,6 +2701,11 @@ input CreateMarketingActivityInput {
   periodTo: DateTime!
   priceTypeCode: String!
 
+  """
+  All selling price types of the activity, the first one being priceTypeCode; omitted means that one only.
+  """
+  priceTypeCodes: [String!]
+
   """Chosen products of a fixed price; the product group stays empty then."""
   productIds: [ID!]
 

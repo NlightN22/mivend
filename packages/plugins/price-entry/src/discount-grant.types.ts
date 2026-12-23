@@ -67,6 +67,8 @@ export type CommitmentMissAction = (typeof COMMITMENT_MISS_ACTIONS)[number];
 
 export interface DiscountGrantInput {
     priceTypeCode: string;
+    // Every price type the document applies to, `priceTypeCode` first; absent or one value is the single-type document.
+    priceTypeCodes?: string[] | null;
     facetCode?: string | null;
     facetValueCode?: string | null;
     // 0 for a fixed price.

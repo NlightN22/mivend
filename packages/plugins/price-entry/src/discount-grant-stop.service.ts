@@ -9,14 +9,19 @@ import {
 import { AccessScopeService } from '@mivend/plugin-access-control';
 import { MAX_LADDER_STEPS } from '@mivend/plugin-rebate';
 
+import { In } from 'typeorm';
+
 import { DiscountGrant } from './discount-grant.entity';
 import { DiscountGrantApplyService } from './discount-grant-apply.service';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
 import { DiscountRule } from './discount-rule.entity';
 import { assertNamedParties } from './grant-party-check';
+import { documentRuleErpId } from './ladder-rules';
 
 const MAX_STOP_REASON = 500;
+
+const MAX_PRICE_TYPES = 50;
 
 // Ends an approved grant now. The rule and the grant take the new end, so every price and floor read honours it;
 // the registry row keeps the approved period and records the stop.
@@ -77,29 +82,38 @@ export class DiscountGrantStopService {
         });
     }
 
-    // Saved through the repositories so the change journal records both.
+    // Saved through the repositories so the change journal records both. Ends every price type's rule set of the document and its grants.
     private async endOperative(txCtx: RequestContext, ruleId: string, now: Date): Promise<void> {
         const rules = this.connection.getRepository(txCtx, DiscountRule);
         const rule = await rules.findOneOrFail({
             where: { id: Number(ruleId) },
             lock: { mode: 'pessimistic_write' },
         });
-        const lowerSteps = await rules.find({
-            where: { parentRuleId: Number(ruleId) },
-            lock: { mode: 'pessimistic_write' },
-            take: MAX_LADDER_STEPS,
-        });
-        for (const each of [rule, ...lowerSteps]) {
+        const document = documentRuleErpId(rule.erpId);
+        const escaped = document.replace(/[\\%_]/g, c => `\\${c}`);
+        const all = await rules
+            .createQueryBuilder('r')
+            .setLock('pessimistic_write')
+            .where('r.erpId = :document OR r.erpId LIKE :typed', {
+                document,
+                typed: `${escaped}:%`,
+            })
+            .orWhere('r.parentRuleId = :root', { root: Number(ruleId) })
+            .take(MAX_LADDER_STEPS * MAX_PRICE_TYPES)
+            .getMany();
+        for (const each of new Map([rule, ...all].map(r => [r.id, r])).values()) {
             each.validTo = now;
             await rules.save(each);
         }
         const grants = this.connection.getRepository(txCtx, DiscountGrant);
-        const grant = await grants.findOne({
-            where: { discountRuleId: ruleId },
+        const own = await grants.find({
+            where: { discountRuleId: In(all.map(r => String(r.id)).concat(ruleId)) },
             lock: { mode: 'pessimistic_write' },
+            take: MAX_PRICE_TYPES,
         });
-        if (!grant) return;
-        grant.validTo = now;
-        await grants.save(grant);
+        for (const grant of own) {
+            grant.validTo = now;
+            await grants.save(grant);
+        }
     }
 }

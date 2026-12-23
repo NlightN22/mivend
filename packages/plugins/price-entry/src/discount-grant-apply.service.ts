@@ -13,7 +13,7 @@ import { DiscountRegistryService } from './discount-registry.service';
 import { DiscountRule } from './discount-rule.entity';
 import { DiscountRuleService } from './discount-rule.service';
 import type { DiscountGrantPayload } from './discount-grant.types';
-import { ladderRules } from './ladder-rules';
+import { ladderRules, priceTypesOf, typedRuleErpId } from './ladder-rules';
 import { mechanicProductIds, productErpIds } from './quantity-mechanic';
 import { quantityRules } from './quantity-rules';
 import { loggerCtx } from './types';
@@ -116,7 +116,6 @@ export class DiscountGrantApplyService {
     private async materialize(txCtx: RequestContext, row: DiscountGrantRequest): Promise<number> {
         const { payload } = row;
         if (!payload) throw new Error(`Grant request ${String(row.id)} has no payload`);
-        const rule = await this.writeRules(txCtx, row.ruleErpId, payload);
         const counterpartyIds = payload.counterpartyIds ?? [];
         const counterparties = counterpartyIds.length
             ? await this.connection
@@ -129,32 +128,49 @@ export class DiscountGrantApplyService {
                 loggerCtx,
             );
         }
+        // One rule set and one grant per price type; the first type keeps the document's own rule id.
+        const types = priceTypesOf(payload);
+        let first = 0;
+        for (const [i, code] of types.entries()) {
+            const erpId = i === 0 ? row.ruleErpId : typedRuleErpId(row.ruleErpId, code);
+            const rule = await this.writeRules(txCtx, erpId, { ...payload, priceTypeCode: code });
+            await this.saveGrant(txCtx, row, rule, counterparties);
+            if (i === 0) first = Number(rule.id);
+        }
+        return first;
+    }
+
+    private async saveGrant(
+        txCtx: RequestContext,
+        row: DiscountGrantRequest,
+        rule: DiscountRule,
+        counterparties: Counterparty[],
+    ): Promise<void> {
+        const payload = row.payload as DiscountGrantPayload;
         const grants = this.connection.getRepository(txCtx, DiscountGrant);
         const floorLines = row.floorRequired > 0 ? (payload.floorLines ?? []) : [];
         const saved = await grants.save(
             grants.create({
                 number: row.number,
                 discountRuleId: String(rule.id),
-                scopeType: counterpartyIds.length ? 'customer' : 'all',
+                scopeType: (payload.counterpartyIds ?? []).length ? 'customer' : 'all',
                 validTo: new Date(payload.validTo),
                 sourceApprovalRequestId: row.uuid,
                 counterparties,
                 allowsBelowFloor: floorLines.length > 0,
             }),
         );
-        if (floorLines.length > 0) {
-            const lines = this.connection.getRepository(txCtx, GrantFloorLine);
-            await lines.save(
-                floorLines.map(l =>
-                    lines.create({
-                        discountGrantId: Number(saved.id),
-                        variantId: Number(l.variantId),
-                        approvedPrice: l.unitPrice,
-                    }),
-                ),
-            );
-        }
-        return Number(rule.id);
+        if (floorLines.length === 0) return;
+        const lines = this.connection.getRepository(txCtx, GrantFloorLine);
+        await lines.save(
+            floorLines.map(l =>
+                lines.create({
+                    discountGrantId: Number(saved.id),
+                    variantId: Number(l.variantId),
+                    approvedPrice: l.unitPrice,
+                }),
+            ),
+        );
     }
 
     // A ladder is one rule per step; the returned one stands for the document.

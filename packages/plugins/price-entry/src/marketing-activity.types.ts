@@ -38,6 +38,8 @@ export interface CreateMarketingActivityInput extends MarketingMechanicInput {
     budget?: number | null;
     targetSales?: number | null;
     priceTypeCode: string;
+    // Further price types of the same activity (`priceTypeCode` stays the first); absent means that one only.
+    priceTypeCodes?: string[] | null;
     // Further mechanics of the same activity; each is its own approval and takes the activity's period, parties and budget.
     extraMechanics?: MarketingMechanicInput[] | null;
     periodFrom: string;
