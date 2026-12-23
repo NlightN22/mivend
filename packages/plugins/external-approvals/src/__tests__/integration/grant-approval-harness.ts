@@ -118,6 +118,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
     const requests = new GrantApprovalRequestService(connection, port, facts, {
         instanceType: 'central',
         sourceId: 'mivend',
+        managerPublicUrl: 'https://manager.example.com',
     });
     requests.onApplicationBootstrap();
     const answer = { status: 201, body: {} as unknown };

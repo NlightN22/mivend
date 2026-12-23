@@ -18,6 +18,7 @@ export interface GrantFloorLineFacts {
 }
 
 export interface GrantFloorFacts {
+    documentPath?: string;
     grantRequestUuid: string;
     version: number;
     number: string;
@@ -36,7 +37,7 @@ export function buildGrantFloorBody(
     facts: GrantFloorFacts,
     options: { sourceId: string; managerPublicUrl?: string },
 ): FloorApprovalBody {
-    const documentUrl = httpsLink(options.managerPublicUrl, '/discounts');
+    const documentUrl = httpsLink(options.managerPublicUrl, facts.documentPath ?? '/discounts');
     const documentNumber = documentNumberOf(facts.number);
     return {
         source: options.sourceId,

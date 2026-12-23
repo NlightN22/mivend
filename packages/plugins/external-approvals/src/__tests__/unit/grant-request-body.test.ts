@@ -199,6 +199,16 @@ describe('buildGrantRequestBody', () => {
         });
         expect(http).not.toHaveProperty('documentUrl');
     });
+
+    it('links the page of this grant when its path is known', () => {
+        const body = buildGrantRequestBody(
+            { ...facts, documentPath: '/commercial-terms/special-terms/15' },
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
+        );
+        expect(body.documentUrl).toBe(
+            'https://manager.example.com/commercial-terms/special-terms/15',
+        );
+    });
 });
 
 describe('Work 7.0.0 links (discount.grant)', () => {

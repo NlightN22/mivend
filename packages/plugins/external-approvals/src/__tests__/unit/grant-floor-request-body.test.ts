@@ -136,4 +136,14 @@ describe('the document id', () => {
         );
         expect(floorDocumentKey(UUID, 2_147_483_647).length).toBeLessThanOrEqual(128);
     });
+
+    it('links the page of the grant when its path is known', () => {
+        const linked = buildGrantFloorBody(
+            facts({ documentPath: '/commercial-terms/special-terms/15' }),
+            { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' },
+        );
+        expect(linked.documentUrl).toBe(
+            'https://manager.example.com/commercial-terms/special-terms/15',
+        );
+    });
 });

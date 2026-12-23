@@ -6,6 +6,8 @@ import type { UserRef } from '../types';
 export const GRANT_APPROVAL_TYPE = 'discount.grant';
 
 export interface GrantFacts {
+    // The manager page of this grant; the list when unknown.
+    documentPath?: string;
     grantRequestUuid: string;
     version: number;
     number: string;
@@ -73,7 +75,7 @@ export function buildGrantRequestBody(
     facts: GrantFacts,
     options: { sourceId: string; managerPublicUrl?: string },
 ): GrantRequestBody {
-    const documentUrl = httpsLink(options.managerPublicUrl, '/discounts');
+    const documentUrl = httpsLink(options.managerPublicUrl, facts.documentPath ?? '/discounts');
     const documentNumber = documentNumberOf(facts.number);
     const { fixedPrice, currencyCode, type } = facts.benefit ?? {};
     const unmet = UNMET_CONSEQUENCES[facts.commitmentMissAction as keyof typeof UNMET_CONSEQUENCES];

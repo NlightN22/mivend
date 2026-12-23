@@ -96,8 +96,10 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
         if (counterparties.length !== ids.length) {
             throw new UserInputError('The counterparties of the discount grant are not all known');
         }
+        const documentPath = await this.documentPathOf(ctx, grantRequestId);
         const body = buildGrantRequestBody(
             {
+                documentPath,
                 grantRequestUuid: row.uuid,
                 version: row.version,
                 number: row.number,
@@ -142,7 +144,14 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
             .execute();
         const floorLines = row.payload.floorLines ?? [];
         if (floorLines.length > 0) {
-            await this.enqueueFloor(ctx, grantRequestId, row, counterparties, floorLines);
+            await this.enqueueFloor(
+                ctx,
+                grantRequestId,
+                row,
+                counterparties,
+                floorLines,
+                documentPath,
+            );
         }
     }
 
@@ -153,6 +162,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
         row: FactsRow,
         counterparties: Array<{ id: number; erpId: string; name: string }>,
         floorLines: FloorLine[],
+        documentPath: string | undefined,
     ): Promise<void> {
         const products = await this.productsOf(ctx, floorLines);
         const lines: GrantFloorLineFacts[] = floorLines.map(l => {
@@ -182,6 +192,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
         for (const counterparty of counterparties) {
             const body = buildGrantFloorBody(
                 {
+                    documentPath,
                     grantRequestUuid: row.uuid,
                     version: row.version,
                     number: row.number,
@@ -250,6 +261,20 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
             productNames: products.map(p => p.name),
             productGroup: payload.facetValueCode ?? null,
         };
+    }
+
+    // The registry row is created with the request, so it exists here.
+    private async documentPathOf(
+        ctx: RequestContext,
+        grantRequestId: number,
+    ): Promise<string | undefined> {
+        const [entry] = await ctxQuery<Array<{ id: number }>>(
+            this.connection,
+            ctx,
+            `SELECT id FROM discount_registry_entry WHERE "grantRequestId" = $1 LIMIT 1`,
+            [String(grantRequestId)],
+        );
+        return entry ? `/commercial-terms/special-terms/${entry.id}` : undefined;
     }
 
     private async productsOf(

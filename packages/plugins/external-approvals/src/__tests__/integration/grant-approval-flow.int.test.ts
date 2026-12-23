@@ -90,6 +90,10 @@ describe('filing a grant for approval', () => {
             },
         });
         expect(rows[0].requestBody.discountGrant.number).toMatch(/^[0-9]+$/);
+        const [entry] = await h.dataSource.query(`SELECT id FROM discount_registry_entry`);
+        expect(rows[0].requestBody).toMatchObject({
+            documentUrl: `https://manager.example.com/commercial-terms/special-terms/${entry.id}`,
+        });
         expect(await registryStatus()).toBe('pending');
         expect((await requestRow(filed.requestId)).status).toBe('submitted');
     });
