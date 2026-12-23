@@ -44,6 +44,7 @@ describe('marketing form with a ladder', () => {
         budget: '',
         targetSales: '',
         priceTypeCode: 'price-type-wholesale',
+        priceTypeCodes: [],
         facetCode: 'brand',
         facetValueCode: 'acme',
         percent: '',

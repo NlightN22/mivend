@@ -11,6 +11,7 @@ const valid: MarketingFormValues = {
     budget: '',
     targetSales: '',
     priceTypeCode: 'price-type-wholesale',
+    priceTypeCodes: [],
     facetCode: 'group',
     facetValueCode: 'group-a',
     percent: '7',
