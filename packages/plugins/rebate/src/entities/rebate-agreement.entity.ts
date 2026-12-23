@@ -6,6 +6,7 @@ import { Column, Entity, Index } from 'typeorm';
 
 import type { AssortmentTerms } from '../rebate-assortment';
 import type { GrowthTerms } from '../rebate-growth';
+import { nullableMoney } from './rebate-program.entity';
 
 export type RebateAgreementStatus =
     | 'draft'
@@ -124,6 +125,13 @@ export class RebateAgreement extends UuidEntity {
     // The agreement may be the reason a price goes below the floor; the approver sees it.
     @Column({ type: 'boolean', default: false })
     belowFloorAllowed!: boolean;
+
+    // Who pays for the agreement, in percent; information only, no price or accrual effect (#529).
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true, transformer: nullableMoney })
+    fundingOwnPercent!: number | null;
+
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true, transformer: nullableMoney })
+    fundingSupplierPercent!: number | null;
 
     @Column({ type: 'varchar', nullable: true })
     approvalRequestId!: string | null;

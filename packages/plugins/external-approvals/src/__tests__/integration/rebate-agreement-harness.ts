@@ -109,7 +109,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     await dataSource.query(
         `CREATE TABLE rebate_recipient_change (uuid uuid primary key, "agreementUuid" uuid, "counterpartyId" int, status varchar DEFAULT 'approval', "updatedAt" timestamp)`,
     );
-    await dataSource.query(`CREATE TABLE rebate_agreement ("supersedesUuid" uuid, "commitmentTerms" jsonb, "scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
+    await dataSource.query(`CREATE TABLE rebate_agreement ("fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, "supersedesUuid" uuid, "commitmentTerms" jsonb, "scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
         "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint, "goalAmount" bigint, "approvalRequestId" varchar, "createdByUserId" int,
@@ -195,7 +195,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     programRequests.onApplicationBootstrap();
     await dataSource.query(`CREATE TABLE applicability_scope (id serial primary key, uuid uuid, "ownerType" varchar,
         "ownerUuid" uuid, purpose varchar, "subjectType" varchar, version int default 1)`);
-    await dataSource.query(`CREATE TABLE rebate_program (growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int default 1,
+    await dataSource.query(`CREATE TABLE rebate_program ("belowFloorAllowed" boolean not null default false, "fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int default 1,
         status varchar default 'draft', "templateUuid" uuid, "templateVersion" int, currency varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitPerParticipant" bigint, "limitProgram" bigint,
         "goalKind" varchar, "goalAmount" bigint, "basePeriodFrom" date, "basePeriodTo" date, "zeroBaseAllowed" boolean,

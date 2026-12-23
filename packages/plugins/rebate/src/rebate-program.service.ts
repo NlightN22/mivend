@@ -73,7 +73,7 @@ export class RebateProgramService {
                 `UPDATE rebate_program SET "templateUuid" = $2, "templateVersion" = $3, currency = $4, "periodFrom" = $5,
                         "periodTo" = $6, "settlementInterval" = $7, metric = $8, scale = $9, "limitPerParticipant" = $10,
                         "limitProgram" = $11, "goalKind" = $12, "goalAmount" = $13, "basePeriodFrom" = $14,
-                        "basePeriodTo" = $15, "zeroBaseAllowed" = $16, "budgetPolicy" = $17, assortment = $18, "requiresAcceptance" = $19, growth = $20, "updatedAt" = now()
+                        "basePeriodTo" = $15, "zeroBaseAllowed" = $16, "budgetPolicy" = $17, assortment = $18, "requiresAcceptance" = $19, growth = $20, "belowFloorAllowed" = $21, "fundingOwnPercent" = $22, "fundingSupplierPercent" = $23, "updatedAt" = now()
                   WHERE uuid = $1`,
                 [uuid, ...this.columns(input, template.version)],
             );
@@ -131,6 +131,9 @@ export class RebateProgramService {
             input.assortment ? JSON.stringify(input.assortment) : null,
             input.requiresAcceptance ?? false,
             growthColumn(input.growth),
+            input.belowFloorAllowed ?? false,
+            input.fundingOwnPercent ?? null,
+            input.fundingSupplierPercent ?? null,
         ];
     }
 
@@ -146,8 +149,8 @@ export class RebateProgramService {
             ctx,
             `INSERT INTO rebate_program (uuid, number, "templateUuid", "templateVersion", currency, "periodFrom", "periodTo",
                     "settlementInterval", metric, scale, "limitPerParticipant", "limitProgram", "goalKind", "goalAmount",
-                    "basePeriodFrom", "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", assortment, "requiresAcceptance", growth, "createdByUserId")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+                    "basePeriodFrom", "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", assortment, "requiresAcceptance", growth, "belowFloorAllowed", "fundingOwnPercent", "fundingSupplierPercent", "createdByUserId")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
              RETURNING uuid`,
             [number, ...this.columns(input, templateVersion), userId],
         );

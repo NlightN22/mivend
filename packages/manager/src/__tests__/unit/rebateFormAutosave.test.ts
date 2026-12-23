@@ -59,6 +59,9 @@ const agreement = (over: Record<string, unknown> = {}): RebateAgreement =>
         limitAmount: null,
         goalAmount: null,
         goalPartnerCommitmentUuid: null,
+        belowFloorAllowed: false,
+        fundingOwnPercent: null,
+        fundingSupplierPercent: null,
         ...over,
     }) as unknown as RebateAgreement;
 

@@ -1,3 +1,4 @@
+import { fundingIssues, type FundingIssue } from './rebate-funding';
 import {
     FULFILMENT_METRIC,
     fulfilmentIssues,
@@ -34,6 +35,8 @@ export interface RebateAgreementDraft {
     goalSnapshotAmount?: number | null;
     assortment?: AssortmentTerms | null;
     belowFloorAllowed?: boolean | null;
+    fundingOwnPercent?: number | null;
+    fundingSupplierPercent?: number | null;
     growth?: GrowthTerms | null;
     commitmentTerms?: CommitmentTerms | null;
 }
@@ -54,6 +57,7 @@ export type DraftIssue =
     | TermIssue
     | AssortmentIssue
     | GrowthIssue
+    | FundingIssue
     | FulfilmentIssue
     | 'COMMITMENT_SCOPE_CONFLICT'
     | 'BASE_PERIOD_OVERLAP'
@@ -106,6 +110,7 @@ export function validateDraft(
     fulfilmentIssues(draft).forEach(issue => issues.add(issue));
     assortmentIssues(draft).forEach(issue => issues.add(issue));
     growthIssues(draft).forEach(issue => issues.add(issue));
+    fundingIssues(draft).forEach(issue => issues.add(issue));
     if (
         draft.metric === GROWTH_METRIC &&
         INTERVALS.includes(draft.settlementInterval) &&

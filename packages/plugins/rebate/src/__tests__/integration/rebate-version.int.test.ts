@@ -33,7 +33,7 @@ beforeAll(async () => {
         extra,
     });
     await db.initialize();
-    await db.query(`CREATE TABLE rebate_agreement (uuid uuid primary key, number varchar, "supersedesUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement ("fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, uuid uuid primary key, number varchar, "supersedesUuid" uuid,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar DEFAULT 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
         "goalPartnerCommitmentUuid" uuid, "goalAmount" bigint, assortment jsonb, growth jsonb, "belowFloorAllowed" boolean,

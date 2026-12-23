@@ -28,8 +28,8 @@ import { SliceFreshnessService } from '../../slice-freshness.service';
 import type { CriterionNode, GroupNode } from '../../types';
 
 const TABLES = `
-CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', assortment jsonb, uuid uuid, status varchar);
-CREATE TABLE rebate_agreement ("commitmentTerms" jsonb, growth jsonb, assortment jsonb, metric varchar, uuid uuid, status varchar);
+CREATE TABLE rebate_program ("belowFloorAllowed" boolean not null default false, "fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, growth jsonb, metric varchar default 'turnover', assortment jsonb, uuid uuid, status varchar);
+CREATE TABLE rebate_agreement ("fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, "commitmentTerms" jsonb, growth jsonb, assortment jsonb, metric varchar, uuid uuid, status varchar);
 CREATE TABLE counterparty_group_erp ("erpId" varchar, "parentId" varchar, name varchar);
 CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "shortName" varchar, "erpGroupLabel" varchar,
   "branchId" varchar, "priceType" varchar default 'retail', "managerErpId" varchar, "regionId" varchar,

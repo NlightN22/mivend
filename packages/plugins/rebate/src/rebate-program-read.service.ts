@@ -15,7 +15,7 @@ import { measuredProgress } from './rebate-volume';
 const PROGRAM = `uuid, number, version, status, "templateUuid", "templateVersion", currency, "periodFrom"::text,
     "periodTo"::text, "settlementInterval", metric, assortment, growth, scale, "limitPerParticipant"::float8 AS "limitPerParticipant",
     "limitProgram"::float8 AS "limitProgram", "goalKind", "goalAmount"::float8 AS "goalAmount",
-    "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy", "publishedToClient", "requiresAcceptance", version AS "termsVersion"`;
+    "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy", "publishedToClient", "requiresAcceptance", "belowFloorAllowed", "fundingOwnPercent"::float8 AS "fundingOwnPercent", "fundingSupplierPercent"::float8 AS "fundingSupplierPercent", version AS "termsVersion"`;
 
 const CREATOR_SQL = `(SELECT "ad"."id"::text FROM "administrator" "ad"
     WHERE "ad"."userId" = rebate_program."createdByUserId" LIMIT 1)`;

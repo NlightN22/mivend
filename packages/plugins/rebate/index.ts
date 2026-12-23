@@ -87,6 +87,7 @@ export type { RebateSalesLinesSource, SalesLine, SalesLinesQuery } from './src/r
 export { RebateSettlementLinesService } from './src/rebate-settlement-lines.service';
 export { RebateRecoveryService } from './src/rebate-recovery.service';
 export { RebateGoodsScopePort } from './src/rebate-goods-scope.port';
+export { RebateBelowFloorService } from './src/rebate-below-floor.service';
 export type { RebateGoodsScopeEvaluator } from './src/rebate-goods-scope.port';
 export {
     RebateReserveRateService,

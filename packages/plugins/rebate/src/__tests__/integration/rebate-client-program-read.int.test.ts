@@ -64,7 +64,7 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
     );
-    await db.query(`CREATE TABLE rebate_program (growth jsonb, id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
+    await db.query(`CREATE TABLE rebate_program ("belowFloorAllowed" boolean not null default false, "fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, growth jsonb, id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, assortment jsonb, scale jsonb, "publishedToClient" boolean default false,
         "limitPerParticipant" bigint, "limitProgram" bigint, version int default 1, "requiresAcceptance" boolean default false, "templateUuid" uuid, "goalKind" varchar default 'threshold', "goalAmount" bigint)`);
     await db.query(`CREATE TABLE rebate_template (uuid uuid, definition jsonb)`);

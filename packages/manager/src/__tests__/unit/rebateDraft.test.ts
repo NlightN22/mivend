@@ -68,6 +68,9 @@ describe('draftToInput', () => {
             metric: 'turnover',
             limitAmount: 5_000_00,
             goalAmount: null,
+            belowFloorAllowed: false,
+            fundingOwnPercent: null,
+            fundingSupplierPercent: null,
             scale: [
                 { threshold: 0, ratePercent: 1 },
                 { threshold: 10_000_00, ratePercent: 2 },

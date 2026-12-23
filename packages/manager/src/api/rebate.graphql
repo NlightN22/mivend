@@ -30,6 +30,9 @@ fragment RebateAgreementFields on RebateAgreement {
     }
     limitAmount
     goalAmount
+    belowFloorAllowed
+    fundingOwnPercent
+    fundingSupplierPercent
     goalPartnerCommitmentUuid
     goalPartnerCommitmentNumber
     goalSnapshotAmount

@@ -96,6 +96,7 @@ import { RebateScopePort } from './rebate-scope-port';
 import { RebateVersionService } from './rebate-version.service';
 import { RebateGoodsScopePort } from './rebate-goods-scope.port';
 import { RebateReserveRateService } from './rebate-reserve-rate.service';
+import { RebateBelowFloorService } from './rebate-below-floor.service';
 import { RebatePartnerCardResolver } from './rebate-partner-card.resolver';
 import { rebatePartnerCardSchema } from './rebate-partner-card.schema';
 import { RebatePartnerCardService } from './rebate-partner-card.service';
@@ -224,6 +225,7 @@ import {
         RebateScopePort,
         RebateGoodsScopePort,
         RebateReserveRateService,
+        RebateBelowFloorService,
         RebatePartnerCardService,
         RebateRecipientService,
         RebateRecipientReadService,
@@ -243,6 +245,7 @@ import {
         RebateScopePort,
         RebateGoodsScopePort,
         RebateReserveRateService,
+        RebateBelowFloorService,
         RebateApprovalService,
         RebateRecipientChangeService,
         RebateApprovalPort,

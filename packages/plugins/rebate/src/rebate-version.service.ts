@@ -10,7 +10,7 @@ import { earliestStart } from './rebate-notice';
 
 const COPIED = `"partnerUuid", "templateUuid", "templateVersion", currency, "periodTo", "settlementInterval", metric, scale,
     "limitAmount", "goalPartnerCommitmentUuid", "goalAmount", assortment, growth, "belowFloorAllowed", "goalSnapshotAmount",
-    "scaleMethod", "recipientCounterpartyId"`;
+    "scaleMethod", "recipientCounterpartyId", "fundingOwnPercent", "fundingSupplierPercent"`;
 
 interface Predecessor {
     status: string;

@@ -19,7 +19,7 @@ const AGREEMENT = `"a".uuid, "a".number, "a".version, "a"."partnerUuid", "a".sta
     "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".assortment, "a".growth, "a".scale, "a"."scaleMethod", "a"."limitAmount"::float8 AS "limitAmount",
     "a"."goalPartnerCommitmentUuid", "a"."commitmentTerms", "a"."goalAmount"::float8 AS "goalAmount", "a"."goalSnapshotAmount"::float8 AS "goalSnapshotAmount",
     (SELECT "c".number FROM partner_commitment "c" WHERE "c".uuid = "a"."goalPartnerCommitmentUuid") AS "goalPartnerCommitmentNumber",
-    "a"."belowFloorAllowed", "a"."publishedToClient", "a"."supersedesUuid",
+    "a"."belowFloorAllowed", "a"."fundingOwnPercent"::float8 AS "fundingOwnPercent", "a"."fundingSupplierPercent"::float8 AS "fundingSupplierPercent", "a"."publishedToClient", "a"."supersedesUuid",
     EXISTS (SELECT 1 FROM rebate_recipient_change "rc" WHERE "rc"."agreementUuid" = "a".uuid AND "rc".status = 'approval') AS "recipientChangePending",
     "p".id::text AS "partnerId", "p".name AS "partnerName"`;
 const AGREEMENT_FROM = `FROM rebate_agreement "a" LEFT JOIN partner "p" ON "p".uuid = "a"."partnerUuid"`;

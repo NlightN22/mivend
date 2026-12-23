@@ -1,3 +1,4 @@
+import { emptyFunding, fundingFormFrom, fundingToInput, type FundingForm } from './rebateFunding';
 import type { SaveRebateAgreementDraftInput } from '../api/generated/graphql';
 import type { RebateAgreement, RebateTemplate } from '../api/rebate';
 import {
@@ -38,6 +39,7 @@ export interface RebateDraftForm {
     goalPartnerCommitmentUuid: string;
     assortment: AssortmentForm;
     growth: GrowthForm;
+    funding: FundingForm;
 }
 
 export const emptyDraft = (): RebateDraftForm => ({
@@ -54,6 +56,7 @@ export const emptyDraft = (): RebateDraftForm => ({
     goalPartnerCommitmentUuid: '',
     assortment: emptyAssortment(),
     growth: emptyGrowth(),
+    funding: emptyFunding(),
 });
 
 // A single published template is the common case: it is chosen for the person, the others stay a choice.
@@ -114,6 +117,7 @@ export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
         goalPartnerCommitmentUuid: a.goalPartnerCommitmentUuid ?? '',
         assortment: assortmentFormFrom(a.assortment),
         growth: growthFormFrom(a.growth),
+        funding: fundingFormFrom(a),
     };
 }
 
@@ -139,11 +143,13 @@ export function draftToInput(
     const goalText = noGoal || fulfilling ? '' : form.goalAmount.trim();
     const growth = growing ? growthToInput(form.growth) : null;
     const goal = goalText === '' ? null : toMinor(goalText);
+    const funding = fundingToInput(form.funding);
     const unreadable =
         scale.some(s => s.threshold === null || s.ratePercent === null) ||
         (form.limit.trim() !== '' && limit === null) ||
         (goalText !== '' && goal === null) ||
-        (growing && growth === null);
+        (growing && growth === null) ||
+        funding === undefined;
     if (unreadable) return null;
     return {
         uuid: form.uuid,
@@ -164,5 +170,6 @@ export function draftToInput(
         goalAmount: goal,
         assortment: byItems ? assortmentToInput(form.assortment) : null,
         growth,
+        ...funding,
     };
 }

@@ -18,6 +18,7 @@ import { PROGRAM_FIELD_LABELS } from '../../utils/rebateFormLabels';
 import { ASSORTMENT_METRIC } from '../../utils/rebateAssortment';
 import { GROWTH_METRIC } from '../../utils/rebateGrowth';
 import { VOLUME_METRIC } from '../../utils/rebateVolume';
+import RebateFundingFields from './RebateFundingFields.vue';
 import TemplateHint from './TemplateHint.vue';
 
 const props = defineProps<{ templates: RebateProgramTemplate[]; editing: RebateProgram | null }>();
@@ -224,6 +225,7 @@ async function save(): Promise<void> {
             data-testid="program-requires-acceptance"
         />
         <p class="program-form__hint">{{ t('commercialTerms.programs.acceptance.formHint') }}</p>
+        <RebateFundingFields v-model="form.funding" :id-prefix="fieldId('funding')" />
         <MvFormField
             :id="fieldId('budgetPolicy')"
             :label="t('commercialTerms.programs.form.budgetPolicy')"

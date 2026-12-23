@@ -96,6 +96,16 @@ export class RebateProgram extends UuidEntity {
     @Column({ type: 'boolean', default: false })
     requiresAcceptance!: boolean;
 
+    // With it the floor of the participants reserves nothing for this program (owner 2026-12-23, #529).
+    @Column({ type: 'boolean', default: false })
+    belowFloorAllowed!: boolean;
+
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true, transformer: nullableMoney })
+    fundingOwnPercent!: number | null;
+
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true, transformer: nullableMoney })
+    fundingSupplierPercent!: number | null;
+
     @Column({ type: 'int', nullable: true })
     createdByUserId!: number | null;
 }

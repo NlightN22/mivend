@@ -41,7 +41,7 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE rebate_recipient_change (uuid uuid, "agreementUuid" uuid, status varchar)`,
     );
-    await db.query(`CREATE TABLE rebate_agreement ("supersedesUuid" uuid, "commitmentTerms" jsonb, "scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement ("fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, "supersedesUuid" uuid, "commitmentTerms" jsonb, "scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int, "partnerUuid" uuid,
         "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint, "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint,
         "goalAmount" bigint, "publishedToClient" boolean default false)`);
@@ -50,7 +50,7 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "unweighedAmount" bigint, "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
         "agreementUuid" uuid, "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "erpTransferStatus" varchar)`);
-    await db.query(`CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', assortment jsonb, "settlementInterval" varchar, id serial primary key, uuid uuid, number varchar, status varchar, "templateUuid" uuid,
+    await db.query(`CREATE TABLE rebate_program ("belowFloorAllowed" boolean not null default false, "fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, growth jsonb, metric varchar default 'turnover', assortment jsonb, "settlementInterval" varchar, id serial primary key, uuid uuid, number varchar, status varchar, "templateUuid" uuid,
         currency varchar, "periodFrom" date, "periodTo" date, scale jsonb, "limitPerParticipant" bigint, "goalAmount" bigint, "goalKind" varchar default 'threshold')`);
     await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid default gen_random_uuid(), "programUuid" uuid, "partnerUuid" uuid,
         "goalAmount" bigint, "joinedAt" timestamp default now(), status varchar default 'joined', "exitedOn" date)`);

@@ -36,6 +36,9 @@ fragment RebateProgramFields on RebateProgram {
     publishedToClient
     participantCount
     requiresAcceptance
+    belowFloorAllowed
+    fundingOwnPercent
+    fundingSupplierPercent
     termsVersion
 }
 

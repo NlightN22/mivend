@@ -15102,6 +15102,8 @@ type Query {
 type RebateAgreement {
   assortment: RebateAssortment
   belowFloorAllowed: Boolean!
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   commitmentTerms: RebateCommitmentTerms
   coveredContracts: [RebateCoveredContract!]!
   currency: String!
@@ -15577,6 +15579,9 @@ type RebateProgram {
   Participations accrue only after the partner accepted the current terms version.
   """
   requiresAcceptance: Boolean!
+  belowFloorAllowed: Boolean!
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   scale: [RebateScaleStep!]!
   settlementInterval: String!
   status: String!
@@ -17503,6 +17508,8 @@ input SaveCommercialPolicyDraftInput {
 input SaveRebateAgreementDraftInput {
   assortment: RebateAssortmentInput
   belowFloorAllowed: Boolean
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   currency: String!
   expectedVersion: Int
   goalAmount: Float
@@ -17537,6 +17544,9 @@ input SaveRebateProgramDraftInput {
 
   """Editable only in a draft; false when omitted."""
   requiresAcceptance: Boolean
+  belowFloorAllowed: Boolean
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   scale: [RebateScaleStepInput!]!
   settlementInterval: String!
   templateUuid: String!

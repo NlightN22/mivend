@@ -1,3 +1,4 @@
+import { fundingIssues, type FundingIssue } from './rebate-funding';
 import { validDay, wholePositive, type RebateTemplateRules } from './rebate-agreement-validate';
 import { assortmentIssues, type AssortmentIssue, type AssortmentTerms } from './rebate-assortment';
 import { validateScale, type RebateScaleStep, type ScaleIssue } from './rebate-scale';
@@ -25,6 +26,9 @@ export interface RebateProgramDraft {
     zeroBaseAllowed: boolean;
     budgetPolicy: string;
     requiresAcceptance?: boolean;
+    belowFloorAllowed?: boolean;
+    fundingOwnPercent?: number | null;
+    fundingSupplierPercent?: number | null;
 }
 
 export type ProgramIssue =
@@ -32,6 +36,7 @@ export type ProgramIssue =
     | TermIssue
     | AssortmentIssue
     | GrowthIssue
+    | FundingIssue
     | 'PERIOD_INVALID'
     | 'CURRENCY_INVALID'
     | 'METRIC_NOT_ALLOWED'
@@ -86,6 +91,7 @@ export function validateProgram(
     }
     assortmentIssues(draft).forEach(issue => issues.add(issue));
     growthIssues({ ...draft, goalPartnerCommitmentUuid: null }).forEach(issue => issues.add(issue));
+    fundingIssues(draft).forEach(issue => issues.add(issue));
     if (draft.metric === GROWTH_METRIC && draft.goalKind !== 'threshold')
         issues.add('GOAL_NOT_APPLICABLE');
     if (!baseValid(draft)) issues.add('BASE_PERIOD_INVALID');

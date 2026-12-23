@@ -41,6 +41,16 @@ export default {
         failed: 'The new version could not be created. Try again.',
         replaces: 'Replaces the previous agreement',
     },
+    funding: {
+        title: 'Below the floor and who pays',
+        belowFloor: 'Below the floor allowed',
+        belowFloorHint:
+            'With it the price floor of the counterparties of this document does not reserve the highest rebate step, and the approver sees the consequences.',
+        own: 'Own expense, %',
+        supplier: "Supplier's share, %",
+        hint: 'Information for the approver and the results. It changes no price and no accrual.',
+        invalid: 'Each share is 0 to 100, and two shares make 100.',
+    },
     goal: {
         title: 'Goal type',
         mode: {

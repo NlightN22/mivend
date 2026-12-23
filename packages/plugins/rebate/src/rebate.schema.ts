@@ -119,6 +119,8 @@ export const rebateSchema: DocumentNode = gql`
         commitmentTerms: RebateCommitmentTerms
         goalAmount: Float
         belowFloorAllowed: Boolean!
+        fundingOwnPercent: Float
+        fundingSupplierPercent: Float
         publishedToClient: Boolean!
         partnerId: ID
         partnerName: String
@@ -202,6 +204,8 @@ export const rebateSchema: DocumentNode = gql`
         goalPartnerCommitmentUuid: String
         goalAmount: Float
         belowFloorAllowed: Boolean
+        fundingOwnPercent: Float
+        fundingSupplierPercent: Float
     }
 
     extend type Query {

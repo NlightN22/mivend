@@ -27,6 +27,11 @@ export const rebateProgramSchema: DocumentNode = gql`
         budgetPolicy: String!
         "Participations accrue only after the partner accepted the current terms version."
         requiresAcceptance: Boolean!
+        "Below the floor allowed: the floor of the participants reserves nothing for this program."
+        belowFloorAllowed: Boolean!
+        "Who pays, in percent; information only."
+        fundingOwnPercent: Float
+        fundingSupplierPercent: Float
         "The version the partner has to accept; it rises whenever the approved terms change."
         termsVersion: Int!
         approval: RebateProgramApproval
@@ -88,6 +93,9 @@ export const rebateProgramSchema: DocumentNode = gql`
         budgetPolicy: String!
         "Editable only in a draft; false when omitted."
         requiresAcceptance: Boolean
+        belowFloorAllowed: Boolean
+        fundingOwnPercent: Float
+        fundingSupplierPercent: Float
     }
 
     extend type Query {

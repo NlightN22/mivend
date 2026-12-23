@@ -1,3 +1,4 @@
+import { emptyFunding, fundingFormFrom, fundingToInput, type FundingForm } from './rebateFunding';
 import type { SaveRebateProgramDraftInput } from '../api/generated/graphql';
 import type { RebateProgram, RebateProgramTemplate } from '../api/rebateProgram';
 import {
@@ -47,6 +48,7 @@ export interface RebateProgramForm {
     assortment: AssortmentForm;
     growth: GrowthForm;
     requiresAcceptance: boolean;
+    funding: FundingForm;
     // Stored by the server but not enforced and not shown: carried through a save unchanged.
     basePeriodFrom: string | null;
     basePeriodTo: string | null;
@@ -72,6 +74,7 @@ export const emptyProgramForm = (): RebateProgramForm => ({
     assortment: emptyAssortment(),
     growth: emptyGrowth(),
     requiresAcceptance: false,
+    funding: emptyFunding(),
     basePeriodFrom: null,
     basePeriodTo: null,
     zeroBaseAllowed: false,
@@ -99,6 +102,7 @@ export const programFormFrom = (p: RebateProgram): RebateProgramForm => ({
     assortment: assortmentFormFrom(p.assortment),
     growth: growthFormFrom(p.growth),
     requiresAcceptance: p.requiresAcceptance,
+    funding: fundingFormFrom(p),
     basePeriodFrom: p.basePeriodFrom,
     basePeriodTo: p.basePeriodTo,
     zeroBaseAllowed: p.zeroBaseAllowed,
@@ -145,12 +149,14 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
     const each = limitOf(form.noEachLimit, form.eachLimit);
     const total = limitOf(form.noTotalLimit, form.totalLimit);
     const goal = goalText === '' ? { value: null } : { value: toMinor(goalText) };
+    const funding = fundingToInput(form.funding);
     if (
         scale.some(s => s.threshold === null || s.ratePercent === null) ||
         !each ||
         !total ||
         (goalText !== '' && goal.value === null) ||
-        (growing && growth === null)
+        (growing && growth === null) ||
+        !funding
     )
         return { error: 'NUMBER_UNREADABLE' };
     return {
@@ -178,6 +184,7 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
             zeroBaseAllowed: form.zeroBaseAllowed,
             budgetPolicy: form.budgetPolicy,
             requiresAcceptance: form.requiresAcceptance,
+            ...funding,
         },
     };
 }

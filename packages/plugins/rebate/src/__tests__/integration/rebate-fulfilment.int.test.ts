@@ -54,7 +54,7 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE partner_commitment (uuid uuid, number varchar, "partnerId" int, kind varchar, scope varchar,
         "brandManufacturerId" varchar, "productCategoryId" varchar, currency varchar, target numeric(18,3), status varchar,
         "validFrom" date, "validTo" date)`);
-    await db.query(`CREATE TABLE rebate_agreement ("commitmentTerms" jsonb, "scaleMethod" varchar not null default 'whole-turnover', growth jsonb, assortment jsonb, metric varchar, uuid uuid, version int default 1, status varchar,
+    await db.query(`CREATE TABLE rebate_agreement ("fundingOwnPercent" numeric, "fundingSupplierPercent" numeric, "commitmentTerms" jsonb, "scaleMethod" varchar not null default 'whole-turnover', growth jsonb, assortment jsonb, metric varchar, uuid uuid, version int default 1, status varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, "partnerUuid" uuid, currency varchar, scale jsonb, "limitAmount" bigint)`);
     await db.query(`CREATE TABLE rebate_accrual_slice ("volumeKg" numeric(15,3), "unweighedAmount" bigint, assortment jsonb, id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
