@@ -43,6 +43,8 @@ const facts: RebateAgreementFacts = {
     commitmentTarget: null,
     belowFloorAllowed: false,
     hasCommitments: false,
+    fundingOwnPercent: null,
+    fundingSupplierPercent: null,
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend' };

@@ -51,6 +51,8 @@ export interface RebateAgreementFacts {
     recipient: RebateRecipientRef | null;
     commitmentTarget: CommitmentTarget | null;
     belowFloorAllowed: boolean;
+    fundingOwnPercent: number | null;
+    fundingSupplierPercent: number | null;
     hasCommitments: boolean;
     initiatorErpId: string;
 }
@@ -86,6 +88,8 @@ export interface RebateAgreementBody {
             belowFloorAllowed: boolean;
             plannedEffect: number | null;
             hasCommitments: boolean;
+            fundingOwnPercent: number | null;
+            fundingSupplierPercent: number | null;
         };
         facts: {
             concessionEstimate: number | null;
@@ -215,6 +219,8 @@ export function buildRebateAgreementBody(
                 belowFloorAllowed: facts.belowFloorAllowed,
                 plannedEffect: estimate !== null && estimate > 0 ? estimate : null,
                 hasCommitments: facts.hasCommitments,
+                fundingOwnPercent: facts.fundingOwnPercent,
+                fundingSupplierPercent: facts.fundingSupplierPercent,
             },
             facts: {
                 concessionEstimate: estimate,

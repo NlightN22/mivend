@@ -44,6 +44,8 @@ const facts: RebateAgreementFacts = {
     commitmentTarget: null,
     belowFloorAllowed: false,
     hasCommitments: false,
+    fundingOwnPercent: null,
+    fundingSupplierPercent: null,
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend' };
@@ -240,7 +242,13 @@ describe('an assortment agreement', () => {
 
     it('sends the approver facts: number, flag, planned effect in minor units, commitments', () => {
         const body = buildRebateAgreementBody(
-            { ...facts, belowFloorAllowed: true, hasCommitments: true },
+            {
+                ...facts,
+                belowFloorAllowed: true,
+                hasCommitments: true,
+                fundingOwnPercent: 40,
+                fundingSupplierPercent: 60,
+            },
             { ...options, managerPublicUrl: 'https://manager.example.com' },
         );
         expect(body.rebateAgreement.approverFacts).toEqual({
@@ -248,7 +256,10 @@ describe('an assortment agreement', () => {
             belowFloorAllowed: true,
             plannedEffect: 45_000,
             hasCommitments: true,
+            fundingOwnPercent: 40,
+            fundingSupplierPercent: 60,
         });
+        expect(approvalBodyViolations(body)).toEqual([]);
         expect(body.documentUrl).toBe(
             `https://manager.example.com/commercial-terms/rebate-agreements/${facts.agreementUuid}`,
         );

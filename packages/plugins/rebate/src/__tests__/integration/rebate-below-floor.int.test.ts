@@ -84,8 +84,14 @@ describe('partners allowing prices below the floor', () => {
         expect(await found(A)).toEqual([]);
     });
 
-    it('does not count a joined program yet: its approver cannot see the flag', async () => {
+    it('counts a joined program with the flag, not one that is left or without it', async () => {
         await program(true, 'joined');
+        expect(await found(A, B)).toEqual([A]);
+        await db.query(`TRUNCATE rebate_program, rebate_program_participation`);
+        await program(true, 'left');
+        expect(await found(A, B)).toEqual([]);
+        await db.query(`TRUNCATE rebate_program, rebate_program_participation`);
+        await program(false, 'joined');
         expect(await found(A, B)).toEqual([]);
     });
 

@@ -44,8 +44,6 @@ export default {
     belowFloor: {
         label: 'Selling below the floor allowed',
         hint: 'With it the price floor of the counterparties of this document does not reserve the highest rebate step, and the approver sees the consequences.',
-        programNote:
-            'For a program the setting takes effect on the floor once the approval service shows it to the approver.',
     },
     funding: {
         title: 'Cost split',

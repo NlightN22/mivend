@@ -2,7 +2,6 @@
 import { useI18n } from 'vue-i18n';
 import { MvCheckbox } from '@mivend/ui-kit';
 
-defineProps<{ note?: string }>();
 const allowed = defineModel<boolean>({ required: true });
 const { t } = useI18n();
 </script>
@@ -15,7 +14,6 @@ const { t } = useI18n();
             data-testid="rebate-below-floor"
         />
         <p class="below-floor__hint">{{ t('rebatePages.belowFloor.hint') }}</p>
-        <p v-if="note" class="below-floor__hint">{{ note }}</p>
     </div>
 </template>
 

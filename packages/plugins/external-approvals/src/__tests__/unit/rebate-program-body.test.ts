@@ -32,6 +32,9 @@ const facts: RebateProgramFacts = {
     ownTemplateName: null,
     conditions: null,
     initiatorErpId: 'staff-1',
+    belowFloorAllowed: false,
+    fundingOwnPercent: null,
+    fundingSupplierPercent: null,
 };
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://portal.example.com' };
 
@@ -54,6 +57,31 @@ describe('rebate program approval body', () => {
             maxRatePercent: 4,
             periodDays: 365,
         });
+    });
+
+    it('sends the approver facts: number, flag, planned effect (null when unknown), shares', () => {
+        const stop = buildRebateProgramBody(
+            {
+                ...facts,
+                budgetPolicy: 'stop',
+                limitProgram: 700_000,
+                belowFloorAllowed: true,
+                fundingOwnPercent: 25,
+                fundingSupplierPercent: 75,
+            },
+            options,
+        );
+        expect(stop.rebateProgram.approverFacts).toEqual({
+            programNumber: facts.number,
+            belowFloorAllowed: true,
+            plannedEffect: 700_000,
+            fundingOwnPercent: 25,
+            fundingSupplierPercent: 75,
+        });
+        expect(approvalBodyViolations(stop)).toEqual([]);
+        const open = buildRebateProgramBody({ ...facts, budgetPolicy: 'forecast-only' }, options);
+        expect(open.rebateProgram.approverFacts.plannedEffect).toBeNull();
+        expect(approvalBodyViolations(open)).toEqual([]);
     });
 
     it('omits the link without a portal url and keeps the cost unknown without a stop budget', () => {

@@ -46,6 +46,9 @@ export interface RebateProgramFacts {
     scopeVersion: number;
     participantsCount: number;
     conditions: ScopeConditions | null;
+    belowFloorAllowed: boolean;
+    fundingOwnPercent: number | null;
+    fundingSupplierPercent: number | null;
     initiatorErpId: string;
 }
 
@@ -77,6 +80,13 @@ export interface RebateProgramBody {
             participantsCount: number;
             conditions?: ScopeConditions;
         };
+        approverFacts: {
+            programNumber: string;
+            belowFloorAllowed: boolean;
+            plannedEffect: number | null;
+            fundingOwnPercent: number | null;
+            fundingSupplierPercent: number | null;
+        };
         facts: { concessionEstimate: number | null; maxRatePercent: number; periodDays: number };
     };
 }
@@ -90,6 +100,7 @@ export function buildRebateProgramBody(
         options.managerPublicUrl,
         `/commercial-terms/rebate-programs/${facts.programUuid}`,
     );
+    const estimate = facts.budgetPolicy === 'stop' ? facts.limitProgram : null;
     return {
         source: options.sourceId,
         approvalType: REBATE_PROGRAM_APPROVAL_TYPE,
@@ -127,8 +138,15 @@ export function buildRebateProgramBody(
                 participantsCount: facts.participantsCount,
                 ...(facts.conditions && { conditions: facts.conditions }),
             },
+            approverFacts: {
+                programNumber: facts.number.slice(0, 64),
+                belowFloorAllowed: facts.belowFloorAllowed,
+                plannedEffect: estimate !== null && estimate > 0 ? estimate : null,
+                fundingOwnPercent: facts.fundingOwnPercent,
+                fundingSupplierPercent: facts.fundingSupplierPercent,
+            },
             facts: {
-                concessionEstimate: facts.budgetPolicy === 'stop' ? facts.limitProgram : null,
+                concessionEstimate: estimate,
                 maxRatePercent: Math.max(...facts.scale.map(step => step.ratePercent)),
                 periodDays: periodDays(facts.periodFrom, facts.periodTo),
             },

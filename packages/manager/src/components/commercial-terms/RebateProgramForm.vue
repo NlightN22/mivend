@@ -226,10 +226,7 @@ async function save(): Promise<void> {
             data-testid="program-requires-acceptance"
         />
         <p class="program-form__hint">{{ t('commercialTerms.programs.acceptance.formHint') }}</p>
-        <RebateBelowFloorField
-            v-model="form.funding.belowFloorAllowed"
-            :note="t('rebatePages.belowFloor.programNote')"
-        />
+        <RebateBelowFloorField v-model="form.funding.belowFloorAllowed" />
         <RebateFundingFields v-model="form.funding" :id-prefix="fieldId('funding')" />
         <MvFormField
             :id="fieldId('budgetPolicy')"
