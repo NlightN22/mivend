@@ -580,6 +580,8 @@ uses (`OrderDiscountService.traceFor` passes a `PriceTraceCollector`); there is 
   document or no partner: reserve zero. An unreadable scale, goods scope verdict or an over-large read: the floor is withheld
   (`no-floor`), so the line goes to approval, never silently to a zero reserve. The floor facts sent to the external
   approvals service carry the same reserve and the numbers of the documents behind it (`floorBreakdown`, `docs/external-approvals.md`).
+  A counterparty of a live discount grant with `allowsBelowFloor` (not past `validTo`, inside its applicability scope) has the reserve lifted:
+  its floor is the floor before the reserve (`BelowFloorExemptionService`, ADR-010 2026-12-23, #529). Agreements and programs follow in #529.
 - `orderDiscountShare` is the line's share of the order-level discount (the single `mivend-order-discount` promotion's per-unit adjustment times quantity; 0 for a manual price and for rows stored before it existed); it is not part of `orderHash`.
 - Not captured yet: margin context (cost source is not decided) and a scope on trace candidates (added with the first rule that has a scope).
 

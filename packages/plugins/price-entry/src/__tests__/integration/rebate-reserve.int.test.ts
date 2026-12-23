@@ -14,6 +14,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { BelowFloorExemptionService } from '../../below-floor-exemption.service';
 import { LiveRebateReserveProvider } from '../../rebate-reserve.provider';
 
 const PARTNER = '00000000-0000-4000-8000-000000000001';
@@ -77,6 +78,8 @@ beforeAll(async () => {
         CREATE TABLE partner (id serial PRIMARY KEY, uuid uuid);
         CREATE TABLE partner_counterparty (id serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date);
         CREATE TABLE product_variant (id serial PRIMARY KEY, "productId" int);
+        CREATE TABLE discount_grant (id serial PRIMARY KEY, "allowsBelowFloor" boolean, "validTo" timestamp, "sourceApprovalRequestId" varchar);
+        CREATE TABLE discount_grant_counterparty ("discountGrantId" int, "counterpartyId" int);
         CREATE TABLE rebate_agreement ("commitmentTerms" jsonb, metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', id serial PRIMARY KEY, number varchar, uuid uuid, "partnerUuid" uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
         CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', id serial PRIMARY KEY, number varchar, uuid uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
         CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial PRIMARY KEY, "programUuid" uuid, "partnerUuid" uuid, status varchar);
@@ -86,6 +89,7 @@ beforeAll(async () => {
     provider = new LiveRebateReserveProvider(
         connection,
         new RebateReserveRateService(connection, goods),
+        new BelowFloorExemptionService(connection),
     );
 });
 
@@ -99,7 +103,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
     await dataSource.query(
-        'TRUNCATE partner, partner_counterparty, rebate_agreement, rebate_program, rebate_program_participation, applicability_scope RESTART IDENTITY',
+        'TRUNCATE discount_grant, discount_grant_counterparty, partner, partner_counterparty, rebate_agreement, rebate_program, rebate_program_participation, applicability_scope RESTART IDENTITY',
     );
 });
 
@@ -108,7 +112,39 @@ afterAll(async () => {
     await dropTestSchema(schema);
 });
 
+const grant = (counterparty: number, allows: boolean, daysLeft: number): Promise<unknown> =>
+    dataSource.query(
+        `WITH g AS (INSERT INTO discount_grant ("allowsBelowFloor", "validTo", "sourceApprovalRequestId")
+                    VALUES ($1, now() + ($2 || ' days')::interval, gen_random_uuid()::text) RETURNING id)
+         INSERT INTO discount_grant_counterparty SELECT id, $3 FROM g`,
+        [allows, String(daysLeft), counterparty],
+    );
+
 describe('rebate reserve (integration, real Postgres)', () => {
+    it('lifts the reserve of a counterparty of a live below-floor document, and only of it', async () => {
+        await agreement(A1, [5, 10]);
+        await agreement(A2, [5, 10], OTHER);
+        await grant(10, true, 5);
+        expect((await provider.unitReserves(ctx, [10], bases)).size).toBe(0);
+        expect((await provider.unitReserves(ctx, [20], bases)).get('1')?.reserve).toBe(100);
+    });
+
+    it('keeps the reserve when the document lacks the attribute or has ended', async () => {
+        await agreement(A1, [5, 10]);
+        await grant(10, false, 5);
+        await grant(10, true, -1);
+        expect((await provider.unitReserves(ctx, [10], bases)).get('1')?.reserve).toBe(100);
+    });
+
+    it('counts only the counterparties still reserved when a set mixes both', async () => {
+        await agreement(A1, [5, 10]);
+        await agreement(A2, [5], OTHER);
+        await grant(10, true, 5);
+        expect((await provider.unitReserves(ctx, [10, 20], bases)).get('1')?.reserve).toBe(
+            Math.ceil(900 / 0.95) - 900,
+        );
+    });
+
     it('adds the highest step of a three-step scale: floor 900 at 10 percent is 1000', async () => {
         await agreement(A1, [2, 5, 10]);
         const reserves = await provider.unitReserves(ctx, [10], bases);

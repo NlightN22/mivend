@@ -3,6 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { RebateReserveRateService, type RebateReserveRef } from '@mivend/plugin-rebate';
 import { ctxQuery, ctxQueryBounded, KEYSET_CEILING } from 'shared';
 
+import { BelowFloorExemptionService } from './below-floor-exemption.service';
 import { reserveFromBase } from './floor-reserve';
 
 export interface UnitReserve {
@@ -31,17 +32,21 @@ export class LiveRebateReserveProvider extends RebateReserveProvider {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly rates: RebateReserveRateService,
+        private readonly exemption: BelowFloorExemptionService,
     ) {
         super();
     }
 
     async unitReserves(
         ctx: RequestContext,
-        counterpartyIds: number[],
+        allCounterpartyIds: number[],
         floorBases: Map<string, number>,
     ): Promise<Map<string, UnitReserve>> {
         const reserves = new Map<string, UnitReserve>();
-        if (counterpartyIds.length === 0 || floorBases.size === 0) return reserves;
+        if (allCounterpartyIds.length === 0 || floorBases.size === 0) return reserves;
+        const lifted = await this.exemption.exempt(ctx, allCounterpartyIds);
+        const counterpartyIds = allCounterpartyIds.filter(id => !lifted.has(id));
+        if (counterpartyIds.length === 0) return reserves;
         const partners = await this.partnersOf(ctx, counterpartyIds);
         if (partners.length === 0) return reserves;
         const products = await this.productsOf(ctx, [...floorBases.keys()]);

@@ -35,6 +35,7 @@ import { DiscountGrantDraftResolver } from './discount-grant-draft.resolver';
 import { DiscountGrantDraftService } from './discount-grant-draft.service';
 import { GrantBenefitService } from './grant-benefit.service';
 import { GrantBelowFloorService } from './grant-below-floor.service';
+import { BelowFloorExemptionService } from './below-floor-exemption.service';
 import { GrantFloorCoverageService } from './grant-floor-coverage.service';
 import { GrantFloorScanService } from './grant-floor-scan.service';
 import { GrantRequestPort } from './grant-request.port';
@@ -207,6 +208,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         GrantBelowFloorService,
         GrantBenefitService,
         GrantFloorCoverageService,
+        BelowFloorExemptionService,
         GrantFloorScanService,
         DiscountGrantSeedService,
         GrantRequestPort,

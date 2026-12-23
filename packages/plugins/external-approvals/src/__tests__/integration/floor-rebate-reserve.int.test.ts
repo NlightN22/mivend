@@ -94,6 +94,7 @@ beforeAll(async () => {
         new LiveRebateReserveProvider(
             connection,
             new RebateReserveRateService(connection, new AllGoods()),
+            { exempt: async () => new Set<number>() } as never,
         ),
     );
 });
