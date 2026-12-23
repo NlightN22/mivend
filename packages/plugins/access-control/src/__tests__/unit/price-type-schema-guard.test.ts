@@ -88,6 +88,8 @@ const INVENTORY: Record<string, string> = {
         'marketing activity type and input, rows filtered by allowed codes; creating checks the code is allowed',
     'price-entry/src/marketing-activity.schema.ts::fixedPriceProductIds':
         'product ids of a fixed price, no price value; rows filtered by allowed codes',
+    'price-entry/src/marketing-activity.schema.ts::priceTypeCodes':
+        'every type of the activity, cut to PriceTypeAccessService.allowedCodes of the reader in the field resolver',
     'price-entry/src/marketing-activity.schema.ts::priceTypeCode':
         'marketing activity type and input, rows filtered by allowed codes; creating checks the code is allowed',
     'price-entry/src/price-entry.schema.ts::priceTypeCode':

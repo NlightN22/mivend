@@ -1,6 +1,8 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { Ctx, RequestContext, TransactionalConnection } from '@vendure/core';
 
+import { PriceTypeAccessService } from '@mivend/plugin-access-control';
+
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { priceTypesOf } from './ladder-rules';
@@ -8,7 +10,10 @@ import type { MarketingActivityView } from './marketing-activity.types';
 
 @Resolver('MarketingActivity')
 export class MarketingActivityPriceTypesResolver {
-    constructor(private readonly connection: TransactionalConnection) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly priceTypeAccess: PriceTypeAccessService,
+    ) {}
 
     @ResolveField()
     async priceTypeCodes(
@@ -23,6 +28,8 @@ export class MarketingActivityPriceTypesResolver {
                   .getRepository(ctx, DiscountGrantRequest)
                   .findOne({ where: { id: Number(entry.grantRequestId) } })
             : null;
-        return request?.payload ? priceTypesOf(request.payload) : [activity.priceTypeCode];
+        const all = request?.payload ? priceTypesOf(request.payload) : [activity.priceTypeCode];
+        const allowed = new Set(await this.priceTypeAccess.allowedCodes(ctx));
+        return all.filter(code => allowed.has(code));
     }
 }
