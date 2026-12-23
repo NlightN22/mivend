@@ -20,6 +20,7 @@ import { ASSORTMENT_METRIC } from '../../utils/rebateAssortment';
 import { GROWTH_METRIC } from '../../utils/rebateGrowth';
 import { FULFILMENT_METRIC } from '../../utils/rebateFulfilment';
 import { VOLUME_METRIC } from '../../utils/rebateVolume';
+import RebateBelowFloorField from './RebateBelowFloorField.vue';
 import RebateFundingFields from './RebateFundingFields.vue';
 import TemplateHint from './TemplateHint.vue';
 import RebateFormSummary from './RebateFormSummary.vue';
@@ -245,6 +246,7 @@ async function send(): Promise<void> {
                     <TemplateHint :text="hint('limitAmount')" />
                 </MvFormField>
             </div>
+            <RebateBelowFloorField v-model="form.funding.belowFloorAllowed" />
         </details>
         <RebateFundingFields v-model="form.funding" :id-prefix="fieldId('funding')" />
         <RebateAgreementScopes ref="scopes" :owner-uuid="editing?.uuid" :barred="fulfilling" />
