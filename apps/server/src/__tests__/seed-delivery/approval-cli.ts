@@ -53,7 +53,7 @@ async function main(): Promise<void> {
                 documentVersion: number;
                 idempotencyKey: string;
             }>(
-                `SELECT g."documentUuid", g."documentVersion", g."idempotencyKey"
+                `SELECT COALESCE(g."documentKey", g."documentUuid") AS "documentUuid", g."documentVersion", g."idempotencyKey"
                    FROM external_grant_approval_request g
                    JOIN discount_grant_request r ON r.id = g."grantRequestId"
                   WHERE r.payload->>'justification' = $1 AND (r.payload->>'percent')::numeric = $2 AND g.status <> 'completed'
