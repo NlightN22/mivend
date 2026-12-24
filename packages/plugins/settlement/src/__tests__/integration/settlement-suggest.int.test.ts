@@ -40,7 +40,7 @@ const doc = (
 beforeAll(async () => {
     h = await createHarness('settlement_suggest');
     await h.dataSource.query(
-        `CREATE TABLE contract (id serial primary key, "erpId" varchar, name varchar,
+        `CREATE TABLE contract (id serial primary key, "contractType" varchar, "erpId" varchar, name varchar,
             "counterpartyId" varchar, "isCustomerContract" boolean, "searchKey" text)`,
     );
     await h.dataSource.query(

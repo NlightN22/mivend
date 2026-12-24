@@ -1,11 +1,16 @@
+import { creditContractSql } from '@mivend/plugin-counterparty';
+
 // Totals include all counterparty balances, known contract or not; only customer ones are aged.
-// Positive opening balance = oldest debt, already overdue. Missing term = no due date, not zero.
+// Positive opening balance = oldest debt, already overdue. Missing term = no due date, not zero;
+// a non-credit contract takes no counterparty term and its opening debt has no due date.
 export const AGING_BASE = `
 bal AS (
     SELECT b."organizationErpId" AS org, b."contractId" AS ctr, b."openingDate" AS od,
         b."openingBalance" AS ob, b."closingBalance" AS cb, b.currency,
-        CASE WHEN c."controlledIndividually" IS TRUE AND c."debtDaysLimit" > 0
+        CASE WHEN NOT (${creditContractSql('c')}) THEN NULL
+            WHEN c."controlledIndividually" IS TRUE AND c."debtDaysLimit" > 0
             THEN c."debtDaysLimit" ELSE NULLIF(cp."paymentDelayDays", 0) END AS delay,
+        (${creditContractSql('c')}) AS credit,
         c.name AS cname, (c."isCustomerContract" IS TRUE) AS cust
     FROM settlement_balance b
     LEFT JOIN contract c ON c.id::text = b."contractId"
@@ -34,7 +39,7 @@ const AGING_LOT = `lot AS (
     SELECT ent.id, ent.org, ent.ctr, ent.amt, ent.due, 1 AS ord, ent.date AS dt
     FROM ent WHERE ent.amt > 0
     UNION ALL
-    SELECT NULL::int, bal.org, bal.ctr, bal.ob, to_timestamp(0), 0, COALESCE(bal.od, to_timestamp(0))
+    SELECT NULL::int, bal.org, bal.ctr, bal.ob, CASE WHEN bal.credit THEN to_timestamp(0) END, 0, COALESCE(bal.od, to_timestamp(0))
     FROM bal WHERE bal.ob > 0 AND bal.cust
 ),
 `;

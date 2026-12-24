@@ -1,11 +1,15 @@
+import { creditContractSql } from '@mivend/plugin-counterparty';
+
 // The aging of settlement-shop.sql.ts over a set of counterparties ($1 = counterparty ids as text):
 // every grouping also carries the counterparty so FIFO never crosses customers.
 export const AGING_SET_CTE = `
 bal AS (
     SELECT b."counterpartyId" AS cp, b."organizationErpId" AS org, b."contractId" AS ctr,
         b."openingDate" AS od, b."openingBalance" AS ob, b."closingBalance" AS cb, b.currency,
-        CASE WHEN c."controlledIndividually" IS TRUE AND c."debtDaysLimit" > 0
+        CASE WHEN NOT (${creditContractSql('c')}) THEN NULL
+            WHEN c."controlledIndividually" IS TRUE AND c."debtDaysLimit" > 0
             THEN c."debtDaysLimit" ELSE NULLIF(cp."paymentDelayDays", 0) END AS delay,
+        (${creditContractSql('c')}) AS credit,
         (c."isCustomerContract" IS TRUE) AS cust
     FROM settlement_balance b
     LEFT JOIN contract c ON c.id::text = b."contractId"
@@ -31,7 +35,7 @@ lot AS (
     SELECT ent.id, ent.cp, ent.org, ent.ctr, ent.amt, ent.due, 1 AS ord, ent.date AS dt
     FROM ent WHERE ent.amt > 0
     UNION ALL
-    SELECT NULL::int, bal.cp, bal.org, bal.ctr, bal.ob, to_timestamp(0), 0,
+    SELECT NULL::int, bal.cp, bal.org, bal.ctr, bal.ob, CASE WHEN bal.credit THEN to_timestamp(0) END, 0,
         COALESCE(bal.od, to_timestamp(0))
     FROM bal WHERE bal.ob > 0 AND bal.cust
 ),
@@ -58,7 +62,7 @@ FROM card GROUP BY card.cp, card.currency`;
 export const AGING_BUCKETS_SQL = `
 WITH ${AGING_SET_CTE}
 SELECT bal.currency,
-    COALESCE(SUM(a.open) FILTER (WHERE a.due >= now()), 0) AS "notDue",
+    COALESCE(SUM(a.open) FILTER (WHERE a.due IS NULL OR a.due >= now()), 0) AS "notDue",
     COALESCE(SUM(a.open) FILTER (WHERE a.due < now() AND a.due >= now() - interval '30 days'), 0) AS "d1to30",
     COALESCE(SUM(a.open) FILTER (WHERE a.due < now() - interval '30 days'
         AND a.due >= now() - interval '60 days'), 0) AS "d31to60",

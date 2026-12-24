@@ -53,7 +53,7 @@ lot AS (
             SELECT 1 FROM link_ent le JOIN paid_link p ON p.ord = le.ord AND p.org = le.org AND p.ctr = le.ctr
             WHERE le.eid = ent.id AND le.category = 'payment' AND le.amt > 0 AND p.gross > 0)
     UNION ALL
-    SELECT NULL::int, bal.org, bal.ctr, bal.ob, to_timestamp(0), 0, COALESCE(bal.od, to_timestamp(0))
+    SELECT NULL::int, bal.org, bal.ctr, bal.ob, CASE WHEN bal.credit THEN to_timestamp(0) END, 0, COALESCE(bal.od, to_timestamp(0))
     FROM bal WHERE bal.ob > 0 AND bal.cust
 ),
 ${AGING_AGED}`;

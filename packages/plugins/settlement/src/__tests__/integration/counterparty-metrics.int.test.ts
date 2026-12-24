@@ -83,7 +83,7 @@ beforeAll(async () => {
     h = await createHarness('counterparty_metrics');
     await h.dataSource.query(`ALTER TABLE "order" ADD COLUMN "customFieldsCounterpartyid" varchar`);
     await h.dataSource.query(
-        `CREATE TABLE contract (id serial primary key, "erpId" varchar, name varchar)`,
+        `CREATE TABLE contract (id serial primary key, "contractType" varchar, "erpId" varchar, name varchar)`,
     );
     await h.dataSource.query(
         `CREATE TABLE organization_requisites (id serial primary key, "erpId" varchar, "legalName" varchar)`,

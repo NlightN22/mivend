@@ -14,7 +14,7 @@ beforeAll(async () => {
         `CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "paymentDelayDays" int)`,
     );
     await h.dataSource.query(
-        `CREATE TABLE contract (id serial primary key, name varchar, "controlledIndividually" boolean, "debtDaysLimit" int, "isCustomerContract" boolean)`,
+        `CREATE TABLE contract (id serial primary key, "contractType" varchar, name varchar, "controlledIndividually" boolean, "debtDaysLimit" int, "isCustomerContract" boolean)`,
     );
     await h.dataSource.query(
         `CREATE TABLE organization_requisites (id serial primary key, "erpId" varchar, "legalName" varchar)`,

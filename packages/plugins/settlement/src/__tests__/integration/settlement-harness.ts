@@ -64,6 +64,9 @@ export async function createHarness(tag: string): Promise<Harness> {
             "customFieldsErporderid" varchar, "customFieldsUuid" varchar)`,
     );
     await dataSource.query(
+        `CREATE TABLE contract_type_setting (code varchar primary key, "nonCredit" boolean)`,
+    );
+    await dataSource.query(
         `CREATE TABLE payment_attempt (id serial primary key, "orderId" int, "paymentStatus" varchar)`,
     );
 

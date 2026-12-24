@@ -328,6 +328,8 @@ A contract of a non-credit type (one SQL rule, `creditContractSql`):
 - is not in the counterparty pool, has no `effectiveCreditLimit`, and as the main contract gives no payment delay days;
 - is not in the partner's initial figures, live credit state, approval payload or the "other counterparties" amount of a
   limit change, and its days are not capped by the counterparty term;
+- takes no counterparty payment term in the settlement aging: its documents have no due date unless the entry carries its own,
+  and its opening balance has none, so nothing of it is overdue; the debt itself stays in the balance and the totals;
 - takes no order: it is not offered, selected or resolved as an order contract; an earlier order that selected it does not
   count in the open deferred exposure.
 
@@ -335,7 +337,7 @@ The stored pool and delay days follow on the next run of the credit limit job. I
 contract (the command always carries `contract_type`), with a translated label by code in the portal and a filter on the
 expiring contracts list.
 
-Not covered: the ERP credit balance and the overdue aging still include debt of such contracts; the value, written-off and
+Not covered: the ERP credit balance still includes debt of such contracts; the value, written-off and
 remaining block, write-off by brand turnover, the printable form and the required signed copy are later stages.
 
 ## Renewal flag (#497, slice 1)
