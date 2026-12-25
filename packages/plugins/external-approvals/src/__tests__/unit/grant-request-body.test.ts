@@ -54,6 +54,19 @@ describe('buildGrantRequestBody', () => {
         expect(long.discountGrant.justification.length).toBeLessThanOrEqual(4000);
     });
 
+    it('breaks the contract without an https link base, which a contour must set', () => {
+        const plain = buildGrantRequestBody(facts, {
+            sourceId: 'mivend',
+            managerPublicUrl: 'http://localhost:5194',
+        });
+        expect(approvalBodyViolations(plain).join()).toContain('url');
+        const secure = buildGrantRequestBody(facts, {
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://localhost:5194',
+        });
+        expect(approvalBodyViolations(secure)).toEqual([]);
+    });
+
     it('sends a gift and a bundle as an additional discount that names the products', () => {
         const base = {
             priceTypeCode: 'price-type-wholesale',

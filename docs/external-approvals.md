@@ -78,6 +78,7 @@ Backoff 30 s doubling up to 15 min with 20% jitter; the wall-clock budget is 24 
 
 ## Configuration (central only)
 
+`EXTERNAL_APPROVALS_LINK_BASE_URL` (optional, https; the base of the page links in a request, defaults to `MANAGER_PUBLIC_URL`; a request body needs https links, so a contour whose manager URL is http sets it),
 `EXTERNAL_APPROVALS_BASE_URL` (https; plain http only for loopback hosts on a local stand),
 `EXTERNAL_APPROVALS_API_KEY_FILE` (container path, preferred) or `EXTERNAL_APPROVALS_API_KEY`, and
 `EXTERNAL_APPROVALS_SOURCE_ID` (default `mivend`; the key speaks only for that source). Requests carry the key in

@@ -44,6 +44,7 @@ export function serverEnv(
         ...base,
         PORT: String(E2E_PORTS.server),
         MANAGER_PUBLIC_URL: `http://localhost:${E2E_PORTS.manager}`,
+        EXTERNAL_APPROVALS_LINK_BASE_URL: `https://localhost:${E2E_PORTS.manager}`,
         STOREFRONT_PUBLIC_URL: `http://localhost:${E2E_PORTS.storefront}`,
         OIDC_ISSUER_URL: `http://localhost:${E2E_PORTS.oidc}/realms/staff`,
         OIDC_CLIENT_ID: 'mivend-local',

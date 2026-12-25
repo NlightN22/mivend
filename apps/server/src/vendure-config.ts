@@ -764,7 +764,7 @@ export const config: VendureConfig = {
             apiKey: process.env.EXTERNAL_APPROVALS_API_KEY || undefined,
             apiKeyFile: process.env.EXTERNAL_APPROVALS_API_KEY_FILE || undefined,
             sourceId: process.env.EXTERNAL_APPROVALS_SOURCE_ID || undefined,
-            managerPublicUrl,
+            managerPublicUrl: process.env.EXTERNAL_APPROVALS_LINK_BASE_URL || managerPublicUrl,
             resultConsumer: {
                 brokers: process.env.EXTERNAL_APPROVALS_KAFKA_BROKERS?.split(',')
                     .map(broker => broker.trim())
