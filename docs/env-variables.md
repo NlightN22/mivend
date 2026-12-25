@@ -84,6 +84,7 @@ Values and contour rules: [environments.md](environments.md), [deployment.md](de
 | Variable | Default | Production compose | Meaning |
 | --- | --- | --- | --- |
 | `MANAGER_PUBLIC_URL` | unset | yes | Manager portal URL, base of staff links. |
+| `EXTERNAL_APPROVALS_LINK_BASE_URL` | `MANAGER_PUBLIC_URL` | no | https base of the page links in approval requests only; the e2e stack sets an https value. |
 | `STOREFRONT_PUBLIC_URL` | unset | yes | Storefront URL, base of customer links and acting sessions. |
 | `DASHBOARD_PUBLIC_URL` | unset | yes | Admin dashboard URL shown in mails. |
 | `SITE_NAME` | `Shop` | yes | Mail sender name and page title. |
