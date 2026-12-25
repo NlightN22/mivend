@@ -4,6 +4,7 @@ import { Client } from 'pg';
 import { VendurePlugin, bootstrapWorker, type SchedulerStrategy } from '@vendure/core';
 
 import { localContourEnv, serverEnv } from '../e2e-stack/stack-env';
+import { OPEN_GRANT_REQUEST_SQL } from './open-grant-request.sql';
 import { testDbConnection } from '../access/harness/test-database';
 
 interface Request {
@@ -52,14 +53,7 @@ async function main(): Promise<void> {
                 documentUuid: string;
                 documentVersion: number;
                 idempotencyKey: string;
-            }>(
-                `SELECT COALESCE(g."documentKey", g."documentUuid") AS "documentUuid", g."documentVersion", g."idempotencyKey"
-                   FROM external_grant_approval_request g
-                   JOIN discount_grant_request r ON r.id = g."grantRequestId"
-                  WHERE r.payload->>'justification' = $1 AND (r.payload->>'percent')::numeric = $2 AND g.status <> 'completed'
-                  ORDER BY g.id DESC LIMIT 1`,
-                [grant.justification, grant.percent],
-            );
+            }>(OPEN_GRANT_REQUEST_SQL, [grant.justification, grant.percent]);
             if (rows.length === 0)
                 throw new Error(`No open grant request for "${grant.justification}"`);
             const event = {
