@@ -125,6 +125,19 @@ describe('initial limits apply', () => {
         });
     });
 
+    it('takes the term from the payment cycle, asking for it once and before any lock', async () => {
+        const { partnerId, a } = await twoCounterparties();
+        const erpA = await erpOf(a);
+        let asked = 0;
+        const [result] = await service.apply(f.ctx, [partnerId], async ids => {
+            asked += 1;
+            return new Map(ids.filter(id => id === erpA).map(id => [id, 4]));
+        });
+        expect(asked).toBe(1);
+        expect(result.counterparties.map(c => c.termDaysTo)).toEqual([4, 3]);
+        expect(result.termDaysTo).toBe(4);
+    });
+
     it('does nothing on a second run', async () => {
         const { partnerId } = await twoCounterparties();
         await service.apply(f.ctx, [partnerId]);

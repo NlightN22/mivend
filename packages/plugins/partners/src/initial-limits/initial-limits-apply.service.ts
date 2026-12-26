@@ -48,11 +48,35 @@ export class InitialLimitsApplyService {
         partnerIds: number[],
         paymentCycles?: PaymentCycleLookup,
     ): Promise<PartnerApplyResult[]> {
+        const lookup = await this.resolveCyclesBeforeLocks(ctx, partnerIds, paymentCycles);
         const results: PartnerApplyResult[] = [];
         for (const partnerId of [...new Set(partnerIds)].sort((a, b) => a - b)) {
-            results.push(await this.applyPartner(ctx, partnerId, paymentCycles));
+            results.push(await this.applyPartner(ctx, partnerId, lookup));
         }
         return results;
+    }
+
+    // The analytics call can take a while: it is made once here, so no lock or connection waits for it.
+    private async resolveCyclesBeforeLocks(
+        ctx: RequestContext,
+        partnerIds: number[],
+        paymentCycles?: PaymentCycleLookup,
+    ): Promise<PaymentCycleLookup | undefined> {
+        if (!paymentCycles) return undefined;
+        const known = new Map<string, number>();
+        const asked = new Set<string>();
+        const cached: PaymentCycleLookup = async ids => {
+            const missing = ids.filter(id => !asked.has(id));
+            if (missing.length > 0) {
+                for (const [id, days] of await paymentCycles(missing)) known.set(id, days);
+                for (const id of missing) asked.add(id);
+            }
+            return new Map(
+                ids.flatMap(id => (known.has(id) ? [[id, known.get(id) as number]] : [])),
+            );
+        };
+        await this.plans.plan(ctx, { partnerIds, paymentCycles: cached });
+        return cached;
     }
 
     // Under the partner lock every approved change takes, the candidate rule is judged again on the values stored now.
