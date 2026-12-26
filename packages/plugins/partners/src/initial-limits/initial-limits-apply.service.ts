@@ -46,12 +46,18 @@ export class InitialLimitsApplyService {
     async apply(
         ctx: RequestContext,
         partnerIds: number[],
-        paymentCycles?: PaymentCycleLookup,
+        options: { paymentCycles?: PaymentCycleLookup; groupErpIds?: string[] } = {},
     ): Promise<PartnerApplyResult[]> {
-        const lookup = await this.resolveCyclesBeforeLocks(ctx, partnerIds, paymentCycles);
+        const { groupErpIds } = options;
+        const lookup = await this.resolveCyclesBeforeLocks(
+            ctx,
+            partnerIds,
+            options.paymentCycles,
+            groupErpIds,
+        );
         const results: PartnerApplyResult[] = [];
         for (const partnerId of [...new Set(partnerIds)].sort((a, b) => a - b)) {
-            results.push(await this.applyPartner(ctx, partnerId, lookup));
+            results.push(await this.applyPartner(ctx, partnerId, lookup, groupErpIds));
         }
         return results;
     }
@@ -61,6 +67,7 @@ export class InitialLimitsApplyService {
         ctx: RequestContext,
         partnerIds: number[],
         paymentCycles?: PaymentCycleLookup,
+        groupErpIds?: string[],
     ): Promise<PaymentCycleLookup | undefined> {
         if (!paymentCycles) return undefined;
         const known = new Map<string, number>();
@@ -75,7 +82,7 @@ export class InitialLimitsApplyService {
                 ids.flatMap(id => (known.has(id) ? [[id, known.get(id) as number]] : [])),
             );
         };
-        await this.plans.plan(ctx, { partnerIds, paymentCycles: cached });
+        await this.plans.plan(ctx, { partnerIds, paymentCycles: cached, groupErpIds });
         return cached;
     }
 
@@ -84,6 +91,7 @@ export class InitialLimitsApplyService {
         ctx: RequestContext,
         partnerId: number,
         paymentCycles?: PaymentCycleLookup,
+        groupErpIds?: string[],
     ): Promise<PartnerApplyResult> {
         return withAggregateLock(
             this.connection,
@@ -93,6 +101,7 @@ export class InitialLimitsApplyService {
                 const [planned] = await this.plans.plan(tx, {
                     partnerIds: [partnerId],
                     paymentCycles,
+                    groupErpIds,
                 });
                 if (!planned) {
                     return {

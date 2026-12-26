@@ -84,7 +84,7 @@ describe('initial limits plan', () => {
     it('lists a counterparty above the auto line as manual and keeps it out of the roll-up', async () => {
         const a = await kit.bare('A');
         await kit.contract(a.counterpartyId, { creditLimit: null }, true);
-        await turnover(await erpOf(a.counterpartyId), 30_000_000, 5, 5);
+        await turnover(await erpOf(a.counterpartyId), 150_000_000, 5, 5);
         const [partner] = await service.plan(f.ctx);
         expect(partner.counterparties[0].apply).toBe('manual');
         expect(partner.rollup).toEqual({ amountMinor: 0n, termDays: null });
@@ -125,5 +125,46 @@ describe('initial limits plan', () => {
         const only = await service.plan(f.ctx, { partnerIds: [b.partnerId] });
         expect(only.map(p => p.partnerId)).toEqual([b.partnerId]);
         await expect(service.plan(f.ctx, { maxRows: 1 })).rejects.toThrow();
+    });
+
+    it('counts six months of turnover, not seven, and treats returns above sales as no history', async () => {
+        const a = await kit.bare('A');
+        const b = await kit.bare('B');
+        await kit.contract(a.counterpartyId, { creditLimit: null }, true);
+        await kit.contract(b.counterpartyId, { creditLimit: null }, true);
+        await turnover(await erpOf(a.counterpartyId), 6_000_000, 170, 3);
+        await turnover(await erpOf(a.counterpartyId), 90_000_000, 200, 3);
+        await turnover(await erpOf(b.counterpartyId), 6_000_000, 10, 2);
+        await turnover(await erpOf(b.counterpartyId), -9_000_000, 20, 0);
+        const plan = await service.plan(f.ctx);
+        const byPartner = (id: number) => plan.find(p => p.partnerId === id)?.counterparties[0];
+        expect(byPartner(a.partnerId)?.proposal.amountMinor).toBe(2_200_000n);
+        expect(byPartner(b.partnerId)?.apply).toBe('no-history');
+    });
+
+    it('limits the plan to counterparties in the chosen group and its subgroups', async () => {
+        const inRoot = await kit.bare('InRoot');
+        const inChild = await kit.bare('InChild');
+        const outside = await kit.bare('Outside');
+        await kit.sql(
+            `INSERT INTO counterparty_group_erp ("erpId", "name", "parentId") VALUES ('group-child', 'child', 'group-root'), ('group-other', 'other', NULL)`,
+        );
+        for (const [who, group] of [
+            [inRoot, 'group-root'],
+            [inChild, 'group-child'],
+            [outside, 'group-other'],
+        ] as const) {
+            await kit.contract(who.counterpartyId, { creditLimit: null }, true);
+            await kit.sql('UPDATE counterparty SET "erpGroupLabel" = $2 WHERE id = $1', [
+                who.counterpartyId,
+                group,
+            ]);
+            await turnover(await erpOf(who.counterpartyId), 6_000_000, 10, 3);
+        }
+        const scoped = await service.plan(f.ctx, { groupErpIds: ['group-root'] });
+        expect(scoped.map(p => p.partnerId).sort()).toEqual(
+            [inRoot.partnerId, inChild.partnerId].sort(),
+        );
+        expect(await service.plan(f.ctx)).toHaveLength(3);
     });
 });

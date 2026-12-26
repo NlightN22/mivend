@@ -1,3 +1,6 @@
+import { mkdir, writeFile } from 'fs/promises';
+import { join } from 'path';
+
 import {
     bootstrapWorker,
     RequestContextService,
@@ -8,7 +11,12 @@ import {
     type SchedulerStrategy,
 } from '@vendure/core';
 import { PaymentCycleClient, medianCycleByCounterparty } from '@mivend/plugin-analytics';
-import { InitialLimitsApplyService, InitialLimitsPlanService } from '@mivend/plugin-partners';
+import {
+    InitialLimitsApplyService,
+    InitialLimitsPlanService,
+    InitialLimitsReportService,
+    summarizePlan,
+} from '@mivend/plugin-partners';
 
 import { withBootstrapLock } from '../bootstrap-lock';
 import { parseArgs, USAGE } from './initial-limits-args';
@@ -76,13 +84,21 @@ async function main(): Promise<number> {
             ? undefined
             : async (ids: string[]): Promise<Map<string, number>> =>
                   medianCycleByCounterparty(await cycles.getPaymentCycle(ids));
-        const plan = await worker.app
-            .get(InitialLimitsPlanService, { strict: false })
-            .plan(ctx, { partnerIds: args.partnerIds, paymentCycles });
+        const plan = await worker.app.get(InitialLimitsPlanService, { strict: false }).plan(ctx, {
+            partnerIds: args.partnerIds,
+            paymentCycles,
+            groupErpIds: args.groupErpIds,
+        });
+        const reports = worker.app.get(InitialLimitsReportService, { strict: false });
+        const summary = summarizePlan(plan);
+        if (args.reportDir) {
+            await mkdir(args.reportDir, { recursive: true });
+            await writeFile(join(args.reportDir, 'before.tsv'), await reports.tsv(ctx, plan));
+        }
         const json = (value: unknown): string =>
             JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
         if (!args.live) {
-            process.stdout.write(`${json({ partners: plan })}\n`);
+            process.stdout.write(`${json({ summary, partners: plan })}\n`);
             return 0;
         }
         const ids = plan
@@ -91,8 +107,12 @@ async function main(): Promise<number> {
             .slice(0, args.maxPartners ?? plan.length);
         const results = await worker.app
             .get(InitialLimitsApplyService, { strict: false })
-            .apply(ctx, ids, paymentCycles);
-        process.stdout.write(`${json({ applied: results })}\n`);
+            .apply(ctx, ids, { paymentCycles, groupErpIds: args.groupErpIds });
+        const dir = args.reportDir as string;
+        await writeFile(join(dir, 'after.tsv'), await reports.tsv(ctx, plan));
+        await writeFile(join(dir, 'result.tsv'), await reports.resultTsv(ctx, plan));
+        await writeFile(join(dir, 'summary.json'), json(summary));
+        process.stdout.write(`${json({ summary, applied: results })}\n`);
         return 0;
     } finally {
         await worker.app.close();

@@ -288,6 +288,39 @@ raised to cover them (never the contracts lowered), with a `credit-change` row i
 ### Initial limits (one-off, #352)
 
 A partner with no credit figure and no positive limit on any active credit contract of its open counterparties gets figures
+without an approval (owner 2026-12-26). Scope: only counterparties whose ERP group is the given group or one of its subgroups
+(`--group=ERP_ID`, required; the whole subtree). Per counterparty: amount = max(average check of the last 6 months + 10%,
+monthly turnover / 6) up to whole thousands, from `settlement_turnover_daily` (monthly turnover = the 6 months / 6); a
+counterparty with no sales or returns above sales in the window is skipped (no history). Term = the median payment days of
+`GetPaymentCycle`, at most 5, 3 days without enough data. Only counterparties below 200,000 a month are applied; above that
+they are listed for manual review. The counterparty's main contract (else the lowest-id active credit contract) carries the
+figures; a counterparty without an open credit contract is reported and skipped (no contract is created here: a contract
+created in mivend is published to the ERP as a create). The partner gets the sum and the longest term. Script
+`dist/scripts/initial-limits.js --dry-run --group=ID` prints the plan with a summary (counts per category; min, average,
+median, p90, max and total of the amount in RUB and of the term in days); `--report-dir=DIR` writes `before.tsv`. `--live` needs
+`--partner=ID` or `--max-partners=N` and `--report-dir`: it applies one partner per transaction under the partner lock (the
+candidate and group rules are judged again there, so a rerun changes nothing) through the same write as an approved change
+(version, intended pair, `limit-change` amendment, ERP snapshot) with one `credit-change` row in the partner structure log,
+then writes `after.tsv` (same columns as `before.tsv`, to diff), `result.tsv` (per counterparty: limit and days before and
+after, monthly turnover, rule) and `summary.json`.
+
+### Divergence rule (owner 2026-12-26, #352)
+
+mivend, not the ERP, is the source of truth for the credit amount and term of a contract: the ERP lets users edit them, so
+its echo can drift. The worker `contract-limit-reconcile` (scheduled every 15 minutes on central, only with
+`LIMIT_RECONCILE_ENABLED=true`; script `dist/scripts/limit-reconcile.js --dry-run|--live [--max-per-run=N]`) takes active
+contracts whose echoed amount or days differ from the intended pair and, under the contract lock, writes the intended pair back
+(version bump, `limit-change` amendment "Restored after the ERP changed the limit or term", `ContractVersionedEvent`, so the
+snapshot carries it to the ERP) and one row in `contract_limit_reconcile_log` (observed and restored values, sent version).
+A null intended side is no intent and is never restored. A contract waiting for its own echo (`creditChangeVersion` set) is
+skipped, and the same observed values are not restored twice within 10 minutes (a stuck ERP gets no flood). Each run is capped
+(default 100, `capped` in the report); it is idempotent: after the restore the echo equals the intent. Chain rule: a partner
+whose amount is below the sum of the limits of its counterparties' credit contracts, or whose term is below their longest, is
+raised to cover them (never the contracts lowered), with a `credit-change` row in the partner structure log.
+
+### Initial limits (one-off, #352)
+
+A partner with no credit figure and no positive limit on any active credit contract of its open counterparties gets figures
 without an approval (owner 2026-12-26). Per counterparty: amount = max(average check of the last 3 months + 10%, monthly turnover / 6)
 up to whole thousands, from `settlement_turnover_daily` (monthly turnover = the 3 months / 3); term = the median payment days of
 `GetPaymentCycle`, at most 5, 3 days without enough data. Only counterparties below 30,000 a month are applied; above that they

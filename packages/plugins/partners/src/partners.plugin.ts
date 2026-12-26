@@ -1,5 +1,6 @@
 import { ContractLimitReconcileService } from './limit-reconcile/contract-limit-reconcile.service';
 import { createLimitReconcileTask } from './limit-reconcile/contract-limit-reconcile.task';
+import { InitialLimitsReportService } from './initial-limits/initial-limits-report.service';
 import { InitialLimitsApplyService } from './initial-limits/initial-limits-apply.service';
 import { InitialLimitsPlanService } from './initial-limits/initial-limits-plan.service';
 import { LimitChangeContractDependent } from './limit-change/limit-change-contract-dependent';
@@ -207,6 +208,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCreditInitService,
         InitialLimitsPlanService,
         InitialLimitsApplyService,
+        InitialLimitsReportService,
         ContractLimitReconcileService,
         PartnerCreditBackfillService,
         PartnerCreditRecomputeService,

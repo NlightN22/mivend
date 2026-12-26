@@ -1,13 +1,13 @@
-// Owner method 2026-12-22: amount = max(average check of 3 months + 10%, monthly turnover / 6), up to whole thousands.
-export const AUTO_MONTHLY_TURNOVER_MINOR = 3_000_000n;
+// Owner method 2026-12-22, window and line set 2026-12-26: amount = max(average check of 6 months + 10%, monthly turnover / 6), up to whole thousands.
+export const AUTO_MONTHLY_TURNOVER_MINOR = 20_000_000n;
 export const TERM_CEILING_DAYS = 5;
 export const PLACEHOLDER_TERM_DAYS = 3;
 const THOUSAND_MINOR = 100_000n;
-const WINDOW_MONTHS = 3n;
+const WINDOW_MONTHS = 6n;
 
 export interface CounterpartyActivity {
-    turnover3mMinor: bigint;
-    saleDocuments3m: number;
+    turnover6mMinor: bigint;
+    saleDocuments6m: number;
     paymentCycleDays: number | null;
 }
 
@@ -35,8 +35,8 @@ export function initialTerm(cycleDays: number | null): {
 
 export function proposeInitialLimit(activity: CounterpartyActivity): InitialProposal {
     const term = initialTerm(activity.paymentCycleDays);
-    const turnover = activity.turnover3mMinor;
-    const documents = BigInt(Math.max(0, activity.saleDocuments3m));
+    const turnover = activity.turnover6mMinor;
+    const documents = BigInt(Math.max(0, activity.saleDocuments6m));
     if (turnover <= 0n || documents === 0n) {
         return {
             monthlyTurnoverMinor: 0n,

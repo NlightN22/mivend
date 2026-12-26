@@ -43,8 +43,8 @@ interface Row {
     contractId: number | null;
     currentLimit: string | null;
     currentDebtDays: number | null;
-    turnover3mMinor: string;
-    saleDocuments3m: string | number;
+    turnover6mMinor: string;
+    saleDocuments6m: string | number;
 }
 
 export type PaymentCycleLookup = (counterpartyErpIds: string[]) => Promise<Map<string, number>>;
@@ -58,6 +58,7 @@ export class InitialLimitsPlanService {
         ctx: RequestContext,
         options: {
             partnerIds?: number[];
+            groupErpIds?: string[];
             paymentCycles?: PaymentCycleLookup;
             maxRows?: number;
         } = {},
@@ -66,7 +67,11 @@ export class InitialLimitsPlanService {
             this.connection,
             ctx,
             CANDIDATES_SQL,
-            [currencyCodesOf(ctx.channel.defaultCurrencyCode), options.partnerIds ?? null],
+            [
+                currencyCodesOf(ctx.channel.defaultCurrencyCode),
+                options.partnerIds ?? null,
+                options.groupErpIds ?? null,
+            ],
             options.maxRows ?? MAX_PLAN_ROWS,
         );
         const erpIds = rows.flatMap(r => (r.counterpartyErpId ? [r.counterpartyErpId] : []));
@@ -74,8 +79,8 @@ export class InitialLimitsPlanService {
         const byPartner = new Map<number, PlannedPartner>();
         for (const row of rows) {
             const proposal = proposeInitialLimit({
-                turnover3mMinor: BigInt(row.turnover3mMinor),
-                saleDocuments3m: Number(row.saleDocuments3m),
+                turnover6mMinor: BigInt(row.turnover6mMinor),
+                saleDocuments6m: Number(row.saleDocuments6m),
                 paymentCycleDays: row.counterpartyErpId
                     ? (cycles.get(row.counterpartyErpId) ?? null)
                     : null,

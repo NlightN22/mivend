@@ -73,3 +73,5 @@ export {
     ContractLimitReconcileService,
     type ReconcileReport,
 } from './src/limit-reconcile/contract-limit-reconcile.service';
+export { InitialLimitsReportService } from './src/initial-limits/initial-limits-report.service';
+export { summarizePlan, type PlanSummary } from './src/initial-limits/initial-limits-summary';

@@ -4,6 +4,7 @@ import { dropTestSchema } from 'shared';
 
 import { InitialLimitsApplyService } from '../../initial-limits/initial-limits-apply.service';
 import { InitialLimitsPlanService } from '../../initial-limits/initial-limits-plan.service';
+import { InitialLimitsReportService } from '../../initial-limits/initial-limits-report.service';
 import { ContractLimitApplyService } from '../../limit-change/contract-limit-apply.service';
 import { ContractLimitStateService } from '../../limit-change/contract-limit-state.service';
 import { creditKit, type CreditKit } from './credit-init-kit';
@@ -16,6 +17,8 @@ let published: unknown[];
 let failOnAmendment: number | null;
 let calls: number;
 let service: InitialLimitsApplyService;
+let plans: InitialLimitsPlanService;
+let reports: InitialLimitsReportService;
 
 const turnover = (erpId: string, minor: number, documents: number): Promise<unknown> =>
     kit.sql(`INSERT INTO settlement_turnover_daily VALUES ($1, CURRENT_DATE - 5, '840', $2, $3)`, [
@@ -54,12 +57,9 @@ beforeEach(async () => {
         { publish: (e: unknown) => published.push(e) } as never,
         new ContractLimitStateService(f.connection),
     );
-    service = new InitialLimitsApplyService(
-        f.connection,
-        new InitialLimitsPlanService(f.connection),
-        apply,
-        f.log,
-    );
+    plans = new InitialLimitsPlanService(f.connection);
+    reports = new InitialLimitsReportService(f.connection);
+    service = new InitialLimitsApplyService(f.connection, plans, apply, f.log);
 });
 afterAll(async () => {
     await f.dataSource.destroy();
@@ -129,9 +129,11 @@ describe('initial limits apply', () => {
         const { partnerId, a } = await twoCounterparties();
         const erpA = await erpOf(a);
         let asked = 0;
-        const [result] = await service.apply(f.ctx, [partnerId], async ids => {
-            asked += 1;
-            return new Map(ids.filter(id => id === erpA).map(id => [id, 4]));
+        const [result] = await service.apply(f.ctx, [partnerId], {
+            paymentCycles: async ids => {
+                asked += 1;
+                return new Map(ids.filter(id => id === erpA).map(id => [id, 4]));
+            },
         });
         expect(asked).toBe(1);
         expect(result.counterparties.map(c => c.termDaysTo)).toEqual([4, 3]);
@@ -184,7 +186,7 @@ describe('initial limits apply', () => {
     it('leaves manual, no-history and no-contract counterparties alone', async () => {
         const big = await kit.bare('Big');
         await kit.contract(big.counterpartyId, { creditLimit: null }, true);
-        await turnover(await erpOf(big.counterpartyId), 30_000_000, 5);
+        await turnover(await erpOf(big.counterpartyId), 150_000_000, 5);
         const quiet = await kit.bare('Quiet');
         await kit.contract(quiet.counterpartyId, { creditLimit: null }, true);
         const bare = await kit.bare('Bare');
@@ -200,5 +202,49 @@ describe('initial limits apply', () => {
             { creditLimit: null, version: 0 },
         ]);
         expect(published).toHaveLength(0);
+    });
+
+    it('applies only inside the chosen group', async () => {
+        const { partnerId, a } = await twoCounterparties();
+        await kit.sql(
+            `INSERT INTO counterparty_group_erp ("erpId", "name") VALUES ('group-x', 'x')`,
+        );
+        await kit.sql('UPDATE counterparty SET "erpGroupLabel" = $2 WHERE id = $1', [a, 'group-x']);
+        const [result] = await service.apply(f.ctx, [partnerId], { groupErpIds: ['group-x'] });
+        expect(result.counterparties.map(c => c.counterpartyId)).toEqual([a]);
+        const [skipped] = await service.apply(f.ctx, [partnerId], { groupErpIds: ['group-none'] });
+        expect(skipped.status).toBe('skipped');
+    });
+
+    it('writes a before and an after list with the same columns that differ in the stored figures', async () => {
+        const { partnerId } = await twoCounterparties();
+        const plan = await plans.plan(f.ctx, { partnerIds: [partnerId] });
+        const before = await reports.tsv(f.ctx, plan);
+        await service.apply(f.ctx, [partnerId]);
+        const after = await reports.tsv(f.ctx, plan);
+        const [headB, ...rowsB] = before
+            .trim()
+            .split('\n')
+            .map(l => l.split('\t'));
+        const [headA, ...rowsA] = after
+            .trim()
+            .split('\n')
+            .map(l => l.split('\t'));
+        expect(headA).toEqual(headB);
+        expect(rowsA).toHaveLength(rowsB.length);
+        const limit = headB.indexOf('limit');
+        const proposed = headB.indexOf('proposedLimitRub');
+        expect(rowsB.map(r => r[proposed])).toEqual(rowsA.map(r => r[proposed]));
+        expect(rowsB.map(r => r[limit])).not.toEqual(rowsA.map(r => r[limit]));
+        expect(rowsA[0][headA.indexOf('partnerLimit')]).not.toBe('');
+        const [rh, ...rr] = (await reports.resultTsv(f.ctx, plan))
+            .trim()
+            .split('\n')
+            .map(l => l.split('\t'));
+        expect(rr).toHaveLength(rowsA.length);
+        expect(
+            rr.every(r => r[rh.indexOf('limitAfter')] !== '' && r[rh.indexOf('daysAfter')] !== ''),
+        ).toBe(true);
+        expect(rr[0][rh.indexOf('rule')]).toContain('auto');
     });
 });
