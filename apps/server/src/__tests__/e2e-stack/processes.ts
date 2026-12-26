@@ -63,6 +63,7 @@ export function spawnPortal(pkg: 'storefront' | 'manager', port: number): ChildP
         env: {
             VITE_API_TARGET: `http://localhost:${E2E_PORTS.server}`,
             VITE_PORT: String(port),
+            E2E_VITE_WARMUP: '1',
         },
         logPath: log(pkg),
     });

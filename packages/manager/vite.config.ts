@@ -37,6 +37,10 @@ export default defineConfig(() => {
             port: parseInt(process.env.VITE_PORT ?? '5174'),
             host: process.env.VITE_HOST ?? '127.0.0.1',
             allowedHosts: process.env.VITE_ALLOWED_HOSTS?.split(','),
+            // The e2e stack sets it: a first visit to a route otherwise transforms its modules on demand and outlasts a spec's load wait.
+            warmup: process.env.E2E_VITE_WARMUP
+                ? { clientFiles: ['./src/pages/**/*.vue'] }
+                : undefined,
             proxy: {
                 '/admin-api': {
                     target: apiTarget,
