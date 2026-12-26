@@ -205,7 +205,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
          CREATE TABLE "territory_assignee" ("id" serial PRIMARY KEY, "territoryId" integer NOT NULL, "administratorId" varchar NOT NULL, "validFrom" date NOT NULL, "validTo" date);
          CREATE TABLE "partner_territory_member" ("id" serial PRIMARY KEY, "partnerId" integer NOT NULL, "territoryId" integer NOT NULL, "channelId" integer NOT NULL DEFAULT 1, "kind" varchar NOT NULL DEFAULT 'primary', "validFrom" date NOT NULL, "validTo" date);
          CREATE TABLE "settlement_balance" ("id" serial PRIMARY KEY, "counterpartyId" varchar, "closingBalance" bigint NOT NULL, "currency" varchar NOT NULL, "isDeleted" boolean NOT NULL DEFAULT false);
-         CREATE TABLE "settlement_turnover_daily" ("counterpartyErpId" varchar NOT NULL, "day" date NOT NULL, "currency" varchar NOT NULL, "turnoverMinor" bigint NOT NULL);
+         CREATE TABLE "settlement_turnover_daily" ("counterpartyErpId" varchar NOT NULL, "day" date NOT NULL, "currency" varchar NOT NULL, "turnoverMinor" bigint NOT NULL, "saleDocuments" integer NOT NULL DEFAULT 0);
          CREATE SEQUENCE "partner_test_number";
          CREATE SEQUENCE "mivend_number_seq_site";
          INSERT INTO "administrator" ("id", "firstName") SELECT g, 'Admin ' || g FROM generate_series(1, 12) g`,

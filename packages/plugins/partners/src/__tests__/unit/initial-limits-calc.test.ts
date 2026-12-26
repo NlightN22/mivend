@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+    proposeInitialLimit,
+    rollUpPartner,
+    initialTerm,
+} from '../../initial-limits/initial-limits-calc';
+
+const RUB = (n: number): bigint => BigInt(Math.round(n * 100));
+
+describe('initial limit proposal', () => {
+    it('takes the larger of the average check +10% and a sixth of monthly turnover, up to whole thousands', () => {
+        // turnover 3 months 60k in 3 documents: average check 20k +10% = 22k; monthly 20k / 6 = 3.4k
+        const p = proposeInitialLimit({
+            turnover3mMinor: RUB(60_000),
+            saleDocuments3m: 3,
+            paymentCycleDays: null,
+        });
+        expect(p.averageCheckMinor).toBe(RUB(20_000));
+        expect(p.amountMinor).toBe(RUB(22_000));
+        expect(p.mode).toBe('auto');
+    });
+
+    it('uses a sixth of the monthly turnover when many small documents make the check small', () => {
+        // 90k in 90 documents: check 1k +10% = 1.1k; monthly 30k / 6 = 5k
+        const p = proposeInitialLimit({
+            turnover3mMinor: RUB(90_000),
+            saleDocuments3m: 90,
+            paymentCycleDays: null,
+        });
+        expect(p.amountMinor).toBe(RUB(5_000));
+    });
+
+    it('rounds up to the next thousand', () => {
+        const p = proposeInitialLimit({
+            turnover3mMinor: RUB(30_300),
+            saleDocuments3m: 3,
+            paymentCycleDays: null,
+        });
+        expect(p.amountMinor).toBe(RUB(12_000));
+    });
+
+    it('marks a monthly turnover of 30k and above as manual, below as auto', () => {
+        const at = proposeInitialLimit({
+            turnover3mMinor: RUB(90_000),
+            saleDocuments3m: 9,
+            paymentCycleDays: null,
+        });
+        const below = proposeInitialLimit({
+            turnover3mMinor: RUB(89_997),
+            saleDocuments3m: 9,
+            paymentCycleDays: null,
+        });
+        expect(at.mode).toBe('manual');
+        expect(below.mode).toBe('auto');
+    });
+
+    it('proposes nothing without turnover or documents', () => {
+        for (const activity of [
+            { turnover3mMinor: 0n, saleDocuments3m: 0, paymentCycleDays: null },
+            { turnover3mMinor: RUB(5_000), saleDocuments3m: 0, paymentCycleDays: null },
+            { turnover3mMinor: -RUB(5_000), saleDocuments3m: 2, paymentCycleDays: null },
+        ]) {
+            const p = proposeInitialLimit(activity);
+            expect(p.mode).toBe('no-history');
+            expect(p.amountMinor).toBe(0n);
+        }
+    });
+});
+
+describe('initial term', () => {
+    it('is the placeholder without a cycle and never above five days with one', () => {
+        expect(initialTerm(null)).toEqual({ days: 3, source: 'placeholder' });
+        expect(initialTerm(0)).toEqual({ days: 3, source: 'placeholder' });
+        expect(initialTerm(2.2)).toEqual({ days: 3, source: 'payment-cycle' });
+        expect(initialTerm(21)).toEqual({ days: 5, source: 'payment-cycle' });
+    });
+});
+
+describe('partner roll-up', () => {
+    it('sums the counterparties and takes the longest term, skipping those without a proposal', () => {
+        const a = proposeInitialLimit({
+            turnover3mMinor: RUB(60_000),
+            saleDocuments3m: 3,
+            paymentCycleDays: 4,
+        });
+        const b = proposeInitialLimit({
+            turnover3mMinor: RUB(30_000),
+            saleDocuments3m: 3,
+            paymentCycleDays: null,
+        });
+        const none = proposeInitialLimit({
+            turnover3mMinor: 0n,
+            saleDocuments3m: 0,
+            paymentCycleDays: 5,
+        });
+        expect(rollUpPartner([a, b, none])).toEqual({
+            amountMinor: a.amountMinor + b.amountMinor,
+            termDays: 4,
+        });
+        expect(rollUpPartner([none])).toEqual({ amountMinor: 0n, termDays: null });
+    });
+});

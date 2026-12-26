@@ -59,3 +59,9 @@ export { PartnerSweepsRunService } from './src/sweep/partner-sweeps-run.service'
 export { heldSummary, sweepExitCode } from './src/sweep/partner-sweeps-plan';
 export type { SweepsReport } from './src/sweep/partner-sweeps-run.service';
 export { PartnerDeactivationService } from './src/empty/partner-deactivation.service';
+export { InitialLimitsPlanService } from './src/initial-limits/initial-limits-plan.service';
+export type {
+    PlannedCounterparty,
+    PlannedPartner,
+} from './src/initial-limits/initial-limits-plan.service';
+export { proposeInitialLimit, rollUpPartner } from './src/initial-limits/initial-limits-calc';

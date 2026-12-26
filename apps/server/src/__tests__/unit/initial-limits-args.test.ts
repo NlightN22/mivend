@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+
+import { parseArgs } from '../../scripts/initial-limits-args';
+
+describe('initial limits arguments', () => {
+    it('needs exactly one mode', () => {
+        expect(() => parseArgs([])).toThrow();
+        expect(() => parseArgs(['--dry-run', '--live'])).toThrow();
+        expect(parseArgs(['--dry-run'])).toEqual({ live: false });
+        expect(parseArgs(['--live']).live).toBe(true);
+    });
+
+    it('collects partner ids and refuses anything else', () => {
+        expect(parseArgs(['--dry-run', '--partner=3', '--partner=7']).partnerIds).toEqual([3, 7]);
+        expect(() => parseArgs(['--dry-run', '--partner=0'])).toThrow();
+        expect(() => parseArgs(['--dry-run', '--partner=x'])).toThrow();
+        expect(() => parseArgs(['--dry-run', '--all'])).toThrow();
+    });
+});
