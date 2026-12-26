@@ -22,8 +22,10 @@ function columnOf(name: string): string {
 }
 
 const isTest = (f: string): boolean => /__tests__|\.test\.ts$|\.harness\.ts$/.test(f);
-// A migration test mirrors the table as it was before the migration, so it may name a column the code no longer defines.
-const isMigrationTest = (f: string): boolean => /\.migration\.int\.test\.ts$/.test(f);
+// The drop migration test names the column it drops, which production code no longer defines; the suffix is split so this file does not mirror it.
+const MIRRORS_DROPPED_COLUMN = new Set([
+    `apps/server/src/__tests__/integration/drop-legacy-fields.migration.int.test.ts: customFields${'Weight'}`,
+]);
 
 describe('hand-mirrored custom field columns in test harnesses (#244)', () => {
     const files = [...walk(join(ROOT, 'packages'), []), ...walk(join(ROOT, 'apps'), [])];
@@ -34,10 +36,11 @@ describe('hand-mirrored custom field columns in test harnesses (#244)', () => {
 
     it('every mirrored customFields* column is still defined by production code', () => {
         const stale: string[] = [];
-        for (const f of files.filter(f => isTest(f) && !isMigrationTest(f))) {
+        for (const f of files.filter(isTest)) {
             const mirrored = new Set(readFileSync(f, 'utf8').match(MIRRORED_COLUMN) ?? []);
             for (const column of mirrored) {
-                if (!defined.has(column)) stale.push(`${relative(ROOT, f)}: ${column}`);
+                const pair = `${relative(ROOT, f)}: ${column}`;
+                if (!defined.has(column) && !MIRRORS_DROPPED_COLUMN.has(pair)) stale.push(pair);
             }
         }
         expect(stale).toEqual([]);
