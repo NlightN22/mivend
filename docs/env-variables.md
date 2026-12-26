@@ -119,6 +119,7 @@ Values and contour rules: [environments.md](environments.md), [deployment.md](de
 | `SEARCH_BACKEND` | `internal` | yes | `internal` (Elasticsearch) or `external` (search service). |
 | `ELASTICSEARCH_HOST` | `http://localhost:9200` | yes | Elasticsearch of the internal backend. |
 | `ELASTICSEARCH_INDEX_PREFIX` | unset | no | Index prefix; set by the e2e stack. |
+| `E2E_VITE_WARMUP` | unset | no | Set by the e2e stack: both Vite portals pre-transform their page modules at start, so a first visit to a route does not outlast a spec's load wait. |
 | `SEARCH_SERVICE_URL` | unset | yes | Search service, required with `external`. |
 | `SEARCH_SERVICE_API_KEY_PUBLIC` | unset | yes | Key for anonymous shoppers, narrow scope (secret). |
 | `SEARCH_SERVICE_API_KEY_STOREFRONT` | unset | yes | Key for signed-in shoppers (secret). |
