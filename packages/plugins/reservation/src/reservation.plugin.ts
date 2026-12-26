@@ -70,6 +70,9 @@ import {
     ShopCancelOrderResolver,
 } from './order-cancel.resolver';
 import { OrderCancellableResolver } from './order-cancellable.resolver';
+import { adminOrderWaitTermsSchema } from './order-wait-terms.schema';
+import { OrderWaitTermsResolver } from './order-wait-terms.resolver';
+import { OrderWaitTermsService } from './order-wait-terms.service';
 import { ReservationErpSyncService } from './reservation-erp-sync.service';
 import { ReservationExpiryService } from './reservation-expiry.service';
 import { HeldOrderExpiryService } from './held-order-expiry.service';
@@ -136,6 +139,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
     providers: [
         registerNotificationTypes(Object.values(RESERVATION_NOTIFICATION_TYPES)),
         OrderContractService,
+        OrderWaitTermsService,
         ReservationAccessService,
         OrderLineEditService,
         OrderLineAddService,
@@ -249,6 +253,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
             ${adminOrderChecksSchema}
             ${adminOrderLineEditSchema}
             ${adminOrderDeliveryEditSchema}
+            ${adminOrderWaitTermsSchema}
         `,
         resolvers: [
             ReservationResolver,
@@ -261,6 +266,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
             AdminVendureCancelOrderResolver,
             OrderCancelResultResolver,
             OrderCancellableResolver,
+            OrderWaitTermsResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {
