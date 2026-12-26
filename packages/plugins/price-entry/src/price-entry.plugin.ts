@@ -68,6 +68,9 @@ import { discountSetupSchema } from './discount-setup.schema';
 import { orderLineDiscountSchema } from './order-line-discount.schema';
 import { orderBenefitsAdminSchema } from './order-benefits-admin.schema';
 import { OrderBenefitsAdminResolver } from './order-benefits-admin.resolver';
+import { OrderLineLadderTraceResolver } from './order-line-ladder-trace.resolver';
+import { orderLineLadderTraceSchema } from './order-line-ladder-trace.schema';
+import { OrderLineLadderTraceService } from './order-line-ladder-trace.service';
 import { OrderLineDiscountAdminResolver } from './order-line-discount-admin.resolver';
 import { priceDecisionTraceProcess } from './price-decision-trace.process';
 import { PriceDecisionTraceResolver } from './price-decision-trace.resolver';
@@ -147,6 +150,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
             marketingActivityResultsSchema,
             documentTemplateSchema,
             orderBenefitsAdminSchema,
+            orderLineLadderTraceSchema,
         ]),
         resolvers: [
             PriceEntryAdminResolver,
@@ -166,6 +170,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
             MarketingActivityResultsResolver,
             DocumentTemplateResolver,
             OrderBenefitsAdminResolver,
+            OrderLineLadderTraceResolver,
         ],
     },
     providers: [
@@ -230,6 +235,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         PriceExplanationService,
         VariantWinnerService,
         CartBenefitsService,
+        OrderLineLadderTraceService,
         PriceDecisionTraceCleanupService,
     ],
     exports: [

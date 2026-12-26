@@ -9755,6 +9755,33 @@ input OrderLineInput {
   quantity: Int!
 }
 
+"""
+Staff only, nothing is written. What the live pricing pass sees for one line of a draft order: the price type, the
+facets and piece weight it measures, the secured quantity and every rule it weighed with the reason.
+"""
+type OrderLineLadderTrace {
+  basePrice: Int
+  candidates: [PriceDecisionCandidate!]!
+  customerPrice: Int
+
+  """
+  facetCode:valueCode of the variant and its product; the manufacturer is the synthetic facet 'manufacturer'.
+  """
+  facets: [String!]!
+  orderLineId: ID!
+  orderedQuantity: Int!
+  percent: Float
+  pieceWeightKg: Float!
+
+  """Null when the line has no price in the resolved price type."""
+  priceTypeCode: String
+
+  """Null when no quantity can be secured for this order."""
+  securedQuantity: Int
+  truncated: Boolean!
+  variantId: ID!
+}
+
 type OrderLineOrganizationStock {
   hasContract: Boolean!
   id: String!
@@ -14334,6 +14361,11 @@ type Query {
   """The newest confirmation set of the order, or every set with allSets."""
   orderLineDecisionTrace(allSets: Boolean, orderId: ID!): [OrderLineDecisionTrace!]!
   orderLineDiscounts(orderId: ID!): [OrderLineDiscount!]!
+
+  """
+  A draft order (Draft, AddingItems) is priced now; any other order answers an empty list.
+  """
+  orderLineLadderTrace(orderId: ID!): [OrderLineLadderTrace!]!
 
   """
   Price (for the given quantity, default 1) and stock of an article for this order's customer, refused like addOrderLineBySku. Needs UpdateOrder and order visibility.

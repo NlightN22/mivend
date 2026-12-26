@@ -11,8 +11,10 @@ import {
 import { CartBenefitsService } from '../../cart-benefits.service';
 import { ClientTermsReadService } from '../../client-terms-read.service';
 import { OrderDiscountService } from '../../order-discount.service';
+import { OrderLineLadderTraceService } from '../../order-line-ladder-trace.service';
 import {
     CATALOG_ENTITIES,
+    CatalogProduct,
     CatalogRule,
     PLAIN_CTX,
     WHOLESALE,
@@ -22,12 +24,15 @@ import {
     grants,
     seedCatalog,
 } from './catalog-pricing-harness';
+import { resetSetupTables } from './discount-setup-harness';
+import { TestManufacturer } from './variant-relations-harness';
 import { TestRegistryEntry } from './discount-registry-harness';
 import { stubQualifyingLines } from '../stock-stub';
 
 const { schema, extra } = testSchemaOptions('order_benefits_staff');
 let ds: DataSource;
 let benefits: CartBenefitsService;
+let ladderTrace: OrderLineLadderTraceService;
 let current: Order | null;
 
 const day = 86_400_000;
@@ -70,6 +75,48 @@ async function rule(percent: number, minWeightKg: number): Promise<void> {
     });
 }
 
+const MAKER = '9e4da5d4-1dc3-11e2-9219-f46d0490adee';
+
+async function seedMakerLadder(ruleMaker: string): Promise<void> {
+    const type = 'region-ladder';
+    await resetSetupTables(ds);
+    await ds.query(`INSERT INTO price_type (code, "externalId") VALUES ('${type}', 'pt-region')`);
+    await ds.query(`UPDATE contract SET "priceTypeId" = 'pt-region' WHERE "erpId" = 'ct-2'`);
+    await ds.query(
+        `INSERT INTO product_variant_price_entry ("productExternalId", "priceTypeCode", price)
+         SELECT "customFieldsExternalid", '${type}', 279830 FROM product WHERE id = 1`,
+    );
+    const manufacturer = await ds
+        .getRepository(TestManufacturer)
+        .save({ externalId: MAKER, name: 'M' });
+    await ds
+        .getRepository(CatalogProduct)
+        .save({ id: 1, customFields: { externalId: 'erp-1', manufacturer } });
+    await ds.query(`UPDATE product_variant SET "customFieldsUnitweightkg" = 4 WHERE id = 1`);
+    const rungs: Array<[number, number]> = [
+        [200, 6],
+        [120, 5],
+        [50, 4],
+        [20, 3],
+        [10, 2],
+    ];
+    let root: CatalogRule | null = null;
+    for (const [kg, percent] of rungs) {
+        const saved: CatalogRule = await ds.getRepository(CatalogRule).save({
+            erpId: `ladder-${kg}`,
+            priceTypeCode: type,
+            facetCode: 'manufacturer',
+            facetValueCode: ruleMaker,
+            percent,
+            minWeightKg: kg,
+            validFrom: new Date(Date.now() - day),
+            validTo: new Date(Date.now() + 30 * day),
+        });
+        root ??= saved;
+    }
+    grants.push({ discountRuleId: String(root!.id), scopeType: 'all', counterparties: [] });
+}
+
 beforeAll(async () => {
     await createTestSchema(schema);
     ds = new DataSource({
@@ -108,6 +155,12 @@ beforeAll(async () => {
         new OrderDiscountService(services.resolution),
         services.resolution,
         new ClientTermsReadService(connection),
+        stubQualifyingLines(),
+    );
+    ladderTrace = new OrderLineLadderTraceService(
+        connection,
+        new OrderDiscountService(services.resolution),
+        services.resolution,
         stubQualifyingLines(),
     );
 });
@@ -174,5 +227,61 @@ describe('staff read of order benefits (real Postgres)', () => {
             next: [],
             lines: [],
         });
+    });
+
+    it('applies a manufacturer weight ladder of a price type that comes from the main contract', async () => {
+        await seedMakerLadder(MAKER);
+        current = orderOf('AddingItems', 2, [[1, 13]]);
+
+        const result = await benefits.forStaffOrder(STAFF_CTX, 500);
+
+        expect(result.lines).toEqual([
+            { orderLineId: '100', orderedQuantity: 13, securedQuantity: 13 },
+        ]);
+        expect(result.applied.map(b => [b.percent, b.lineCount])).toEqual([[4, 1]]);
+    });
+
+    it('traces the inputs and the weighed rungs of a draft line for staff', async () => {
+        await seedMakerLadder(MAKER);
+        current = orderOf('AddingItems', 2, [[1, 13]]);
+
+        const [line] = await ladderTrace.forOrder(STAFF_CTX, 500);
+
+        expect(line).toMatchObject({
+            orderLineId: '100',
+            priceTypeCode: 'region-ladder',
+            percent: 4,
+            pieceWeightKg: 4,
+            orderedQuantity: 13,
+            securedQuantity: 13,
+        });
+        expect(line.facets).toContain(`manufacturer:${MAKER}`);
+        const weighed = line.candidates.map(c => [c.percent, c.applicable, c.have, c.need]);
+        expect(weighed).toEqual(
+            expect.arrayContaining([
+                [4, true, undefined, undefined],
+                [5, false, 52, 120],
+                [6, false, 52, 200],
+            ]),
+        );
+    });
+
+    it('shows the facets and no candidate when the rules name another manufacturer', async () => {
+        await seedMakerLadder('00000000-0000-0000-0000-000000000000');
+        current = orderOf('AddingItems', 2, [[1, 13]]);
+
+        const [line] = await ladderTrace.forOrder(STAFF_CTX, 500);
+
+        expect(line.candidates).toEqual([]);
+        expect(line.percent).toBeNull();
+        expect(line.facets).toContain(`manufacturer:${MAKER}`);
+    });
+
+    it('answers nothing for a placed order or a missing one', async () => {
+        await seedMakerLadder(MAKER);
+        current = orderOf('PaymentSettled', 2, [[1, 13]]);
+        expect(await ladderTrace.forOrder(STAFF_CTX, 500)).toEqual([]);
+        current = null;
+        expect(await ladderTrace.forOrder(STAFF_CTX, 500)).toEqual([]);
     });
 });

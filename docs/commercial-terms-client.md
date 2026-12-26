@@ -23,6 +23,8 @@ Status: agreed with 330 (2026-12-14), code follows. Owners: shop contracts are 3
 
 Admin API `orderBenefits(orderId)` (`ReadOrder`, order scope as `order`; an order outside the scope answers like a missing one) returns `{ applied, next }` with the Shop API field shapes. It reuses `CartBenefitsService`: a draft order (`Draft`, `AddingItems`) is priced now, `next` included; any other order lists its stored decisions and `next` is empty. The counterparty is the order's own, so the staff answer equals the customer's for the same order (published special terms only). `next` carries the quantity to add and the resulting percent per line, no amount or threshold figures.
 
+Admin API `orderLineLadderTrace(orderId)` (`ReadOrder`, the same order scope; nothing is written) is the staff diagnostic for "why no discount on this cart": for a draft order it runs the live pricing pass and returns, per line, the resolved price type, the variant's facets (`facetCode:valueCode`, the brand as `manufacturer:<id>`), the piece weight, the secured quantity and every rule weighed with its reason and `have`/`need`. A rule missing from `candidates` was dropped before the weight check (price type, validity, facet). Any other order answers an empty list.
+
 ## Never reaches the customer
 
 Purchase price, the floor price and whether a line is under it, the rebate reserve, margins, approval state and approvers, the list of other counterparties of a grant,
