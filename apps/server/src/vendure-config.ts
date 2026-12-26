@@ -795,7 +795,10 @@ export const config: VendureConfig = {
         // After every plugin that registers a scheduled task: it labels their writes in the journal.
         ChangeJournalPlugin.init({}),
         // After the change journal: its admin schema declares the journal types the territory schema uses.
-        PartnersPlugin.init({ instanceType }),
+        PartnersPlugin.init({
+            instanceType,
+            limitReconcileEnabled: process.env.LIMIT_RECONCILE_ENABLED === 'true',
+        }),
         RebatePlugin.init({ instanceType }),
         TerritoriesPlugin,
         // After the territories plugin: its admin schema uses the product rule types declared there.

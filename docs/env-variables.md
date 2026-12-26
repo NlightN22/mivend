@@ -156,6 +156,7 @@ server secret under that prefix.
 | Variable | Default | Production compose | Meaning |
 | --- | --- | --- | --- |
 | `INTEGRATION_KAFKA_ENABLED` | `false` | yes | Connect to the Integration Service broker (central only). |
+| `LIMIT_RECONCILE_ENABLED` | `false` | yes | Scheduled task that restores mivend's credit limit and term on a contract when the ERP echoed another value, 15-minute batches (central only; stays off until the owner allows the first revert). |
 | `INTEGRATION_KAFKA_BROKERS` | `localhost:9094` | yes | Comma-separated brokers. |
 | `INTEGRATION_KAFKA_CLIENT_ID` | local id while disabled | yes | Producer client id, required when enabled. |
 | `INTEGRATION_KAFKA_CONSUMER_CLIENT_ID` | local id while disabled | yes | Consumer client id, required when enabled. |

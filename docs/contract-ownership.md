@@ -192,7 +192,7 @@ no totals, remainder or partner fact, so hidden parts are not given away beyond 
 - **Contract card** (`/contracts/:id`, right `ReadCounterparty`): header (number, status chip, customer, organization, term and
   days left), Terms, Commitments, Amendments (each with its attached files: name, size, date, download; "Attach a file" and
   delete with `ManageContractFiles`) and the change journal (`ReadChangeJournal`). Portal-owned fields are the edit
-  form; ERP-owned credit fields are shown only when the server returns them and are marked "From the ERP". Write actions
+  form; credit fields are shown only when the server returns them; the amount and days are mivend's own (intended) values, the ERP echo is restored to them (see "Divergence rule"). Write actions
   (edit, renew, commitments) need `ManageContracts`; without it the card is read only.
 - **Forms**: organization, currency, contract type and settlement mode are chosen at creation only. Kinds, payment kinds, types and
   the currency are offered from the values the customer's other contracts already carry (no list is kept in code). The term is
@@ -271,7 +271,19 @@ truth; 1C only shows them and its edits are the source of drift). Each applied c
 ERP's echo in `intendedCreditLimit`, `intendedDebtDaysLimit` and `intendedVersion` (the contract version that wrote it, the
 key of one idempotent re-send); the echo keeps writing `creditLimit`/`debtDaysLimit` ("what 1C shows"). Changes go through the
 approval `contract.credit-change` (`docs/external-approvals.md`) or the initial-limits tool; no edit path writes them otherwise.
-The divergence worker that re-sends the intended pair to the ERP is a later slice of #352.
+### Divergence rule (owner 2026-12-26, #352)
+
+mivend, not the ERP, is the source of truth for the credit amount and term of a contract: the ERP lets users edit them, so
+its echo can drift. The worker `contract-limit-reconcile` (scheduled every 15 minutes on central, only with
+`LIMIT_RECONCILE_ENABLED=true`; script `dist/scripts/limit-reconcile.js --dry-run|--live [--max-per-run=N]`) takes active
+contracts whose echoed amount or days differ from the intended pair and, under the contract lock, writes the intended pair back
+(version bump, `limit-change` amendment "Restored after the ERP changed the limit or term", `ContractVersionedEvent`, so the
+snapshot carries it to the ERP) and one row in `contract_limit_reconcile_log` (observed and restored values, sent version).
+A null intended side is no intent and is never restored. A contract waiting for its own echo (`creditChangeVersion` set) is
+skipped, and the same observed values are not restored twice within 10 minutes (a stuck ERP gets no flood). Each run is capped
+(default 100, `capped` in the report); it is idempotent: after the restore the echo equals the intent. Chain rule: a partner
+whose amount is below the sum of the limits of its counterparties' credit contracts, or whose term is below their longest, is
+raised to cover them (never the contracts lowered), with a `credit-change` row in the partner structure log.
 
 ### Initial limits (one-off, #352)
 

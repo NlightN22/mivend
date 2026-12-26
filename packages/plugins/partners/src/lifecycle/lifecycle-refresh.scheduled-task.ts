@@ -4,6 +4,7 @@ import { LifecycleRefreshService } from './lifecycle-refresh.service';
 
 export interface PartnerLifecycleOptions {
     instanceType: 'central' | 'branch';
+    limitReconcileEnabled?: boolean;
 }
 
 export function createLifecycleRefreshTask(options: PartnerLifecycleOptions): ScheduledTask {

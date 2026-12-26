@@ -1,3 +1,5 @@
+import { ContractLimitReconcileService } from './limit-reconcile/contract-limit-reconcile.service';
+import { createLimitReconcileTask } from './limit-reconcile/contract-limit-reconcile.task';
 import { InitialLimitsApplyService } from './initial-limits/initial-limits-apply.service';
 import { InitialLimitsPlanService } from './initial-limits/initial-limits-plan.service';
 import { LimitChangeContractDependent } from './limit-change/limit-change-contract-dependent';
@@ -64,6 +66,7 @@ import {
 import { LifecycleResolver } from './lifecycle/lifecycle.resolver';
 import { ContractLimitChangeRequest } from './entities/contract-limit-change-request.entity';
 import { ContractLimitChangeTarget } from './entities/contract-limit-change-target.entity';
+import { ContractLimitReconcileLog } from './entities/contract-limit-reconcile-log.entity';
 import { Partner } from './entities/partner.entity';
 import { PartnerCreditChangeRequest } from './entities/partner-credit-change-request.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
@@ -172,6 +175,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         StaffPositionHolder,
         ContractLimitChangeRequest,
         ContractLimitChangeTarget,
+        ContractLimitReconcileLog,
         PartnerCreditChangeRequest,
         PartnerCommitment,
         PartnerCommitmentPart,
@@ -203,6 +207,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCreditInitService,
         InitialLimitsPlanService,
         InitialLimitsApplyService,
+        ContractLimitReconcileService,
         PartnerCreditBackfillService,
         PartnerCreditRecomputeService,
         PartnerInactiveLinksService,
@@ -282,6 +287,10 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             ...(config.schedulerOptions.tasks ?? []),
             createPartnerSyncTask(),
             createLifecycleRefreshTask(PartnersPlugin.options),
+            createLimitReconcileTask({
+                instanceType: PartnersPlugin.options.instanceType,
+                enabled: PartnersPlugin.options.limitReconcileEnabled ?? false,
+            }),
         ];
         return config;
     },

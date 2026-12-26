@@ -1184,3 +1184,11 @@ Two different things, do not mix them up:
 One setting, `GlobalSettings.creditWarningPercent` (default 80, edited on "Controls and policies" with
 `ManageCheckPolicies`): from this share of the credit limit both portals show yellow, above the limit red.
 It only marks; what an over-limit order does is the `credit.limit` check.
+
+## Source of truth for credit amount and term (#352, owner 2026-12-26)
+
+The credit amount and term of a contract and of its partner are mivend's own values; the ERP's echo does not overwrite the
+intent (`docs/contract-ownership.md`, "Initial limits" and "Divergence rule"). A partner without a figure and without a
+positive limit on its counterparties' credit contracts gets one by a one-off tool, with no approval and with a journal row;
+a later ERP change of the amount or days is restored by the `contract-limit-reconcile` worker (off until
+`LIMIT_RECONCILE_ENABLED=true`), and a partner below the sum of its counterparties is raised to cover them.
