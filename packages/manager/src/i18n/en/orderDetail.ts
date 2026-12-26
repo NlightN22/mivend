@@ -20,6 +20,7 @@ export default {
         title: 'How long this order waits',
         intro: 'Every term that applies to this order now, where it comes from and what it depends on.',
         none: 'No wait term applies to this order now.',
+        on: 'on {date}',
         until: 'until {date}',
         days: '{days} d',
         limit: 'cut to {days} d',

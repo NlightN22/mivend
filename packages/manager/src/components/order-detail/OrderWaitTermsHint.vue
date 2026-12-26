@@ -7,12 +7,14 @@ import type { OrderDetail } from '../../api/orderDetail';
 
 const props = defineProps<{ waitTerms: NonNullable<OrderDetail['waitTerms']> }>();
 const { t, te } = useI18n();
+const POINT_KINDS = new Set(['cancel-warning', 'end-reminder', 'prepaid-release']);
 
 const rows = computed(() =>
     props.waitTerms.terms.map(term => ({
         key: `${term.kind}:${term.source}:${term.endsAt ?? ''}`,
         kind: t(`orderDetail.waitTerms.kind.${term.kind}`),
         until: term.endsAt ? formatDateTime(term.endsAt) : null,
+        point: POINT_KINDS.has(term.kind),
         days: term.days,
         limitDays: term.limitDays,
         source: t(`orderDetail.waitTerms.source.${term.source}`),
@@ -35,7 +37,12 @@ const rows = computed(() =>
             <li v-for="row in rows" :key="row.key" class="wait-terms__item">
                 <strong>{{ row.kind }}</strong>
                 <span v-if="row.until">
-                    — {{ t('orderDetail.waitTerms.until', { date: row.until }) }}</span
+                    —
+                    {{
+                        t(row.point ? 'orderDetail.waitTerms.on' : 'orderDetail.waitTerms.until', {
+                            date: row.until,
+                        })
+                    }}</span
                 >
                 <span v-if="row.days !== null">
                     ({{ t('orderDetail.waitTerms.days', { days: row.days }) }})</span
