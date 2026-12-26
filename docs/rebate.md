@@ -644,7 +644,7 @@ Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep the
 - Rights: writes and drafts need `ManageCommercialSettings`; `ReadRebate` reads published and retired versions.
 - Admin API: `mechanismTemplates`, `mechanismTemplate`, `mechanismTemplateOptions`, `create…`, `updateMechanismTemplateDraft`, `publishMechanismTemplate`, `createMechanismTemplateVersion`, `retireMechanismTemplate`.
 - The built-in catalog (`templates/mechanism-template-catalog.ts`) is seeded once per key. Rebate templates whose metric no accrual calculates cannot be published.
-- Read by rebate agreements and programs: metrics, intervals, goal kinds, budget policies, joining modes, the maximum rate, allowed roles and field rules. Not read yet: control level; compatibility is chosen per overlap approval (`rebate-overlap.md`); special terms and marketing activities read the published version of their own kind (`docs/special-terms-and-marketing.md` "Templates").
+- Read by rebate agreements and programs: metrics, intervals, goal kinds, budget policies, joining modes, the maximum rate, allowed roles and field rules. Not read yet: control level; compatibility is not read, because an overlap is refused outright (`rebate-overlap.md`); special terms and marketing activities read the published version of their own kind (`docs/special-terms-and-marketing.md` "Templates").
 
 ### Template terms in agreements and programs
 

@@ -15432,12 +15432,6 @@ type RebateGrowthProgress {
   state: String!
 }
 
-
-
-"""
-The set of overlapping rebates of one partner that a filing would hold.
-"""
-
 type RebatePartnerAgreement {
   agreement: RebateAgreement!
   confirmedAmount: Float!
