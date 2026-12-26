@@ -16,7 +16,7 @@ import {
 import { STACK_DIR, serverEnv, testRunEnv } from './stack-env';
 import { publishTemplate } from './template';
 
-const IDLE_TIMEOUT_MS = 90_000;
+const IDLE_STALL_MS = 90_000;
 
 // A copy taken mid-work would carry rows no worker finishes. integration_outbox is left out: without a broker its pending rows are the normal state.
 const OPEN_WORK = [
@@ -25,19 +25,31 @@ const OPEN_WORK = [
     `SELECT count(*) AS open FROM sync_outbox WHERE status = 'pending'`,
 ];
 
+const PROGRESS_SQL = `SELECT count(*) AS open FROM job_record WHERE state NOT IN ('PENDING', 'RUNNING', 'RETRYING')`;
+
+// Fails only when nothing moves for IDLE_STALL_MS: a loaded host drains slowly, a stuck row does not change at all.
 async function waitForIdle(name: string): Promise<void> {
     const client = new Client({ ...testDbConnection(), database: name });
     await client.connect();
     try {
-        const deadline = Date.now() + IDLE_TIMEOUT_MS;
-        while (Date.now() < deadline) {
-            let open = 0;
-            for (const sql of OPEN_WORK)
-                open += Number((await client.query<{ open: string }>(sql)).rows[0].open);
-            if (open === 0) return;
+        let lastSignature = '';
+        let lastChange = Date.now();
+        for (;;) {
+            const counts: number[] = [];
+            for (const sql of [...OPEN_WORK, PROGRESS_SQL])
+                counts.push(Number((await client.query<{ open: string }>(sql)).rows[0].open));
+            if (counts.slice(0, OPEN_WORK.length).every(c => c === 0)) return;
+            const signature = counts.join(',');
+            if (signature !== lastSignature) {
+                lastSignature = signature;
+                lastChange = Date.now();
+            } else if (Date.now() - lastChange > IDLE_STALL_MS) {
+                throw new Error(
+                    `work still open in ${name}, no change for ${IDLE_STALL_MS / 1000}s (open, settled jobs: ${signature})`,
+                );
+            }
             await new Promise(r => setTimeout(r, 1000));
         }
-        throw new Error(`work still open in ${name} after ${IDLE_TIMEOUT_MS / 1000}s`);
     } finally {
         await client.end();
     }
