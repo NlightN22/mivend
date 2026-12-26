@@ -37,6 +37,12 @@ const INVENTORY: Record<string, string> = {
         'staff, ReadOrder and order visibility: the stored decision of an order line, the order own type',
     'price-entry/src/price-decision-trace.schema.ts::priceTypeCode':
         'staff, ReadOrder and order visibility: the stored decision of an order line, the order own type',
+    'price-entry/src/order-line-ladder-trace.schema.ts::basePrice':
+        'staff, ReadOrder and order visibility: the order own type of a draft line, no floor type',
+    'price-entry/src/order-line-ladder-trace.schema.ts::customerPrice':
+        'staff, ReadOrder and order visibility: the order own customer price of a draft line, no floor',
+    'price-entry/src/order-line-ladder-trace.schema.ts::priceTypeCode':
+        'staff, ReadOrder and order visibility: the order own type of a draft line',
     'price-entry/src/order-line-discount.schema.ts::referencePrice':
         'AdjustPriceWithinLimit and order visibility: the order own price before commercial rules, no floor type',
     'price-entry/src/order-line-discount.schema.ts::unitPrice':
