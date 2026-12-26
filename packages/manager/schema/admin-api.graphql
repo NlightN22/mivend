@@ -16122,7 +16122,6 @@ type ReportingHierarchyHead {
   name: String
 }
 
-
 union RequestTwoFactorRecoveryResult = TwoFactorError | TwoFactorRecoveryRequested
 
 type Reservation {
