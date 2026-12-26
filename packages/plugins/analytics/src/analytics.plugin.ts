@@ -34,6 +34,7 @@ import { CounterpartyMarginAdapter } from './gross-profit/counterparty-margin.ad
 import { CounterpartyTurnoverAdapter } from './order-slices/counterparty-turnover.adapter';
 import { OrderSliceAnalyticsService } from './order-slices/order-slice-analytics.service';
 import { OrderSlicesClient } from './order-slices/order-slices.client';
+import { PaymentCycleClient } from './payment-cycle/payment-cycle.client';
 import { SalesAnalyticsResolver } from './sales-analytics/sales-analytics.resolver';
 import { SalesAnalyticsService } from './sales-analytics/sales-analytics.service';
 import { SalesClientTotalsService } from './sales-analytics/sales-client-totals.service';
@@ -55,6 +56,7 @@ import type { AnalyticsPluginOptions } from './types';
         OrderAnalyticsGroupsService,
         OrderAnalyticsService,
         OrderSlicesClient,
+        PaymentCycleClient,
         OrganizationSplitService,
         ContractConsumptionAdapter,
         CounterpartyTurnoverAdapter,

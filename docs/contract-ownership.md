@@ -273,6 +273,19 @@ key of one idempotent re-send); the echo keeps writing `creditLimit`/`debtDaysLi
 approval `contract.credit-change` (`docs/external-approvals.md`) or the initial-limits tool; no edit path writes them otherwise.
 The divergence worker that re-sends the intended pair to the ERP is a later slice of #352.
 
+### Initial limits (one-off, #352)
+
+A partner with no credit figure and no positive limit on any active credit contract of its open counterparties gets figures
+without an approval (owner 2026-12-26). Per counterparty: amount = max(average check of the last 3 months + 10%, monthly turnover / 6)
+up to whole thousands, from `settlement_turnover_daily` (monthly turnover = the 3 months / 3); term = the median payment days of
+`GetPaymentCycle`, at most 5, 3 days without enough data. Only counterparties below 30,000 a month are applied; above that they
+are listed for manual review. The counterparty's main contract (else the lowest-id active credit contract) carries the figures;
+a counterparty without one is reported and skipped. The partner gets the sum and the longest term. Script
+`dist/scripts/initial-limits.js --dry-run` prints the plan; `--live` needs `--partner=ID` or `--max-partners=N`, applies one
+partner per transaction under the partner lock (the candidate rule is judged again there, so a rerun changes nothing) through the
+same write as an approved change (version, intended pair, `limit-change` amendment, ERP snapshot) and writes one `credit-change`
+row in the partner structure log with the before and after.
+
 - **Caps**, separately for the amount and for the days: partner >= counterparty >= contract. The counterparty limit is the
   derived pool (sum of its active non-flagged contract limits, `docs/payments.md`), so the amount needs one extra check:
   the sum of the partner's counterparties' limits (this one replaced by the new pool) must not exceed

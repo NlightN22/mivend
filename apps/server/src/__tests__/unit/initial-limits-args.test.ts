@@ -6,7 +6,8 @@ describe('initial limits arguments', () => {
     it('needs exactly one mode', () => {
         expect(() => parseArgs([])).toThrow();
         expect(() => parseArgs(['--dry-run', '--live'])).toThrow();
-        expect(parseArgs(['--dry-run'])).toEqual({ live: false });
+        expect(parseArgs(['--dry-run'])).toEqual({ live: false, placeholderTerm: false });
+        expect(parseArgs(['--dry-run', '--placeholder-term']).placeholderTerm).toBe(true);
         expect(parseArgs(['--live', '--max-partners=1']).live).toBe(true);
     });
 

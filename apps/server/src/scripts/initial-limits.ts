@@ -7,6 +7,7 @@ import {
     type VendureConfig,
     type SchedulerStrategy,
 } from '@vendure/core';
+import { PaymentCycleClient, medianCycleByCounterparty } from '@mivend/plugin-analytics';
 import { InitialLimitsApplyService, InitialLimitsPlanService } from '@mivend/plugin-partners';
 
 import { withBootstrapLock } from '../bootstrap-lock';
@@ -70,9 +71,14 @@ async function main(): Promise<number> {
     );
     try {
         const ctx = await systemContext(config, worker.app);
+        const cycles = worker.app.get(PaymentCycleClient, { strict: false });
+        const paymentCycles = args.placeholderTerm
+            ? undefined
+            : async (ids: string[]): Promise<Map<string, number>> =>
+                  medianCycleByCounterparty(await cycles.getPaymentCycle(ids));
         const plan = await worker.app
             .get(InitialLimitsPlanService, { strict: false })
-            .plan(ctx, { partnerIds: args.partnerIds });
+            .plan(ctx, { partnerIds: args.partnerIds, paymentCycles });
         const json = (value: unknown): string =>
             JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
         if (!args.live) {
@@ -85,7 +91,7 @@ async function main(): Promise<number> {
             .slice(0, args.maxPartners ?? plan.length);
         const results = await worker.app
             .get(InitialLimitsApplyService, { strict: false })
-            .apply(ctx, ids);
+            .apply(ctx, ids, paymentCycles);
         process.stdout.write(`${json({ applied: results })}\n`);
         return 0;
     } finally {

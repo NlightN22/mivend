@@ -68,3 +68,7 @@ export type {
     ReportPartner,
     ReportPartnerSource,
 } from './src/discount-bonus-report/discount-bonus-report.types';
+export {
+    PaymentCycleClient,
+    medianCycleByCounterparty,
+} from './src/payment-cycle/payment-cycle.client';

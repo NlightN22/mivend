@@ -123,7 +123,7 @@ export class InitialLimitsApplyService {
                 await ctxQuery(
                     this.connection,
                     tx,
-                    `UPDATE partner SET "creditLimitAmount" = $2::numeric, "creditTermDays" = $3 WHERE id = $1`,
+                    `UPDATE partner SET "creditLimitAmount" = $2::numeric, "creditTermDays" = $3, "updatedAt" = now() WHERE id = $1`,
                     [partnerId, limitTo, termDaysTo],
                 );
                 await this.log.record(tx, {
