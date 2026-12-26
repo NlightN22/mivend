@@ -9094,6 +9094,11 @@ type Order implements Node {
   """
   unpaidDifference: Money
   updatedAt: DateTime!
+
+  """
+  Every wait term that applies to this order now, with its source and dependencies.
+  """
+  waitTerms: OrderWaitTerms!
 }
 
 type OrderAddress {
@@ -10193,6 +10198,36 @@ enum OrderType {
   Aggregate
   Regular
   Seller
+}
+
+type OrderWaitTerm {
+  days: Int
+
+  """
+  Codes of what the term depends on: route, payment-kind, branch-ceiling, approval, ...
+  """
+  dependsOn: [String!]!
+  endsAt: DateTime
+
+  """
+  confirmation-wait | reserve | end-reminder | prepaid-release | soft-hold
+  """
+  kind: String!
+
+  """The ceiling the term was cut to, for an automatic reserve."""
+  limitDays: Int
+
+  """
+  plugin-default | branch-prepayment-days | typed-by-manager | approved-request | settled-payment | soft-hold-setting
+  """
+  source: String!
+}
+
+type OrderWaitTerms {
+  """When mivend cancels the order by itself; null when it never does."""
+  autoCancelAt: DateTime
+  autoCancelReason: String
+  terms: [OrderWaitTerm!]!
 }
 
 type OrganizationRequisites {

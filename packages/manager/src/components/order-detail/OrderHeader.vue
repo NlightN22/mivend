@@ -17,6 +17,7 @@ import { heldConfirmationCase } from '../../utils/confirmationHold';
 import { toneOfConsequence, type ProblemTone } from '../../utils/problemTone';
 import { policyStageKey, type FindingConsequence } from '../../utils/findingConsequence';
 import PaymentReceivedPanel from './PaymentReceivedPanel.vue';
+import OrderWaitTermsHint from './OrderWaitTermsHint.vue';
 
 const { t } = useI18n();
 const props = defineProps<{
@@ -86,6 +87,7 @@ const customerName = computed(() => {
                 <MvStatusBadge v-if="heldCase" :variant="heldTone">
                     {{ t('orderDetail.header.awaitingConfirmation', { case: heldCase }) }}
                 </MvStatusBadge>
+                <OrderWaitTermsHint v-if="order.waitTerms" :wait-terms="order.waitTerms" />
                 <PaymentReceivedPanel
                     :order-id="order.id"
                     :payments="order.payments ?? []"

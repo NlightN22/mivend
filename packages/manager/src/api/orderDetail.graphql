@@ -6,6 +6,18 @@ query OrderDetail($code: String!) {
             state
             cancellable
             confirmationExpiryDays
+            waitTerms {
+                autoCancelAt
+                autoCancelReason
+                terms {
+                    kind
+                    days
+                    endsAt
+                    source
+                    limitDays
+                    dependsOn
+                }
+            }
             orderPlacedAt
             createdAt
             creditLimitExceeded
