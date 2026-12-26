@@ -154,6 +154,9 @@ describe('applying the result', () => {
             debtDaysLimit: 20,
             version: 2,
             creditChangeVersion: 2,
+            intendedCreditLimit: '800.00',
+            intendedDebtDaysLimit: 20,
+            intendedVersion: 2,
         });
         expect(await contract(ids.main)).toMatchObject({ creditLimit: '1000', version: 1 });
         expect(await amendments()).toMatchObject([
@@ -181,6 +184,8 @@ describe('applying the result', () => {
                 creditLimit: '500',
                 version: 1,
                 creditChangeVersion: null,
+                intendedCreditLimit: null,
+                intendedVersion: null,
             });
             expect(await amendments()).toHaveLength(0);
             expect(h.published).toHaveLength(0);

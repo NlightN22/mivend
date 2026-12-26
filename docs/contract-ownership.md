@@ -255,7 +255,7 @@ recovery) turns it into one outbox row of type `contract.changed`, sent as plain
 - A create (no ERP id yet) also sends `contract_kind`, `settlement_mode` and `currency_id` (resolved from the currency
   stream by code; a currency not synced yet records a skipped row that recovery rebuilds). Once the ERP holds the
   contract those three are not sent, because the ERP refuses to change them after movements.
-- `credit_limit` and `debt_days_limit` are ERP-owned. They are sent only while `Contract.creditChangeVersion` is set, that
+- `credit_limit` and `debt_days_limit` are decided in mivend (see the limit change section) and mirrored by the ERP. They are sent only while `Contract.creditChangeVersion` is set, that
   is for values written by an approved limit change (next section), never on a plain create, edit or renewal; the ERP
   stream write of the contract clears the marker, which is how the ERP's confirmation is recognised. Term (`validFrom`, `validTo`) and commitments are portal-local and not in the snapshot; a
   renewal still bumps the version and publishes an unchanged snapshot.
@@ -266,8 +266,12 @@ recovery) turns it into one outbox row of type `contract.changed`, sent as plain
 
 ## Credit limit change through the approvals service (#469, slice 5b)
 
-Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and change only through the approval
-`contract.credit-change` (`docs/external-approvals.md`); no edit path writes them.
+Credit limit and term (`creditLimit`, `debtDaysLimit`) are decided in mivend (owner, 2026-12-26: mivend is the source of
+truth; 1C only shows them and its edits are the source of drift). Each applied change also stores the pair apart from the
+ERP's echo in `intendedCreditLimit`, `intendedDebtDaysLimit` and `intendedVersion` (the contract version that wrote it, the
+key of one idempotent re-send); the echo keeps writing `creditLimit`/`debtDaysLimit` ("what 1C shows"). Changes go through the
+approval `contract.credit-change` (`docs/external-approvals.md`) or the initial-limits tool; no edit path writes them otherwise.
+The divergence worker that re-sends the intended pair to the ERP is a later slice of #352.
 
 - **Caps**, separately for the amount and for the days: partner >= counterparty >= contract. The counterparty limit is the
   derived pool (sum of its active non-flagged contract limits, `docs/payments.md`), so the amount needs one extra check:

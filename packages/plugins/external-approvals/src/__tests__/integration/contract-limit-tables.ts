@@ -24,6 +24,9 @@ class ContractRow {
     @Column({ type: 'boolean', nullable: true }) controlledIndividually!: boolean | null;
     @Column({ type: 'int', nullable: true }) debtDaysLimit!: number | null;
     @Column({ type: 'int', nullable: true }) creditChangeVersion!: number | null;
+    @Column({ type: 'varchar', nullable: true }) intendedCreditLimit!: string | null;
+    @Column({ type: 'int', nullable: true }) intendedDebtDaysLimit!: number | null;
+    @Column({ type: 'int', nullable: true }) intendedVersion!: number | null;
     @Column({ type: 'varchar', nullable: true }) name!: string | null;
     @Column({ type: 'varchar' }) contractKind!: string;
     @Column({ type: 'varchar' }) contractType!: string;

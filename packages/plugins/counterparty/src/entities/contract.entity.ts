@@ -76,6 +76,17 @@ export class Contract extends UuidEntity {
     @Column({ type: 'int', nullable: true })
     creditChangeVersion!: number | null;
 
+    // What mivend means the ERP to hold, apart from the ERP's echo in creditLimit/debtDaysLimit; written only by an applied limit change.
+    @Column({ type: 'varchar', nullable: true })
+    intendedCreditLimit!: string | null;
+
+    @Column({ type: 'int', nullable: true })
+    intendedDebtDaysLimit!: number | null;
+
+    // The contract version that wrote the intended pair; the key of one idempotent re-send.
+    @Column({ type: 'int', nullable: true })
+    intendedVersion!: number | null;
+
     @Column({ type: 'varchar', nullable: true })
     name!: string | null;
 

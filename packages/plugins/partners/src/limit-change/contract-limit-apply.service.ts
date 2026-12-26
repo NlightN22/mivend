@@ -145,6 +145,9 @@ export class ContractLimitApplyService {
             if (Object.keys(after).length === 0) return;
             contract.version += 1;
             contract.creditChangeVersion = contract.version;
+            contract.intendedCreditLimit = contract.creditLimit;
+            contract.intendedDebtDaysLimit = contract.debtDaysLimit;
+            contract.intendedVersion = contract.version;
             const saved = await repo.save(contract);
             await this.amendments.append(tx, {
                 contractId: Number(contract.id),
