@@ -7,7 +7,7 @@ import {
     type VendureConfig,
     type SchedulerStrategy,
 } from '@vendure/core';
-import { InitialLimitsPlanService } from '@mivend/plugin-partners';
+import { InitialLimitsApplyService, InitialLimitsPlanService } from '@mivend/plugin-partners';
 
 import { withBootstrapLock } from '../bootstrap-lock';
 import { parseArgs, USAGE } from './initial-limits-args';
@@ -69,14 +69,24 @@ async function main(): Promise<number> {
         }),
     );
     try {
-        if (args.live) throw new Error('--live is not built yet; only --dry-run exists');
         const ctx = await systemContext(config, worker.app);
         const plan = await worker.app
             .get(InitialLimitsPlanService, { strict: false })
             .plan(ctx, { partnerIds: args.partnerIds });
-        process.stdout.write(
-            `${JSON.stringify({ partners: plan }, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))}\n`,
-        );
+        const json = (value: unknown): string =>
+            JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
+        if (!args.live) {
+            process.stdout.write(`${json({ partners: plan })}\n`);
+            return 0;
+        }
+        const ids = plan
+            .filter(p => p.counterparties.some(c => c.apply === 'auto'))
+            .map(p => p.partnerId)
+            .slice(0, args.maxPartners ?? plan.length);
+        const results = await worker.app
+            .get(InitialLimitsApplyService, { strict: false })
+            .apply(ctx, ids);
+        process.stdout.write(`${json({ applied: results })}\n`);
         return 0;
     } finally {
         await worker.app.close();

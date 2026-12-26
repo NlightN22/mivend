@@ -1,3 +1,4 @@
+import { InitialLimitsApplyService } from './initial-limits/initial-limits-apply.service';
 import { InitialLimitsPlanService } from './initial-limits/initial-limits-plan.service';
 import { LimitChangeContractDependent } from './limit-change/limit-change-contract-dependent';
 import { concatAST } from 'graphql';
@@ -201,6 +202,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerMembershipPort,
         PartnerCreditInitService,
         InitialLimitsPlanService,
+        InitialLimitsApplyService,
         PartnerCreditBackfillService,
         PartnerCreditRecomputeService,
         PartnerInactiveLinksService,

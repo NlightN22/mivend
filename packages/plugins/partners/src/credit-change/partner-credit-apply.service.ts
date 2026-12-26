@@ -153,7 +153,7 @@ export class PartnerCreditApplyService {
                     currentDebtDays: l.currentTermDays,
                     requestedDebtDays: l.requestedTermDays,
                 },
-                row,
+                `Approved limit change ${row.number}`,
             );
         }
     }

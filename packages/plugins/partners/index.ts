@@ -65,3 +65,7 @@ export type {
     PlannedPartner,
 } from './src/initial-limits/initial-limits-plan.service';
 export { proposeInitialLimit, rollUpPartner } from './src/initial-limits/initial-limits-calc';
+export {
+    InitialLimitsApplyService,
+    type PartnerApplyResult,
+} from './src/initial-limits/initial-limits-apply.service';

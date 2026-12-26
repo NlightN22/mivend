@@ -1,10 +1,17 @@
 export interface InitialLimitsArgs {
     live: boolean;
     partnerIds?: number[];
+    maxPartners?: number;
 }
 
 export const USAGE =
-    'Usage: node dist/scripts/initial-limits.js (--dry-run | --live) [--partner=ID]...';
+    'Usage: node dist/scripts/initial-limits.js (--dry-run | --live) [--partner=ID]... [--max-partners=N]  (--live needs --partner or --max-partners)';
+
+function positive(value: string, flag: string): number {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 1) throw new Error(`${flag} needs a positive integer`);
+    return n;
+}
 
 export function parseArgs(argv: string[]): InitialLimitsArgs {
     const modes = argv.filter(a => a === '--dry-run' || a === '--live');
@@ -13,10 +20,12 @@ export function parseArgs(argv: string[]): InitialLimitsArgs {
     for (const arg of argv) {
         const [name, value = ''] = arg.split('=');
         if (name === '--dry-run' || name === '--live') continue;
-        const id = Number(value);
-        if (name !== '--partner' || !Number.isInteger(id) || id < 1)
-            throw new Error(`Unknown or invalid argument ${arg}`);
-        out.partnerIds = [...(out.partnerIds ?? []), id];
+        if (name === '--partner')
+            out.partnerIds = [...(out.partnerIds ?? []), positive(value, name)];
+        else if (name === '--max-partners') out.maxPartners = positive(value, name);
+        else throw new Error(`Unknown argument ${arg}`);
     }
+    if (out.live && !out.partnerIds && !out.maxPartners)
+        throw new Error('--live needs --partner=ID or --max-partners=N, never an open run');
     return out;
 }

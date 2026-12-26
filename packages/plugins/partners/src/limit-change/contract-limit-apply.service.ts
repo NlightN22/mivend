@@ -116,16 +116,13 @@ export class ContractLimitApplyService {
                 .sort((a, b) => Number(a.contractId) - Number(b.contractId));
             const reason = staleReason(await this.states.load(tx, counterparty), lines);
             if (reason) return reason;
-            for (const line of lines) await this.applyLine(tx, line, row);
+            for (const line of lines)
+                await this.applyLine(tx, line, `Approved limit change ${row.number}`);
             return null;
         });
     }
 
-    applyLine(
-        ctx: RequestContext,
-        line: ContractLimitChangeLine,
-        request: { number: string },
-    ): Promise<void> {
+    applyLine(ctx: RequestContext, line: ContractLimitChangeLine, reason: string): Promise<void> {
         return withAggregateLock(this.connection, ctx, `contract:${line.contractId}`, async tx => {
             const repo = this.connection.getRepository(tx, Contract);
             const contract = await repo.findOneOrFail({ where: { id: line.contractId as number } });
@@ -155,7 +152,7 @@ export class ContractLimitApplyService {
                 effectiveFrom: localIsoDay(),
                 beforeValues: before,
                 afterValues: after,
-                reason: `Approved limit change ${request.number}`,
+                reason,
             });
             this.eventBus.publish(new ContractVersionedEvent(tx, saved.uuid, saved.version));
         });
