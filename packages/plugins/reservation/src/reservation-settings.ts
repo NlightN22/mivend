@@ -1,7 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
+    DEFAULT_CANCEL_WARNING_DAYS,
     DEFAULT_END_REMINDER_DAYS,
+    DEFAULT_EXPORT_DATA_WAIT_DAYS,
     DEFAULT_PREPAID_RELEASE_AFTER_END_DAYS,
     DEFAULT_PENDING_EXTENSION_GRACE_DAYS,
     DEFAULT_REJECTED_ORDER_RELEASE_DAYS,
@@ -37,5 +39,13 @@ export class ReservationSettings {
 
     softReservationMinutes(): number {
         return this.options.softReservationMinutes ?? DEFAULT_SOFT_RESERVATION_MINUTES;
+    }
+
+    exportDataMissingWaitDays(): number {
+        return this.options.exportDataMissingWaitDays ?? DEFAULT_EXPORT_DATA_WAIT_DAYS;
+    }
+
+    cancelWarningDays(): number {
+        return this.options.cancelWarningDays ?? DEFAULT_CANCEL_WARNING_DAYS;
     }
 }

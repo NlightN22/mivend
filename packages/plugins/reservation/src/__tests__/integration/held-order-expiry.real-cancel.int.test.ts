@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { HeldOrderExpiryService } from '../../held-order-expiry.service';
+import { termsStub } from './held-order-terms.stub';
 import { OrderNotEligibleError } from '../../reservation-errors';
 import {
     TestOrder,
@@ -78,7 +79,13 @@ const build = (): {
         rawPassThrough(h.connection),
         { create: async () => mockCtx } as never,
         f.service,
-        { defaultReservationDays: () => 3 } as never,
+        termsStub(async id => {
+            const [row] = await h.dataSource.query(
+                'SELECT "orderPlacedAt" AS "at" FROM reservation_test_order WHERE id = $1',
+                [id],
+            );
+            return row?.at ? new Date(row.at) : null;
+        }) as never,
     );
     return { service, f };
 };

@@ -2,6 +2,7 @@ import { Logger, RequestContextService } from '@vendure/core';
 import type { Injector } from '@vendure/core';
 
 import { HeldOrderExpiryService } from './held-order-expiry.service';
+import { HeldOrderWarningService } from './held-order-warning.service';
 import { runReminderSweep } from './reminders/reservation-reminder-sweep';
 import { ReservationExpiryService } from './reservation-expiry.service';
 import { loggerCtx } from './types';
@@ -25,6 +26,7 @@ export async function runExpiryTick(injector: Injector): Promise<Record<string, 
         cancelled: 0,
         refused: 0,
     });
+    const warned = await step(() => injector.get(HeldOrderWarningService).warnDue(), 0);
     const reminders = await step(
         async () => {
             const ctx = await injector.get(RequestContextService).create({ apiType: 'admin' });
@@ -35,5 +37,5 @@ export async function runExpiryTick(injector: Injector): Promise<Record<string, 
     const expired = reserves + held.cancelled;
     if (expired > 0) Logger.verbose(`Expired ${expired} due reservation(s)`, loggerCtx);
     if (firstError !== undefined) throw firstError;
-    return { expired, heldRefused: held.refused, ...reminders };
+    return { expired, heldRefused: held.refused, cancelWarned: warned, ...reminders };
 }

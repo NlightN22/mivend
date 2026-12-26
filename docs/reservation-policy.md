@@ -12,9 +12,21 @@ One source for how long stock stays held and who may lengthen it. Decided 2026-1
 | `auto-prepaid` | A settled card payment (`after-payment` route) | `DEFAULT_PREPAID_RESERVATION_TTL_DAYS = 30` | Yes, cut to it |
 | `external-approval` | An approved external approval | `defaultReservationDays` (3) | No, left as is |
 
-Before an order is confirmed nothing but the soft hold holds stock, whatever the payment form. An order in the manager queue
-(`AWAITING_CONFIRMATION`) holds no stock and is cancelled after `defaultReservationDays` from placement
-(`held-order-expiry.service.ts`), unless a manual term request of the order is waiting for its decision.
+Before an order is confirmed nothing but the soft hold holds stock, whatever the payment form. An order with no active
+reserve, no settled payment, no ERP id, not external and with no open approval or term request (queued in
+`AWAITING_CONFIRMATION`, or `FAILED`, or `RELEASED`) is cancelled when its wait term has run out, counted from placement
+(`held-order-expiry.service.ts`, reason `held-order-expired`):
+
+| Order | Term | Source |
+| --- | --- | --- |
+| Reserve failed for missing ERP export data (`ERP_EXPORT_DATA_MISSING`) | 7 days | plugin option `exportDataMissingWaitDays` |
+| Placement route `erp-now` | `placement.reserveDays` (branch `prepaymentReserveDays`) | the placement |
+| Everything else: manager queue, failed or released reserve, never-paid card | `defaultReservationDays` (3) | plugin option |
+
+Paid or prepaid orders are never cancelled automatically. The customer is warned once, `cancelWarningDays` (1) before the
+cancel (`order-cancel-warning`, `HeldOrderWarningService`). `orderWaitTerms` (`order-wait-terms.ts`) is the one pure
+function that states these terms; the order card reads it as `Order.waitTerms` (the "i" next to the status) and lists every
+term with its source and what it depends on, so the sweep and the card cannot disagree.
 
 The `soft-hold` lasts 4 days while the decision is awaited, then it is removed and the order stays waiting without
 stock. It ends earlier on approval, rejection, return, cancel or edit. While it lives, no sweep cancels an order in an

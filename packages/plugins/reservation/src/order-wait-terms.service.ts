@@ -23,6 +23,13 @@ export class OrderWaitTermsService {
         private prepaid: OrderPrepaidPortRegistry,
     ) {}
 
+    async termsOfId(ctx: RequestContext, orderId: string): Promise<OrderWaitTerms | null> {
+        const order = await this.connection
+            .getRepository(ctx, Order)
+            .findOne({ where: { id: orderId } });
+        return order ? this.termsOf(ctx, order) : null;
+    }
+
     async termsOf(ctx: RequestContext, order: Order): Promise<OrderWaitTerms> {
         const orderId = String(order.id);
         const payments = await findBounded(this.connection.getRepository(ctx, Payment), {
@@ -61,7 +68,9 @@ export class OrderWaitTermsService {
             prepaid,
             settledPayment: payments.some(p => p.state === 'Settled'),
             activeReserves: real.filter(r => r.status === 'active'),
-            anyRealReserveRow: real.length > 0,
+            failureReason: fields?.reservationFailureReason ?? null,
+            exportDataWaitDays: this.settings.exportDataMissingWaitDays(),
+            warningDays: this.settings.cancelWarningDays(),
             softHoldUntil: soft.length
                 ? new Date(Math.max(...soft.map(r => r.expiresAt.getTime())))
                 : null,

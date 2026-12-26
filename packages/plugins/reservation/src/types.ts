@@ -55,6 +55,8 @@ export const DEFAULT_PENDING_EXTENSION_GRACE_DAYS = 3;
 export const DEFAULT_PREPAID_RESERVATION_TTL_DAYS = 30;
 export const DEFAULT_END_REMINDER_DAYS = 3;
 export const DEFAULT_PREPAID_RELEASE_AFTER_END_DAYS = 14;
+export const DEFAULT_EXPORT_DATA_WAIT_DAYS = 7;
+export const DEFAULT_CANCEL_WARNING_DAYS = 1;
 export const EXPIRY_POLL_INTERVAL_DEFAULT = 60_000;
 
 export interface ReservationPluginOptions {
@@ -70,6 +72,10 @@ export interface ReservationPluginOptions {
     endReminderDays?: number;
     // How long past its end a prepaid reserve is released (the order and the money stay).
     prepaidReleaseAfterEndDays?: number;
+    // How long an order that failed to reserve for missing export data waits for the data to be fixed.
+    exportDataMissingWaitDays?: number;
+    // How long before an automatic cancel of an unreserved order the customer is warned.
+    cancelWarningDays?: number;
     expiryPollIntervalMs?: number;
 }
 

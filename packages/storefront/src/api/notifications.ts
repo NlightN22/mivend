@@ -6,6 +6,7 @@ import type {
     NotificationTransport,
 } from '@mivend/ui-kit';
 import { i18n } from '../i18n';
+import { formatDate } from '../i18n/format';
 import { shopApi } from './client';
 import { getNotificationsWsClient } from './notificationsWsClient';
 import {
@@ -24,6 +25,7 @@ import {
 // is client-free and needs plain literals and null, so normalize here, not loosen its types.
 const EMAIL_CONFIRMATION_SOURCE = 'email-confirmation';
 const RESERVATION_RELEASED_SOURCE = 'reservation-released';
+const CANCEL_WARNING_SOURCE = 'order-cancel-warning';
 const COMMITMENT_SHORTFALL_SOURCE = 'contract-commitment-shortfall-client';
 const REBATE_REPORT_SOURCE = 'rebate-accrual-report';
 
@@ -44,6 +46,17 @@ function localizedText(
         return {
             title: i18n.global.t('notifications.reservationReleased.title'),
             message: i18n.global.t('notifications.reservationReleased.message', { order }),
+        };
+    }
+    if (sourceType === CANCEL_WARNING_SOURCE) {
+        // The server stores `<order number>|<cancel time, ISO>`.
+        const [order = '', at = ''] = message.split('|');
+        return {
+            title: i18n.global.t('notifications.cancelWarning.title'),
+            message: i18n.global.t('notifications.cancelWarning.message', {
+                order,
+                date: formatDate(at),
+            }),
         };
     }
     if (sourceType === COMMITMENT_SHORTFALL_SOURCE) {

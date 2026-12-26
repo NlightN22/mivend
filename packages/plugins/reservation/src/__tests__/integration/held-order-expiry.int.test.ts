@@ -11,6 +11,7 @@ import {
 } from 'shared';
 
 import { HeldOrderExpiryService } from '../../held-order-expiry.service';
+import { termsStub } from './held-order-terms.stub';
 
 // Real Postgres: due held orders are cancelled once; excluded ones are untouched; a confirmation wins a race.
 @Entity('order')
@@ -111,7 +112,13 @@ beforeAll(async () => {
         connection,
         { create: async () => ctx } as never,
         cancellation as never,
-        { defaultReservationDays: () => 3 } as never,
+        termsStub(async id => {
+            const [row] = await dataSource.query(
+                'SELECT "orderPlacedAt" AS "at" FROM "order" WHERE id = $1',
+                [id],
+            );
+            return row?.at ? new Date(row.at) : null;
+        }) as never,
     );
 });
 
@@ -138,6 +145,23 @@ describe('held order expiry', () => {
 
         expect(await stateOf(late.id)).toBe('Cancelled');
         expect(await stateOf(fresh.id)).toBe('ArrangingPayment');
+    });
+
+    it('also takes a failed or released order and one that only holds released rows', async () => {
+        const failed = await held(4, { reservationState: 'FAILED' });
+        const released = await held(4, { reservationState: 'RELEASED' });
+        const staleRows = await held(4);
+        await dataSource
+            .getRepository(TestReservation)
+            .save({ orderId: String(staleRows.id), status: 'released' });
+        const active = await held(4, { reservationState: 'RELEASED' });
+        await dataSource.getRepository(TestReservation).save({ orderId: String(active.id) });
+
+        expect((await service.expireDue()).cancelled).toBe(3);
+
+        for (const o of [failed, released, staleRows])
+            expect(await stateOf(o.id)).toBe('Cancelled');
+        expect(await stateOf(active.id)).toBe('ArrangingPayment');
     });
 
     it('leaves excluded orders alone', async () => {

@@ -12,7 +12,13 @@ const build = (cancel: ReturnType<typeof vi.fn>, ids: string[]): HeldOrderExpiry
         { getRepository: () => ({ query: async () => ids.map(row) }) } as never,
         { create: async () => ({}) } as never,
         { cancel } as never,
-        { defaultReservationDays: () => 3 } as never,
+        {
+            termsOfId: async () => ({
+                terms: [],
+                autoCancelAt: new Date(0),
+                autoCancelReason: 'held-order-expired',
+            }),
+        } as never,
     );
 
 describe('HeldOrderExpiryService.expireDue', () => {
@@ -76,11 +82,17 @@ describe('HeldOrderExpiryService.expireDue', () => {
             connection as never,
             { create: async () => ({}) } as never,
             { cancel } as never,
-            { defaultReservationDays: () => 3 } as never,
+            {
+                termsOfId: async () => ({
+                    terms: [],
+                    autoCancelAt: new Date(0),
+                    autoCancelReason: 'held-order-expired',
+                }),
+            } as never,
         );
 
         expect(await service.expireDue()).toEqual({ cancelled: 1, refused: 200 });
 
-        expect(params[1]).toEqual([3, expect.any(Date), '2026-01-01 00:00:00', 'r199']);
+        expect(params[1]).toEqual([1, expect.any(Date), '2026-01-01 00:00:00', 'r199']);
     });
 });

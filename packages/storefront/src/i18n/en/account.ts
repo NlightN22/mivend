@@ -159,6 +159,11 @@ export default {
             message:
                 'Your commitment {commitment} stands at {percent}% of the plan to date. Please place orders to reach the committed volume, or contact your manager.',
         },
+        cancelWarning: {
+            title: 'Order will be cancelled',
+            message:
+                'Order {order} has not been confirmed and will be cancelled automatically on {date}. Contact your manager if you still need it.',
+        },
         reservationReleased: {
             title: 'Reservation released',
             message: 'The reservation of order {order} has been released.',

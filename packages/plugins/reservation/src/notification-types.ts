@@ -9,4 +9,5 @@ export const RESERVATION_NOTIFICATION_TYPES = {
     prepaidReleaseDigest: 'reservation-prepaid-release-digest',
     customerReleased: 'reservation-released',
     reserveRefused: 'reservation-refused',
+    cancelWarning: 'order-cancel-warning',
 } as const;

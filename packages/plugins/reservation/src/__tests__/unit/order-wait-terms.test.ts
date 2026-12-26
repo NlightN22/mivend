@@ -22,7 +22,9 @@ function facts(over: Partial<WaitTermFacts> = {}): WaitTermFacts {
         prepaid: false,
         settledPayment: false,
         activeReserves: [],
-        anyRealReserveRow: false,
+        failureReason: null,
+        exportDataWaitDays: 7,
+        warningDays: 1,
         softHoldUntil: null,
         termRequestSubmitted: false,
         endReminderDays: 3,
@@ -36,9 +38,11 @@ describe('orderWaitTerms', () => {
         const result = orderWaitTerms(facts());
         expect(result.autoCancelAt).toEqual(at(2));
         expect(result.autoCancelReason).toBe('held-order-expired');
-        expect(result.terms).toMatchObject([
-            { kind: 'confirmation-wait', days: 3, source: 'plugin-default' },
-        ]);
+        expect(result.terms[0]).toMatchObject({
+            kind: 'confirmation-wait',
+            days: 3,
+            source: 'plugin-default',
+        });
     });
 
     it.each([
@@ -58,7 +62,6 @@ describe('orderWaitTerms', () => {
         ['a settled payment', { settledPayment: true }],
         ['an ERP id', { erpOrderId: 'e1' }],
         ['an external order', { isExternal: true }],
-        ['a reserve row that existed', { anyRealReserveRow: true }],
         ['a cancelled order', { orderState: 'Cancelled' }],
     ])('%s means no automatic cancel of a queued order', (_n, over) => {
         expect(orderWaitTerms(facts(over)).autoCancelAt).toBeNull();
@@ -103,5 +106,44 @@ describe('orderWaitTerms', () => {
         expect(
             orderWaitTerms(facts({ erpOrderId: 'e1', activeReserves: rows })).autoCancelAt,
         ).toBeNull();
+    });
+    it.each([
+        ['FAILED', { reservationState: 'FAILED' }],
+        ['RELEASED', { reservationState: 'RELEASED' }],
+    ])('a %s order waits like a queued one', (_n, over) => {
+        expect(orderWaitTerms(facts(over)).autoCancelAt).toEqual(at(2));
+    });
+
+    it('an export data failure waits longer than the default', () => {
+        const result = orderWaitTerms(
+            facts({ reservationState: 'FAILED', failureReason: 'ERP_EXPORT_DATA_MISSING' }),
+        );
+        expect(result.autoCancelAt).toEqual(at(6));
+        expect(result.terms[0]).toMatchObject({ days: 7, source: 'export-data-wait' });
+    });
+
+    it('an erp-now order that lost its reserve waits its route days', () => {
+        const result = orderWaitTerms(
+            facts({ reservationState: 'RELEASED', route: 'erp-now', placementReserveDays: 5 }),
+        );
+        expect(result.autoCancelAt).toEqual(at(4));
+        expect(result.terms[0]).toMatchObject({ days: 5, source: 'branch-prepayment-days' });
+    });
+
+    it('a never-paid card order waits the default days', () => {
+        const result = orderWaitTerms(
+            facts({ route: 'after-payment', reservationState: 'AWAITING_CONFIRMATION' }),
+        );
+        expect(result.autoCancelAt).toEqual(at(2));
+    });
+
+    it('warns the customer a day before the cancel', () => {
+        const warning = orderWaitTerms(facts()).terms.find(t => t.kind === 'cancel-warning');
+        expect(warning?.endsAt).toEqual(at(1));
+    });
+
+    it('a frozen order has no cancel and no warning', () => {
+        const result = orderWaitTerms(facts({ approvalState: 'AWAITING_APPROVAL' }));
+        expect(result.terms.some(t => t.kind === 'cancel-warning')).toBe(false);
     });
 });

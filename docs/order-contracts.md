@@ -346,11 +346,10 @@ end, cancelled or shipped; posting it never refuses and silently does nothing fo
 
 ### Held order without a reserve (#428)
 
-An order held at placement in the confirmation queue (`reservationState` `AWAITING_CONFIRMATION`, no reservation row ever)
+An order held at placement in the confirmation queue (`reservationState` `AWAITING_CONFIRMATION`, `FAILED` or `RELEASED`, no active reserve)
 would wait for staff indefinitely. `HeldOrderExpiryService` (plugin-reservation, a step of the `reservation-expiry`
-task, no new setting) gives it the reserve validity period counted from placement (`orderPlacedAt` plus
-`defaultReservationDays`) and cancels it through `OrderCancellationService` with the reason
-`held-order-expired` and `requestRegistered: false`. The sweep skips orders with any reservation (a soft hold is not one), a settled payment, an
+task, no new setting) gives it the wait term of `docs/reservation-policy.md` counted from placement (`orderPlacedAt` plus the term of `orderWaitTerms`) and cancels it through `OrderCancellationService` with the reason
+`held-order-expired` and `requestRegistered: false`. The sweep skips orders with an active reservation (a soft hold is not one, a released or expired row is not), a settled payment, an
 ERP id, an ERP-owned order, `approvalState` `AWAITING_APPROVAL`, and `NEEDS_MANAGER_DECISION` while a soft hold of
 the order is alive. The due condition is re-checked under the cancel locks (`CancelOptions.stillDue`), so a staff confirmation that
 wins the lock first is never overwritten and a repeat sweep is a no-op. A refusal of the cancel flow leaves the order alone

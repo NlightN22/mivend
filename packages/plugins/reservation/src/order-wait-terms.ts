@@ -23,7 +23,9 @@ export interface WaitTermFacts {
     prepaid: boolean;
     settledPayment: boolean;
     activeReserves: WaitReserve[];
-    anyRealReserveRow: boolean;
+    failureReason: string | null;
+    exportDataWaitDays: number;
+    warningDays: number;
     softHoldUntil: Date | null;
     termRequestSubmitted: boolean;
     endReminderDays: number;
@@ -32,6 +34,7 @@ export interface WaitTermFacts {
 
 export type WaitTermKind =
     | 'confirmation-wait'
+    | 'cancel-warning'
     | 'reserve'
     | 'end-reminder'
     | 'prepaid-release'
@@ -39,6 +42,7 @@ export type WaitTermKind =
 
 export type WaitTermSource =
     | 'plugin-default'
+    | 'export-data-wait'
     | 'branch-prepayment-days'
     | 'typed-by-manager'
     | 'approved-request'
@@ -86,7 +90,36 @@ function reserveTerm(facts: WaitTermFacts, rows: WaitReserve[]): WaitTerm {
     };
 }
 
-// Mirrors the held-order sweep and the reserve deadline (docs/reservation-policy.md); the sweep stays the enforcer.
+const QUEUE_STATES = ['AWAITING_CONFIRMATION', 'FAILED', 'RELEASED'];
+
+// The term an unreserved order waits from placement: export data failures longer, an erp-now order by its route.
+function queueWait(facts: WaitTermFacts): {
+    days: number;
+    source: WaitTermSource;
+    dependsOn: string[];
+} {
+    if (facts.failureReason === 'ERP_EXPORT_DATA_MISSING') {
+        return {
+            days: facts.exportDataWaitDays,
+            source: 'export-data-wait',
+            dependsOn: ['placement-date', 'failure-reason', 'approval'],
+        };
+    }
+    if (facts.route === 'erp-now' && facts.placementReserveDays !== null) {
+        return {
+            days: facts.placementReserveDays,
+            source: 'branch-prepayment-days',
+            dependsOn: ['placement-date', 'route', 'approval'],
+        };
+    }
+    return {
+        days: facts.defaultDays,
+        source: 'plugin-default',
+        dependsOn: ['placement-date', 'reservation-state', 'approval'],
+    };
+}
+
+// The held-order sweep and the reserve deadline enforce these terms (docs/reservation-policy.md); this only reads them.
 export function orderWaitTerms(facts: WaitTermFacts): OrderWaitTerms {
     const none: OrderWaitTerms = { terms: [], autoCancelAt: null, autoCancelReason: null };
     if (facts.orderState === 'Cancelled') return none;
@@ -148,24 +181,32 @@ export function orderWaitTerms(facts: WaitTermFacts): OrderWaitTerms {
         });
     }
     const queued =
-        facts.reservationState === 'AWAITING_CONFIRMATION' &&
-        !facts.anyRealReserveRow &&
+        QUEUE_STATES.includes(facts.reservationState ?? '') &&
         facts.placedAt !== null &&
         !facts.settledPayment &&
         ours;
     if (queued && facts.placedAt) {
-        const endsAt = addDays(facts.placedAt, facts.defaultDays);
+        const wait = queueWait(facts);
+        const endsAt = addDays(facts.placedAt, wait.days);
         terms.push({
             kind: 'confirmation-wait',
-            days: facts.defaultDays,
+            days: wait.days,
             endsAt,
-            source: 'plugin-default',
+            source: wait.source,
             limitDays: null,
-            dependsOn: ['placement-date', 'reservation-state', 'approval'],
+            dependsOn: wait.dependsOn,
         });
         if (!frozenByApproval) {
             autoCancelAt = endsAt;
             autoCancelReason = 'held-order-expired';
+            terms.push({
+                kind: 'cancel-warning',
+                days: facts.warningDays,
+                endsAt: addDays(endsAt, -facts.warningDays),
+                source: 'plugin-default',
+                limitDays: null,
+                dependsOn: ['confirmation-wait'],
+            });
         }
     }
     return { terms, autoCancelAt, autoCancelReason };

@@ -324,9 +324,9 @@ non-prepaid default is the `ReservationPlugin.init({ defaultReservationDays })` 
 - A courier order waiting for its customer-added delivery point to be confirmed has no reserve to expire; it gets the
   same validity period from placement and is then cancelled (`point-confirmation-expired`) or, if it cannot be,
   flagged to staff once (`docs/order-contracts.md`, "Delivery point of an order").
-- An over-limit order held in the confirmation queue at placement (`AWAITING_CONFIRMATION`, never reserved) has no
-  reserve to expire either; it gets the same validity period from placement and is then cancelled
-  (`held-order-expired`, `docs/order-contracts.md`, "Reserve and order cancellation"). Not touched: an order with any
+- An order in the confirmation queue (`AWAITING_CONFIRMATION`, `FAILED` or `RELEASED`, no active reserve) has no
+  reserve to expire either; it gets its wait term from placement (`docs/reservation-policy.md`) and is then cancelled
+  (`held-order-expired`, `docs/order-contracts.md`, "Reserve and order cancellation"). Not touched: an order with an active
   reservation (a soft hold is not one), a settled payment, an ERP id, an ERP-owned order, or `approvalState` `AWAITING_APPROVAL` (the external
   approval request is open).
   An order in `NEEDS_MANAGER_DECISION` is cancelled at the deadline too, but not while its soft hold is alive (another

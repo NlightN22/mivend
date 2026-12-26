@@ -69,6 +69,11 @@ export default {
             description:
                 'A message to the client manager when the pace needed to meet a commitment is more than twice the actual pace: a decision on the contract is needed.',
         },
+        'order-cancel-warning': {
+            label: 'Order cancellation warning',
+            description:
+                'A message to the counterparty one day before an unreserved order is cancelled automatically.',
+        },
         'reservation-released': {
             label: 'Counterparty: reservation released',
             description:

@@ -9,10 +9,10 @@ import { ctxQuery } from 'shared';
 
 import { heldByOpenApprovalWait } from './open-approval-hold';
 import { OrderCancellationService } from './order-cancellation.service';
-import { ReservationSettings } from './reservation-settings';
+import { OrderWaitTermsService } from './order-wait-terms.service';
 import { loggerCtx } from './types';
 
-const PAGE_SIZE = 200;
+export const PAGE_SIZE = 200;
 
 export interface HeldExpiryResult {
     cancelled: number;
@@ -25,19 +25,23 @@ interface DueRow {
 }
 
 type Cursor = { placedAt: string; id: string };
-// Never reserved, placed, not with the ERP, not paid, no open approval or term request; $2 is the current time.
-const DUE_FROM = `FROM "order" o
+// Candidates only: queued or failed, no active reserve, placed, not with the ERP, not paid, no open approval or term request;
+// the term itself is orderWaitTerms (one place for the sweep and the order card).
+export const candidatesFrom = (now: string): string => `FROM "order" o
               WHERE o.state <> 'Cancelled' AND o."orderPlacedAt" IS NOT NULL
-                AND o."customFieldsReservationstate" = 'AWAITING_CONFIRMATION'
+                AND o."customFieldsReservationstate" IN ('AWAITING_CONFIRMATION', 'FAILED', 'RELEASED')
                 AND COALESCE(o."customFieldsApprovalstate", '') <> 'AWAITING_APPROVAL'
                 AND COALESCE(o."customFieldsIsexternal", false) = false
                 AND o."customFieldsErporderid" IS NULL
                 AND NOT EXISTS (SELECT 1 FROM reservation r
-                                 WHERE r."orderId" = o.id::text AND r."creationMethod" <> 'soft-hold')
+                                 WHERE r."orderId" = o.id::text AND r.status = 'active' AND r."creationMethod" <> 'soft-hold')
                 AND NOT EXISTS (SELECT 1 FROM reservation_term_request t
                                  WHERE t."orderId" = o.id::text AND t.status = 'submitted')
                 AND NOT EXISTS (SELECT 1 FROM payment p WHERE p."orderId" = o.id AND p.state = 'Settled')
-                AND NOT ${heldByOpenApprovalWait('$2')}
+                AND NOT ${heldByOpenApprovalWait(now)}`;
+
+// $1 is the earliest any term can run out, in days.
+export const DUE_FROM = `${candidatesFrom('$2')}
                 AND o."orderPlacedAt" + make_interval(days => $1::int) <= now()`;
 
 // An order held in the confirmation queue never gets a reserve, so it lives as long as one would from placement.
@@ -47,7 +51,7 @@ export class HeldOrderExpiryService {
         private readonly connection: TransactionalConnection,
         private readonly requestContextService: RequestContextService,
         private readonly cancellation: OrderCancellationService,
-        private readonly settings: ReservationSettings,
+        private readonly terms: OrderWaitTermsService,
     ) {}
 
     // Keyset by (orderPlacedAt, id): an order the cancel flow refuses stays due but is never re-read within a run.
@@ -60,6 +64,7 @@ export class HeldOrderExpiryService {
             const page: DueRow[] = await this.findPage(ctx, cursor);
             for (const { id } of page) {
                 try {
+                    if (!(await this.termRanOut(ctx, id))) continue;
                     const outcome = await this.cancellation.cancel(ctx, id, 'held-order-expired', {
                         requestRegistered: false,
                         stillDue: (txCtx, locked) => this.isStillDue(txCtx, locked),
@@ -97,8 +102,18 @@ export class HeldOrderExpiryService {
         );
     }
 
+    // 1 day is the earliest any term can run out; the exact term is the order's own (orderWaitTerms).
     private dueParams(): [number, Date] {
-        return [this.settings.defaultReservationDays(), new Date()];
+        return [1, new Date()];
+    }
+
+    private async termRanOut(ctx: RequestContext, orderId: string): Promise<boolean> {
+        const found = await this.terms.termsOfId(ctx, orderId);
+        return (
+            found?.autoCancelReason === 'held-order-expired' &&
+            found.autoCancelAt !== null &&
+            found.autoCancelAt <= new Date()
+        );
     }
 
     private async isStillDue(ctx: RequestContext, order: Order): Promise<boolean> {
@@ -108,6 +123,6 @@ export class HeldOrderExpiryService {
             `SELECT 1 ${DUE_FROM} AND o.id::text = $3 LIMIT 1`,
             [...this.dueParams(), String(order.id)],
         );
-        return rows.length > 0;
+        return rows.length > 0 && (await this.termRanOut(ctx, String(order.id)));
     }
 }
