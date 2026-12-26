@@ -340,7 +340,7 @@ lines.
   weight for that facet meets it) — flat and tiered rules are evaluated together, same
   "highest percent wins" reduction, no special-casing.
 - `PriceResolutionService.resolve(ctx, variantId, orderContext?)` computes
-  `weightByFacet` by summing `quantity × variant.weight` across the variant being priced
+  `weightByFacet` by summing `quantity × piece weight` (unit weight in kilograms over the unit ratio) across the variant being priced
   plus every other line already in the order that shares a facet value (skipping the
   line being priced itself if it already exists, to avoid double-counting on
   `adjustOrderLine`).

@@ -4539,7 +4539,6 @@ type ProductVariantCustomFields {
   unitRatioToBase: Float
   unitVolumeM3: Float
   unitWeightKg: Float
-  weight: Float
 }
 
 input ProductVariantFilterParameter {
@@ -4569,7 +4568,6 @@ input ProductVariantFilterParameter {
   unitVolumeM3: NumberOperators
   unitWeightKg: NumberOperators
   updatedAt: DateOperators
-  weight: NumberOperators
 }
 
 type ProductVariantList implements PaginatedList {
@@ -4614,7 +4612,6 @@ input ProductVariantSortParameter {
   unitVolumeM3: SortOrder
   unitWeightKg: SortOrder
   updatedAt: SortOrder
-  weight: SortOrder
 }
 
 type ProductVariantTranslation {

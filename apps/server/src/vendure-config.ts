@@ -446,12 +446,6 @@ export const config: VendureConfig = {
         ],
         ProductVariant: [
             {
-                name: 'weight',
-                type: 'float',
-                nullable: true,
-                label: [{ languageCode: LanguageCode.en, value: 'Weight (kg)' }],
-            },
-            {
                 // Driven by the ERP storage-location assignment: one location, one product, one organization.
                 name: 'organizationId',
                 type: 'int',

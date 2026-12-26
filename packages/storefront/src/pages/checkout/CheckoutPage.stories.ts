@@ -39,7 +39,7 @@ export const Default: Story = {
                                 price: 220000,
                                 currencyCode: 'RUB',
                                 stockLevel: 'HIGH_STOCK',
-                                customFields: { weight: 1.2 },
+                                customFields: { unitWeightKg: 1.2, unitRatioToBase: 1 },
                                 product: {
                                     id: 'prod-1',
                                     name: 'Brake pad set',

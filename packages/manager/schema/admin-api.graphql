@@ -13455,7 +13455,6 @@ type ProductVariantCustomFields {
   unitRatioToBase: Float
   unitVolumeM3: Float
   unitWeightKg: Float
-  weight: Float
   weightUnitId: String
 }
 
@@ -13489,7 +13488,6 @@ input ProductVariantFilterParameter {
   unitWeightKg: NumberOperators
   updatedAt: DateOperators
   useGlobalOutOfStockThreshold: BooleanOperators
-  weight: NumberOperators
   weightUnitId: StringOperators
 }
 
@@ -13545,7 +13543,6 @@ input ProductVariantSortParameter {
   unitVolumeM3: SortOrder
   unitWeightKg: SortOrder
   updatedAt: SortOrder
-  weight: SortOrder
   weightUnitId: SortOrder
 }
 
