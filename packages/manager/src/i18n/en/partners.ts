@@ -84,6 +84,7 @@ export default {
         hintUnset:
             'No price type is set: the counterparty price type received from the ERP applies, otherwise the wholesale price.',
         change: 'Change price type',
+        needsRight: 'Changing the price type needs the right to edit partners.',
         dialogTitle: 'Change the price type',
         dialogHint:
             'The change applies to new prices at once and is recorded in the partner history.',

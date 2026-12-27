@@ -53,9 +53,12 @@ function changed(): void {
                         )
                     }}
                 </p>
-                <MvButton v-if="canEdit" @click="changing = true">{{
+                <MvButton :disabled="!canEdit" @click="changing = true">{{
                     t('partners.priceType.change')
                 }}</MvButton>
+                <p v-if="!canEdit" class="partner-price-type__hint">
+                    {{ t('partners.priceType.needsRight') }}
+                </p>
             </template>
             <PartnerPriceTypeDialog
                 v-if="changing && card"
