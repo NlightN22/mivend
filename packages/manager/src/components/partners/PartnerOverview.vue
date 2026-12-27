@@ -16,6 +16,7 @@ import PartnerOverviewSites from './PartnerOverviewSites.vue';
 import PartnerOverviewTerritories from './PartnerOverviewTerritories.vue';
 import PartnerOverviewStats from './PartnerOverviewStats.vue';
 import PartnerOverviewStructure from './PartnerOverviewStructure.vue';
+import PartnerPriceType from './PartnerPriceType.vue';
 import PartnerResponsible from './PartnerResponsible.vue';
 
 const props = defineProps<{
@@ -64,6 +65,11 @@ const issues = computed(() => attentionIssues(props.partner, props.sites));
                 :partner="partner"
                 :can-edit="canEdit"
                 @saved="emit('saved')"
+            />
+            <PartnerPriceType
+                v-if="!partner.limitedView"
+                :partner-id="partner.id"
+                :can-edit="canEdit"
             />
             <PartnerOverviewCredit
                 v-if="tabs.includes('finance') && !partner.limitedView"

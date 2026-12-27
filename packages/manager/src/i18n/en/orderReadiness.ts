@@ -18,8 +18,10 @@ export default {
         'missing-inn': 'The tax id is not filled in.',
         'missing-legal-name': 'The legal name is not filled in.',
         'missing-legal-address': 'The legal address is not filled in.',
-        'contract-without-price-type': 'The contract has no price type, so prices may be missing.',
-        'price-type-inactive': 'The price type of the contract is not active.',
+        'contract-without-price-type':
+            'The contract has no price type (prices follow the partner price type).',
+        'price-type-inactive':
+            'The price type of the contract is not active (prices follow the partner price type).',
         'no-partner': 'The counterparty is not linked to a partner.',
         'no-trading-point':
             'The counterparty has no trading point, so delivery details will be empty.',

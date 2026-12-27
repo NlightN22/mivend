@@ -43,6 +43,10 @@ const INVENTORY: Record<string, string> = {
         'staff, ReadOrder and order visibility: the order own customer price of a draft line, no floor',
     'price-entry/src/order-line-ladder-trace.schema.ts::priceTypeCode':
         'staff, ReadOrder and order visibility: the order own type of a draft line',
+    'partners/src/api/partners.schema.ts::priceTypeId':
+        'partner card, ReadPartners and partner scope; id only, no price (as contract priceTypeId)',
+    'partners/src/api/partners.schema.ts::setPartnerPriceType':
+        'EditPartners and partner scope; PartnerPriceTypeService asserts the type is an allowed active selling type',
     'price-entry/src/order-line-discount.schema.ts::referencePrice':
         'AdjustPriceWithinLimit and order visibility: the order own price before commercial rules, no floor type',
     'price-entry/src/order-line-discount.schema.ts::unitPrice':

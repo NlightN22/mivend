@@ -1,5 +1,6 @@
 import { AdminApiError, adminApi } from './client';
 import { OWNER_ERRORS } from './partnerOwner';
+import { PRICE_TYPE_ERRORS } from './partnerPriceType';
 import { STRUCTURE_ERRORS } from './partnerStructure';
 import {
     CreatePartnerDocument,
@@ -45,6 +46,7 @@ const REASONS = new Map<string, string>(
         ENTITY_NOT_FOUND: 'partners.errors.notAvailable',
         ...STRUCTURE_ERRORS,
         ...OWNER_ERRORS,
+        ...PRICE_TYPE_ERRORS,
     }),
 );
 

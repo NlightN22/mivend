@@ -1,0 +1,20 @@
+query PartnerPriceTypeCard($id: ID!) {
+    partner(id: $id) {
+        id
+        priceTypeId
+    }
+    priceTypes {
+        id
+        code
+        name
+        isActive
+        visibility
+    }
+}
+
+mutation SetPartnerPriceType($partnerId: ID!, $priceTypeId: ID, $reason: String!) {
+    setPartnerPriceType(partnerId: $partnerId, priceTypeId: $priceTypeId, reason: $reason) {
+        id
+        priceTypeId
+    }
+}

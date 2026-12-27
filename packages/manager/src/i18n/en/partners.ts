@@ -76,6 +76,30 @@ export default {
             unknown: 'This person no longer exists.',
         },
     },
+    priceType: {
+        title: 'Price type',
+        unset: 'Not set',
+        hintSet:
+            'Prices of all the partner counterparties follow this type. It is kept in this portal only and is not sent to the ERP.',
+        hintUnset:
+            'No price type is set: the counterparty price type received from the ERP applies, otherwise the wholesale price.',
+        change: 'Change price type',
+        dialogTitle: 'Change the price type',
+        dialogHint:
+            'The change applies to new prices at once and is recorded in the partner history.',
+        type: 'Price type',
+        none: 'Not set (ERP type or wholesale)',
+        reason: 'Reason',
+        confirm: 'Save',
+        close: 'Close',
+        loadFailed: 'The price type could not load.',
+        errors: {
+            failed: 'The price type was not changed. Try again.',
+            reasonRequired: 'Write the reason for the change.',
+            unknown: 'This price type is not available.',
+            unchanged: 'The partner already has this price type.',
+        },
+    },
     status: { active: 'Active', inactive: 'Inactive' },
     card: {
         tabs: {
