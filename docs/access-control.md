@@ -928,7 +928,8 @@ customer lookups: `findOneVisible(ctx, id, true)` for reads. A read inside a mut
 `assertCounterpartyWritable` never reads the team. Read helpers a new reader uses: `buildReadableOrdersQuery`, `readableIds`,
 `visibleOrderPredicate(.., true)`, `visibleIdsAmong(.., true)`, `findOneVisible(.., true)`, `visibleFilteredQb(.., true)`,
 `visibleIdsSql/visibleErpIdsSql/visibleErpIds(.., true)`, `applyCounterpartyVisibilityScope(.., true)`; the team load is
-memoized per request and administrator, and a partner scope with a too large team refuses instead of narrowing. Guards: `team-write-lookup-guard.test.ts` lists the write
+memoized per request and administrator, and a partner scope with a too large team refuses instead of narrowing (reads and writes alike: a head with a team over
+5000 cannot edit even own partners until the ceiling is raised). Guards: `team-write-lookup-guard.test.ts` lists the write
 lookups and fails if one asks for the team; the `counterparty-team-visibility` and `order-scope-join` integration
 tests prove the default lookup does not find a subordinate's customer or order in a query, a mutation or a job.
 
