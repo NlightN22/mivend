@@ -4,4 +4,4 @@ export { CustomerPriceType } from './src/entities/customer-price-type.entity';
 export { PriceType } from './src/entities/price-type.entity';
 export type { PriceTypeVisibility } from './src/entities/price-type.entity';
 export type { CustomerPricingPluginOptions } from './src/types';
-export { mainContractPriceTypeIdSql } from './src/main-contract-price-type.sql';
+export { partnerPriceTypeIdSql } from './src/partner-price-type.sql';

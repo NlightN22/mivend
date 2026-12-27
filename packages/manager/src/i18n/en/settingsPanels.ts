@@ -10,10 +10,8 @@ export default {
         searchPlaceholder: 'Search counterparties…',
         empty: 'Every counterparty has a resolved price type',
         reasons: {
-            'no-main-contract': 'No main contract in the ERP',
-            'contract-not-found': 'Main contract not received from the ERP',
-            'contract-inactive': 'Main contract is inactive in the ERP',
-            'price-type-not-synced': 'Contract price type not received from the ERP',
+            'no-partner': 'Not linked to a partner, wholesale price applies',
+            'price-type-not-set': 'Partner has no price type, wholesale price applies',
         },
     },
     orderCheckHealth: {

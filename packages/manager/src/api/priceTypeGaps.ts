@@ -9,10 +9,8 @@ export type PriceTypeGapRow =
     PriceTypeGapCounterpartiesQuery['priceTypeGapCounterparties']['items'][number];
 
 export const PRICE_TYPE_GAP_REASONS = lazyLabels('settingsPanels.priceTypeGaps.reasons', [
-    'no-main-contract',
-    'contract-not-found',
-    'contract-inactive',
-    'price-type-not-synced',
+    'no-partner',
+    'price-type-not-set',
 ]);
 
 export async function fetchPriceTypeGaps(args: {

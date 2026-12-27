@@ -12,10 +12,8 @@ const settingsPanels: typeof en = {
         searchPlaceholder: 'Поиск контрагентов…',
         empty: 'У всех контрагентов определён тип цены',
         reasons: {
-            'no-main-contract': 'Нет основного договора в ERP',
-            'contract-not-found': 'Основной договор не получен из ERP',
-            'contract-inactive': 'Основной договор неактивен в ERP',
-            'price-type-not-synced': 'Тип цены договора не получен из ERP',
+            'no-partner': 'Нет партнёра, действует оптовая цена',
+            'price-type-not-set': 'У партнёра не задан тип цены, действует оптовая цена',
         },
     },
     orderCheckHealth: {

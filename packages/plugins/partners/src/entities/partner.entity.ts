@@ -39,6 +39,10 @@ export class Partner extends UuidEntity {
     @Column({ type: 'int', nullable: true })
     creditTermDays!: number | null;
 
+    // Selling price type of the partner, set in mivend only and never sent to the ERP; null falls back to the ERP counterparty type.
+    @Column({ type: 'int', nullable: true })
+    priceTypeId!: number | null;
+
     // Set when a merge retires this partner; its id keeps resolving to the survivor.
     @Column({ type: 'int', nullable: true })
     retiredIntoPartnerId!: number | null;

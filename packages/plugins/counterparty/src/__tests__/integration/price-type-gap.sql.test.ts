@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Column, DataSource, Entity, PrimaryGeneratedColumn } from 'typeorm';
-import { mainContractPriceTypeIdSql } from '@mivend/plugin-customer-pricing';
+import { partnerPriceTypeIdSql } from '@mivend/plugin-customer-pricing';
 import {
     createTestSchema,
     dropTestSchema,
@@ -19,29 +19,47 @@ class TestCustomer {
 
 @Entity('counterparty')
 class TestCounterparty {
-    @PrimaryGeneratedColumn('uuid') id!: string;
+    @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar' }) shortName!: string;
-    @Column({ type: 'varchar', nullable: true }) mainContractId!: string | null;
 }
 
-@Entity('contract')
-class TestContract {
-    @PrimaryGeneratedColumn('uuid') id!: string;
-    @Column({ type: 'varchar' }) erpId!: string;
-    @Column({ type: 'varchar' }) priceTypeId!: string;
-    @Column({ type: 'boolean', default: true }) isActive!: boolean;
+@Entity('partner')
+class TestPartner {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'int', nullable: true }) priceTypeId!: number | null;
+}
+
+@Entity('partner_counterparty')
+class TestPartnerCounterparty {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'int' }) partnerId!: number;
+    @Column({ type: 'int' }) counterpartyId!: number;
+    @Column({ type: 'date', nullable: true }) validTo!: string | null;
 }
 
 @Entity('price_type')
 class TestPriceType {
-    @PrimaryGeneratedColumn('uuid') id!: string;
-    @Column({ type: 'varchar', nullable: true }) externalId!: string | null;
+    @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'boolean', default: true }) isActive!: boolean;
+}
+
+@Entity('customer_price_type')
+class TestCustomerPriceType {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) customerId!: string;
+    @Column({ type: 'int' }) priceTypeId!: number;
 }
 
 const { schema, extra } = testSchemaOptions('price_type_gap');
 let dataSource: DataSource;
-const entities = [TestCustomer, TestCounterparty, TestContract, TestPriceType];
+const entities = [
+    TestCustomer,
+    TestCounterparty,
+    TestPartner,
+    TestPartnerCounterparty,
+    TestPriceType,
+    TestCustomerPriceType,
+];
 
 beforeAll(async () => {
     await createTestSchema(schema);
@@ -65,13 +83,39 @@ beforeEach(async () => {
     for (const entity of entities) await dataSource.getRepository(entity).clear();
 });
 
-async function seed(name: string, mainContractId: string | null, portal = true): Promise<void> {
-    const cp = await dataSource
-        .getRepository(TestCounterparty)
-        .save({ shortName: name, mainContractId });
-    if (portal) {
-        await dataSource.getRepository(TestCustomer).save({ customFieldsCounterpartyid: cp.id });
+async function priceType(isActive = true): Promise<number> {
+    return (await dataSource.getRepository(TestPriceType).save({ isActive })).id;
+}
+
+async function seed(
+    name: string,
+    opts: {
+        partnerType?: number | null;
+        linked?: boolean;
+        erpType?: number;
+        closed?: boolean;
+    } = {},
+): Promise<string> {
+    const cp = await dataSource.getRepository(TestCounterparty).save({ shortName: name });
+    const cu = await dataSource.getRepository(TestCustomer).save({
+        customFieldsCounterpartyid: String(cp.id),
+    });
+    if (opts.linked !== false) {
+        const pa = await dataSource
+            .getRepository(TestPartner)
+            .save({ priceTypeId: opts.partnerType ?? null });
+        await dataSource.getRepository(TestPartnerCounterparty).save({
+            partnerId: pa.id,
+            counterpartyId: cp.id,
+            validTo: opts.closed ? '2020-01-01' : null,
+        });
     }
+    if (opts.erpType) {
+        await dataSource
+            .getRepository(TestCustomerPriceType)
+            .save({ customerId: cu.id, priceTypeId: opts.erpType });
+    }
+    return cu.id;
 }
 
 async function gaps(): Promise<string[]> {
@@ -81,56 +125,64 @@ async function gaps(): Promise<string[]> {
     return rows.map(r => r.shortName);
 }
 
-describe('price type gap predicate', () => {
-    it('lists portal counterparties whose main contract chain is broken', async () => {
-        await dataSource
-            .getRepository(TestPriceType)
-            .save([{ externalId: 'pt-ok' }, { externalId: 'pt-off', isActive: false }]);
-        await dataSource.getRepository(TestContract).save([
-            { erpId: 'k-ok', priceTypeId: 'pt-ok' },
-            { erpId: 'k-off', priceTypeId: 'pt-ok', isActive: false },
-            { erpId: 'k-pt-off', priceTypeId: 'pt-off' },
-            { erpId: 'k-pt-unknown', priceTypeId: 'pt-unknown' },
-        ]);
-        await seed('resolved', 'k-ok');
-        await seed('no-contract-id', null);
-        await seed('missing-contract', 'k-missing');
-        await seed('inactive-contract', 'k-off');
-        await seed('inactive-price-type', 'k-pt-off');
-        await seed('unknown-price-type', 'k-pt-unknown');
-        expect(await gaps()).toEqual([
-            'inactive-contract',
-            'inactive-price-type',
-            'missing-contract',
-            'no-contract-id',
-            'unknown-price-type',
-        ]);
+async function partnerType(customerId: string): Promise<number | null> {
+    const rows: Array<{ id: number | null }> = await dataSource.query(
+        `SELECT ${partnerPriceTypeIdSql('$1')} AS id`,
+        [customerId],
+    );
+    return rows[0]?.id ?? null;
+}
+
+describe('partnerPriceTypeIdSql', () => {
+    it('resolves the active type of the partner of the customer counterparty', async () => {
+        const pt = await priceType();
+        expect(await partnerType(await seed('a', { partnerType: pt }))).toBe(pt);
     });
 
-    it('lists exactly the counterparties whose customer resolves no price type', async () => {
-        await dataSource.getRepository(TestPriceType).save([{ externalId: 'pt-ok' }]);
-        await dataSource.getRepository(TestContract).save([
-            { erpId: 'k-ok', priceTypeId: 'pt-ok' },
-            { erpId: 'k-off', priceTypeId: 'pt-ok', isActive: false },
+    it('is null for an unset partner type, an inactive type, no partner and a closed link', async () => {
+        const off = await priceType(false);
+        const on = await priceType();
+        const cases = [
+            await seed('unset'),
+            await seed('inactive', { partnerType: off }),
+            await seed('unlinked', { linked: false }),
+            await seed('closed', { partnerType: on, closed: true }),
+        ];
+        for (const id of cases) expect(await partnerType(id)).toBeNull();
+    });
+
+    it('keeps two partners isolated', async () => {
+        const a = await priceType();
+        const b = await priceType();
+        const ca = await seed('a', { partnerType: a });
+        const cb = await seed('b', { partnerType: b });
+        expect([await partnerType(ca), await partnerType(cb)]).toEqual([a, b]);
+    });
+});
+
+describe('price type gap predicate', () => {
+    it('lists counterparties with neither a partner type nor an ERP type', async () => {
+        const pt = await priceType();
+        const off = await priceType(false);
+        await seed('partner-type', { partnerType: pt });
+        await seed('erp-type', { erpType: pt });
+        await seed('unset-partner');
+        await seed('inactive-type', { partnerType: off });
+        await seed('no-partner', { linked: false });
+        await seed('closed-link', { partnerType: pt, closed: true });
+        expect(await gaps()).toEqual([
+            'closed-link',
+            'inactive-type',
+            'no-partner',
+            'unset-partner',
         ]);
-        for (const [name, contract] of [
-            ['a', 'k-ok'],
-            ['b', null],
-            ['c', 'k-off'],
-            ['d', 'k-missing'],
-        ] as const) {
-            await seed(name, contract);
-        }
-        const unresolved: Array<{ shortName: string }> = await dataSource.query(
-            `SELECT cp."shortName" FROM customer cu
-             JOIN counterparty cp ON cp.id::text = cu."customFieldsCounterpartyid"::text
-             WHERE ${mainContractPriceTypeIdSql('cu.id')} IS NULL ORDER BY cp."shortName"`,
-        );
-        expect(await gaps()).toEqual(unresolved.map(r => r.shortName));
     });
 
     it('skips counterparties without a portal customer', async () => {
-        await seed('no-portal', null, false);
+        const cp = await dataSource
+            .getRepository(TestCounterparty)
+            .save({ shortName: 'no-portal' });
+        expect(cp.id).toBeGreaterThan(0);
         expect(await gaps()).toEqual([]);
     });
 });

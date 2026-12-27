@@ -13,7 +13,7 @@ import { findBounded, withAggregateLock, ctxQuery } from 'shared';
 import { CUSTOMER_PRICING_PLUGIN_OPTIONS, loggerCtx } from './constants';
 import { CustomerPriceType } from './entities/customer-price-type.entity';
 import { PriceType, PriceTypeVisibility } from './entities/price-type.entity';
-import { mainContractPriceTypeIdSql } from './main-contract-price-type.sql';
+import { partnerPriceTypeIdSql } from './partner-price-type.sql';
 import { CustomerPricingPluginOptions } from './types';
 
 export interface PurchaseRule {
@@ -54,9 +54,9 @@ export class CustomerPricingService {
     }
 
     async getCustomerPriceType(ctx: RequestContext, customerId: ID): Promise<PriceType | null> {
-        const fromMainContract = await this.findMainContractPriceType(ctx, customerId);
-        if (fromMainContract) {
-            return fromMainContract;
+        const fromPartner = await this.findPartnerPriceType(ctx, customerId);
+        if (fromPartner) {
+            return fromPartner;
         }
 
         const record = await this.connection
@@ -76,14 +76,14 @@ export class CustomerPricingService {
         return null;
     }
 
-    private async findMainContractPriceType(
+    private async findPartnerPriceType(
         ctx: RequestContext,
         customerId: ID,
     ): Promise<PriceType | null> {
         const rows = await ctxQuery<Array<{ id: string | null }>>(
             this.connection,
             ctx,
-            `SELECT ${mainContractPriceTypeIdSql('$1')} AS id`,
+            `SELECT ${partnerPriceTypeIdSql('$1')} AS id`,
             [String(customerId)],
         );
         const priceTypeId = rows?.[0]?.id;

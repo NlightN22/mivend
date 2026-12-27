@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { mainContractPriceTypeIdSql } from '@mivend/plugin-customer-pricing';
+import { partnerPriceTypeIdSql } from '@mivend/plugin-customer-pricing';
 import { Logger, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
@@ -178,7 +178,7 @@ export class PriceEntryService {
             `SELECT pt.code
              FROM customer cu
              JOIN price_type pt ON pt."isPurchase" = false AND pt.id = COALESCE(
-                 ${mainContractPriceTypeIdSql('cu.id')},
+                 ${partnerPriceTypeIdSql('cu.id')},
                  (SELECT cpt."priceTypeId" FROM customer_price_type cpt
                   WHERE cpt."customerId"::varchar = cu.id::varchar LIMIT 1))
              WHERE cu."userId" = $1
@@ -200,7 +200,7 @@ export class PriceEntryService {
             `SELECT pt.code
              FROM price_type pt
              WHERE pt."isPurchase" = false AND pt.id = COALESCE(
-                 ${mainContractPriceTypeIdSql('$1')},
+                 ${partnerPriceTypeIdSql('$1')},
                  (SELECT cpt."priceTypeId" FROM customer_price_type cpt
                   WHERE cpt."customerId"::varchar = $1 LIMIT 1))`,
             [customerId],
