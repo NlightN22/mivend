@@ -37,8 +37,9 @@ function build(
     placedDaysAgo: number,
     alreadySent = false,
     over: Partial<WaitTermFacts> = {},
+    sent = true,
 ): { service: HeldOrderWarningService; send: ReturnType<typeof vi.fn> } {
-    const send = vi.fn(async () => null);
+    const send = vi.fn(async () => (sent ? {} : null));
     const query = async (sql: string): Promise<unknown[]> =>
         sql.includes('FROM "order"') ? [{ id: '7' }] : alreadySent ? [{ '?column?': 1 }] : [];
     const connection = {
@@ -82,5 +83,11 @@ describe('HeldOrderWarningService', () => {
             expect(await run.service.warnDue()).toBe(0);
             expect(run.send).not.toHaveBeenCalled();
         }
+    });
+
+    it('counts nothing when the notification type is disabled and the sender stores no row', async () => {
+        const { service, send } = build(2.5, false, {}, false);
+        expect(await service.warnDue()).toBe(0);
+        expect(send).toHaveBeenCalledTimes(1);
     });
 });

@@ -24,7 +24,7 @@ reserve, no settled payment, no ERP id, not external and with no open approval o
 | Everything else: manager queue, failed or released reserve, never-paid card | `defaultReservationDays` (3) | plugin option |
 
 Paid or prepaid orders are never cancelled automatically. The customer is warned once, `cancelWarningDays` (1) before the
-cancel (`order-cancel-warning`, `HeldOrderWarningService`). `orderWaitTerms` (`order-wait-terms.ts`) is the one pure
+cancel (`order-cancel-warning`, `HeldOrderWarningService`; the type is seeded enabled by a migration, and the tick counts a warning only when a notification row was stored). `orderWaitTerms` (`order-wait-terms.ts`) is the one pure
 function that states these terms; the order card reads it as `Order.waitTerms` (the "i" next to the status) and lists every
 term with its source and what it depends on, so the sweep and the card cannot disagree.
 

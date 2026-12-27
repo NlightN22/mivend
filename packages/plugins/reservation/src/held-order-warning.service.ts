@@ -58,7 +58,7 @@ export class HeldOrderWarningService {
             [RESERVATION_NOTIFICATION_TYPES.cancelWarning, sourceId],
         );
         if (sent.length > 0) return false;
-        await this.sender.send(ctx, {
+        const created = await this.sender.send(ctx, {
             recipientType: 'customer',
             recipientId: String(order.customerId),
             kind: 'warning',
@@ -68,6 +68,6 @@ export class HeldOrderWarningService {
             title: 'Order will be cancelled',
             message: `${order.code}|${autoCancelAt.toISOString()}`,
         });
-        return true;
+        return created !== null;
     }
 }
