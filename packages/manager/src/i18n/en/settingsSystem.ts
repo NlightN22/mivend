@@ -95,7 +95,7 @@ export default {
     },
     priceTypeGaps: {
         title: 'Price type gaps',
-        notice: 'These counterparties fall back to the branch default price type because the price type cannot be taken from their main contract. Fix the contract data in the ERP. A price type set manually for a counterparty is not taken into account here.',
+        notice: 'These counterparties are priced by the wholesale fallback: neither their partner nor the ERP gives them a price type. Link the counterparty to a partner or set the price type on the partner card.',
         panel: 'Counterparties without a resolved price type',
         loadFailed: 'Could not load the list',
     },
