@@ -24,7 +24,7 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
     type PartnerStructureLogEntry {
         id: ID!
         uuid: String!
-        "move, split, merge, review-resolve, populate, credit-init, credit-change, owner-change, close-inactive and others."
+        "move, split, merge, review-resolve, populate, credit-init, credit-change, owner-change, price-type-change, close-inactive and others."
         operation: String!
         reason: String!
         actorAdministratorId: ID

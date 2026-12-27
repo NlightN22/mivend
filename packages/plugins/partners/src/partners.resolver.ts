@@ -22,6 +22,8 @@ import type {
     PartnerTaxIdOverlapDto,
 } from './types';
 
+import { PartnerPriceTypeService } from './partner-price-type.service';
+
 const READ = CustomPermission.ReadPartners.Permission;
 const EDIT = CustomPermission.EditPartners.Permission;
 const CREATE = CustomPermission.CreatePartner.Permission;
@@ -35,6 +37,7 @@ export class PartnersResolver {
         private readonly population: PartnerPopulationPreviewService,
         private readonly overlaps: PartnerTaxIdOverlapService,
         private readonly candidates: PartnerCandidateService,
+        private readonly priceType: PartnerPriceTypeService,
     ) {}
 
     @Query()
@@ -126,6 +129,19 @@ export class PartnersResolver {
     ): Promise<PartnerDto | null> {
         const updated = await this.write.update(ctx, entityId(args.id), args.input);
         return this.read.get(ctx, Number(updated.id));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async setPartnerPriceType(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { partnerId: ID; priceTypeId?: ID | null; reason: string },
+    ): Promise<PartnerDto | null> {
+        const partnerId = entityId(args.partnerId);
+        const priceTypeId = args.priceTypeId == null ? null : String(args.priceTypeId);
+        await this.priceType.set(ctx, partnerId, priceTypeId, args.reason);
+        return this.read.get(ctx, partnerId);
     }
 
     @Mutation()

@@ -121,6 +121,7 @@ import { PartnerReadService } from './partner-read.service';
 import { PartnerScopeService } from './partner-scope.service';
 import { PartnerSearchProvider } from './partner-search.provider';
 import { PartnerStructureLogService } from './partner-structure-log.service';
+import { PartnerPriceTypeService } from './partner-price-type.service';
 import { PartnerStructureService } from './partner-structure.service';
 import { PartnerStructureResolver } from './partner-structure.resolver';
 import { PartnerTaxIdOverlapService } from './partner-tax-id-overlap.service';
@@ -225,6 +226,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerSiteRegistryService,
         PartnerStructureService,
         PartnerStructureLogService,
+        PartnerPriceTypeService,
         PartnerPopulationReaderService,
         PartnerPopulationPreviewService,
         PartnerPopulationApplyService,

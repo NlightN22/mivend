@@ -43,6 +43,7 @@ export interface PartnerDto {
     reviewedById: string | null;
     creditLimitAmount: string | null;
     creditTermDays: number | null;
+    priceTypeId: string | null;
     counterpartyCount: number;
     createdAt: Date;
     ledgerCurrency: string;

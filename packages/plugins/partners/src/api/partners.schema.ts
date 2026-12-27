@@ -22,6 +22,8 @@ export const partnersApiExtensions: DocumentNode = gql`
         creditLimitAmount: String
         "Explicit payment term cap in days; needs ReadCounterpartyCredit; empty when not set."
         creditTermDays: Int
+        "Selling price type held on the partner (mivend only, never sent to the ERP); empty when the ERP counterparty type or the wholesale fallback applies."
+        priceTypeId: ID
         "Counterparties linked today."
         counterpartyCount: Int!
         createdAt: DateTime!
@@ -268,6 +270,8 @@ export const partnersApiExtensions: DocumentNode = gql`
     extend type Mutation {
         createPartner(input: PartnerCreateInput!): Partner!
         updatePartner(id: ID!, input: PartnerInput!): Partner!
+        "Sets or clears (null) the partner's selling price type; a reason is required and the change is logged."
+        setPartnerPriceType(partnerId: ID!, priceTypeId: ID, reason: String!): Partner!
         linkPartnerCounterparty(partnerId: ID!, counterpartyId: ID!): Partner!
         unlinkPartnerCounterparty(partnerId: ID!, counterpartyId: ID!): Partner!
     }

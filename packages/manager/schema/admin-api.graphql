@@ -8410,6 +8410,11 @@ type Mutation {
   setPartnerOwner(administratorId: ID!, partnerId: ID!, validFrom: String): PartnerOwner
 
   """
+  Sets or clears (null) the partner's selling price type; a reason is required and the change is logged.
+  """
+  setPartnerPriceType(partnerId: ID!, priceTypeId: ID, reason: String!): Partner!
+
+  """
   A null group turns the creation off; a null interval keeps the stored one (5 to 1440 minutes). Needs ManagePartnerStructure.
   """
   setPartnerSyncSettings(groupErpId: String, intervalMinutes: Int): PartnerSyncSettings!
@@ -10285,6 +10290,11 @@ type Partner {
 
   """Numeric reference for people; never an identifier."""
   number: String!
+
+  """
+  Selling price type held on the partner (mivend only, never sent to the ERP); empty when the ERP counterparty type or the wholesale fallback applies.
+  """
+  priceTypeId: ID
   responsibleAdministratorId: ID
 
   """Empty when the administrator no longer exists."""
@@ -11442,7 +11452,7 @@ type PartnerStructureLogEntry {
   id: ID!
 
   """
-  move, split, merge, review-resolve, populate, credit-init, credit-change, owner-change, close-inactive and others.
+  move, split, merge, review-resolve, populate, credit-init, credit-change, owner-change, price-type-change, close-inactive and others.
   """
   operation: String!
   partnerIds: [ID!]!

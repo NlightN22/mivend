@@ -321,6 +321,7 @@ export class PartnerReadService {
             reviewedById: linked ? null : row.reviewedById,
             creditLimitAmount: linked ? null : row.creditLimitAmount,
             creditTermDays: linked ? null : row.creditTermDays,
+            priceTypeId: linked || row.priceTypeId === null ? null : String(row.priceTypeId),
             limitedView: Boolean(linked),
             counterpartyCount: countOf.get(Number(row.id)) ?? 0,
             createdAt: row.createdAt,

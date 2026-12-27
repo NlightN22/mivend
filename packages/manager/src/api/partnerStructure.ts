@@ -30,6 +30,7 @@ const OPERATIONS = [
     'credit-init',
     'credit-change',
     'owner-change',
+    'price-type-change',
     'populate',
     'populate-rollback',
     'close-inactive',

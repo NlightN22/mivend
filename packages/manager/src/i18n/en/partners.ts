@@ -339,6 +339,7 @@ export default {
             merge: 'Partners merged',
             'review-resolve': 'Review resolved',
             'owner-change': 'Responsible manager changed',
+            'price-type-change': 'Price type changed',
             'credit-change': 'Credit figures changed',
             'credit-init': 'Credit figures initialised',
             populate: 'Partner formed from counterparties',

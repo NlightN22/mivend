@@ -9,6 +9,8 @@ export interface StructureLogDetails {
     creditTermDaysTo?: number | null;
     ownerFromAdministratorId?: string | null;
     ownerToAdministratorId?: string | null;
+    priceTypeFromId?: string | null;
+    priceTypeToId?: string | null;
 }
 
 export const STRUCTURE_OPERATIONS = [
@@ -25,13 +27,14 @@ export const STRUCTURE_OPERATIONS = [
     'retire-empty',
     'reactivate-linked',
     'owner-change',
+    'price-type-change',
 ] as const;
 
 // An audit record read by id and partner, never quoted by people, so it has a uuid and no document number.
 @Entity()
 @Check(
     'CHK_partner_structure_log_operation',
-    `"operation" IN ('move', 'split', 'merge', 'review-resolve', 'populate', 'populate-rollback', 'populate-sync', 'credit-init', 'credit-change', 'close-inactive', 'retire-empty', 'reactivate-linked', 'owner-change')`,
+    `"operation" IN ('move', 'split', 'merge', 'review-resolve', 'populate', 'populate-rollback', 'populate-sync', 'credit-init', 'credit-change', 'close-inactive', 'retire-empty', 'reactivate-linked', 'owner-change', 'price-type-change')`,
 )
 export class PartnerStructureLog extends UuidEntity {
     constructor(input?: DeepPartial<PartnerStructureLog>) {
