@@ -3,8 +3,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 const OPS = `'move', 'split', 'merge', 'review-resolve', 'populate', 'populate-rollback', 'populate-sync', 'credit-init', 'credit-change', 'close-inactive', 'retire-empty', 'reactivate-linked', 'owner-change'`;
 
 // #530: the partner log carries price type changes.
-export class PartnerPriceTypeLog1791862000000 implements MigrationInterface {
-    name = 'PartnerPriceTypeLog1791862000000';
+export class PartnerPriceTypeLog1791865000000 implements MigrationInterface {
+    name = 'PartnerPriceTypeLog1791865000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(

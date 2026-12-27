@@ -7,7 +7,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { PartnerPriceType1791861000000 } from '../../migrations/1791861000000-partner-price-type';
+import { PartnerPriceType1791864000000 } from '../../migrations/1791864000000-partner-price-type';
 
 const { schema, extra } = testSchemaOptions('partner_price_type_migration');
 let dataSource: DataSource;
@@ -15,7 +15,7 @@ let dataSource: DataSource;
 const up = async (): Promise<void> => {
     const runner = dataSource.createQueryRunner();
     try {
-        await new PartnerPriceType1791861000000().up(runner);
+        await new PartnerPriceType1791864000000().up(runner);
     } finally {
         await runner.release();
     }
