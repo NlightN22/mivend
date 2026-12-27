@@ -981,7 +981,7 @@ Consumers (admin API): `priceTypeCodes`, `priceTypes`, `priceEntriesForVariants`
 A hidden or unknown code returns `ForbiddenError`; a list simply omits the type. The floor check
 runs regardless of the viewer's rights and its findings never carry the number.
 
-Storefront: a customer only ever gets the price of their own type (main contract type, else the
+Storefront: a customer only ever gets the price of their own type (partner type, else the
 branch default); a purchase type is never resolved for a customer. No shop query exposes another
 type. `price-type-schema-guard.test.ts` fails on any new price-bearing GraphQL field that is not
 classified in its inventory. Reserved for a purchasing portal: a product-range scope on top of

@@ -76,31 +76,28 @@ A grant approved to go below the floor (`DiscountGrant.allowsBelowFloor`, docs/e
 
 ## How a customer gets a price type
 
-**Target rule (decided 2026-10-06):** a customer's price type is the price type of their
-counterparty's **main contract**. If the main contract cannot be determined, the customer gets
-the **branch default** price type (`BranchSettings.defaultPriceTypeId`) — the same fallback a
-guest gets (see "How a price is resolved", step 1b). A contract's own name is never used to
-guess which one is main: one counterparty can have several contracts named "main", one per
-organization.
+**Rule (decided 2026-12-27, #530):** the selling price type lives on the **partner** (the commercial
+unit) and is held in mivend only; it is never sent to the ERP. Contracts do not take part in
+pricing, and a contract price type is not a price exception (a customer who needs other
+conditions gets special terms). Resolution is one SQL (`partnerPriceTypeIdSql` in
+plugin-customer-pricing, used by `CustomerPricingService.getCustomerPriceType` and
+`PriceEntryService`), read at request time:
 
 ```
-counterparty.mainContractId (ERP: counterparty's main-contract reference)
-    → contract (by erpId) → contract.priceTypeId (ERP price type GUID)
-        → PriceType (by externalId) → CustomerPriceType(customerId → priceType)
-no mainContractId / contract or price type not found  → no CustomerPriceType row
-                                                        → branch-default fallback
+customer → counterparty → open partner_counterparty link → partner.priceTypeId (active selling type)
+no partner type  → CustomerPriceType row (the ERP counterparty type, written from the counterparty stream)
+no row           → branch default / wholesale fallback
 ```
 
-**Current state (implemented, #188):** `Counterparty.mainContractId` is stored and resolved **at
-read time** by SQL (`mainContractPriceTypeIdSql` in plugin-customer-pricing, used by
-`CustomerPricingService.getCustomerPriceType` and `PriceEntryService`), because counterparty and
-contract events arrive in undefined order and a read-time join needs no recompute job. Precedence:
-main-contract price type, then an existing `CustomerPriceType` row (manual/legacy assignment), then
-the branch default. A missing contract, a contract deactivated in the ERP (`isActive=false`), a
-contract without a matching or with an inactive `PriceType`, or no `mainContractId` simply falls
-through, silently (no logging). There is no manual way to set a customer's price type: the Admin
-API `setCustomerPriceType` mutation was removed; only the legacy `Counterparty.priceType` string
-still creates a `CustomerPriceType` row (fallback step). Nothing is written to `CustomerPriceType` by this path.
+- Staff set it with `setPartnerPriceType(partnerId, priceTypeId, reason)` (partner edit right and scope,
+  an allowed active selling type; `null` clears it). Each change writes a `price-type-change` entry to the
+  partner history.
+- A counterparty without a partner, or whose partner has no type and no ERP type, is priced by the
+  fallback and listed in the price type gap report (`no-partner`, `price-type-not-set`).
+- The migration backfilled the partner type once where all of a partner's customers agreed on the type
+  pricing resolved at that time (active main contract, else the customer type); disagreeing partners were
+  left empty.
+- `contract.priceTypeId` is still stored, edited and sent to the ERP as before; pricing no longer reads it.
 
 **Legacy flow (description below is what the old code did, kept for context; the ERP counterparty
 stream does not carry `priceType`, so it never fires against real data):**
