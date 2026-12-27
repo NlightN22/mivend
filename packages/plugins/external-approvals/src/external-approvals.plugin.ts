@@ -164,6 +164,7 @@ import { ApprovalCancelService } from './approval-cancel.service';
 import { RequestCancelSenderService } from './request-cancel-sender.service';
 import { SqlRequestCancelStore } from './request-cancel.store';
 import { RequestSenderService } from './request-sender.service';
+import { ApprovalDueProbeService } from './sender-tick/approval-due-probe.service';
 import { RequestResweepService } from './request-resweep.service';
 import { APPROVAL_CAUSE_ADAPTERS } from './cause/approval-cause-adapter';
 import type { ApprovalCauseAdapter } from './cause/approval-cause-adapter';
@@ -269,6 +270,7 @@ import type { ExternalApprovalsOptions } from './types';
         RequestResweepService,
         SqlRequestOutbox,
         RequestSenderService,
+        ApprovalDueProbeService,
         SqlRequestCancelStore,
         ApprovalCancelService,
         RequestCancelSenderService,
