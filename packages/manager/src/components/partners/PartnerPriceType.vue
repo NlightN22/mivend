@@ -86,8 +86,13 @@ function changed(): void {
     font-size: 16px;
 }
 
-.partner-price-type__current,
+.partner-price-type__current {
+    margin: 0;
+}
+
 .partner-price-type__hint {
     margin: 0;
+    color: var(--app-text-grey);
+    font-size: 13px;
 }
 </style>
