@@ -20,7 +20,7 @@ export class RetroBonusOrderResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID },
     ): Promise<OrderRetroBonus> {
-        if (!(await this.visibility.visibleIds(ctx, [args.orderId])).has(String(args.orderId))) {
+        if (!(await this.visibility.readableIds(ctx, [args.orderId])).has(String(args.orderId))) {
             return { hasRules: false, lines: [] };
         }
         return this.orders.forOrder(ctx, args.orderId);

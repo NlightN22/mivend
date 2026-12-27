@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, ForbiddenError, RequestContext } from '@vendure/core';
-import { AccessScopeService, ReportingHierarchyService } from '@mivend/plugin-access-control';
+import {
+    AccessScopeService,
+    ReportingHierarchyService,
+    TEAM_CEILING,
+} from '@mivend/plugin-access-control';
+import { QueryTooLargeError } from 'shared';
 
 import { PartnerOwnerLookupService } from './owner/partner-owner-lookup.service';
 import { canSeePartner } from './partner-rules';
@@ -27,6 +32,7 @@ export class PartnerScopeService {
     async resolve(ctx: RequestContext, forWrite = false): Promise<PartnerScope> {
         const scope = await this.accessScope.resolvePartnerScope(ctx);
         if (scope.kind === 'all') return { all: true, administratorIds: [] };
+        if (scope.teamTooLarge) throw new QueryTooLargeError(TEAM_CEILING);
         // Empty owners keep every owner-based read closed; only reads that handle `linked` open up.
         if (scope.kind === 'linked') return { all: false, administratorIds: [], linked: !forWrite };
         if (scope.administratorId == null) return { all: false, administratorIds: [] };

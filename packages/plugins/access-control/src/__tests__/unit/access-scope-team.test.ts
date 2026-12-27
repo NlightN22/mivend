@@ -68,7 +68,7 @@ describe('reporting team in the counterparty scope (#467)', () => {
             expect((await service.resolveCounterpartyScope(c)).teamManagerIds).toEqual(['7']);
             expect((await service.resolvePartnerScope(c)).teamManagerIds).toEqual(['7']);
         }
-        expect(teamLookup).toHaveBeenCalledTimes(cases.length * 2);
+        expect(teamLookup).toHaveBeenCalledTimes(cases.length);
     });
 
     it('the memo holds one scope per resource and request', async () => {

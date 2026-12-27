@@ -157,6 +157,7 @@ export class ExternalApprovalListService {
         const visible = await this.orders.visibleIdsAmong(
             ctx,
             candidates.map(row => row.documentId),
+            true,
         );
         return visible === null ? null : [...visible];
     }

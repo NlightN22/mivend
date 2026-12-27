@@ -40,7 +40,7 @@ export class AdminPaymentVisibilityResolver {
         @Args() args: { orderIds: string[] },
     ): Promise<OrderPaymentSummary[]> {
         // A hidden order answers like a missing one: zero captured (#263).
-        const visible = await this.orderVisibility.visibleIds(ctx, args.orderIds);
+        const visible = await this.orderVisibility.readableIds(ctx, args.orderIds);
         const numericIds = [...visible].map(Number);
         const sums = await this.paymentAttemptQueryService.sumCapturedAmountsByOrderIds(
             ctx,

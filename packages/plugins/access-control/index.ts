@@ -17,7 +17,10 @@ export type { DepartmentRecordInput } from './src/department.service';
 export { ErpPosition } from './src/entities/erp-position.entity';
 export { EmployeeManager } from './src/entities/employee-manager.entity';
 export { PositionService } from './src/position.service';
-export { ReportingHierarchyService } from './src/hierarchy/reporting-hierarchy.service';
+export {
+    ReportingHierarchyService,
+    TEAM_CEILING,
+} from './src/hierarchy/reporting-hierarchy.service';
 export { ReportingGraph } from './src/hierarchy/reporting-graph';
 export type { ReportingEdge } from './src/hierarchy/reporting-graph';
 export { nearestHeadSql, TOP_ERP_ID_SQL } from './src/hierarchy/hierarchy-sql';

@@ -21,7 +21,7 @@ export class OrderBenefitsAdminResolver {
         @Args() args: { orderId: ID },
     ): Promise<OrderBenefits> {
         if (
-            !(await this.orderVisibility.visibleIds(ctx, [args.orderId])).has(String(args.orderId))
+            !(await this.orderVisibility.readableIds(ctx, [args.orderId])).has(String(args.orderId))
         ) {
             throw new EntityNotFoundError('Order', args.orderId);
         }

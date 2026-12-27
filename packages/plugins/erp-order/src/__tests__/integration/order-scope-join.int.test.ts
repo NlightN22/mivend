@@ -179,6 +179,21 @@ describe('order scope joins the trading point instead of a per-order subplan (re
         expect((await newIds(true)).length).toBeGreaterThan(withoutTeam.length);
     });
 
+    it('visibleIds: the default lookup hides a subordinate order, the read form shows it (#522)', async () => {
+        scope = {
+            kind: 'department',
+            branchId: 'branch-1',
+            administratorId: '7',
+            teamManagerIds: ['10', '11', '12'],
+        } as AccessScope;
+        const branchOnly = new Set(await newIds(false));
+        const teamOnly = (await newIds(true)).filter(id => !branchOnly.has(id));
+        expect(teamOnly.length).toBeGreaterThan(0);
+        const asked = teamOnly.slice(0, 5);
+        expect((await visibility.visibleIds(ctx, asked)).size).toBe(0);
+        expect((await visibility.readableIds(ctx, asked)).size).toBe(asked.length);
+    });
+
     it('a department scope without managers uses the branch alone, hiding unresolved branches', async () => {
         scope = { kind: 'department', branchId: 'branch-2' } as AccessScope;
         expect(await newIds()).toEqual(await oldIds(`${OLD_BRANCH} = $1`, ['branch-2']));

@@ -80,7 +80,7 @@ describe('RetroBonusOrderResolver', () => {
                     throw new Error('must not run');
                 },
             } as never,
-            { visibleIds: async () => new Set<string>() } as never,
+            { readableIds: async () => new Set<string>() } as never,
         );
         expect(await resolver.orderRetroBonus({} as never, { orderId: '1' })).toEqual({
             hasRules: false,

@@ -32,7 +32,7 @@ describe('OrderLineDiscountAdminResolver.orderLineDiscounts', () => {
             } as never,
             {} as never,
             {
-                visibleIds: async (_c: unknown, ids: string[]) =>
+                readableIds: async (_c: unknown, ids: string[]) =>
                     new Set(ids.filter(i => visible.includes(i))),
             } as never,
         );

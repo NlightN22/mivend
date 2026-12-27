@@ -192,6 +192,11 @@ export class OrderVisibilityService {
         return qb.orderBy();
     }
 
+    // The read form of visibleIds: the reporting team's orders count as visible.
+    readableIds(ctx: RequestContext, orderIds: ID[]): Promise<Set<string>> {
+        return this.visibleIds(ctx, orderIds, true);
+    }
+
     async visibleIds(ctx: RequestContext, orderIds: ID[], withTeam = false): Promise<Set<string>> {
         if (orderIds.length === 0) return new Set();
         const qb = await this.buildVisibleOrdersQuery(

@@ -57,7 +57,7 @@ export class CoreOrderScopeService {
         const orderIds = [
             ...new Set([...owners.values()].flat().filter((id): id is string => !!id)),
         ];
-        const visible = await this.visibility.visibleIds(ctx, orderIds);
+        const visible = await this.visibility.visibleIds(ctx, orderIds, field === 'order');
         const hidden = orderIds.filter(id => !visible.has(id));
         const drafts = CUSTOMERLESS_DRAFT_OPERATIONS.has(field)
             ? await this.targets.customerlessDraftIds(ctx, hidden)

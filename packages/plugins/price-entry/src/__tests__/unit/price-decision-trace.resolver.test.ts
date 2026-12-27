@@ -24,7 +24,7 @@ const build = (visible: string[]): PriceDecisionTraceResolver =>
     new PriceDecisionTraceResolver(
         { forOrder } as never,
         {
-            visibleIds: async (_c: unknown, ids: string[]) =>
+            readableIds: async (_c: unknown, ids: string[]) =>
                 new Set(ids.filter(i => visible.includes(i))),
         } as never,
     );

@@ -91,7 +91,7 @@ export class ScopedOrderLineOrderResolver {
     ): Promise<Order | undefined> {
         const order = await this.orderService.findOneByOrderLineId(ctx, line.id, relations);
         if (!order || bypassesScope(ctx)) return order;
-        const visible = await this.visibility.visibleIds(ctx, [order.id]);
+        const visible = await this.visibility.readableIds(ctx, [order.id]);
         if (!visible.has(String(order.id))) throw new EntityNotFoundError('Order', order.id);
         return order;
     }
@@ -112,7 +112,7 @@ abstract class ScopedStockMovementOrderLine {
         if (!line || bypassesScope(ctx)) return line;
         const owners = await this.targets.owners(ctx, 'orderLine', [line.id]);
         const orderId = owners.get(String(line.id))?.[0];
-        const visible = orderId ? await this.visibility.visibleIds(ctx, [orderId]) : new Set();
+        const visible = orderId ? await this.visibility.readableIds(ctx, [orderId]) : new Set();
         if (!orderId || !visible.has(orderId)) throw new EntityNotFoundError('OrderLine', line.id);
         return line;
     }

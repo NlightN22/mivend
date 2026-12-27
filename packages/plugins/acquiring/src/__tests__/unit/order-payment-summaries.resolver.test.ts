@@ -9,7 +9,7 @@ describe('orderPaymentSummaries', () => {
         const resolver = new AdminPaymentVisibilityResolver(
             {} as never,
             { sumCapturedAmountsByOrderIds: sum } as never,
-            { visibleIds: async () => new Set(['1']) } as never,
+            { readableIds: async () => new Set(['1']) } as never,
         );
         const result = await resolver.orderPaymentSummaries({} as RequestContext, {
             orderIds: ['1', '2'],

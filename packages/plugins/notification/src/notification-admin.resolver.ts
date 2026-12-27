@@ -73,7 +73,7 @@ export class NotificationAdminResolver {
             recipient.recipientType,
             recipient.recipientId,
             args.options ?? {},
-            await this.orderVisibility.visibleOrderPredicate(ctx, '"notification"."orderId"'),
+            await this.orderVisibility.visibleOrderPredicate(ctx, '"notification"."orderId"', true),
         );
     }
 

@@ -34,7 +34,7 @@ export class PriceDecisionTraceResolver {
         @Args() args: { orderId: ID; allSets?: boolean },
     ): Promise<OrderLineDecisionTraceRow[]> {
         if (
-            !(await this.orderVisibility.visibleIds(ctx, [args.orderId])).has(String(args.orderId))
+            !(await this.orderVisibility.readableIds(ctx, [args.orderId])).has(String(args.orderId))
         ) {
             throw new EntityNotFoundError('Order', args.orderId);
         }

@@ -925,7 +925,10 @@ picker or other read passes `true`; every lookup that precedes a write on a cust
 default. Order lookups: `buildReadableOrdersQuery` (reads) versus `buildVisibleOrdersQuery` (default, writes);
 customer lookups: `findOneVisible(ctx, id, true)` for reads. A read inside a mutation that reads back what it wrote
 (partner create, site link, territory member fill) passes `true` and so sees the same rows as the list.
-`assertCounterpartyWritable` never reads the team. Guards: `team-write-lookup-guard.test.ts` lists the write
+`assertCounterpartyWritable` never reads the team. Read helpers a new reader uses: `buildReadableOrdersQuery`, `readableIds`,
+`visibleOrderPredicate(.., true)`, `visibleIdsAmong(.., true)`, `findOneVisible(.., true)`, `visibleFilteredQb(.., true)`,
+`visibleIdsSql/visibleErpIdsSql/visibleErpIds(.., true)`, `applyCounterpartyVisibilityScope(.., true)`; the team load is
+memoized per request and administrator, and a partner scope with a too large team refuses instead of narrowing. Guards: `team-write-lookup-guard.test.ts` lists the write
 lookups and fails if one asks for the team; the `counterparty-team-visibility` and `order-scope-join` integration
 tests prove the default lookup does not find a subordinate's customer or order in a query, a mutation or a job.
 
