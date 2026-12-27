@@ -1,7 +1,7 @@
 export default {
     label: 'How to plan',
     title: 'How to plan',
-    intro: 'The steps of a head, in order. The full guide is in the project docs.',
+    intro: 'The steps of a head, in order.',
     steps: [
         'Territories: open yours and check its members, head and assignee.',
         'Gaps and overlaps, Territory conflicts: fix partners that have no territory or sit in two.',
