@@ -2,6 +2,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from 'vue-i18n';
+import type { OrderDetail } from '../../api/orderDetail';
 import OrderWaitTermsHint from '../../components/order-detail/OrderWaitTermsHint.vue';
 import en from '../../i18n/en/orderDetail';
 import ru from '../../i18n/ru/orderDetail';
@@ -13,7 +14,9 @@ const stubs = {
     },
 };
 
-const queued = {
+type WaitTerms = NonNullable<OrderDetail['waitTerms']>;
+
+const queued: WaitTerms = {
     autoCancelAt: '2026-12-31T10:00:00.000Z',
     autoCancelReason: 'held-order-expired',
     terms: [
@@ -36,7 +39,7 @@ const queued = {
     ],
 };
 
-const mountHint = (locale: string, waitTerms: typeof queued): ReturnType<typeof mount> =>
+const mountHint = (locale: string, waitTerms: WaitTerms): ReturnType<typeof mount> =>
     mount(OrderWaitTermsHint, {
         props: { waitTerms },
         global: {
