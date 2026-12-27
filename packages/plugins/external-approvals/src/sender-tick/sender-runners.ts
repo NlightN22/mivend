@@ -1,3 +1,4 @@
+import type { Type } from '@nestjs/common';
 import type { Injector } from '@vendure/core';
 
 import { CommitmentDecisionSenderService } from '../commitment-decision/commitment-decision-sender.service';
@@ -23,7 +24,6 @@ import { TransferCancelSenderService } from '../transfer/transfer-cancel-sender.
 import { TransferRequestSenderService } from '../transfer/transfer-request-sender.service';
 
 type Processor = { processDue(): Promise<object> };
-import type { Type } from '@nestjs/common';
 type ProcessorClass = Type<Processor>;
 
 // One entry per former sender task; a group runs in order, groups run side by side as the tasks did.
