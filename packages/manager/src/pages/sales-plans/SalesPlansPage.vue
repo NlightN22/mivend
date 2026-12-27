@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
+import PlanningHowTo from '../../components/planning/PlanningHowTo.vue';
 import SalesPlansList from '../../components/sales-plans/SalesPlansList.vue';
 
 const { t } = useI18n();
@@ -13,6 +14,7 @@ const { t } = useI18n();
             <h1 class="sales-plans-page__title">
                 {{ t('salesPlans.page.title') }}
                 <GlossaryHint term="salesPlan" />
+                <PlanningHowTo />
             </h1>
         </div>
 

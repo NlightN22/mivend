@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlanningHowTo from '../planning/PlanningHowTo.vue';
 import GlossaryHint from '../GlossaryHint.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -56,6 +57,7 @@ const assignee = computed(() => {
                 <h1 class="territory-header__title">{{ territory.name }}</h1>
             </MvInlineEditField>
             <GlossaryHint term="territory" />
+            <PlanningHowTo />
             <MvStatusBadge :variant="TERRITORY_STATUS_VARIANT[status]">{{
                 t(`territories.status.${status}`)
             }}</MvStatusBadge>
