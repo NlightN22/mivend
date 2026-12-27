@@ -17,7 +17,13 @@ const row = (id: number, version = '1'): IntegrationInboxEvent =>
     }) as unknown as IntegrationInboxEvent;
 interface MakeProcessorResult {
     service: IntegrationInboxProcessorService;
-    inbox: { claimBatch: Mock; markProcessed: Mock; markFailed: Mock; releaseClaims: Mock };
+    inbox: {
+        hasClaimable: Mock;
+        claimBatch: Mock;
+        markProcessed: Mock;
+        markFailed: Mock;
+        releaseClaims: Mock;
+    };
 }
 
 function makeProcessor(
@@ -26,6 +32,7 @@ function makeProcessor(
     processedVersions: string[] = [],
 ): MakeProcessorResult {
     const inbox = {
+        hasClaimable: vi.fn().mockResolvedValue(true),
         claimBatch: vi.fn().mockResolvedValue(rows),
         markProcessed: vi.fn().mockResolvedValue(undefined),
         markFailed: vi.fn().mockResolvedValue(undefined),
@@ -109,5 +116,18 @@ describe('IntegrationInboxProcessorService settles with the row claim token', ()
         const { service, inbox } = makeProcessor([row(1), row(2)], async () => undefined);
         await service.processPendingBatch(undefined, 20, Date.now() - 1);
         expect(inbox.releaseClaims).toHaveBeenCalledWith(expect.anything(), [1, 2], TOKEN);
+    });
+});
+
+describe('IntegrationInboxProcessorService idle pass', () => {
+    it('does not claim when the probe finds nothing', async () => {
+        const { service, inbox } = makeProcessor([row(1)], async () => undefined);
+        inbox.hasClaimable.mockResolvedValue(false);
+        expect(await service.processPendingBatch()).toEqual({
+            processed: 0,
+            failed: 0,
+            claimed: 0,
+        });
+        expect(inbox.claimBatch).not.toHaveBeenCalled();
     });
 });

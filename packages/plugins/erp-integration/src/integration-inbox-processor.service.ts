@@ -254,6 +254,9 @@ export class IntegrationInboxProcessorService {
         claimed: number;
     }> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
+        if (!(await this.inbox.hasClaimable(ctx, streams))) {
+            return { processed: 0, failed: 0, claimed: 0 };
+        }
         const rows = await this.inbox.claimBatch(ctx, batchSize, streams);
         let processed = 0;
         let failed = 0;

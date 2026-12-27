@@ -8,7 +8,10 @@ import { In } from 'typeorm';
 const loggerCtx = 'IntegrationInboxService';
 
 import { IntegrationInboxEvent } from './entities/integration-inbox-event.entity';
-import { findClaimCandidateIds as findClaimCandidates } from './integration-inbox-claim-candidates';
+import {
+    findClaimCandidateIds as findClaimCandidates,
+    hasClaimableRows,
+} from './integration-inbox-claim-candidates';
 import { ExchangePrioritiesService } from './exchange-priorities.service';
 import type { StreamLevelSource } from './exchange-priorities.service';
 import { settleFailed, settleProcessed } from './integration-inbox-settle';
@@ -113,6 +116,10 @@ export class IntegrationInboxService {
             },
         );
         return (result.affected ?? 0) > 0;
+    }
+
+    hasClaimable(ctx: RequestContext, streams?: InboundStream[]): Promise<boolean> {
+        return hasClaimableRows(this.connection, ctx, STUCK_PROCESSING_THRESHOLD_MS, streams);
     }
 
     // Phase 2 repeats the eligibility condition so the lock-time recheck drops rows a competing

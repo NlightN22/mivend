@@ -156,3 +156,24 @@ export async function findClaimCandidateIds(
         limit,
     );
 }
+
+// Cheap idle check, a superset of what a claim can take: no row here means claimBatch returns nothing.
+export async function hasClaimableRows(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    staleMs: number,
+    streams?: InboundStream[],
+): Promise<boolean> {
+    const filtered = streams !== undefined && streams.length > 0;
+    const rows = await ctxQuery<Array<{ found: boolean }>>(
+        connection,
+        ctx,
+        `SELECT EXISTS (SELECT 1 FROM integration_inbox_event
+            WHERE eligible_at <= now()
+              AND (status IN ('pending', 'dependency_missing')
+                   OR (status = 'processing' AND updated_at < now() - ($1 || ' milliseconds')::interval))
+              ${filtered ? 'AND stream = ANY($2::text[])' : ''}) AS found`,
+        filtered ? [staleMs, streams] : [staleMs],
+    );
+    return rows[0]?.found === true;
+}
