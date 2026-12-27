@@ -14,8 +14,7 @@ import { QueryTooLargeError, partnerOwnerSql } from 'shared';
 
 import { RoleScopeConfigService } from './role-scope-config.service';
 import { VisibilityGrantReader } from './visibility-grant-reader.service';
-import { ReportingHierarchyService } from './hierarchy/reporting-hierarchy.service';
-import { isReadRequest } from './read-operation';
+import { ReportingHierarchyService, TEAM_CEILING } from './hierarchy/reporting-hierarchy.service';
 import { AccessScope, loggerCtx } from './types';
 
 // Single row-level visibility resolver; do not copy role checks into resolvers or services.
@@ -37,9 +36,9 @@ export class AccessScopeService {
         private hierarchy?: ReportingHierarchyService,
     ) {}
 
-    // withTeam adds the reporting team outside a read request; only a caller whose own write is scoped by the hierarchy passes it (#467).
-    async resolveCounterpartyScope(ctx: RequestContext, withTeam = false): Promise<AccessScope> {
-        return this.resolveScope(ctx, 'counterparty', withTeam);
+    // The scope always carries the reporting team; a clause uses it only when the gate asks for it (managerClause withTeam).
+    async resolveCounterpartyScope(ctx: RequestContext): Promise<AccessScope> {
+        return this.resolveScope(ctx, 'counterparty');
     }
 
     async resolveOrderScope(ctx: RequestContext): Promise<AccessScope> {
@@ -64,9 +63,8 @@ export class AccessScopeService {
         return this.resolveScope(ctx, 'territory');
     }
 
-    // withTeam: a write is scoped by the reporting subtree, as for counterparties (#467).
-    async resolvePartnerScope(ctx: RequestContext, withTeam = false): Promise<AccessScope> {
-        return this.resolveScope(ctx, 'partner', withTeam);
+    async resolvePartnerScope(ctx: RequestContext): Promise<AccessScope> {
+        return this.resolveScope(ctx, 'partner');
     }
 
     // Kept separate from resource scope: scope 'all' has no departmentId, but teamMembers()
@@ -183,15 +181,17 @@ export class AccessScopeService {
         );
     }
 
-    // READ-ONLY SQL for "the counterparty belongs to one of the scope's managers": own clients for a
-    // branch-scoped caller, granted managers and the reporting team (#467). Writes use managerIdsOf.
+    // SQL for "the counterparty belongs to one of the scope's managers": own clients and granted managers; the
+    // reporting team only with withTeam, which a read passes and a write lookup never does (#467, #522).
     managerClause(
         scope: AccessScope,
         counterpartyAlias: string,
         param = 'visibleManagerIds',
+        withTeam = false,
     ): { sql: string; params: Record<string, string[]> } | null {
+        if (withTeam && scope.teamTooLarge) throw new QueryTooLargeError(TEAM_CEILING);
         const ids = this.managerIdsOf(scope);
-        const team = scope.teamManagerIds ?? [];
+        const team = withTeam ? (scope.teamManagerIds ?? []) : [];
         const terms: string[] = [];
         const params: Record<string, string[]> = {};
         if (ids.length > 0) {
@@ -216,19 +216,19 @@ export class AccessScopeService {
     }
 
     // Subordinates at any depth, whatever branch; read visibility (#467); a write may use it only to write its own rows, never the customer.
-    private async teamManagerIds(ctx: RequestContext, administratorId: ID): Promise<string[]> {
-        if (!this.hierarchy) return [];
+    private async teamManagerIds(
+        ctx: RequestContext,
+        administratorId: ID,
+    ): Promise<{ ids: string[]; tooLarge: boolean }> {
+        if (!this.hierarchy) return { ids: [], tooLarge: false };
         const own = String(administratorId);
         try {
             const team = await this.hierarchy.team(ctx, administratorId);
-            return team.administratorIds.filter(id => id !== own);
+            return { ids: team.administratorIds.filter(id => id !== own), tooLarge: false };
         } catch (error) {
             if (!(error instanceof QueryTooLargeError)) throw error;
-            Logger.warn(
-                `Reporting team of ${own} is too large; reads fall back to the branch`,
-                loggerCtx,
-            );
-            return [];
+            Logger.warn(`Reporting team of ${own} is too large; team reads are refused`, loggerCtx);
+            return { ids: [], tooLarge: true };
         }
     }
 
@@ -237,31 +237,23 @@ export class AccessScopeService {
     }
 
     // Per-request memo: list resolvers call this per row. A rejected lookup is dropped so a retry re-reads.
-    private resolveScope(
-        ctx: RequestContext,
-        resource: string,
-        withTeam = false,
-    ): Promise<AccessScope> {
+    private resolveScope(ctx: RequestContext, resource: string): Promise<AccessScope> {
         let byKey = this.scopeCache.get(ctx);
         if (!byKey) {
             byKey = new Map();
             this.scopeCache.set(ctx, byKey);
         }
-        const key = `${String(ctx.activeUserId)}:${resource}:${withTeam}`;
+        const key = `${String(ctx.activeUserId)}:${resource}`;
         let scope = byKey.get(key);
         if (!scope) {
-            scope = this.loadScope(ctx, resource, withTeam);
+            scope = this.loadScope(ctx, resource);
             byKey.set(key, scope);
             scope.catch(() => byKey.delete(key));
         }
         return scope;
     }
 
-    private async loadScope(
-        ctx: RequestContext,
-        resource: string,
-        withTeam: boolean,
-    ): Promise<AccessScope> {
+    private async loadScope(ctx: RequestContext, resource: string): Promise<AccessScope> {
         const admin = await this.getAdministrator(ctx);
         if (!admin) {
             return { kind: 'own' };
@@ -276,15 +268,15 @@ export class AccessScopeService {
         if (maxScope === 'linked') return { kind: 'linked', administratorId: admin.id };
         const grantedManagerIds = await this.grantReader.activeManagerIds(ctx, String(admin.id));
         if (maxScope === 'department') {
-            const teamManagerIds =
-                withTeam || isReadRequest(ctx) ? await this.teamManagerIds(ctx, admin.id) : [];
+            const team = await this.teamManagerIds(ctx, admin.id);
             return {
                 kind: 'department',
                 administratorId: admin.id,
                 departmentId: customFields?.departmentId ?? undefined,
                 branchId: customFields?.branchId ?? undefined,
                 grantedManagerIds,
-                teamManagerIds: teamManagerIds.length > 0 ? teamManagerIds : undefined,
+                teamManagerIds: team.ids.length > 0 ? team.ids : undefined,
+                teamTooLarge: team.tooLarge || undefined,
             };
         }
         return { kind: 'own', administratorId: admin.id, grantedManagerIds };

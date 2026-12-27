@@ -50,9 +50,13 @@ export class ContractCommitmentReadService {
     ) {}
 
     async forContract(ctx: RequestContext, contractId: ID): Promise<CommitmentView[]> {
-        const contract = await this.edits.findVisible(ctx, contractId);
+        const contract = await this.edits.findVisible(ctx, contractId, true);
         if (!contract) return [];
-        const counterparty = await this.counterparties.findOneVisible(ctx, contract.counterpartyId);
+        const counterparty = await this.counterparties.findOneVisible(
+            ctx,
+            contract.counterpartyId,
+            true,
+        );
         return this.views(ctx, [contract], counterparty?.erpId ?? null);
     }
 
@@ -60,7 +64,7 @@ export class ContractCommitmentReadService {
         ctx: RequestContext,
         counterpartyId: ID,
     ): Promise<CounterpartyCommitments> {
-        const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId);
+        const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId, true);
         if (!counterparty) return { totals: [], items: [], incomplete: false };
         const contracts = await this.edits.listForCounterparty(ctx, counterpartyId);
         const items = await this.views(ctx, contracts, counterparty.erpId ?? null);
@@ -69,7 +73,7 @@ export class ContractCommitmentReadService {
 
     // Result of a write: the consumption is not read, so a down analytics service never fails a saved change.
     async describe(ctx: RequestContext, row: ContractCommitment): Promise<CommitmentView> {
-        const contract = (await this.edits.findVisible(ctx, row.contractId)) as Contract;
+        const contract = (await this.edits.findVisible(ctx, row.contractId, true)) as Contract;
         return withPeriod(row, contract, { state: 'NOT_READ' });
     }
 

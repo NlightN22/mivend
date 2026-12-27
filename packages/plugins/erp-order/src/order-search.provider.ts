@@ -34,7 +34,7 @@ export class OrderSearchProvider implements OnApplicationBootstrap {
             .createQueryBuilder('order')
             .leftJoin('order.customer', 'customer')
             .leftJoin(Counterparty, 'counterparty', orderCounterpartyJoinSql('order'));
-        await this.visibility.applyVisibility(qb, ctx);
+        await this.visibility.applyVisibility(qb, ctx, undefined, undefined, undefined, true);
         const rows = await qb
             .andWhere('"order"."code" ILIKE :gsTerm', {
                 gsTerm: likeTerm(normalizeDocumentNumber(term)),

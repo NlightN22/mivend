@@ -46,7 +46,7 @@ export class FadingBaseService {
             .setParameter('fadingToday', today);
         const visibility = visibilityClause(scope, today);
         if (visibility) qb.andWhere(visibility.sql, visibility.params);
-        const visible = await this.counterparties.visibleErpIdsSql(ctx);
+        const visible = await this.counterparties.visibleErpIdsSql(ctx, true);
         if (visible) qb.andWhere(`"c"."erpId" IN (${visible.sql})`, visible.params);
         return qb;
     }

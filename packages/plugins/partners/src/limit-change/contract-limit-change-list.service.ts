@@ -53,7 +53,7 @@ export class ContractLimitChangeListService {
             : null;
         const counterpartyId = contract?.counterpartyId ?? filter.counterpartyId ?? null;
         if (!counterpartyId || (filter.contractId && !contract)) return [];
-        if (!(await this.counterparties.findOneVisible(ctx, counterpartyId))) return [];
+        if (!(await this.counterparties.findOneVisible(ctx, counterpartyId, true))) return [];
         const ids = contract
             ? (
                   await ctxQuery<Array<{ requestId: number }>>(

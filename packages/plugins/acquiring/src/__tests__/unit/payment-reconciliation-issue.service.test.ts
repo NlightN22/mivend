@@ -115,6 +115,12 @@ describe('PaymentReconciliationIssueService.findOpen — scope filtering', () =>
         await service.findOpen(ctx);
 
         expect(qb.innerJoin).toHaveBeenCalled();
-        expect(proformaInvoiceVisibilityService.applyScope).toHaveBeenCalledWith(qb, scope);
+        expect(proformaInvoiceVisibilityService.applyScope).toHaveBeenCalledWith(
+            qb,
+            scope,
+            'proformaInvoice',
+            'counterparty',
+            true,
+        );
     });
 });

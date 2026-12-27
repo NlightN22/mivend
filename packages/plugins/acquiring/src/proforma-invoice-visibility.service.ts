@@ -122,7 +122,7 @@ export class ProformaInvoiceVisibilityService {
             .andWhere('"proformaInvoice"."kind" NOT IN (:...contractKinds)', {
                 contractKinds: CONTRACT_PAYMENT_KINDS,
             });
-        this.applyScope(qb, scope);
+        this.applyScope(qb, scope, 'proformaInvoice', 'counterparty', true);
         const row = await qb
             .select('COUNT(*)', 'count')
             .addSelect('SUM(proformaInvoice.amount)', 'amount')
@@ -144,6 +144,7 @@ export class ProformaInvoiceVisibilityService {
         scope: ProformaInvoiceScope,
         proformaInvoiceAlias = 'proformaInvoice',
         counterpartyAlias = 'counterparty',
+        withTeam = false,
     ): void {
         switch (scope.kind) {
             case 'own':
@@ -159,7 +160,12 @@ export class ProformaInvoiceVisibilityService {
                     counterpartyAlias,
                     scope.branchId ?? null,
                 );
-                const managers = this.accessScopeService.managerClause(scope, counterpartyAlias);
+                const managers = this.accessScopeService.managerClause(
+                    scope,
+                    counterpartyAlias,
+                    'visibleManagerIds',
+                    withTeam,
+                );
                 qb.andWhere(`(${branch.sql}${managers ? ` OR ${managers.sql}` : ''})`, {
                     ...branch.params,
                     ...managers?.params,
@@ -222,7 +228,7 @@ export class ProformaInvoiceVisibilityService {
                 }),
             );
         }
-        this.applyScope(qb, scope);
+        this.applyScope(qb, scope, 'proformaInvoice', 'counterparty', true);
         applyListFilter(qb, options?.filter);
         return qb;
     }

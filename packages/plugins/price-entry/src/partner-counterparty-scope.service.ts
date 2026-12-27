@@ -49,6 +49,7 @@ export class PartnerCounterpartyScopeService {
                 this.accessScope,
                 ctx,
                 sub as unknown as SelectQueryBuilder<Counterparty>,
+                true,
             );
             qb.andWhere(`EXISTS ${sub.getQuery()}`, {
                 ...sub.getParameters(),
@@ -76,7 +77,7 @@ export class PartnerCounterpartyScopeService {
             )
             .innerJoin(Partner, 'p', 'p.id = pl.partnerId AND p.retiredIntoPartnerId IS NULL')
             .where('c.id IN (:...namedIds)', { namedIds: ids });
-        await applyCounterpartyVisibilityScope(this.accessScope, ctx, qb);
+        await applyCounterpartyVisibilityScope(this.accessScope, ctx, qb, true);
         const found = await qb
             .select('c.id', 'counterpartyId')
             .addSelect('p.name', 'name')

@@ -137,7 +137,7 @@ export function useConfirmabilityHarness(schemaKey: string): ConfirmabilityHarne
             } as never,
         );
         const visibility = {
-            buildVisibleOrdersQuery: async () => {
+            buildReadableOrdersQuery: async () => {
                 const qb = h.dataSource.getRepository(TestOrder).createQueryBuilder('o');
                 if (world.visibleBranch) {
                     qb.where('o."customFieldsBranchid" = :b', { b: world.visibleBranch });
@@ -145,6 +145,9 @@ export function useConfirmabilityHarness(schemaKey: string): ConfirmabilityHarne
                 return qb;
             },
         };
+        Object.assign(visibility, {
+            buildVisibleOrdersQuery: visibility.buildReadableOrdersQuery,
+        });
         const availability = { findBranchStockLocationIds: async () => [String(h.location.id)] };
         const counterparties = {
             getForCustomer: async () => (world.counterparty ? { id: '1' } : null),

@@ -47,7 +47,7 @@ export class ErpDocumentSuggestService {
             .createQueryBuilder()
             .from('contract', 'ct')
             .where(`"ct"."name" IS NOT NULL AND "ct"."name" <> ''`);
-        const visible = await this.counterparties.visibleIdsSql(ctx);
+        const visible = await this.counterparties.visibleIdsSql(ctx, true);
         if (visible) qb.andWhere(`"ct"."counterpartyId" IN (${visible.sql})`, visible.params);
         return qb;
     }

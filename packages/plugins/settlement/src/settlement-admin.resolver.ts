@@ -40,7 +40,8 @@ export class SettlementAdminResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { counterpartyId: ID },
     ): Promise<CounterpartyOverdue | null> {
-        if (!(await this.counterparties.findOneVisible(ctx, args.counterpartyId))) return null;
+        if (!(await this.counterparties.findOneVisible(ctx, args.counterpartyId, true)))
+            return null;
         return this.shopService.overdue(ctx, String(args.counterpartyId));
     }
 
@@ -51,7 +52,8 @@ export class SettlementAdminResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { counterpartyId: ID },
     ): Promise<CounterpartyMetrics | null> {
-        if (!(await this.counterparties.findOneVisible(ctx, args.counterpartyId))) return null;
+        if (!(await this.counterparties.findOneVisible(ctx, args.counterpartyId, true)))
+            return null;
         return this.metrics.metrics(ctx, String(args.counterpartyId));
     }
 

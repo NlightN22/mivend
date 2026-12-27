@@ -34,7 +34,7 @@ describe('PriceTypeGapService.findPage', () => {
         const service = new PriceTypeGapService({} as never, counterpartyService as never);
         const ctx = {} as RequestContext;
         await service.findPage(ctx, {});
-        expect(counterpartyService.visibleFilteredQb).toHaveBeenCalledWith(ctx, {});
+        expect(counterpartyService.visibleFilteredQb).toHaveBeenCalledWith(ctx, {}, true);
     });
 
     it('clamps paging and escapes LIKE wildcards in the search term', async () => {

@@ -190,7 +190,7 @@ export class ScopeOptionsService {
 
     private async groups(ctx: RequestContext, text: string): Promise<ScopeValueOption[]> {
         const qb = seesSubjects(ctx, 'counterparty')
-            ? await this.counterparties.visibleFilteredQb(ctx, {})
+            ? await this.counterparties.visibleFilteredQb(ctx, {}, true)
             : this.connection.getRepository(ctx, Counterparty).createQueryBuilder('c');
         const tokens = await suggestGroupTokens(qb, text, TAKE);
         return tokens.map(token => {

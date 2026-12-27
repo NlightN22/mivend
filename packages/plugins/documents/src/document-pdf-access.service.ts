@@ -35,7 +35,9 @@ export class DocumentPdfAccessService {
             ctx.userHasPermissions([Permission.ReadCustomer]) ||
             ctx.userHasPermissions([CustomPermission.ReadCounterparty.Permission]);
         if (isStaff) {
-            return (await this.counterpartyService.findOneVisible(ctx, counterpartyId)) !== null;
+            return (
+                (await this.counterpartyService.findOneVisible(ctx, counterpartyId, true)) !== null
+            );
         }
         const customer = await this.customerService.findOneByUserId(ctx, ctx.activeUserId!);
         if (!customer) return false;

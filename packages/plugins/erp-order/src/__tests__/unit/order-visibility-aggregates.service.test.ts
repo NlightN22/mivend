@@ -24,7 +24,7 @@ function setup(): {
         getRawOne: vi.fn(async () => ({ sum: '42' })),
     };
     const service = new OrderVisibilityAggregatesService(
-        { buildVisibleOrdersQuery: build } as unknown as OrderVisibilityService,
+        { buildReadableOrdersQuery: build } as unknown as OrderVisibilityService,
         {
             getRepository: () => ({ createQueryBuilder: () => sumQb }),
         } as unknown as TransactionalConnection,

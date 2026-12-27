@@ -34,7 +34,7 @@ export class OrderLineShortfallService {
     ) {}
 
     async forOrder(ctx: RequestContext, orderId: ID): Promise<OrderLineShortfallRow[]> {
-        const qb = await this.visibility.buildVisibleOrdersQuery(ctx);
+        const qb = await this.visibility.buildReadableOrdersQuery(ctx);
         const order = await qb.andWhere(`${qb.alias}.id = :orderId`, { orderId }).getOne();
         if (!order) throw new UserInputError('Order not found');
 

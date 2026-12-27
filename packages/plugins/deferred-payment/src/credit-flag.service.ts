@@ -65,7 +65,7 @@ export class CreditFlagService {
 
     // Counterparties of in-scope, still-unconfirmed orders held for an excess over the limit or for overdue debt.
     async flaggedCounterpartyIds(ctx: RequestContext): Promise<string[]> {
-        const qb = await this.orderVisibilityService.buildVisibleOrdersQuery(ctx);
+        const qb = await this.orderVisibilityService.buildReadableOrdersQuery(ctx);
         const alias = `"${qb.alias}"`;
         const rows = await getRawManyBounded<{ counterpartyId: string }>(
             qb

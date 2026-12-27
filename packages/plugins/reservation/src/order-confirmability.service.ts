@@ -35,7 +35,7 @@ export class OrderConfirmabilityService {
     ) {}
 
     async forOrder(ctx: RequestContext, orderId: ID): Promise<OrderConfirmability> {
-        const visible = await this.access.findVisibleOrder(ctx, orderId);
+        const visible = await this.access.findVisibleOrder(ctx, orderId, true);
         const reasons = await this.blockers(ctx, visible.id);
         return { allowed: reasons.length === 0, reasons };
     }

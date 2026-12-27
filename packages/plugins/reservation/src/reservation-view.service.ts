@@ -119,7 +119,7 @@ export class ReservationViewService {
 
     private async visibleIds(ctx: RequestContext, ids: string[]): Promise<Set<string>> {
         if (ids.length === 0) return new Set();
-        const qb = await this.visibility.buildVisibleOrdersQuery(ctx);
+        const qb = await this.visibility.buildReadableOrdersQuery(ctx);
         const rows = await getManyBounded(
             qb.andWhere(`${qb.alias}.id IN (:...ids)`, { ids }).select(`${qb.alias}.id`),
             ids.length,

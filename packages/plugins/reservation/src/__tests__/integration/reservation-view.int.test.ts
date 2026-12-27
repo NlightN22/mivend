@@ -57,7 +57,7 @@ beforeAll(async () => {
         withTransaction: async (c: unknown, fn: (c: unknown) => Promise<void>) => fn(c),
     } as unknown as TransactionalConnection;
     const visibility = {
-        buildVisibleOrdersQuery: async () => {
+        buildReadableOrdersQuery: async () => {
             const qb = {
                 alias: 'o',
                 ids: [] as string[],

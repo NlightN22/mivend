@@ -68,7 +68,7 @@ export class PartnerSiteReadService {
         );
         if (!asksForInactive(options?.filter)) qb.andWhere('"tp"."isActive" = true');
         if (options?.filter) {
-            const visible = await this.counterparties.visibleIdsSql(ctx);
+            const visible = await this.counterparties.visibleIdsSql(ctx, true);
             applySiteFilter(qb, options.filter, await this.scopes.resolve(ctx), visible);
         }
         return this.page(this.outsidePartner(qb), options);
@@ -131,7 +131,7 @@ export class PartnerSiteReadService {
     }
 
     async siteQuery(ctx: RequestContext): Promise<SiteQb> {
-        return (await this.counterparties.visibleFilteredQb(ctx, {}))
+        return (await this.counterparties.visibleFilteredQb(ctx, {}, true))
             .innerJoin(TradingPoint, 'tp', '"tp"."counterpartyId" = "c"."id"')
             .select('"tp"."id"', 'siteId')
             .addSelect('"tp"."uuid"', 'uuid')

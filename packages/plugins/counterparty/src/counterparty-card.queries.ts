@@ -41,7 +41,7 @@ export async function findInnTwins(
         .orderBy('c.shortName', 'ASC')
         .addOrderBy('c.id', 'ASC')
         .take(MAX_TWINS);
-    const visible = await applyCounterpartyVisibilityScope(accessScope, ctx, qb);
+    const visible = await applyCounterpartyVisibilityScope(accessScope, ctx, qb, true);
     const twins = await getManyBounded(visible, MAX_TWINS);
     if (twins.length === 0) return [];
     const linked = await ctxQuery<Array<{ id: string }>>(

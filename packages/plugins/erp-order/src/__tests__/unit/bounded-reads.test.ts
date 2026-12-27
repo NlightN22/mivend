@@ -42,7 +42,7 @@ describe('erp-order reads fail over the ceiling', () => {
         const read = (count: number): Promise<unknown> => {
             const qb = builder(count, { counterpartyId: '1', lastOrderAt: new Date() });
             const service = new OrderVisibilityAggregatesService(
-                { buildVisibleOrdersQuery: vi.fn(async () => qb) } as never,
+                { buildReadableOrdersQuery: vi.fn(async () => qb) } as never,
                 {} as never,
             );
             return service.lastOrderDates(ctx, ['1', '2']);

@@ -36,7 +36,7 @@ export class OrderCheckSubjectRegistrar implements OnModuleInit {
     async visibleIds(ctx: RequestContext, ids: string[]): Promise<Set<string>> {
         const numeric = ids.filter(id => /^\d+$/.test(id));
         if (numeric.length === 0) return new Set();
-        const qb = await this.visibility.buildVisibleOrdersQuery(ctx);
+        const qb = await this.visibility.buildReadableOrdersQuery(ctx);
         const rows = await getManyBounded(
             qb.andWhere(`${qb.alias}.id IN (:...ids)`, { ids: numeric }).select(`${qb.alias}.id`),
             numeric.length,

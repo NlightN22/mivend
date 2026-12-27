@@ -127,7 +127,14 @@ export class OrderListService {
             .leftJoin('order.customer', 'customer')
             .leftJoin(Counterparty, 'counterparty', orderCounterpartyJoinSql('order'));
         joinOrderTradingPoint(qb, 'order');
-        await this.orderVisibilityService.applyVisibility(qb, ctx, managerId, customerId, search);
+        await this.orderVisibilityService.applyVisibility(
+            qb,
+            ctx,
+            managerId,
+            customerId,
+            search,
+            true,
+        );
         return qb;
     }
 }

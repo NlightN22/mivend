@@ -111,7 +111,7 @@ export class PowerOfAttorneyListService {
         ) {
             qb.where('NOT "t"."isDeleted"');
         }
-        const visible = await this.counterparties.visibleIdsSql(ctx);
+        const visible = await this.counterparties.visibleIdsSql(ctx, true);
         if (visible) qb.andWhere(`"ct"."counterpartyId" IN (${visible.sql})`, visible.params);
         const term = search?.trim();
         if (term) {

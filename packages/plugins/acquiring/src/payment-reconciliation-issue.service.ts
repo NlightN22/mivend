@@ -116,7 +116,13 @@ export class PaymentReconciliationIssueService {
                 'counterparty',
                 'counterparty.id = "proformaInvoice"."counterpartyId"',
             );
-            this.proformaInvoiceVisibilityService.applyScope(qb, scope);
+            this.proformaInvoiceVisibilityService.applyScope(
+                qb,
+                scope,
+                'proformaInvoice',
+                'counterparty',
+                true,
+            );
         }
 
         qb.orderBy('issue.detectedAt', 'DESC').addOrderBy('issue.id', 'DESC');

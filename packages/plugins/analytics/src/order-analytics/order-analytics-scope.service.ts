@@ -22,12 +22,16 @@ export class OrderAnalyticsScopeService {
     ) {}
 
     visibleCustomerErpIds(ctx: RequestContext): Promise<string[] | null> {
-        return this.counterpartyService.visibleErpIds(ctx, MAX_VISIBLE_CUSTOMERS);
+        return this.counterpartyService.visibleErpIds(ctx, MAX_VISIBLE_CUSTOMERS, true);
     }
 
     // The ERP id of a customer the viewer may see; null when it is hidden, missing or has none.
     async customerErpIdFor(ctx: RequestContext, counterpartyId: string): Promise<string | null> {
-        const counterparty = await this.counterpartyService.findOneVisible(ctx, counterpartyId);
+        const counterparty = await this.counterpartyService.findOneVisible(
+            ctx,
+            counterpartyId,
+            true,
+        );
         return counterparty?.erpId || null;
     }
 

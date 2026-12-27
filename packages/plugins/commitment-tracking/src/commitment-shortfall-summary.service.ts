@@ -67,7 +67,7 @@ export class CommitmentShortfallSummaryService {
     ): Promise<CommitmentShortfallSummary[]> {
         const asked = [...new Set(counterpartyIds.map(String))];
         if (asked.length > SUMMARY_MAX_IDS) throw new QueryTooLargeError(SUMMARY_MAX_IDS);
-        const visible = await this.counterparties.visibleIdsAmong(ctx, asked);
+        const visible = await this.counterparties.visibleIdsAmong(ctx, asked, true);
         if (visible.length === 0) return [];
         const rows = await ctxQueryBounded<Row>(
             this.connection,

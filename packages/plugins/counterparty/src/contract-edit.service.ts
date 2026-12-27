@@ -72,19 +72,19 @@ export class ContractEditService {
     ) {}
 
     async listForCounterparty(ctx: RequestContext, counterpartyId: ID): Promise<Contract[]> {
-        await this.visibleCounterparty(ctx, counterpartyId);
+        await this.visibleCounterparty(ctx, counterpartyId, true);
         return findBounded(this.connection.getRepository(ctx, Contract), {
             where: { counterpartyId: String(counterpartyId) },
             order: { name: 'ASC', id: 'ASC' },
         });
     }
 
-    async findVisible(ctx: RequestContext, id: ID): Promise<Contract | null> {
+    async findVisible(ctx: RequestContext, id: ID, withTeam = false): Promise<Contract | null> {
         const contract = await this.connection
             .getRepository(ctx, Contract)
             .findOne({ where: { id } });
         if (!contract) return null;
-        return (await this.counterparties.findOneVisible(ctx, contract.counterpartyId))
+        return (await this.counterparties.findOneVisible(ctx, contract.counterpartyId, withTeam))
             ? contract
             : null;
     }
@@ -223,8 +223,12 @@ export class ContractEditService {
         }
     }
 
-    private async visibleCounterparty(ctx: RequestContext, id: ID): Promise<Counterparty> {
-        const counterparty = await this.counterparties.findOneVisible(ctx, id);
+    private async visibleCounterparty(
+        ctx: RequestContext,
+        id: ID,
+        withTeam = false,
+    ): Promise<Counterparty> {
+        const counterparty = await this.counterparties.findOneVisible(ctx, id, withTeam);
         if (!counterparty) throw new UserInputError('Counterparty not found');
         return counterparty;
     }

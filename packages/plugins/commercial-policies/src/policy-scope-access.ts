@@ -84,8 +84,8 @@ export class PolicyScopeAccess {
 
     // A group is visible when a counterparty the caller lists is in its subtree, as in the picker.
     private async groupsVisible(ctx: RequestContext, ids: string[]): Promise<boolean> {
-        if (!(await this.counterparties.visibleIdsSql(ctx))) return true;
-        const holders = (await this.counterparties.visibleFilteredQb(ctx, {}))
+        if (!(await this.counterparties.visibleIdsSql(ctx, true))) return true;
+        const holders = (await this.counterparties.visibleFilteredQb(ctx, {}, true))
             .select('c."erpGroupLabel"', 'gid')
             .andWhere(`c."erpGroupLabel" <> ''`)
             .groupBy('c."erpGroupLabel"')

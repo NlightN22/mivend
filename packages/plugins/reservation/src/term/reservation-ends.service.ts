@@ -23,7 +23,7 @@ export class ReservationEndsService {
             throw new UserInputError(`At most ${MAX_ORDERS} orders per request`);
         }
         if (orderIds.length === 0) return [];
-        const orders = await this.visibility.buildVisibleOrdersQuery(ctx);
+        const orders = await this.visibility.buildReadableOrdersQuery(ctx);
         const visible: Array<{ id: number }> = await orders
             .andWhere(`${orders.alias}.id IN (:...endOrderIds)`, { endOrderIds: orderIds })
             .select(`${orders.alias}.id`, 'id')

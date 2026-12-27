@@ -39,7 +39,7 @@ export async function counterpartyVisibility(
     if (!ctx.userHasPermissions([CustomPermission.ReadCounterparty.Permission])) {
         return { expr: () => 'FALSE', params: {} };
     }
-    const ids = await counterparties.visibleIdsSql(ctx);
+    const ids = await counterparties.visibleIdsSql(ctx, true);
     if (!ids) return { expr: () => 'TRUE', params: {} };
     return { expr: alias => `CAST("${alias}"."id" AS text) IN (${ids.sql})`, params: ids.params };
 }

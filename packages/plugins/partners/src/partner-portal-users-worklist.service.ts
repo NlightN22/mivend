@@ -51,7 +51,7 @@ export class PartnerPortalUsersWorklistService {
             skip?: number | null;
         },
     ): Promise<{ items: PortalUserWithoutPartnerDto[]; totalItems: number }> {
-        const qb = (await this.counterparties.visibleFilteredQb(ctx, {}))
+        const qb = (await this.counterparties.visibleFilteredQb(ctx, {}, true))
             .innerJoin('customer', 'cu', LOGIN_JOIN)
             .andWhere(COUNTERPARTY_WITHOUT_PARTNER_SQL);
         applyCounterpartyFilterParameter(qb, args.filter ?? undefined);

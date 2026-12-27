@@ -115,7 +115,11 @@ export class ManagerCardService {
         ctx: RequestContext,
         administratorId: string,
     ): Promise<Customer[]> {
-        const qb = await this.counterparties.visibleFilteredQb(ctx, { managerId: administratorId });
+        const qb = await this.counterparties.visibleFilteredQb(
+            ctx,
+            { managerId: administratorId },
+            true,
+        );
         const rows = await getRawManyBounded<{ id: number; erpId: string; name: string }>(
             qb.select(['c.id AS id', 'c.erpId AS "erpId"', 'c.shortName AS name']).orderBy('c.id'),
             CUSTOMER_CEILING,

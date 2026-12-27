@@ -49,6 +49,7 @@ export class RetroBonusRuleResolver {
         const counterparty = await this.counterpartyService.findOneVisible(
             ctx,
             args.counterpartyId,
+            true,
         );
         if (!counterparty) return [];
 

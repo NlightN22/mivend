@@ -117,7 +117,12 @@ export class CounterpartyBatchLoaders {
             .createQueryBuilder('c')
             .select('c.id')
             .where('c.id IN (:...ids)', { ids: keys });
-        const visible = await applyCounterpartyVisibilityScope(this.accessScopeService, ctx, qb);
+        const visible = await applyCounterpartyVisibilityScope(
+            this.accessScopeService,
+            ctx,
+            qb,
+            true,
+        );
         const seen = new Set(
             (await getManyBounded(visible, keys.length)).map(row => String(row.id)),
         );

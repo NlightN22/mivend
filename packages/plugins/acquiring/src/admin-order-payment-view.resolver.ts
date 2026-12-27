@@ -41,6 +41,10 @@ export class AdminOrderPaymentViewResolver {
             args.options,
             undefined,
             args.customerId,
+            undefined,
+            [],
+            false,
+            true,
         );
 
         // Correlated subquery, not a JOIN — a JOIN against payment_attempt (one order can have

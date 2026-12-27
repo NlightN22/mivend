@@ -64,7 +64,7 @@ export class ContractFileReadService {
         counterpartyId: string,
         input: ContractListInput = {},
     ): Promise<{ items: ContractRow[]; totalItems: number }> {
-        if (!(await this.counterparties.findOneVisible(ctx, counterpartyId))) {
+        if (!(await this.counterparties.findOneVisible(ctx, counterpartyId, true))) {
             return { items: [], totalItems: 0 };
         }
         const qb = this.connection
@@ -204,7 +204,7 @@ export class ContractFileReadService {
     ): Promise<boolean> {
         if (!ctx.activeUserId) return false;
         if (ctx.userHasPermissions([CustomPermission.ReadCounterparty.Permission])) {
-            return (await this.counterparties.findOneVisible(ctx, counterpartyId)) !== null;
+            return (await this.counterparties.findOneVisible(ctx, counterpartyId, true)) !== null;
         }
         if (kind === AMENDMENT_KIND) return false;
         const own = await this.tradingPoints.getCounterpartyIdForUser(ctx);

@@ -43,6 +43,7 @@ export class OrderVisibilityService {
         search?: string,
         relations: string[] = [],
         countOnly = false,
+        withTeam = false,
     ): Promise<SelectQueryBuilder<Order>> {
         // Vendure's Order.totalQuantity resolver throws unless lines and fulfillments are joined here.
         const qb = this.listQueryBuilder.build(Order, options, {
@@ -63,7 +64,7 @@ export class OrderVisibilityService {
             orderCounterpartyJoinSql(qb.alias),
         );
 
-        await this.applyVisibility(qb, ctx, managerId, customerId, search);
+        await this.applyVisibility(qb, ctx, managerId, customerId, search, withTeam);
         return qb;
     }
 
@@ -74,6 +75,7 @@ export class OrderVisibilityService {
         managerId?: string,
         customerId?: string,
         search?: string,
+        withTeam = false,
     ): Promise<void> {
         const scope = await this.accessScopeService.resolveOrderScope(ctx);
         if (managerId) {
@@ -105,7 +107,12 @@ export class OrderVisibilityService {
                 // Never the placement snapshot: external orders have none and counterparties move (#263).
                 joinOrderTradingPoint(qb, qb.alias);
                 const branch = orderBranchClause('counterparty', scope.branchId ?? null);
-                const managers = this.accessScopeService.managerClause(scope, 'counterparty');
+                const managers = this.accessScopeService.managerClause(
+                    scope,
+                    'counterparty',
+                    'visibleManagerIds',
+                    withTeam,
+                );
                 qb.andWhere(`(${branch.sql}${managers ? ` OR ${managers.sql}` : ''})`, {
                     ...branch.params,
                     ...managers?.params,
@@ -117,12 +124,30 @@ export class OrderVisibilityService {
         }
     }
 
+    // The read form: the reporting team's orders are visible too (a write lookup uses buildVisibleOrdersQuery without it).
+    buildReadableOrdersQuery(
+        ctx: RequestContext,
+        options?: OrderListOptions,
+    ): Promise<SelectQueryBuilder<Order>> {
+        return this.buildVisibleOrdersQuery(
+            ctx,
+            options,
+            undefined,
+            undefined,
+            undefined,
+            [],
+            false,
+            true,
+        );
+    }
+
     // SQL predicate "the order whose id is in orderIdSql (a text column) is visible", checked per row, not over every order; null for scope 'all'.
     async visibleOrderPredicate(
         ctx: RequestContext,
         orderIdSql: string,
+        withTeam = false,
     ): Promise<{ sql: string; params: Record<string, unknown> } | null> {
-        const qb = await this.buildVisibleIdsQuery(ctx);
+        const qb = await this.buildVisibleIdsQuery(ctx, withTeam);
         if (!qb) return null;
         qb.select('1').andWhere(
             `"${qb.alias}"."id" = CASE WHEN ${orderIdSql} ~ '^[1-9][0-9]{0,8}$' THEN ${orderIdSql}::int END`,
@@ -131,8 +156,12 @@ export class OrderVisibilityService {
     }
 
     // Which of the given order ids the caller sees, checked per candidate and not over every order; null for scope 'all'.
-    async visibleIdsAmong(ctx: RequestContext, orderIds: string[]): Promise<Set<string> | null> {
-        const qb = await this.buildVisibleIdsQuery(ctx);
+    async visibleIdsAmong(
+        ctx: RequestContext,
+        orderIds: string[],
+        withTeam = false,
+    ): Promise<Set<string> | null> {
+        const qb = await this.buildVisibleIdsQuery(ctx, withTeam);
         if (!qb) return null;
         if (orderIds.length === 0) return new Set();
         const ids = [...new Set(orderIds.filter(id => /^[1-9][0-9]{0,8}$/.test(id)))];
@@ -150,6 +179,7 @@ export class OrderVisibilityService {
     // Without the lines and fulfillments joins: they only multiply rows when just ids are read.
     private async buildVisibleIdsQuery(
         ctx: RequestContext,
+        withTeam: boolean,
     ): Promise<SelectQueryBuilder<Order> | null> {
         if ((await this.accessScopeService.resolveOrderScope(ctx)).kind === 'all') return null;
         const qb = this.listQueryBuilder.build(Order, undefined, { ctx, relations: [] });
@@ -158,13 +188,22 @@ export class OrderVisibilityService {
             'counterparty',
             orderCounterpartyJoinSql(qb.alias),
         );
-        await this.applyVisibility(qb, ctx);
+        await this.applyVisibility(qb, ctx, undefined, undefined, undefined, withTeam);
         return qb.orderBy();
     }
 
-    async visibleIds(ctx: RequestContext, orderIds: ID[]): Promise<Set<string>> {
+    async visibleIds(ctx: RequestContext, orderIds: ID[], withTeam = false): Promise<Set<string>> {
         if (orderIds.length === 0) return new Set();
-        const qb = await this.buildVisibleOrdersQuery(ctx);
+        const qb = await this.buildVisibleOrdersQuery(
+            ctx,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            [],
+            false,
+            withTeam,
+        );
         const rows = await getManyBounded(
             qb.andWhere(`${qb.alias}.id IN (:...scopeOrderIds)`, { scopeOrderIds: orderIds }),
             new Set(orderIds.map(String)).size,
@@ -193,6 +232,7 @@ export class OrderVisibilityService {
             search,
             relations,
             countOnly,
+            true,
         );
         if (countOnly) {
             // All joins left are to-one, so COUNT(*) is exact and needs no COUNT(DISTINCT) sort.

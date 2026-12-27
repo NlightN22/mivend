@@ -127,7 +127,9 @@ async function customer(
 }
 
 const visible = async (): Promise<string[]> =>
-    (await counterparties.findVisible(freshCtx())).map(c => c.erpId).sort();
+    (await counterparties.findVisiblePage(freshCtx(), { take: 100 })).items
+        .map(c => c.erpId)
+        .sort();
 
 beforeAll(async () => {
     await createTestSchema(schema);
@@ -212,12 +214,12 @@ describe('a customer of the reporting team is readable across branches (#467, re
         const byErp = async (erpId: string): Promise<number> =>
             (await dataSource.getRepository(TestCounterparty).findOneByOrFail({ erpId })).id;
         expect(
-            await counterparties.findOneVisible(freshCtx(), await byErp('cp-deep-c')),
+            await counterparties.findOneVisible(freshCtx(), await byErp('cp-deep-c'), true),
         ).not.toBeNull();
         expect(
-            await counterparties.findOneVisible(freshCtx(), await byErp('cp-peer-b')),
+            await counterparties.findOneVisible(freshCtx(), await byErp('cp-peer-b'), true),
         ).toBeNull();
-        expect(await counterparties.visibleErpIds(freshCtx(), 100)).toEqual([
+        expect(await counterparties.visibleErpIds(freshCtx(), 100, true)).toEqual([
             'cp-branch-a',
             'cp-deep-c',
             'cp-deep-unsorted',
@@ -320,6 +322,50 @@ describe('the hierarchy never grants a write (#467)', () => {
         await expect(write(String(adminIds.deep), 'branch-c')).rejects.toThrow();
         await expect(write(String(adminIds.lead), 'branch-b')).rejects.toThrow();
         await expect(write(String(adminIds.peer), 'branch-a')).resolves.toBeUndefined();
+    });
+});
+
+describe('the lookup before a write never carries the team, whatever the request (#522)', () => {
+    const kinds: Array<[string, string | undefined]> = [
+        ['a query', '{ counterparties { items { id } } }'],
+        ['a mutation', 'mutation { updateCounterparty(id: 1) { id } }'],
+        ['a job without a document', undefined],
+    ];
+
+    it.each(kinds)(
+        '%s: the default lookup finds the branch customer, not the subordinate one',
+        async (_k, query) => {
+            const ctx = {
+                activeUserId: 'user-1',
+                userHasPermissions: () => true,
+                req: query ? { body: { query } } : undefined,
+            } as unknown as RequestContext;
+            const id = async (erpId: string): Promise<number> =>
+                (await dataSource.getRepository(TestCounterparty).findOneByOrFail({ erpId })).id;
+            expect(
+                await counterparties.findOneVisible(ctx, await id('cp-branch-a')),
+            ).not.toBeNull();
+            expect(await counterparties.findOneVisible(ctx, await id('cp-deep-c'))).toBeNull();
+            expect(
+                await counterparties.findOneVisible(ctx, await id('cp-deep-c'), true),
+            ).not.toBeNull();
+            expect((await counterparties.findVisible(ctx)).map(c => c.erpId)).toEqual([
+                'cp-branch-a',
+            ]);
+        },
+    );
+
+    it('a read inside a mutation sees the same rows as the list when it asks for the team', async () => {
+        const mutation = {
+            activeUserId: 'user-1',
+            userHasPermissions: () => true,
+            req: { body: { query: 'mutation { createPartner(id: 1) { id } }' } },
+        } as unknown as RequestContext;
+        expect(
+            (await (await counterparties.visibleFilteredQb(mutation, {}, true)).getMany())
+                .map(c => c.erpId)
+                .sort(),
+        ).toEqual(await visible());
     });
 });
 

@@ -118,7 +118,7 @@ export class ErpDocumentListService {
             .where('NOT "t"."isDeleted"');
         if (config.hasContract) qb.leftJoin('contract', 'ct', '"ct"."erpId" = "t"."contractId"');
         joinOrderTradingPoint(qb, 'o');
-        const visible = await this.counterparties.visibleErpIdsSql(ctx);
+        const visible = await this.counterparties.visibleErpIdsSql(ctx, true);
         if (visible) qb.andWhere(`"t"."counterpartyId" IN (${visible.sql})`, visible.params);
         const term = search?.trim();
         if (term) {

@@ -26,7 +26,7 @@ export class OrderVisibilityAggregatesService {
             filter: options?.filter,
             filterOperator: options?.filterOperator,
         };
-        const idsQb = await this.visibility.buildVisibleOrdersQuery(ctx, filterOnly);
+        const idsQb = await this.visibility.buildReadableOrdersQuery(ctx, filterOnly);
         idsQb.select(`${idsQb.alias}.id`).orderBy();
         // Summed over an id subquery: the visible query joins order lines, which would repeat rows.
         const row = await this.connection
@@ -46,7 +46,7 @@ export class OrderVisibilityAggregatesService {
         if (counterpartyIds.length > MAX_COUNTERPARTY_IDS) {
             throw new UserInputError(`At most ${MAX_COUNTERPARTY_IDS} counterparty ids per call`);
         }
-        const qb = await this.visibility.buildVisibleOrdersQuery(ctx);
+        const qb = await this.visibility.buildReadableOrdersQuery(ctx);
         const rows = await getRawManyBounded<{ counterpartyId: string; lastOrderAt: Date | null }>(
             qb
                 .select('counterparty.id::text', 'counterpartyId')

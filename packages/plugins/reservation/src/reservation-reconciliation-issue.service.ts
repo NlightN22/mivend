@@ -107,7 +107,12 @@ export class ReservationReconciliationIssueService {
                     orderTradingPointJoinSql('o'),
                 );
                 const branch = orderBranchClause('counterparty', scope.branchId ?? null);
-                const managers = this.accessScopeService.managerClause(scope, 'counterparty');
+                const managers = this.accessScopeService.managerClause(
+                    scope,
+                    'counterparty',
+                    'visibleManagerIds',
+                    true,
+                );
                 qb.andWhere(`(${branch.sql}${managers ? ` OR ${managers.sql}` : ''})`, {
                     ...branch.params,
                     ...managers?.params,

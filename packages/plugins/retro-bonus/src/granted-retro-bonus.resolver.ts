@@ -39,6 +39,7 @@ export class GrantedRetroBonusResolver {
         const counterparty = await this.counterpartyService.findOneVisible(
             ctx,
             args.counterpartyId,
+            true,
         );
         if (!counterparty) return { items: [], totalItems: 0 };
         return this.grantedRetroBonusService.findForRecipient(

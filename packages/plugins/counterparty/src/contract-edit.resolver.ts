@@ -41,7 +41,7 @@ export class ContractEditResolver {
     @Query()
     @Allow(CustomPermission.ReadCounterparty.Permission)
     async contract(@Ctx() ctx: RequestContext, @Args() args: { id: string }): Promise<unknown> {
-        const contract = await this.edits.findVisible(ctx, args.id);
+        const contract = await this.edits.findVisible(ctx, args.id, true);
         return contract ? this.view(ctx, contract) : null;
     }
 

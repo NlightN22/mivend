@@ -51,7 +51,7 @@ describe('ReservationViewService.holders', () => {
         const query = vi.fn(async () => pages.shift() ?? []);
         const connection = { getRepository: () => ({ query }) };
         const visibility = {
-            buildVisibleOrdersQuery: async () => {
+            buildReadableOrdersQuery: async () => {
                 const qb = {
                     alias: 'o',
                     ids: [] as string[],

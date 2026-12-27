@@ -52,7 +52,7 @@ export class ScopedCustomerResolver {
             ctx,
             customPropertyMap,
         });
-        const visible = await this.counterpartyService.visibleFilteredQb(ctx, {});
+        const visible = await this.counterpartyService.visibleFilteredQb(ctx, {}, true);
         return getPageAndCount(
             applyCustomerScope(qb, visible),
             args.options?.take,
@@ -73,7 +73,8 @@ export class ScopedCustomerResolver {
             bare?.customFields as { counterpartyId?: string | null } | undefined
         )?.counterpartyId;
         if (!counterpartyId) return undefined;
-        if (!(await this.counterpartyService.findOneVisible(ctx, counterpartyId))) return undefined;
+        if (!(await this.counterpartyService.findOneVisible(ctx, counterpartyId, true)))
+            return undefined;
         return relations.length ? this.customerService.findOne(ctx, args.id, relations) : bare;
     }
 

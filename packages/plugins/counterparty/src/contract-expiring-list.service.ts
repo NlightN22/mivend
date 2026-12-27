@@ -113,7 +113,7 @@ export class ContractExpiringListService {
             .getRepository(ctx, Counterparty)
             .createQueryBuilder('c')
             .select('c.id::text');
-        await applyCounterpartyVisibilityScope(this.accessScope, ctx, visible);
+        await applyCounterpartyVisibilityScope(this.accessScope, ctx, visible, true);
         return this.connection
             .getRepository(ctx, Contract)
             .createQueryBuilder(EXPIRING_ALIAS)

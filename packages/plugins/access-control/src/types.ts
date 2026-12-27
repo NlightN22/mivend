@@ -12,6 +12,8 @@ export interface AccessScope {
     grantedManagerIds?: string[];
     // Subordinates of the viewer at any depth (administrator ids): READ visibility only, never a write right (#467).
     teamManagerIds?: string[];
+    // The team exceeded the ceiling: a clause that asks for the team is refused, never silently narrowed.
+    teamTooLarge?: true;
 }
 
 export const loggerCtx = 'AccessControlPlugin';

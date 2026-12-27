@@ -164,7 +164,7 @@ export class CounterpartyService {
         } = {},
     ): Promise<PaginatedList<Counterparty>> {
         assertCreditListAccess(ctx, options.filter, options.sort);
-        const qb = await this.visibleFilteredQb(ctx, options);
+        const qb = await this.visibleFilteredQb(ctx, options, true);
         applyCounterpartyFilterParameter(qb, options.filter);
         applyCounterpartySort(qb, options.sort);
         const totalItems = await qb.getCount();
@@ -174,7 +174,7 @@ export class CounterpartyService {
         return { items, totalItems };
     }
 
-    // withTeam: a caller whose write is scoped by the reporting hierarchy (territory membership) also sees the team's customers in a mutation (#467).
+    // withTeam: a read (list, card, picker) or a hierarchy-scoped write (territory membership) also sees the team's customers (#467); a write lookup never passes it.
     async visibleFilteredQb(
         ctx: RequestContext,
         filter: CounterpartyListFilter,
@@ -193,18 +193,23 @@ export class CounterpartyService {
     // The caller's visible erpIds as SQL for another plugin's own filter; null for scope 'all'.
     async visibleErpIdsSql(
         ctx: RequestContext,
+        withTeam = false,
     ): Promise<{ sql: string; params: Record<string, unknown> } | null> {
         if ((await this.accessScopeService.resolveCounterpartyScope(ctx)).kind === 'all')
             return null;
-        const qb = (await this.visibleFilteredQb(ctx, {})).select('c.erpId').orderBy();
+        const qb = (await this.visibleFilteredQb(ctx, {}, withTeam)).select('c.erpId').orderBy();
         return { sql: qb.getQuery(), params: qb.getParameters() };
     }
 
     // The caller's visible erpIds as a list for an external service; null for scope 'all', QueryTooLargeError over the ceiling.
-    async visibleErpIds(ctx: RequestContext, ceiling: number): Promise<string[] | null> {
+    async visibleErpIds(
+        ctx: RequestContext,
+        ceiling: number,
+        withTeam = false,
+    ): Promise<string[] | null> {
         if ((await this.accessScopeService.resolveCounterpartyScope(ctx)).kind === 'all')
             return null;
-        const qb = (await this.visibleFilteredQb(ctx, {}))
+        const qb = (await this.visibleFilteredQb(ctx, {}, withTeam))
             .select('c.erpId', 'erpId')
             .orderBy('c.erpId', 'ASC');
         return (await getRawManyBounded<{ erpId: string }>(qb, ceiling)).map(r => r.erpId);
@@ -213,18 +218,25 @@ export class CounterpartyService {
     // The caller's visible ids (as text, matching varchar foreign keys) as a subquery; null for scope 'all'.
     async visibleIdsSql(
         ctx: RequestContext,
+        withTeam = false,
     ): Promise<{ sql: string; params: Record<string, unknown> } | null> {
         if ((await this.accessScopeService.resolveCounterpartyScope(ctx)).kind === 'all')
             return null;
-        const qb = (await this.visibleFilteredQb(ctx, {})).select('CAST(c.id AS text)').orderBy();
+        const qb = (await this.visibleFilteredQb(ctx, {}, withTeam))
+            .select('CAST(c.id AS text)')
+            .orderBy();
         return { sql: qb.getQuery(), params: qb.getParameters() };
     }
 
     // The asked ids (numeric text) that the caller may see, in one query; hidden and unknown ids are absent.
-    async visibleIdsAmong(ctx: RequestContext, ids: readonly string[]): Promise<string[]> {
+    async visibleIdsAmong(
+        ctx: RequestContext,
+        ids: readonly string[],
+        withTeam = false,
+    ): Promise<string[]> {
         const numeric = ids.filter(id => /^[1-9]\d{0,8}$/.test(id)).map(Number);
         if (numeric.length === 0) return [];
-        const qb = (await this.visibleFilteredQb(ctx, {}))
+        const qb = (await this.visibleFilteredQb(ctx, {}, withTeam))
             .select('CAST(c.id AS text)', 'id')
             .orderBy()
             .andWhere('c.id IN (:...askedIds)', { askedIds: numeric });
@@ -250,21 +262,21 @@ export class CounterpartyService {
         highUsageCount: number;
     }> {
         let qb = this.baseVisibleQb(ctx);
-        qb = await this.applyVisibilityScope(ctx, qb);
+        qb = await this.applyVisibilityScope(ctx, qb, true);
         return summarizeCounterparties(qb);
     }
 
     // Dashboard "Unassigned clients" KPI: a real COUNT scoped by the caller's visibility
     async countUnassigned(ctx: RequestContext): Promise<number> {
         let qb = this.baseVisibleQb(ctx);
-        qb = await this.applyVisibilityScope(ctx, qb);
+        qb = await this.applyVisibilityScope(ctx, qb, true);
         return qb.orderBy().andWhere('c.assignedManagerId IS NULL').getCount();
     }
 
     // Explicit LIMIT top-N, never fetch-everything-then-slice
     async findHighUsage(ctx: RequestContext, limit: number): Promise<Counterparty[]> {
         let qb = this.baseVisibleQb(ctx);
-        qb = await this.applyVisibilityScope(ctx, qb);
+        qb = await this.applyVisibilityScope(ctx, qb, true);
         return selectHighUsage(qb, limit);
     }
 

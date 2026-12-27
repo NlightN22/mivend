@@ -90,6 +90,7 @@ describe('PaymentVisibilityService', () => {
             scope,
             'proformaInvoice',
             'counterparty',
+            true,
         );
     });
 

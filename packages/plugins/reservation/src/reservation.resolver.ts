@@ -32,7 +32,7 @@ export class ReservationResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID },
     ): Promise<Reservation[]> {
-        await this.accessService.findVisibleOrder(ctx, args.orderId);
+        await this.accessService.findVisibleOrder(ctx, args.orderId, true);
         return this.reservationService.findForOrder(ctx, args.orderId);
     }
 
@@ -54,7 +54,7 @@ export class ReservationResolver {
         if (args.orderId == null) {
             return this.availabilityService.getAvailableToPromise(ctx, args.productVariantId);
         }
-        const order = await this.accessService.findVisibleOrder(ctx, args.orderId);
+        const order = await this.accessService.findVisibleOrder(ctx, args.orderId, true);
         const reservable = await this.availabilityService.getReservableBatch(
             ctx,
             [args.productVariantId],

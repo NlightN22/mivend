@@ -34,7 +34,7 @@ export class ContractLimitContextService {
     ) {}
 
     async forContract(ctx: RequestContext, contractId: string): Promise<LimitChangeContext> {
-        const contract = await this.edits.findVisible(ctx, contractId);
+        const contract = await this.edits.findVisible(ctx, contractId, true);
         if (!contract) throw new UserInputError('Contract not found');
         const counterparty = await this.edits.writableCounterparty(ctx, contract.counterpartyId);
         const currency = contract.currency

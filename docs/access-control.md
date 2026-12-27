@@ -912,38 +912,35 @@ Admin `discountSetups` / `discountSetupCounts` (`price-entry`, `Permission.ReadC
 
 A setup bound to a price type the caller cannot see (`PriceTypeAccessService.allowedCodes`) is neither listed nor counted. Pinned by `discount-setup-list.int.test.ts` and `access/discount-setup`.
 
-### Where scope depends on the kind of request (audit 2026-12-22)
+### The reporting team is part of the scope, the clause names read or write (#522)
 
-Incident: a department head created a partner for a subordinate of another department and the read-back inside the same
-mutation saw the head only himself. Root cause: the reporting team is loaded only when `withTeam || isReadRequest(ctx)`
-(`access-control/src/access-scope.service.ts:275`), and `isReadRequest` parses the GraphQL body of the request
-(`read-operation.ts:24`). The team is therefore a property of the request, not of the person, and every mutation that
-reads back must remember to opt in. Places that depend on it:
-| Partner owner is not part of the counterparty scope (`access-scope.service.ts:161-202` `applyOwnCounterpartyFilter` and `managerClause`, used by `counterparty/src/counterparty-visibility.ts:7-32`, `counterparty.service.ts:176-241`; the owner SQL lives in `shared/src/partner-owner-sql.ts:6-18`) | The owner of a partner whose counterparty has no assigned manager cannot start an acting session, place orders for it or attach a signed document to its contract (`acting-session.service.ts` start, `contract-file.service.ts:73-80`); each such place needs its own owner clause. Reported by the contract-documents session (F3, F6). |
+The team is a property of the person, never of the request. `AccessScope.teamManagerIds` is loaded for every
+department-kind scope (bounded by the 5000 ceiling, one memoized load per request and resource); the old request
+sniffing (`isReadRequest`, `withTeam` on the resolvers) is gone. A team over the ceiling sets `teamTooLarge` and a
+clause that asks for the team throws `QueryTooLargeError`; it never narrows silently.
 
-| Where | What depends on the request kind |
-| --- | --- |
-| `access-scope.service.ts:275`, `:245` | Team loaded for a read request or `withTeam`; the memo key includes `withTeam`, so one request can hold two different scopes for the same user and resource. |
-| `read-operation.ts:24` | A `GET ?query=`, a job, a consumer, a batched request with a mutation among queries get no team (documented, fail closed). |
-| `access-scope.service.ts:218-225` | A team over the 5000 bound silently narrows to the branch rule (warning only); a head with a large area loses sight without an error. |
-| Explicit opt-ins: `partners/src/partner-write.service.ts:40`, `partner-site-link.service.ts:88`, `partner-scope.service.ts:77`, `rebate/src/rebate-visibility.service.ts:19`, territory member add/fill (`visibleFilteredQb(..., true)`) | Each write that reads back must pass `true`; a new one that forgets sees a team-less scope with no error. |
-| Parallel team loaders that bypass `AccessScopeService`: `partner-scope.service.ts:36`, `access-control/src/team-administrator.service.ts:39`, `settlement/src/manager-card.service.ts:66`, `territories/src/territory-scope.service.ts:32`, `sales-planning/src/sales-plan-scope.service.ts:77`, `analytics/src/order-analytics/order-analytics-scope.service.ts:51`, `rebate/src/rebate-client-application.ts:29` | Each decides itself which scope kinds get the team and whether a mutation does; there is no single function. |
-| Scope kind is named `department` but gates on branch, the caller and (for reads) the team (`access-scope.service.ts:76`); `departmentId` still decides in `team-directory.service.ts:232` (name visibility) and `territories/src/territory-unassigned-feed.service.ts:53` (unassigned feed) | Naming and two remaining department rules against "the hierarchy is the axis" (reporting-hierarchy rule). |
+What changed is where the read/write difference lives: in the clause each gate applies.
+`managerClause(scope, alias, param, withTeam)` defaults to `withTeam = false` (fail closed). A list, card, count,
+picker or other read passes `true`; every lookup that precedes a write on a customer, order or document keeps the
+default. Order lookups: `buildReadableOrdersQuery` (reads) versus `buildVisibleOrdersQuery` (default, writes);
+customer lookups: `findOneVisible(ctx, id, true)` for reads. A read inside a mutation that reads back what it wrote
+(partner create, site link, territory member fill) passes `true` and so sees the same rows as the list.
+`assertCounterpartyWritable` never reads the team. Guards: `team-write-lookup-guard.test.ts` lists the write
+lookups and fails if one asks for the team; the `counterparty-team-visibility` and `order-scope-join` integration
+tests prove the default lookup does not find a subordinate's customer or order in a query, a mutation or a job.
 
-Recommendation (issue #522): make the team part of the scope always, never of the request. `AccessScope` carries
-`teamManagerIds` for every non-`all` scope (bounded, memoized per request, an over-bound team is an explicit error or an
-explicit flag, never a silent narrowing); remove `isReadRequest` and `withTeam`. The read-versus-write difference moves
-out of the scope and into the clause each gate applies, named per resource: counterparty, order and document writes use
-the clause without the team (unchanged: the hierarchy never grants a write on them, `assertCounterpartyWritable` and the
-other counterparty write gates must not read `teamManagerIds`); partner, rebate and territory-member writes are scoped by
-the reporting subtree and use the clause with the team (#467, #470). `managerClause` splits into a read clause (branch,
-own, granted, team) and a write clause without the team, and every gate names which one it uses. The opposite risk is
-part of the change: once the team is always in `AccessScope`, a regression test must prove that a head with a
-cross-department subordinate still gets Forbidden on writing the subordinate's customer, as the partner-create-team
-integration test does today for the partner side. A mutation reading back what it just wrote then sees the same rows
-as the list does. The parallel loaders above become callers of the one function. Until then, a mutation that reads back
-a row owned by a subordinate needs the opt-in and a test of the head-and-cross-department-subordinate shape (access
-matrix).
+Still on their own loaders (next step of #522): `partner-scope.service.ts`, `team-administrator.service.ts`,
+`settlement/src/manager-card.service.ts`, `territories/src/territory-scope.service.ts`,
+`sales-planning/src/sales-plan-scope.service.ts`, `analytics/src/order-analytics/order-analytics-scope.service.ts`,
+`rebate/src/rebate-client-application.ts`, `territories/src/fading/fading-team-filter.ts`. The scope kind named
+`department` still gates on the branch; `departmentId` still decides in `team-directory.service.ts` (name visibility)
+and `territory-unassigned-feed.service.ts` (unassigned feed).
+
+Open, unchanged by this step: the partner owner is not part of the counterparty scope
+(`applyOwnCounterpartyFilter` and `managerClause`, owner SQL in `shared/src/partner-owner-sql.ts`). The owner of a
+partner whose counterparty has no assigned manager cannot start an acting session, place orders for it or attach a
+signed document to its contract (`acting-session.service.ts`, `contract-file.service.ts`); each such place needs its own
+owner clause.
 
 ## Layer 4: field-level redaction
 

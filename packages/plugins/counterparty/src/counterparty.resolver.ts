@@ -235,7 +235,7 @@ export class CounterpartyResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { id: string },
     ): Promise<Counterparty | null> {
-        return this.counterpartyService.findOneVisible(ctx, args.id);
+        return this.counterpartyService.findOneVisible(ctx, args.id, true);
     }
 
     // Computing credit totals via plain SQL aggregate would bypass the ReadCounterpartyCredit gate.

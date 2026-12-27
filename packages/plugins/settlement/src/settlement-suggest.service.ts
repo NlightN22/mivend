@@ -35,7 +35,7 @@ export class SettlementSuggestService {
         const text = settlementSuggestPrefix(prefix);
         const take = clampSuggestLimit(limit);
         if (field === 'contract') return this.suggestContracts(ctx, spec, text, take);
-        const visible = await this.counterparties.visibleErpIdsSql(ctx);
+        const visible = await this.counterparties.visibleErpIdsSql(ctx, true);
         const qb = this.sourceQuery(ctx, field, visible);
         applySuggest(qb, spec, text);
         const rows = await qb
@@ -55,7 +55,7 @@ export class SettlementSuggestService {
             .getRepository(ctx, SettlementDocument)
             .manager.createQueryBuilder()
             .from('contract', 'k');
-        const visible = await this.counterparties.visibleIdsSql(ctx);
+        const visible = await this.counterparties.visibleIdsSql(ctx, true);
         if (visible) qb.andWhere(`"k"."counterpartyId" IN (${visible.sql})`, visible.params);
         applySuggest(qb, spec, text);
         const rows = await qb

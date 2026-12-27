@@ -20,14 +20,14 @@ export class RebateVisibilityService {
 
     // Null: every partner. Empty: none.
     async ownerIds(ctx: RequestContext): Promise<string[] | null> {
-        const scope = await this.accessScope.resolvePartnerScope(ctx, true);
+        const scope = await this.accessScope.resolvePartnerScope(ctx);
         if (scope.kind === 'all') return null;
         if (scope.kind === 'linked') return [];
         return this.accessScope.myTeamAdministratorIds(ctx);
     }
 
     async reach(ctx: RequestContext): Promise<PartnerReach> {
-        const scope = await this.accessScope.resolvePartnerScope(ctx, true);
+        const scope = await this.accessScope.resolvePartnerScope(ctx);
         if (scope.kind === 'all') return REACH_ALL;
         if (scope.kind === 'linked')
             return {

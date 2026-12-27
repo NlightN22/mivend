@@ -45,7 +45,7 @@ export class PartnerTaxIdWorklistService {
             skip?: number | null;
         },
     ): Promise<{ items: TaxIdDefectDto[]; totalItems: number }> {
-        const qb = (await this.counterparties.visibleFilteredQb(ctx, {})).andWhere(
+        const qb = (await this.counterparties.visibleFilteredQb(ctx, {}, true)).andWhere(
             `NOT (${VALID_TAX_ID_SQL})`,
         );
         applyCounterpartyFilterParameter(qb, args.filter ?? undefined);

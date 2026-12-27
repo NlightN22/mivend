@@ -41,7 +41,7 @@ export class CreditTermRequestListService {
             .getRepository(ctx, Counterparty)
             .createQueryBuilder('c')
             .select('c."erpId"');
-        await applyCounterpartyVisibilityScope(this.accessScope, ctx, visible);
+        await applyCounterpartyVisibilityScope(this.accessScope, ctx, visible, true);
         const qb = this.connection
             .getRepository(ctx, CreditTermRequest)
             .createQueryBuilder(CREDIT_TERM_ALIAS)

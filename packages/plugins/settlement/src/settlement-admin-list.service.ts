@@ -136,7 +136,7 @@ export class SettlementAdminListService {
             .andWhere(
                 `${CATEGORY_LIST_SQL} NOT IN (${INTERNAL_CATEGORIES.map(c => `'${c}'`).join(', ')})`,
             );
-        const visible = await this.counterparties.visibleErpIdsSql(ctx);
+        const visible = await this.counterparties.visibleErpIdsSql(ctx, true);
         if (visible) qb.andWhere(`"e"."counterpartyErpId" IN (${visible.sql})`, visible.params);
         if (counterpartyId) {
             qb.andWhere('"counterparty"."id" = :setCounterpartyId', {

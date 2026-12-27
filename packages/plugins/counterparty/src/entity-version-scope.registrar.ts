@@ -31,7 +31,9 @@ export class EntityVersionScopeRegistrar implements OnApplicationBootstrap {
     }
 
     private async visibleCounterparties(ctx: RequestContext, ids: string[]): Promise<Set<string>> {
-        const rows = await Promise.all(ids.map(id => this.counterparties.findOneVisible(ctx, id)));
+        const rows = await Promise.all(
+            ids.map(id => this.counterparties.findOneVisible(ctx, id, true)),
+        );
         return new Set(ids.filter((_, i) => rows[i]));
     }
 

@@ -44,7 +44,7 @@ export class CounterpartySearchProvider implements OnApplicationBootstrap {
     }
 
     async search(ctx: RequestContext, term: string, limit: number): Promise<GlobalSearchHit[]> {
-        const qb = await this.counterparties.visibleFilteredQb(ctx, {});
+        const qb = await this.counterparties.visibleFilteredQb(ctx, {}, true);
         if (this.narrowing && ctx.userHasPermissions([this.narrowing.permission]))
             await this.narrowing.apply(ctx, qb);
         const rows = await qb

@@ -38,7 +38,7 @@ function build(visible: boolean): BuildResult {
             },
         }),
     };
-    const visibility = { buildVisibleOrdersQuery: async () => qb };
+    const visibility = { buildReadableOrdersQuery: async () => qb };
     const service = new OrderLineShortfallService(connection as never, visibility as never);
     return { service, find };
 }

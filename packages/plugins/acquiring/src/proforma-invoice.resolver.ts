@@ -78,7 +78,7 @@ export class ProformaInvoiceAdminResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: string },
     ): Promise<ProformaInvoice[]> {
-        const qb = await this.orderVisibility.buildVisibleOrdersQuery(ctx);
+        const qb = await this.orderVisibility.buildReadableOrdersQuery(ctx);
         const visible = await qb
             .andWhere(`${qb.alias}.id = :orderId`, { orderId: args.orderId })
             .getOne();

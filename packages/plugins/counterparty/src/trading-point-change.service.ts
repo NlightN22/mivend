@@ -24,7 +24,7 @@ export class TradingPointChangeService {
             .getRepository(ctx, TradingPointChange)
             .createQueryBuilder('c')
             .where('c.status = :status', { status: 'pending' });
-        const visible = await this.counterparties.visibleErpIdsSql(ctx);
+        const visible = await this.counterparties.visibleErpIdsSql(ctx, true);
         if (visible) {
             qb.andWhere(
                 `c."counterpartyId" IN (SELECT cp.id::varchar FROM counterparty cp WHERE cp."erpId" IN (${visible.sql}))`,

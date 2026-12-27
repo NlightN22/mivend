@@ -27,7 +27,10 @@ function visibleQuery(rows: unknown[]): VisibleQueryResult {
 }
 
 function serviceWith(qb: ReturnType<typeof visibleQuery>): CreditFlagService {
-    return new CreditFlagService({} as never, { buildVisibleOrdersQuery: async () => qb } as never);
+    return new CreditFlagService(
+        {} as never,
+        { buildReadableOrdersQuery: async () => qb } as never,
+    );
 }
 
 describe('CreditFlagService.flaggedCounterpartyIds', () => {

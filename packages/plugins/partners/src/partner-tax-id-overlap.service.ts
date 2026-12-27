@@ -75,7 +75,7 @@ export class PartnerTaxIdOverlapService {
     // Open links of counterparties the caller sees, to live partners in the caller's scope.
     private async overlapQuery(ctx: RequestContext): Promise<SelectQueryBuilder<Counterparty>> {
         const scope = await this.scopes.resolve(ctx);
-        const qb = (await this.counterpartyService.visibleFilteredQb(ctx, {}))
+        const qb = (await this.counterpartyService.visibleFilteredQb(ctx, {}, true))
             .innerJoin(
                 PartnerCounterparty,
                 'l',

@@ -159,7 +159,7 @@ export class DiscountSetupListService {
         return {
             ...extra,
             now: new Date(),
-            visible: await this.counterparties.visibleErpIdsSql(ctx),
+            visible: await this.counterparties.visibleErpIdsSql(ctx, true),
             allowedPriceTypeCodes: await this.priceTypeAccess.allowedCodes(ctx),
         };
     }

@@ -43,30 +43,40 @@ describe('reporting team in the counterparty scope (#467)', () => {
         expect(scope.teamManagerIds).toEqual(['7', '9']);
     });
 
-    it('a team over the bound falls back to the branch rule instead of failing the read', async () => {
+    it('a team over the bound is flagged, and a clause that asks for the team is refused', async () => {
         const { service, teamLookup } = build('department', []);
         teamLookup.mockRejectedValue(new QueryTooLargeError(5000));
         const scope = await service.resolveCounterpartyScope(ctx);
         expect(scope.kind).toBe('department');
         expect(scope.teamManagerIds).toBeUndefined();
+        expect(scope.teamTooLarge).toBe(true);
+        expect(() => service.managerClause(scope, 'c', 'visibleManagerIds', true)).toThrow(
+            QueryTooLargeError,
+        );
+        expect(service.managerClause(scope, 'c')).not.toBeNull();
     });
 
-    it('a mutation, a batch with a mutation, a bad document or a job gets no team', async () => {
+    it('the team is a property of the person: any kind of request gets it, in one memoized load', async () => {
         const { service, teamLookup } = build('department', ['5', '7']);
         const cases = [
             requestOf('mutation M { confirmOrder(id: 1) { id } }'),
             requestOf('query Q { a } mutation M { b }'),
             requestOf('{ not graphql'),
             requestOf(),
-            {
-                activeUserId: 'user-1',
-                req: { body: [{ query: '{ a }' }, { query: 'mutation { b }' }] },
-            },
-        ] as unknown as RequestContext[];
+        ];
         for (const c of cases) {
-            expect((await service.resolveCounterpartyScope(c)).teamManagerIds).toBeUndefined();
+            expect((await service.resolveCounterpartyScope(c)).teamManagerIds).toEqual(['7']);
+            expect((await service.resolvePartnerScope(c)).teamManagerIds).toEqual(['7']);
         }
-        expect(teamLookup).not.toHaveBeenCalled();
+        expect(teamLookup).toHaveBeenCalledTimes(cases.length * 2);
+    });
+
+    it('the memo holds one scope per resource and request', async () => {
+        const { service, teamLookup } = build('department', ['5', '7']);
+        const a = await service.resolveCounterpartyScope(ctx);
+        const b = await service.resolveCounterpartyScope(ctx);
+        expect(a).toBe(b);
+        expect(teamLookup).toHaveBeenCalledTimes(1);
     });
 
     it('own and all scopes do not read the team', async () => {
@@ -81,7 +91,7 @@ describe('reporting team in the counterparty scope (#467)', () => {
         const { service } = build('department', ['5']);
         const scope = await service.resolveCounterpartyScope(ctx);
         expect(scope.teamManagerIds).toBeUndefined();
-        expect(service.managerClause(scope, 'c')).toEqual({
+        expect(service.managerClause(scope, 'c', 'visibleManagerIds', true)).toEqual({
             sql: 'c."assignedManagerId" IN (:...visibleManagerIds)',
             params: { visibleManagerIds: ['5'] },
         });
@@ -98,7 +108,7 @@ describe('managerClause with a team', () => {
             grantedManagerIds: ['8'],
             teamManagerIds: ['7', '9'],
         } as AccessScope;
-        expect(service.managerClause(scope, 'c')).toEqual({
+        expect(service.managerClause(scope, 'c', 'visibleManagerIds', true)).toEqual({
             sql: '(c."assignedManagerId" IN (:...visibleManagerIds) OR c."assignedManagerId" = ANY(:visibleManagerIdsTeam))',
             params: { visibleManagerIds: ['5', '8'], visibleManagerIdsTeam: ['7', '9'] },
         });
@@ -109,14 +119,33 @@ describe('managerClause with a team', () => {
             service.managerClause(
                 { kind: 'department', teamManagerIds: ['7'] } as AccessScope,
                 'c',
+                'visibleManagerIds',
+                true,
             ),
         ).toEqual({
             sql: 'c."assignedManagerId" = ANY(:visibleManagerIdsTeam)',
             params: { visibleManagerIdsTeam: ['7'] },
         });
         expect(
-            service.managerClause({ kind: 'department', teamManagerIds: [] } as AccessScope, 'c'),
+            service.managerClause(
+                { kind: 'department', teamManagerIds: [] } as AccessScope,
+                'c',
+                'visibleManagerIds',
+                true,
+            ),
         ).toBeNull();
+    });
+
+    it('without withTeam the clause never carries the team: the write-lookup default', () => {
+        expect(
+            service.managerClause(
+                { kind: 'department', administratorId: 5, teamManagerIds: ['7'] } as AccessScope,
+                'c',
+            ),
+        ).toEqual({
+            sql: 'c."assignedManagerId" IN (:...visibleManagerIds)',
+            params: { visibleManagerIds: ['5'] },
+        });
     });
 });
 

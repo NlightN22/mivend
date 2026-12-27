@@ -10,7 +10,7 @@ export async function applyCounterpartyVisibilityScope(
     qb: SelectQueryBuilder<Counterparty>,
     withTeam = false,
 ): Promise<SelectQueryBuilder<Counterparty>> {
-    const scope = await accessScopeService.resolveCounterpartyScope(ctx, withTeam);
+    const scope = await accessScopeService.resolveCounterpartyScope(ctx);
     switch (scope.kind) {
         case 'own':
             accessScopeService.applyOwnCounterpartyFilter(qb, 'c', scope);
@@ -18,7 +18,12 @@ export async function applyCounterpartyVisibilityScope(
         case 'department': {
             // Only Branch gates visibility (never departmentId); no IS NULL carve-out, so unassigned rows are denied.
             // Union with the caller's own and granted managers' clients (#123).
-            const managers = accessScopeService.managerClause(scope, 'c');
+            const managers = accessScopeService.managerClause(
+                scope,
+                'c',
+                'visibleManagerIds',
+                withTeam,
+            );
             qb.andWhere(`(c.branchId = :scopeBranch${managers ? ` OR ${managers.sql}` : ''})`, {
                 scopeBranch: scope.branchId ?? null,
                 ...managers?.params,

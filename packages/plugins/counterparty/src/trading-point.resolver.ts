@@ -210,7 +210,8 @@ export class TradingPointAdminResolver {
     ): Promise<TradingPoint | null> {
         const point = await this.tradingPointService.findById(ctx, args.id);
         if (!point) return null;
-        if (await this.counterpartyService.findOneVisible(ctx, point.counterpartyId)) return point;
+        if (await this.counterpartyService.findOneVisible(ctx, point.counterpartyId, true))
+            return point;
         const scope = await this.accessScopeService.resolveCounterpartyScope(ctx);
         if (scope.kind !== 'department' || !scope.branchId) return null;
         const branchId = await this.tradingPointService.resolveServicingBranchId(ctx, point);

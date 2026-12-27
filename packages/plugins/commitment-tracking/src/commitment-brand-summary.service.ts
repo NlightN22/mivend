@@ -39,7 +39,7 @@ export class CommitmentBrandSummaryService {
         now: Date = new Date(),
     ): Promise<BrandCommitmentSummary[]> {
         const id = String(counterpartyId);
-        const visible = await this.counterparties.visibleIdsAmong(ctx, [id]);
+        const visible = await this.counterparties.visibleIdsAmong(ctx, [id], true);
         if (visible.length === 0) return [];
         const rows = await ctxQueryBounded<BrandCommitmentRow>(
             this.connection,

@@ -39,7 +39,7 @@ export class ScopeVisibility {
     }
 
     async counterparty(ctx: RequestContext, idColumn: string): Promise<Narrowing | null> {
-        const visible = await this.counterparties.visibleIdsSql(ctx);
+        const visible = await this.counterparties.visibleIdsSql(ctx, true);
         return visible
             ? { sql: `${idColumn}::text IN (${visible.sql})`, params: visible.params }
             : null;

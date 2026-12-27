@@ -38,7 +38,7 @@ export class PriceTypeGapService {
         ctx: RequestContext,
         options?: { take?: number; skip?: number; search?: string },
     ): Promise<PaginatedList<PriceTypeGapRow>> {
-        const qb = await this.counterpartyService.visibleFilteredQb(ctx, {});
+        const qb = await this.counterpartyService.visibleFilteredQb(ctx, {}, true);
         qb.andWhere('c.isActive = true')
             .andWhere(PORTAL_COUNTERPARTY_SQL)
             .andWhere(UNRESOLVED_PRICE_TYPE_SQL);

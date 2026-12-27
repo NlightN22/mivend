@@ -71,6 +71,7 @@ export class PaymentVisibilityService {
             scope,
             'proformaInvoice',
             'counterparty',
+            true,
         );
         applyListFilter(qb, options?.filter);
 
@@ -107,6 +108,7 @@ export class PaymentVisibilityService {
             scope,
             'proformaInvoice',
             'counterparty',
+            true,
         );
         const { entities, raw } = await qb
             .addSelect('proformaInvoice.counterpartyId', 'proformaInvoice_counterpartyId')

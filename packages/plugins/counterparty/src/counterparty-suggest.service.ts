@@ -38,7 +38,7 @@ export class CounterpartySuggestService {
         const spec = group ? counterpartyGroupSuggestSpec(field) : counterpartySuggestSpec(field);
         const text = counterpartySuggestPrefix(prefix);
         const take = clampSuggestLimit(limit);
-        const qb = await this.counterparties.visibleFilteredQb(ctx, {});
+        const qb = await this.counterparties.visibleFilteredQb(ctx, {}, true);
         if (group) return suggestGroupTokens(qb, text, take);
         applySuggest(qb, spec, text);
         const rows = await qb
@@ -49,7 +49,7 @@ export class CounterpartySuggestService {
 
     // The managers the caller's visible counterparties really have, named like the list names them (administrator, else ERP user, else the id).
     async managerOptions(ctx: RequestContext): Promise<CounterpartyManagerOption[]> {
-        const qb = (await this.counterparties.visibleFilteredQb(ctx, {}))
+        const qb = (await this.counterparties.visibleFilteredQb(ctx, {}, true))
             .select('c.managerErpId', 'erpId')
             .addSelect(
                 `COALESCE((SELECT NULLIF(trim(concat_ws(' ', a."firstName", a."lastName")), '') FROM administrator a

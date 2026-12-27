@@ -138,7 +138,7 @@ export class OrderAnalyticsEntityNamesService {
         limit: number,
         exact: boolean,
     ): Promise<NamedEntity[]> {
-        const qb = await this.counterparties.visibleFilteredQb(ctx, {});
+        const qb = await this.counterparties.visibleFilteredQb(ctx, {}, true);
         qb.andWhere("c.erpId IS NOT NULL AND c.erpId <> ''");
         const rows = await narrowByName(qb, CUSTOMER, term, exact).limit(limit).getMany();
         return rows.map(c => ({ erpId: c.erpId as string, name: c.shortName || c.legalName }));
@@ -151,7 +151,7 @@ export class OrderAnalyticsEntityNamesService {
         exact: boolean,
     ): Promise<NamedEntity[]> {
         const qb = this.connection.getRepository(ctx, TradingPoint).createQueryBuilder('t');
-        const visible = await this.counterparties.visibleIdsSql(ctx);
+        const visible = await this.counterparties.visibleIdsSql(ctx, true);
         if (visible) qb.andWhere(`t.counterpartyId IN (${visible.sql})`, visible.params);
         const rows = await narrowByName(qb, POINT, term, exact).limit(limit).getMany();
         return rows.map(t => ({ erpId: t.erpId, name: t.name }));
@@ -164,7 +164,7 @@ export class OrderAnalyticsEntityNamesService {
         exact: boolean,
     ): Promise<NamedEntity[]> {
         const qb = this.connection.getRepository(ctx, Contract).createQueryBuilder('k');
-        const visible = await this.counterparties.visibleIdsSql(ctx);
+        const visible = await this.counterparties.visibleIdsSql(ctx, true);
         if (visible) qb.andWhere(`k.counterpartyId IN (${visible.sql})`, visible.params);
         const rows = await narrowByName(qb, CONTRACT, term, exact).limit(limit).getMany();
         return rows.flatMap(k => (k.erpId ? [{ erpId: k.erpId, name: k.name as string }] : []));

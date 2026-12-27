@@ -47,7 +47,7 @@ export class PartnerUnmanagedWorklistService {
         const scope = await this.scopes.resolve(ctx);
         // "Has no manager" is an owner fact, which a linked caller does not get.
         if (!scope.all && scope.administratorIds.length === 0) return { items: [], totalItems: 0 };
-        const visible = await this.counterparties.visibleIdsSql(ctx);
+        const visible = await this.counterparties.visibleIdsSql(ctx, true);
         const seen = visible ? ` AND "l"."counterpartyId"::text IN (${visible.sql})` : '';
         const open = `"l"."partnerId" = "p"."id" AND "l"."validTo" IS NULL${seen}`;
         const openLinks = `FROM "partner_counterparty" "l" WHERE ${open}`;

@@ -135,8 +135,10 @@ const oldIds = async (where: string, params: unknown[]): Promise<string[]> => {
     return rows.map(r => String(r.id));
 };
 
-const newIds = async (): Promise<string[]> => {
-    const qb = await visibility.buildVisibleOrdersQuery(ctx);
+const newIds = async (withTeam = true): Promise<string[]> => {
+    const qb = withTeam
+        ? await visibility.buildReadableOrdersQuery(ctx)
+        : await visibility.buildVisibleOrdersQuery(ctx);
     const rows = await qb
         .select('"order"."id"', 'id')
         .orderBy('"order"."id"')
@@ -160,6 +162,21 @@ describe('order scope joins the trading point instead of a per-order subplan (re
         expect(actual).toEqual(expected);
         expect(actual.length).toBeGreaterThan(1000);
         expect(actual.length).toBeLessThan(ORDERS / 2);
+    });
+
+    it('the lookup before a write ignores the team: branch and own clients only (#522)', async () => {
+        scope = {
+            kind: 'department',
+            branchId: 'branch-1',
+            administratorId: '7',
+            teamManagerIds: ['10', '11', '12'],
+        } as AccessScope;
+        const withoutTeam = await oldIds(
+            `(${OLD_BRANCH} = $1 OR cp."assignedManagerId" IN ('7'))`,
+            ['branch-1'],
+        );
+        expect(await newIds(false)).toEqual(withoutTeam);
+        expect((await newIds(true)).length).toBeGreaterThan(withoutTeam.length);
     });
 
     it('a department scope without managers uses the branch alone, hiding unresolved branches', async () => {

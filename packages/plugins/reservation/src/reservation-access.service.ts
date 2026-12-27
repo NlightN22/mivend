@@ -8,8 +8,11 @@ import { OrderVisibilityService } from '@mivend/plugin-erp-order';
 export class ReservationAccessService {
     constructor(private readonly visibility: OrderVisibilityService) {}
 
-    async findVisibleOrder(ctx: RequestContext, orderId: ID): Promise<Order> {
-        const qb = await this.visibility.buildVisibleOrdersQuery(ctx);
+    // withTeam: a read also sees the reporting team's orders; a lookup before a write never passes it (#522).
+    async findVisibleOrder(ctx: RequestContext, orderId: ID, withTeam = false): Promise<Order> {
+        const qb = withTeam
+            ? await this.visibility.buildReadableOrdersQuery(ctx)
+            : await this.visibility.buildVisibleOrdersQuery(ctx);
         const order = await qb.andWhere(`${qb.alias}.id = :orderId`, { orderId }).getOne();
         if (!order) throw new UserInputError('Order not found');
         return order;

@@ -24,7 +24,7 @@ export class RetroBonusOrderService {
         });
         const counterpartyId = order?.customFields.counterpartyId;
         if (!order || !counterpartyId) return NONE;
-        const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId);
+        const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId, true);
         if (!counterparty) return NONE;
         const rules = await this.rules.findForCounterparty(ctx, counterparty.erpId);
         if (rules.length === 0) return NONE;

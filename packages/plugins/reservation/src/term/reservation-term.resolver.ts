@@ -37,7 +37,7 @@ export class ReservationTermResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID },
     ): Promise<ReservationTermRequest[]> {
-        await this.access.findVisibleOrder(ctx, args.orderId);
+        await this.access.findVisibleOrder(ctx, args.orderId, true);
         return this.terms.findForOrder(ctx, args.orderId);
     }
 

@@ -91,7 +91,7 @@ export class DocumentsService {
         counterpartyId?: ID,
     ): Promise<SelectQueryBuilder<Document>> {
         const qb = this.connection.getRepository(ctx, Document).createQueryBuilder('document');
-        const visible = await this.counterpartyService.visibleIdsSql(ctx);
+        const visible = await this.counterpartyService.visibleIdsSql(ctx, true);
         if (visible) {
             qb.where(`document.counterpartyId IN (${visible.sql})`, visible.params);
         }

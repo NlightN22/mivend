@@ -73,7 +73,7 @@ export class PartnerNotReadyWorklistService {
         ctx: RequestContext,
         args: NotReadyArgs,
     ): Promise<{ items: NotReadyCounterpartyDto[]; totalItems: number }> {
-        const qb = (await this.counterparties.visibleFilteredQb(ctx, {}))
+        const qb = (await this.counterparties.visibleFilteredQb(ctx, {}, true))
             .andWhere('c."isActive" = true')
             .andWhere(reasonSql(args.reason));
         applyCounterpartyFilterParameter(qb, args.filter ?? undefined);

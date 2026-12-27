@@ -36,7 +36,7 @@ export class PartnerCandidateService {
         ctx: RequestContext,
         args: { search?: string | null; counterpartyId?: number | null },
     ): Promise<PartnerCandidateDto[]> {
-        const qb = (await this.counterparties.visibleFilteredQb(ctx, {}))
+        const qb = (await this.counterparties.visibleFilteredQb(ctx, {}, true))
             .leftJoin(
                 PartnerCounterparty,
                 'l',

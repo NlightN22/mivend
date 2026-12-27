@@ -61,7 +61,7 @@ export class PartnerReadService {
         assertPartnerListAccess(ctx, options?.filter ?? undefined, options?.sort ?? undefined);
         const scope = await this.scopes.resolve(ctx);
         const qb = await this.baseQuery(ctx, scope);
-        const visible = await this.counterpartyService.visibleIdsSql(ctx);
+        const visible = await this.counterpartyService.visibleIdsSql(ctx, true);
         qb.setParameter(LEDGER_CODES_PARAM, currencyCodesOf(ctx.channel.defaultCurrencyCode));
         applyPartnerFilter(qb, options?.filter ?? undefined, visible, scope.linked);
         const totalItems = await qb.getCount();
@@ -223,7 +223,7 @@ export class PartnerReadService {
 
     // Links are joined to the counterparties the caller may see; a count shows visible ones only.
     private async openLinks(ctx: RequestContext): Promise<SelectQueryBuilder<Counterparty>> {
-        return (await this.counterpartyService.visibleFilteredQb(ctx, {})).innerJoin(
+        return (await this.counterpartyService.visibleFilteredQb(ctx, {}, true)).innerJoin(
             PartnerCounterparty,
             'l',
             '"l"."counterpartyId" = "c"."id" AND "l"."validTo" IS NULL',
@@ -270,7 +270,7 @@ export class PartnerReadService {
             .where('"p"."retiredIntoPartnerId" IS NULL');
         if (scope.all) return qb;
         if (scope.linked) {
-            const visible = await this.counterpartyService.visibleIdsSql(ctx);
+            const visible = await this.counterpartyService.visibleIdsSql(ctx, true);
             return qb.andWhere(linkedPartnerSql('"p"."id"', visible), visible?.params ?? {});
         }
         return scope.administratorIds.length
@@ -337,7 +337,7 @@ export class PartnerReadService {
         const money = canReadPartnerFigures(ctx);
         const places = canReadPartnerTerritories(ctx);
         if (!money && !places) return new Map();
-        const visible = await this.counterpartyService.visibleIdsSql(ctx);
+        const visible = await this.counterpartyService.visibleIdsSql(ctx, true);
         const qb = this.connection
             .getRepository(ctx, Partner)
             .createQueryBuilder('p')

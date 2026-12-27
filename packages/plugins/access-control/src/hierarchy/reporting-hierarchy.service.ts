@@ -6,7 +6,7 @@ import { ctxQueryBounded } from 'shared';
 import { ACCOUNT_HEADS_SQL, TEAM_SQL } from './hierarchy-sql';
 import { effectiveEdges, ReportingGraph, type ReportingRow } from './reporting-graph';
 
-const TEAM_CEILING = 5_000;
+export const TEAM_CEILING = 5_000;
 // The graph reads inactive rows too, to walk through them.
 const ROW_CEILING = 20_000;
 

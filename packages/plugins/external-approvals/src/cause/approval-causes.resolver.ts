@@ -19,7 +19,7 @@ export class ApprovalCausesResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID },
     ): Promise<RemainingCause[]> {
-        const qb = await this.visibility.buildVisibleOrdersQuery(ctx);
+        const qb = await this.visibility.buildReadableOrdersQuery(ctx);
         const order = await qb
             .andWhere(`${qb.alias}.id = :orderId`, { orderId: args.orderId })
             .getOne();

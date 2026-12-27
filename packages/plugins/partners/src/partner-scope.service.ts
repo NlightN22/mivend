@@ -25,7 +25,7 @@ export class PartnerScopeService {
 
     // The team is always loaded: a read inside a mutation (createPartner reads back) must not drop it.
     async resolve(ctx: RequestContext, forWrite = false): Promise<PartnerScope> {
-        const scope = await this.accessScope.resolvePartnerScope(ctx, true);
+        const scope = await this.accessScope.resolvePartnerScope(ctx);
         if (scope.kind === 'all') return { all: true, administratorIds: [] };
         // Empty owners keep every owner-based read closed; only reads that handle `linked` open up.
         if (scope.kind === 'linked') return { all: false, administratorIds: [], linked: !forWrite };
@@ -75,7 +75,7 @@ export class PartnerScopeService {
         ctx: RequestContext,
         counterparty: Parameters<PartnerScopeService['assertCounterpartyWritable']>[1],
     ): Promise<void> {
-        const { teamManagerIds } = await this.accessScope.resolveCounterpartyScope(ctx, true);
+        const { teamManagerIds } = await this.accessScope.resolveCounterpartyScope(ctx);
         if (teamManagerIds?.includes(String(counterparty.assignedManagerId))) return;
         await this.assertCounterpartyWritable(ctx, counterparty);
     }

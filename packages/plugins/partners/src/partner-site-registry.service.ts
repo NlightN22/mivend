@@ -36,7 +36,7 @@ export class PartnerSiteRegistryService {
     ): Promise<{ items: SiteRegistryItemDto[]; totalItems: number }> {
         const scope = await this.scopes.resolve(ctx);
         const qb = await this.sites.siteQuery(ctx);
-        const visible = scope.linked ? await this.counterparties.visibleIdsSql(ctx) : null;
+        const visible = scope.linked ? await this.counterparties.visibleIdsSql(ctx, true) : null;
         applySiteFilter(qb, options?.filter ?? undefined, scope, visible);
         const counted = await qb
             .clone()
