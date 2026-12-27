@@ -17,11 +17,11 @@ Everything is in the manager portal under **Planning**.
 1. **Check the territory.** Planning, Territories, open yours. Members: every partner you plan must be a member.
    The head and the assignee must be set and linked to an ERP user, otherwise the plan shows the notice
    "The territory assignee has no ERP user: the plan has no manager line".
-2. **Check the gaps.** Territory gaps and Territory conflicts list partners with no territory or in two territories of one channel.
+2. **Check the gaps.** **Gaps and overlaps** and **Territory conflicts** list partners with no territory or in two territories of one channel.
    Fix them on the partner card before planning; a partner outside any territory has no plan line.
-3. **Create the plan.** Planning, Sales plans, New plan: pick the territory, the period, the basis (orders or sales) and the KPI.
+3. **Create the plan.** Planning, Sales plans, **Create plan**: pick the territory, the period, the basis (orders or sales) and the KPI.
    The plan opens as a draft with the department and its head.
-4. **Type the target.** In the tree, type the amount of your line in "Plan, RUB". The remainder column shows what is not given out yet.
+4. **Type the target.** In the tree, type the amount of your line in the **Plan** column. The remainder column shows what is not given out yet.
 5. **Give it to the next level.** Press **Allocate** on your line: choose a method (weights, even, history, seasonality or manual),
    press **Calculate** to see the split without saving, then **Apply**. A reserve can be kept back only where the planning model allows it.
 6. **Check partners.** The Partners tab lists the partners of the composition frozen on the creation day, with plan, fact and partner total.
@@ -38,12 +38,14 @@ Everything is in the manager portal under **Planning**.
 
 ## After the decision
 
-- **Approved**: the version is effective. To change it, request a cancellation with a reason (plan card), wait for the decision,
-  then **Revise** to make a new draft.
+- **Approved**: the version is effective. To change it, press **Cancel plan** with a reason, wait for the decision, then create a
+  new version to plan again (**Revise** on the plan card).
 - **Returned or rejected**: the part goes back to its author with the approver's comment. Fix the lines and send again.
 - **Plan against fact**: the card compares the plan with the analytics fact. If it says the analytics service did not answer,
   reload later; the plan itself is not affected.
 - **Plan totals** (Planning, Plan totals): the consolidated plan per partner over all plans that cover it.
+
+The manager steps and the returned or rejected path are written from `docs/sales-planning.md`; they were not walked on a contour.
 
 ## Where to look when something is missing
 

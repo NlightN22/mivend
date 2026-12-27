@@ -1,6 +1,6 @@
 # UI gap: screens implied by ADR-003 to ADR-006
 
-Date: 2026-12-13. Status: analysis, no code changed. Update 2026-12-27: on release 1.1.222 the conflicts page (T08), gaps (T21), vacancies, partner lines (P08), allocation dialog (P12) and the planning model pages (P09) exist; the contextual help component exists (`MvHelpHint`); the distribution and financial plan screens (P15, P16) were not found. Statuses below are as of 2026-12-13.
+Date: 2026-12-13. Status: analysis, no code changed. Update 2026-12-27: on main (the 1.1.222 package) the conflicts page (T08), gaps (T21), vacancies, partner lines (P08), allocation dialog (P12) and the planning model pages (P09) exist; the contextual help component exists (`MvHelpHint`); the distribution and financial plan screens (P15, P16) were not found. Statuses below are as of 2026-12-13.
 Sources: ADR-003 to ADR-006, ADR-001/002/007/008/009 (only where they imply a screen of the same epics), `implementation.md` stages 3 to 6, `ux-001-glossary.md`, `planning-implementation-plan.md` and `planning-gap-analysis.md` (read from branch `docs/planning-gap-analysis`).
 
 Status values. `backend-built`: the API exists, the screen does not. `built-on-prod`: the file exists on `origin/main` (release 1.1.176) and was opened. `built-in-package`: exists on a package branch only (branch in "where"). `not-built`: no screen or API in any branch.
