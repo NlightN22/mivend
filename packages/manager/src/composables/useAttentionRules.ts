@@ -63,6 +63,7 @@ export function useAttentionRules(): AttentionRulesState {
             drafts.value = { ...drafts.value, [code]: String(row.value) };
             saved.value = code;
         } catch (e) {
+            console.warn('[exchange health] could not save the attention rule:', e);
             saveError.value = e instanceof Error ? e.message : String(e);
         } finally {
             saving.value = null;

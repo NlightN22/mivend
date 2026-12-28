@@ -17,7 +17,12 @@ const { rules, drafts, loadFailed, saving, saved, saveError, isDirty, isValid, s
     }}</MvNotice>
     <template v-else>
         <p class="rules__intro">{{ t('exchangeHealth.attentionRules.intro') }}</p>
-        <MvNotice v-if="saveError" variant="error">{{ saveError }}</MvNotice>
+        <p v-if="!canEdit" class="rules__intro">
+            {{ t('exchangeHealth.attentionRules.needsRight') }}
+        </p>
+        <MvNotice v-if="saveError" variant="error">{{
+            t('exchangeHealth.attentionRules.saveFailed')
+        }}</MvNotice>
         <div class="rules__grid">
             <div v-for="rule in rules" :key="rule.code" class="rules__row">
                 <MvFormField
@@ -38,10 +43,15 @@ const { rules, drafts, loadFailed, saving, saved, saveError, isDirty, isValid, s
                         :error="Boolean(drafts[rule.code]) && !isValid(rule.code)"
                     />
                 </MvFormField>
-                <div v-if="canEdit" class="rules__actions">
+                <div class="rules__actions">
                     <MvButton
                         variant="secondary"
-                        :disabled="!isDirty(rule.code) || !isValid(rule.code) || saving !== null"
+                        :disabled="
+                            !canEdit ||
+                            !isDirty(rule.code) ||
+                            !isValid(rule.code) ||
+                            saving !== null
+                        "
                         @click="save(rule.code)"
                         >{{ t('exchangeHealth.attentionRules.save') }}</MvButton
                     >

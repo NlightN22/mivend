@@ -17,6 +17,8 @@ export default {
     attentionRules: {
         title: 'Attention thresholds',
         intro: 'When an exchange row counts as stuck. A change applies at once to this page, the dashboard flag and the stuck-rows task. A failed outbox row is always stuck.',
+        needsRight: 'Changing the thresholds needs the right to manage the ERP exchange.',
+        saveFailed: 'The threshold was not saved. Try again in a moment.',
         invalid: 'A whole number from 1 to 100000',
         save: 'Save',
         saved: 'Saved',
