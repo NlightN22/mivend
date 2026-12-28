@@ -14,6 +14,22 @@ export default {
         cappedTotal:
             'More than {count} rows match. Only the first {count} can be paged; narrow the filters to see the rest.',
     },
+    attentionRules: {
+        title: 'Attention thresholds',
+        intro: 'When an exchange row counts as stuck. A change applies at once to this page, the dashboard flag and the stuck-rows task. A failed outbox row is always stuck.',
+        invalid: 'A whole number from 1 to 100000',
+        save: 'Save',
+        saved: 'Saved',
+        codes: {
+            outbox_pending_older_than_minutes: 'Outbox: pending for more than (minutes)',
+            outbox_retries_above: 'Outbox: retried more than (times)',
+            inbox_pending_older_than_minutes: 'Inbox: pending for more than (minutes)',
+            unsent_failed_older_than_minutes:
+                'Unsent order, reservation failed: older than (minutes)',
+            unsent_waiting_older_than_minutes:
+                'Unsent order, waiting for the manager: older than (minutes)',
+        },
+    },
     units: { s: 's', min: 'min', h: 'h', d: 'd' },
     states: { OK: 'OK', DEGRADED: 'DEGRADED', DOWN: 'DOWN', UNKNOWN: 'UNKNOWN' },
     columns: {

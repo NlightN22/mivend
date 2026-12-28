@@ -4869,6 +4869,15 @@ interface ErrorResult {
   message: String!
 }
 
+type ExchangeAttentionRule {
+  """
+  outbox.pending-older-than-minutes | outbox.retries-above | inbox.pending-older-than-minutes | unsent.failed-older-than-minutes | unsent.waiting-older-than-minutes
+  """
+  code: String!
+  updatedAt: DateTime!
+  value: Int!
+}
+
 type ExchangeChannel {
   """ingest | pull | ack"""
   channel: String!
@@ -6219,7 +6228,7 @@ type IntegrationUnsentOrderHealth {
   kind: String!
   oldestAt: DateTime
 
-  """Orders older than the rule (exchange-attention-rule.ts)."""
+  """Orders older than the rule (exchange_attention_rule rows)."""
   stuck: Int!
 }
 
@@ -8384,6 +8393,11 @@ type Mutation {
   Staff pick one of the order client's trading points on a draft order; null means self-pickup.
   """
   setDraftOrderTradingPoint(orderId: ID!, tradingPointId: ID): Boolean!
+
+  """
+  Changes one exchange attention threshold, a whole number from 1 to 100000 (issue #525). Needs ManageErpIntegration.
+  """
+  setExchangeAttentionRule(code: String!, value: Int!): ExchangeAttentionRule!
 
   """
   Links a mass rebate program to the activity, or unlinks it with null. Needs the right to manage programs.
@@ -14280,6 +14294,9 @@ type Query {
   Per compared aggregate: comparison state (in-sync, seeding, converging, stalled), the filter both sides count with, counts, gap, explained gap and the last healing outcome (issue #410).
   """
   erpReconciliationStates: [ErpReconciliationKindState!]!
+
+  """The thresholds that mark a stuck exchange row (issue #525)."""
+  exchangeAttentionRules: [ExchangeAttentionRule!]!
 
   """
   ERP exchange health read from the Integration Service on a schedule (issue #386); UNKNOWN with a reason when it cannot be read.
