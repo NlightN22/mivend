@@ -90,7 +90,8 @@ beforeAll(async () => {
         `contract (id serial primary key, currency varchar, "validTo" date)`,
         `contract_commitment (id serial primary key, number varchar, "contractId" int, kind varchar, target numeric, "validTo" date)`,
         `organization_requisites (id serial primary key, "legalName" varchar, inn varchar, "legalAddress" varchar, "isActive" boolean default true)`,
-        `facet_value (id serial primary key, code varchar)`,
+        `facet (id serial primary key, code varchar)`,
+        `facet_value (id serial primary key, code varchar, "facetId" int)`,
         `facet_value_translation (id serial primary key, "baseId" int, "languageCode" varchar, name varchar)`,
         `administrator (id serial primary key, "userId" int, "firstName" varchar, "lastName" varchar)`,
         `"user" (id serial primary key, identifier varchar)`,
@@ -125,7 +126,7 @@ beforeEach(async () => {
     allowed = true;
     sequence = 0;
     await db.query(
-        `TRUNCATE counterparty, facet_value, facet_value_translation, contract, contract_commitment, organization_requisites, administrator, "user", special_terms_form RESTART IDENTITY`,
+        `TRUNCATE counterparty, facet, facet_value, facet_value_translation, contract, contract_commitment, organization_requisites, administrator, "user", special_terms_form RESTART IDENTITY`,
     );
     await db.query(
         `INSERT INTO counterparty ("legalName", "shortName", inn) VALUES ('Customer A', 'A', '2222222222'), ('', 'Customer B', NULL)`,
@@ -165,17 +166,19 @@ describe('special terms form', () => {
     });
 
     it('names the facet value of the goods, falling back to its code', async () => {
-        await db.query(`INSERT INTO facet_value (code) VALUES ('acme')`);
+        await db.query(`INSERT INTO facet (code) VALUES ('brand'), ('line')`);
+        await db.query(`INSERT INTO facet_value (code, "facetId") VALUES ('acme', 2), ('acme', 1)`);
         await db.query(
-            `INSERT INTO facet_value_translation ("baseId", "languageCode", name) VALUES (1, 'en', 'Acme brand')`,
+            `INSERT INTO facet_value_translation ("baseId", "languageCode", name) VALUES (1, 'en', 'Acme line'), (2, 'en', 'Acme brand')`,
         );
+        Object.assign(entry, { facetCode: 'brand' });
         Object.assign(entry, { facetValueCode: 'acme' });
         await service.printFilled(ctx(), '7', VIEWER);
         expect(rendered[0].values.goodsTextEn).toBe('Acme brand');
         Object.assign(entry, { facetValueCode: 'none' });
         await service.printFilled(ctx(), '7', VIEWER);
         expect(rendered[1].values.goodsTextEn).toBe('none');
-        Object.assign(entry, { facetValueCode: null });
+        Object.assign(entry, { facetValueCode: null, facetCode: null });
     });
 
     it('refuses a viewer without the right to print and a hidden entry, and stores nothing', async () => {

@@ -58,7 +58,10 @@ export async function loadFormSource(
         percent: entry.percent,
         fixedPrice: entry.fixedPrice,
         currencyCode: entry.currencyCode,
-        goods: goodsOf(entry, await facetValueName(connection, ctx, entry.facetValueCode)),
+        goods: goodsOf(
+            entry,
+            await facetValueName(connection, ctx, entry.facetCode, entry.facetValueCode),
+        ),
         counterpartyNames: counterparties.map(c => c.name),
         partnerName: entry.partnerNames,
         partnerTaxId: counterparties.find(c => c.inn)?.inn ?? null,
@@ -73,15 +76,17 @@ export async function loadFormSource(
 async function facetValueName(
     connection: TransactionalConnection,
     ctx: RequestContext,
+    facetCode: string | null,
     code: string | null,
 ): Promise<string | null> {
-    if (!code) return null;
+    if (!code || !facetCode) return null;
     const [row] = await ctxQuery<Array<{ name: string }>>(
         connection,
         ctx,
-        `SELECT t.name FROM facet_value fv JOIN facet_value_translation t ON t."baseId" = fv.id
-          WHERE fv.code = $1 ORDER BY (t."languageCode" = $2) DESC, t.id LIMIT 1`,
-        [code, ctx.languageCode],
+        `SELECT t.name FROM facet_value fv JOIN facet f ON f.id = fv."facetId"
+           JOIN facet_value_translation t ON t."baseId" = fv.id
+          WHERE f.code = $1 AND fv.code = $2 ORDER BY (t."languageCode" = $3) DESC, t.id LIMIT 1`,
+        [facetCode, code, ctx.languageCode],
     );
     return row?.name ?? null;
 }
