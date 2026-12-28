@@ -58,7 +58,7 @@ export async function loadFormSource(
         percent: entry.percent,
         fixedPrice: entry.fixedPrice,
         currencyCode: entry.currencyCode,
-        goods: goodsOf(entry),
+        goods: goodsOf(entry, await facetValueName(connection, ctx, entry.facetValueCode)),
         counterpartyNames: counterparties.map(c => c.name),
         partnerName: entry.partnerNames,
         partnerTaxId: counterparties.find(c => c.inn)?.inn ?? null,
@@ -70,10 +70,32 @@ export async function loadFormSource(
     };
 }
 
-function goodsOf(entry: DiscountRegistryEntry): { ru: string; en: string } {
+async function facetValueName(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    code: string | null,
+): Promise<string | null> {
+    if (!code) return null;
+    const [row] = await ctxQuery<Array<{ name: string }>>(
+        connection,
+        ctx,
+        `SELECT t.name FROM facet_value fv JOIN facet_value_translation t ON t."baseId" = fv.id
+          WHERE fv.code = $1 ORDER BY (t."languageCode" = $2) DESC, t.id LIMIT 1`,
+        [code, ctx.languageCode],
+    );
+    return row?.name ?? null;
+}
+
+function goodsOf(
+    entry: DiscountRegistryEntry,
+    facetName: string | null,
+): { ru: string; en: string } {
     const count = entry.productIds?.length ?? 0;
     if (count > 0)
         return { ru: `выбранные товары (${count})`, en: `the chosen products (${count})` };
-    if (entry.facetValueCode) return { ru: entry.facetValueCode, en: entry.facetValueCode };
+    if (entry.facetValueCode) {
+        const name = facetName ?? entry.facetValueCode;
+        return { ru: name, en: name };
+    }
     return { ru: 'весь ассортимент', en: 'the whole range' };
 }

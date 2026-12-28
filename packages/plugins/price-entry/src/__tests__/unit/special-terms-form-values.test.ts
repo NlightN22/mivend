@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SPECIAL_TERMS_FORM_CODES } from '@mivend/plugin-rebate';
 
+import { COMMITMENT_MISS_ACTIONS } from '../../discount-grant.types';
 import {
     BLANK_LINE,
+    consequenceText,
     blankValues,
     formValues,
     type FormSource,
@@ -75,5 +77,11 @@ describe('special terms form values', () => {
     it('leaves a source without data out, and a blank form is only lines to fill in', () => {
         expect(formValues({ ...SOURCE, organization: null }).organizationLegalName).toBeUndefined();
         expect(Object.values(blankValues()).every(x => x === BLANK_LINE)).toBe(true);
+    });
+
+    it('words every commitment miss action', () => {
+        for (const action of COMMITMENT_MISS_ACTIONS) {
+            expect(consequenceText(action).en).not.toBe('the consequence is not stated');
+        }
     });
 });
