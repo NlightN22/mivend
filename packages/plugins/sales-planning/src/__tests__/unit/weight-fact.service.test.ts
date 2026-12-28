@@ -75,7 +75,7 @@ function service(opts: { rows?: unknown[]; read?: ReturnType<typeof vi.fn> } = {
     return { svc, read };
 }
 const run = async (svc: WeightFactService, v = version(), p = plan()): Promise<Outcomes> =>
-    svc.read({} as never, { version: v, plan: p, code: 'kg', lines: LINES });
+    svc.read({} as never, { version: v, plan: p, code: 'kg', lines: LINES }, { calls: 0 });
 
 describe('weight fact', () => {
     it('reads kilograms per partner in grams and sums the levels above', async () => {
@@ -118,9 +118,41 @@ describe('weight fact', () => {
             (await run(service().svc, version('sales', groupSets, [{ setCode: 'grp' }])))(4).reason,
         ).toBe('unsupported filter');
         const failing = vi.fn(async () => {
-            throw new ContractConsumptionUnavailableError('over the limit');
+            throw new ContractConsumptionUnavailableError('over the limit', true);
         });
         const outcome = (await run(service({ read: failing }).svc))(4);
         expect(outcome).toMatchObject({ fact: null, reason: 'fact request too large' });
+    });
+
+    it('says analytics unavailable for an outage, not a size problem', async () => {
+        const down = vi.fn(async () => {
+            throw new ContractConsumptionUnavailableError('UNAVAILABLE: no answer');
+        });
+        expect((await run(service({ read: down }).svc))(4)).toMatchObject({
+            fact: null,
+            reason: 'analytics unavailable',
+        });
+    });
+
+    it('counts its calls in the shared budget and reads nothing above the limit', async () => {
+        const many = {
+            brand: {
+                dimension: 'brand',
+                name: 'Brands',
+                runs: [
+                    {
+                        from: '2027-04',
+                        to: '2027-04',
+                        members: Array.from({ length: 250 }, (_, i) => `b${i}`),
+                    },
+                ],
+            },
+        };
+        const { svc, read } = service();
+        expect((await run(svc, version('sales', many)))(4)).toMatchObject({
+            fact: null,
+            reason: 'fact request too large',
+        });
+        expect(read).not.toHaveBeenCalled();
     });
 });

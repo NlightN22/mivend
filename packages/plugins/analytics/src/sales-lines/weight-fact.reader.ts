@@ -34,7 +34,7 @@ export interface WeightSubject {
 
 // Too large to read is "unavailable" for every caller (card, worker, partner page), never a zero.
 const tooLarge = (limit: number): ContractConsumptionUnavailableError =>
-    new ContractConsumptionUnavailableError(`the weight read exceeds its limit of ${limit}`);
+    new ContractConsumptionUnavailableError(`the weight read exceeds its limit of ${limit}`, true);
 
 const groupKey = (s: WeightSubject): string =>
     [s.from, s.to, s.manufacturerId, s.productCategoryId].join('|');

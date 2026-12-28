@@ -12,7 +12,8 @@ import type { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { noFact, type Outcomes } from './kpi-fact-outcome';
-import { factSegments, planFactFilters } from './kpi-rules';
+import { MAX_FACT_CALLS, factSegments, planFactFilters } from './kpi-rules';
+import type { FactRead } from './kpi-fact-tables';
 import { windowReads } from './membership-days';
 import { PartnerLinksService } from './partner-links.service';
 import { unitErpId, unitPartner } from './partner-unit';
@@ -24,6 +25,8 @@ const BATCH = 300;
 const TOO_LARGE = 'fact request too large';
 
 const grams = (kg: string): number => Math.round(Number(kg) * 1000);
+const groupOf = (s: WeightSubject): string =>
+    `${s.from}|${s.to}|${s.manufacturerId}|${s.productCategoryId}`;
 
 // The fact of a weight KPI: kilograms of shipped sales net of returns, in grams, read per partner over the days its
 // counterparties are members. Manager, head and department lines are the sum of the partners below; sales basis only.
@@ -44,6 +47,7 @@ export class WeightFactService {
             code: string;
             lines: readonly SalesPlanLine[];
         },
+        read: Pick<FactRead, 'calls'>,
     ): Promise<Outcomes> {
         const { version, plan, code, lines } = input;
         const kpi = version.snapshot?.kpis[code];
@@ -63,21 +67,10 @@ export class WeightFactService {
             const member =
                 found?.membership ?? (await this.links.membership(ctx, partnerIds, period));
             const units = [...member.keys()];
-            const totals = new Map<string, number>(partnerIds.map(id => [id, 0]));
-            const leftOut = { lines: 0 };
-            for (const segment of factSegments(
-                kpi,
-                version.snapshot?.sets ?? {},
-                period.from,
-                period.to,
-            )) {
-                const verdict = planFactFilters(
-                    kpi,
-                    version.snapshot?.sets ?? {},
-                    'sales',
-                    segment,
-                    true,
-                );
+            const sets = version.snapshot?.sets ?? {};
+            const batches: WeightSubject[][] = [];
+            for (const segment of factSegments(kpi, sets, period.from, period.to)) {
+                const verdict = planFactFilters(kpi, sets, 'sales', segment, true);
                 if (!verdict.ok) return noFact(verdict.reason);
                 const { manufacturerIds, groupFilters, organizationIds, productRules } =
                     verdict.plan;
@@ -88,19 +81,18 @@ export class WeightFactService {
                 if (groups.state !== 'OK') return noFact(TOO_LARGE);
                 if (groups.empty) return noFact('empty slice set');
                 const brands = manufacturerIds.length ? manufacturerIds : [null];
-                const categories = groups.productCategoryIds.length
-                    ? groups.productCategoryIds
-                    : [null];
+                const cats = groups.productCategoryIds.length ? groups.productCategoryIds : [null];
                 for (const window of windowReads(member, units, segment)) {
                     const byPartner = new Map<string, string[]>();
                     for (const unit of window.customers ?? units) {
-                        const list = byPartner.get(unitPartner(unit)) ?? [];
-                        list.push(unitErpId(unit));
-                        byPartner.set(unitPartner(unit), list);
+                        byPartner.set(unitPartner(unit), [
+                            ...(byPartner.get(unitPartner(unit)) ?? []),
+                            unitErpId(unit),
+                        ]);
                     }
                     const subjects: WeightSubject[] = [...byPartner].flatMap(([partner, erpIds]) =>
                         brands.flatMap(manufacturerId =>
-                            categories.map(productCategoryId => ({
+                            cats.map(productCategoryId => ({
                                 key: `${partner}|${manufacturerId}|${productCategoryId}`,
                                 counterpartyErpIds: erpIds,
                                 organizationIds,
@@ -112,18 +104,25 @@ export class WeightFactService {
                         ),
                     );
                     for (let at = 0; at < subjects.length; at += BATCH) {
-                        const batch = subjects.slice(at, at + BATCH);
-                        const answer = await this.reader.read(ctx, batch);
-                        for (const subject of batch) {
-                            const figure = answer.get(subject.key)?.[0];
-                            const partner = subject.key.split('|')[0];
-                            totals.set(
-                                partner,
-                                (totals.get(partner) ?? 0) + grams(figure?.weightKg ?? '0'),
-                            );
-                            leftOut.lines += figure?.leftOut?.lines ?? 0;
-                        }
+                        batches.push(subjects.slice(at, at + BATCH));
                     }
+                }
+            }
+            // The reader makes one call per brand and category of a batch; the whole read shares the fact budget.
+            read.calls += batches.reduce((n, b) => n + new Set(b.map(groupOf)).size, 0);
+            if (read.calls > MAX_FACT_CALLS) return noFact(TOO_LARGE);
+            const totals = new Map<string, number>(partnerIds.map(id => [id, 0]));
+            let withoutWeight = 0;
+            for (const batch of batches) {
+                const answer = await this.reader.read(ctx, batch);
+                for (const subject of batch) {
+                    const figure = answer.get(subject.key)?.[0];
+                    const partner = subject.key.split('|')[0];
+                    totals.set(
+                        partner,
+                        (totals.get(partner) ?? 0) + grams(figure?.weightKg ?? '0'),
+                    );
+                    withoutWeight += figure?.leftOut?.lines ?? 0;
                 }
             }
             const fact = factOfLines(
@@ -141,14 +140,12 @@ export class WeightFactService {
                 fact: fact.get(lineId) ?? null,
                 reason: fact.get(lineId) == null ? 'analytics unavailable' : null,
                 outside: null,
-                linesWithoutWeight: leftOut.lines,
+                linesWithoutWeight: withoutWeight,
             });
         } catch (error) {
-            if (
-                error instanceof QueryTooLargeError ||
-                error instanceof ContractConsumptionUnavailableError
-            ) {
-                return noFact(TOO_LARGE);
+            if (error instanceof QueryTooLargeError) return noFact(TOO_LARGE);
+            if (error instanceof ContractConsumptionUnavailableError) {
+                return noFact(error.tooLarge ? TOO_LARGE : 'analytics unavailable');
             }
             throw error;
         }

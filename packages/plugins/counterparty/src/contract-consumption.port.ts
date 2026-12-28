@@ -38,7 +38,10 @@ export interface ConsumptionSource {
 }
 
 export class ContractConsumptionUnavailableError extends InternalServerError {
-    constructor(reason: string) {
+    constructor(
+        reason: string,
+        readonly tooLarge = false,
+    ) {
         super(`Contract consumption is unavailable: ${reason}`);
     }
 }

@@ -158,7 +158,7 @@ export class SalesPlanFactService {
         if (!mayReadFact) return noFact('no analytics right');
         if (kpi.unit === WEIGHT_UNIT) {
             return (
-                this.weights?.read(ctx, { version, plan, code, lines: kpiLines }) ??
+                this.weights?.read(ctx, { version, plan, code, lines: kpiLines }, read) ??
                 noFact('no fact source')
             );
         }
