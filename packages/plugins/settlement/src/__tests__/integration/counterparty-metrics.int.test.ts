@@ -180,6 +180,17 @@ describe('CounterpartyMetricsService (real Postgres)', () => {
         expect(m.orderingCycleDaysLast30).toBe(4.5);
     });
 
+    it('has no ordering cycle when one currency arrives under two codes', async () => {
+        await doc('m1', 'Sale', '2026-11-01T10:00:00Z', 100);
+        await doc('m2', 'Sale', '2026-11-05T10:00:00Z', 100);
+        await h.dataSource.query(
+            `UPDATE settlement_document_entry SET currency = '643' WHERE "documentId" = (SELECT id FROM settlement_document WHERE "erpId" = 'm2')`,
+        );
+        const m = await service.metrics(ctx, '1', NOW);
+        expect(m.orderingCycleDaysLast30).toBeNull();
+        expect(m.saleDocumentsLast30Days).toBe(2);
+    });
+
     it('has no ordering cycle with one order day and no average order without a sale', async () => {
         await doc('o1', 'Sale', '2026-11-10T09:00:00Z', 300);
         await doc('o2', 'Sale', '2026-11-10T15:00:00Z', 200);

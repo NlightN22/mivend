@@ -19,7 +19,7 @@ const emit = defineEmits<{ changed: [] }>();
 
 const { t } = useI18n();
 const { formatWhole, formatMinor } = useCurrency();
-// The credit limit is derived from these figures; null without the credit right or outside the scope.
+// Credit-gated figures stay hidden without their own documented read right (not a forbidden action).
 const activity = ref<CounterpartyMetrics | null>(null);
 const activityFailed = ref(false);
 onMounted(async () => {

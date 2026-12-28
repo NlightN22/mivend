@@ -260,6 +260,7 @@ export default {
         since: 'с {date}',
         remove: 'Убрать',
         settlements: 'Расчёты',
+        settlementsNeedRight: 'Нужно право на чтение расчётов',
         addLabel: 'Добавить контрагента',
         addPlaceholder: 'Название или ИНН',
         add: 'Добавить',

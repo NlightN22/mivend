@@ -31,6 +31,14 @@ const canReadSettlements = useAuthStore().hasPermission('ReadSettlementDocument'
                 data-testid="counterparty-settlements-link"
                 >{{ t('partners.counterparties.settlements') }}</RouterLink
             >
+            <span
+                v-else
+                class="cp-row__settlements cp-row__settlements--disabled"
+                aria-disabled="true"
+                :title="t('partners.counterparties.settlementsNeedRight')"
+                data-testid="counterparty-settlements-disabled"
+                >{{ t('partners.counterparties.settlements') }}</span
+            >
         </span>
         <span class="cp-row__cell" :data-label="t('partners.view.structure.columns.taxId')"
             >{{ item.inn || '—' }} / {{ item.kpp || '—' }}</span
@@ -90,6 +98,11 @@ const canReadSettlements = useAuthStore().hasPermission('ReadSettlementDocument'
 .cp-row__settlements {
     font-size: 13px;
     color: var(--app-nav-accent);
+}
+
+.cp-row__settlements--disabled {
+    color: var(--app-text-grey);
+    cursor: not-allowed;
 }
 
 .cp-row__cell {

@@ -50,6 +50,10 @@ describe('settlements link of a counterparty row', () => {
             '/partners/7/counterparties/9?tab=settlements',
         );
         rights.clear();
-        expect(mountRow().find('[data-testid=counterparty-settlements-link]').exists()).toBe(false);
+        const off = mountRow();
+        expect(off.find('[data-testid=counterparty-settlements-link]').exists()).toBe(false);
+        const note = off.get('[data-testid=counterparty-settlements-disabled]');
+        expect(note.attributes('aria-disabled')).toBe('true');
+        expect(note.attributes('title')).toContain('right to read settlements');
     });
 });

@@ -147,10 +147,9 @@ export class CounterpartyMetricsService implements CounterpartyMetricsProvider {
                 sum(r => r.last30),
                 saleDocuments30,
             ),
-            orderingCycleDaysLast30: orderingCycleDays(
-                sum(r => r.orderDays30),
-                sum(r => r.spanDays30),
-            ),
+            // Days are not additive across rows of one currency under two codes: no cycle then.
+            orderingCycleDaysLast30:
+                own.length === 1 ? orderingCycleDays(own[0].orderDays30, own[0].spanDays30) : null,
             openOrdersCount: Number(orderRows[0]?.total ?? 0),
             computedAt: w.computedAt,
         };

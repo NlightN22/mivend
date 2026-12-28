@@ -67,6 +67,14 @@ const money = (minor: number | null | undefined, code = currency.value): string 
                         data-testid="cp-finance-settlements-link"
                         >{{ t('partners.counterparties.settlements') }}</RouterLink
                     >
+                    <span
+                        v-else
+                        class="cp-finance__muted"
+                        aria-disabled="true"
+                        :title="t('partners.counterparties.settlementsNeedRight')"
+                        data-testid="cp-finance-settlements-disabled"
+                        >{{ t('partners.counterparties.settlements') }}</span
+                    >
                     <MvStatusBadge v-if="!c.isActive" variant="neutral">{{
                         t('partners.view.finance.counterparties.inactive')
                     }}</MvStatusBadge>

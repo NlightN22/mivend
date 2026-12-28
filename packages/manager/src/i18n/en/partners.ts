@@ -262,6 +262,7 @@ export default {
         since: 'since {date}',
         remove: 'Remove',
         settlements: 'Settlements',
+        settlementsNeedRight: 'Needs the right to read settlements',
         addLabel: 'Add a counterparty',
         addPlaceholder: 'Name or tax id',
         add: 'Add',
