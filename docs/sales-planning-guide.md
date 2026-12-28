@@ -34,18 +34,20 @@ Everything is in the manager portal under **Planning**.
 
 1. When a head allocates to you, your line appears in the tree with the target. Open Sales plans and find the plan.
 2. Type your **proposal** if you disagree; the target and your proposal are both kept and the gap is shown to the head.
-3. Allocate your line to your partners the same way (Allocate), then send your part if the route asks for it.
+3. Allocate your line to your partners the same way (Allocate), then press **Send for approval** on your line. Parts go from the bottom up:
+   your part is sent first, and the head can send the next part only after the parts below it are approved ("The parts below must be approved first").
+   Once your part is sent, its lines cannot be changed. You see only your own line and the partners below it.
 
 ## After the decision
 
 - **Approved**: the version is effective. To change it, press **Cancel plan** with a reason, wait for the decision, then create a
-  new version to plan again (**Revise** on the plan card).
+  new version to plan again (**Create new version** on the plan card).
 - **Returned or rejected**: the part goes back to its author with the approver's comment. Fix the lines and send again.
 - **Plan against fact**: the card compares the plan with the analytics fact. If it says the analytics service did not answer,
   reload later; the plan itself is not affected.
 - **Plan totals** (Planning, Plan totals): the consolidated plan per partner over all plans that cover it.
 
-The manager steps and the returned or rejected path are written from `docs/sales-planning.md`; they were not walked on a contour.
+The manager steps, the approval, the rejected path and the cancellation were walked on the integration contour with the external approvals service.
 
 ## Where to look when something is missing
 
