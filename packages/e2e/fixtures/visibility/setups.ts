@@ -48,7 +48,7 @@ export const setupNumber = (key: SetupKey): string =>
 export const VISIBLE_SETUPS: Record<ActorKey, SetupKey[]> = {
     'manager-a': ['own-a-running', 'wide-a-b', 'everyone-empty'],
     'manager-b': ['own-b-expiring', 'own-b-expired', 'wide-a-b', 'everyone-empty'],
-    'head-a': ['own-a-running', 'wide-a-b', 'everyone-empty'],
+    'head-a': ['own-a-running', 'own-b-expiring', 'own-b-expired', 'wide-a-b', 'everyone-empty'],
     'operator-a': [
         'own-a-running',
         'own-b-expiring',

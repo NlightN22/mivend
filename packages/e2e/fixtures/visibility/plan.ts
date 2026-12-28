@@ -107,7 +107,7 @@ export const VISIBLE_CLIENTS: Record<ActorKey, ClientKey[]> = {
 export const VISIBLE_ORDERS: Record<ActorKey, CustomerKey[]> = {
     'manager-a': ['customer-a', 'customer-a-point'],
     'manager-b': ['customer-b'],
-    'head-a': ['customer-a'],
+    'head-a': ['customer-a', 'customer-b'],
     'operator-a': ['customer-a', 'customer-b'],
     'head-b': ['customer-a-point', 'customer-b'],
     director: ['customer-a', 'customer-a-point', 'customer-b'],

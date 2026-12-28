@@ -18,13 +18,14 @@ test.beforeAll(async () => {
 const clientOf = (key: CustomerKey): string =>
     clientName(CUSTOMERS.find(c => c.key === key)!.client);
 
-const CASES: { actor: ActorKey; own: CustomerKey; other: CustomerKey }[] = [
-    { actor: 'head-a', own: 'customer-a', other: 'customer-b' },
+// A head also sees the documents of its reporting team (customer-b is served by manager-b, a subordinate).
+const CASES: { actor: ActorKey; own: CustomerKey; other?: CustomerKey; team?: CustomerKey }[] = [
+    { actor: 'head-a', own: 'customer-a', team: 'customer-b' },
     { actor: 'manager-b', own: 'customer-b', other: 'customer-a' },
 ];
 
-for (const { actor, own, other } of CASES) {
-    test.describe(`${actor} sees its own documents and not the other branch's`, () => {
+for (const { actor, own, other, team } of CASES) {
+    test.describe(`${actor} sees its own and its team's documents, not the other branch's`, () => {
         test('orders list', async ({ browser }) => {
             const s = await openManagerAs(browser, actor);
             try {
@@ -32,7 +33,10 @@ for (const { actor, own, other } of CASES) {
                 await expect(s.page.getByText(orders[own].displayCode).first()).toBeVisible({
                     timeout: 15000,
                 });
-                await expectNotReceived(s, [orders[other].displayCode, orders[other].code]);
+                if (team)
+                    await expect(s.page.getByText(orders[team].displayCode).first()).toBeVisible();
+                if (other)
+                    await expectNotReceived(s, [orders[other].displayCode, orders[other].code]);
                 await shot(s.page, `orders-${actor}`);
             } finally {
                 await s.context.close();
@@ -40,6 +44,7 @@ for (const { actor, own, other } of CASES) {
         });
 
         test('proforma invoices list', async ({ browser }) => {
+            test.setTimeout(60000);
             const s = await openManagerAs(browser, actor);
             try {
                 const ownNumber = orders[own].proforma.number;
@@ -49,7 +54,15 @@ for (const { actor, own, other } of CASES) {
                         timeout: 15000,
                     },
                 );
-                await expectNotReceived(s, [orders[other].proforma.number, clientOf(other)]);
+                if (team) {
+                    const teamNumber = orders[team].proforma.number;
+                    await s.page.goto(`/proforma-invoices?search=${teamNumber}`);
+                    await expect(
+                        s.page.getByText(formatDocumentNumber(teamNumber)).first(),
+                    ).toBeVisible({ timeout: 15000 });
+                }
+                if (other)
+                    await expectNotReceived(s, [orders[other].proforma.number, clientOf(other)]);
                 await shot(s.page, `proformas-${actor}`);
             } finally {
                 await s.context.close();
@@ -62,7 +75,11 @@ for (const { actor, own, other } of CASES) {
                 await s.page.goto('/payments');
                 const row = s.page.locator('main').getByText(clientOf(own), { exact: true });
                 await expect(row.first()).toBeVisible({ timeout: 15000 });
-                await expectNotReceived(s, [clientOf(other)]);
+                if (team)
+                    await expect(
+                        s.page.locator('main').getByText(clientOf(team), { exact: true }).first(),
+                    ).toBeVisible();
+                if (other) await expectNotReceived(s, [clientOf(other)]);
                 await shot(s.page, `payments-${actor}`);
             } finally {
                 await s.context.close();
