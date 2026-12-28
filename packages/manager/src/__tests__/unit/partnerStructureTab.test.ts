@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { i18n, setLocale } from '../../i18n';
 
+vi.mock('../../stores/auth', () => ({
+    useAuthStore: () => ({ hasPermission: () => true }),
+}));
 const api = vi.hoisted(() => ({ list: vi.fn(), unlink: vi.fn() }));
 vi.mock('../../api/partners', () => ({
     fetchPartnerCounterparties: api.list,
