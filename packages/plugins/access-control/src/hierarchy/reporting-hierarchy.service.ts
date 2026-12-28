@@ -18,11 +18,26 @@ export interface ReportingTeam {
 // The only reader of the reporting rows; a module decides what its action does with the answer.
 @Injectable()
 export class ReportingHierarchyService {
+    // Per-request memo: every scope loader of one request asks for the same team. A failed load is dropped.
+    private teams = new WeakMap<RequestContext, Map<string, Promise<ReportingTeam>>>();
+
     constructor(private readonly connection: TransactionalConnection) {}
 
     // The head and all subordinates at any depth, whatever department or branch; inactive links are skipped.
     // erpIds covers people who have no administrator yet (an ERP manager is often not linked to one).
-    async team(ctx: RequestContext, administratorId: ID): Promise<ReportingTeam> {
+    team(ctx: RequestContext, administratorId: ID): Promise<ReportingTeam> {
+        const key = String(administratorId);
+        const byAdmin = this.teams.get(ctx) ?? new Map<string, Promise<ReportingTeam>>();
+        this.teams.set(ctx, byAdmin);
+        const known = byAdmin.get(key);
+        if (known) return known;
+        const loaded = this.loadTeam(ctx, administratorId);
+        byAdmin.set(key, loaded);
+        loaded.catch(() => byAdmin.delete(key));
+        return loaded;
+    }
+
+    private async loadTeam(ctx: RequestContext, administratorId: ID): Promise<ReportingTeam> {
         const rows = await ctxQueryBounded<{ erpId: string; administratorId: string | null }>(
             this.connection,
             ctx,

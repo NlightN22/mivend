@@ -28,10 +28,6 @@ interface CounterpartyScopeFields {
 @Injectable()
 export class AccessScopeService {
     private scopeCache = new WeakMap<RequestContext, Map<string, Promise<AccessScope>>>();
-    private teamCache = new WeakMap<
-        RequestContext,
-        Map<string, Promise<{ ids: string[]; tooLarge: boolean }>>
-    >();
 
     constructor(
         private administratorService: AdministratorService,
@@ -226,14 +222,7 @@ export class AccessScopeService {
     ): Promise<{ ids: string[]; tooLarge: boolean }> {
         if (!this.hierarchy) return { ids: [], tooLarge: false };
         const own = String(administratorId);
-        const known = this.teamCache.get(ctx)?.get(own);
-        if (known) return known;
-        const loaded = this.loadTeam(this.hierarchy, ctx, administratorId, own);
-        const byAdmin = this.teamCache.get(ctx) ?? new Map();
-        byAdmin.set(own, loaded);
-        this.teamCache.set(ctx, byAdmin);
-        loaded.catch(() => byAdmin.delete(own));
-        return loaded;
+        return this.loadTeam(this.hierarchy, ctx, administratorId, own);
     }
 
     private async loadTeam(

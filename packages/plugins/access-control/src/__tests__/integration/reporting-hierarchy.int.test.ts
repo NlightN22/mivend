@@ -13,6 +13,7 @@ import { ReportingHierarchyService } from '../../../index';
 
 // Real Postgres: the walks over a deep chain with cycles, several heads and inactive links.
 const options = testSchemaOptions('reporting_hierarchy');
+const request = (): RequestContext => ({}) as RequestContext;
 const ctx = {} as RequestContext;
 let dataSource: DataSource;
 let hierarchy: ReportingHierarchyService;
@@ -62,7 +63,7 @@ async function admins(...ids: number[]): Promise<void> {
     }
 }
 const erpIds = async (id: number): Promise<string[]> =>
-    (await hierarchy.team(ctx, id)).erpIds.sort();
+    (await hierarchy.team(request(), id)).erpIds.sort();
 
 describe('team', () => {
     it('takes every level below, several heads and a cycle once', async () => {
@@ -74,7 +75,7 @@ describe('team', () => {
             ['e1', ['e4']],
         ]);
         expect(await erpIds(1)).toEqual(['e1', 'e2', 'e3', 'e4']);
-        expect((await hierarchy.team(ctx, 1)).administratorIds.sort()).toEqual([
+        expect((await hierarchy.team(request(), 1)).administratorIds.sort()).toEqual([
             '1',
             '2',
             '3',
@@ -91,7 +92,7 @@ describe('team', () => {
             ['e5', ['e3']],
         ]);
         expect(await erpIds(1)).toEqual(['e1', 'e4', 'e5']);
-        expect((await hierarchy.team(ctx, 1)).administratorIds.sort()).toEqual(['1', '4']);
+        expect((await hierarchy.team(request(), 1)).administratorIds.sort()).toEqual(['1', '4']);
     });
 
     it('a gap without heads above leaves the people below unreachable', async () => {

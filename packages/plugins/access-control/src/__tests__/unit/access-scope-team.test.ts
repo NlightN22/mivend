@@ -56,7 +56,7 @@ describe('reporting team in the counterparty scope (#467)', () => {
         expect(service.managerClause(scope, 'c')).not.toBeNull();
     });
 
-    it('the team is a property of the person: any kind of request gets it, in one memoized load', async () => {
+    it('the team is a property of the person: any kind of request gets it', async () => {
         const { service, teamLookup } = build('department', ['5', '7']);
         const cases = [
             requestOf('mutation M { confirmOrder(id: 1) { id } }'),
@@ -68,7 +68,8 @@ describe('reporting team in the counterparty scope (#467)', () => {
             expect((await service.resolveCounterpartyScope(c)).teamManagerIds).toEqual(['7']);
             expect((await service.resolvePartnerScope(c)).teamManagerIds).toEqual(['7']);
         }
-        expect(teamLookup).toHaveBeenCalledTimes(cases.length);
+        // The per-request memo lives in ReportingHierarchyService; here one load per resource scope.
+        expect(teamLookup).toHaveBeenCalledTimes(cases.length * 2);
     });
 
     it('the memo holds one scope per resource and request', async () => {
