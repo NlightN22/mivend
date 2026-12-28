@@ -111,6 +111,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     OrderCheckFailure: 'computed check failure, pruned by a sweep',
     ReservationReminder: 'system record of reserve reminders already sent',
     ContractCommitmentFact: 'system record of the latest worker judgement of a commitment',
+    ContractCommitmentCutoff:
+        'worker-written monthly record, rewritten only while its month is open; the judgement is in the commitment fact',
     ApplicabilityScope:
         'versions and freezes are kept in scope_history, written by the scope services',
     ScopeCriterion: 'the tree of a scope, replaced on save and recorded in scope_history',
