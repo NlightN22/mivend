@@ -27,7 +27,8 @@ describe('weight amounts', () => {
         expect(isWeightKpi({ unit: 'weight_kg' })).toBe(true);
         expect(isWeightKpi({ unit: 'money' })).toBe(false);
         const input = kpiInput({
-            name: 'ZIC kg',
+            code: 'kg-total',
+            name: 'Weight total',
             unit: 'weight_kg',
             additive: false,
             factSource: 'turnover',
