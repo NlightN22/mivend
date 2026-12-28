@@ -11,6 +11,7 @@ import { fetchPlanningModels, type PlanningModel } from '../api/planningModels';
 import { fetchKpis, kpiValidFor, type SalesPlanKpi } from '../api/salesPlanKpis';
 import { salesPlanOverlap, type SalesPlanOverlap } from './salesPlanOverlap';
 import { isCountKpi } from '../utils/salesPlanCount';
+import { isWeightKpi } from '../utils/salesPlanWeight';
 import {
     periodError,
     presetPeriod,
@@ -147,7 +148,9 @@ export function useCreateSalesPlan(
             ? allKpis.value.filter(k => kpiValidFor(k, period.value as PlanPeriod))
             : [],
     );
-    const kpis = computed(() => inPeriod.value.filter(k => territoryId !== null || !isCountKpi(k)));
+    const kpis = computed(() =>
+        inPeriod.value.filter(k => territoryId !== null || !(isCountKpi(k) || isWeightKpi(k))),
+    );
     const countHidden = computed(() => kpis.value.length < inPeriod.value.length);
     watch(kpis, list => {
         kpiCodes.value = kpiCodes.value.filter(code => list.some(k => k.code === code));

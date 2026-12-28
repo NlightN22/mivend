@@ -23,6 +23,7 @@ const props = defineProps<{
     editing: boolean;
     // A count KPI: numbers of units against the total base, nothing allocated.
     count: boolean;
+    weight?: boolean;
     points?: boolean;
 }>();
 const emit = defineEmits<{
@@ -33,7 +34,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { currencyCode } = useCurrency();
-const currencySuffix = computed(() => (props.count ? '' : `, ${currencyCode.value}`));
+const currencySuffix = computed(() =>
+    props.weight ? `, ${t('salesPlanCount.kg')}` : props.count ? '' : `, ${currencyCode.value}`,
+);
 const tree = useSalesPlanTree(
     () => props.versionId,
     () => props.metric,
@@ -147,6 +150,7 @@ watch(
                             :node="row.node"
                             :editing="editing"
                             :count="count"
+                            :weight="weight"
                             @toggle="tree.toggle(row.node.line.id)"
                             @edit-amount="emit('edit-amount', row.node.line, $event)"
                             @edit-proposal="emit('edit-proposal', row.node.line, $event)"

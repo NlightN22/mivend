@@ -13,6 +13,7 @@ import SalesPlanParts from '../../components/sales-plans/SalesPlanParts.vue';
 import type { SalesPlanLine } from '../../api/salesPlans';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { isCountKpi, isPointsKpi } from '../../utils/salesPlanCount';
+import { isWeightKpi } from '../../utils/salesPlanWeight';
 import ManagerCardTabs from '../../components/team/ManagerCardTabs.vue';
 import SalesPlanPartnersTab from '../../components/sales-plans/SalesPlanPartnersTab.vue';
 import SalesPlanProductsTab from '../../components/sales-plans/SalesPlanProductsTab.vue';
@@ -108,6 +109,7 @@ const activeMetric = computed(
     () => state.kpis.value.find(m => m.code === state.metric.value) ?? null,
 );
 const countMetric = computed(() => isCountKpi(activeMetric.value));
+const weightMetric = computed(() => isWeightKpi(activeMetric.value));
 const pointsMetric = computed(() => isPointsKpi(activeMetric.value));
 const topLines = ref<SalesPlanLine[]>([]);
 const part = computed(() => {
@@ -202,6 +204,7 @@ const part = computed(() => {
                 :version-id="state.version.value.id"
                 :metric="state.metric.value"
                 :count="countMetric"
+                :weight="weightMetric"
                 :total-period="totalPeriod"
             />
         </template>
@@ -234,6 +237,7 @@ const part = computed(() => {
                     :version-id="state.version.value.id"
                     :metric="state.metric.value"
                     :count="countMetric"
+                    :weight="weightMetric"
                     :points="pointsMetric"
                     :editing="canWrite && !editing.saving.value"
                     @edit-amount="editing.editAmount"

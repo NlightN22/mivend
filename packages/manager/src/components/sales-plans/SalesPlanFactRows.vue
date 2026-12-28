@@ -31,11 +31,15 @@ const props = defineProps<{
     // Null: the table does not open lines (a territory plan lists its partners on their own tab).
     drill: SalesPlanFactDrill | null;
     count: boolean;
+    weight?: boolean;
     points?: boolean;
 }>();
 
 const { t } = useI18n();
-const amounts = useLineAmounts(() => props.count);
+const amounts = useLineAmounts(
+    () => props.count,
+    () => props.weight ?? false,
+);
 
 const money = (value: number | null | undefined): string =>
     value === null || value === undefined

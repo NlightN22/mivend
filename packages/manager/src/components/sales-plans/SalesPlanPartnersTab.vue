@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { formatKilograms } from '../../utils/salesPlanWeight';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvStatusBadge, useLatestRequest } from '@mivend/ui-kit';
@@ -25,6 +26,7 @@ const props = defineProps<{
     totalPeriod: PlanPeriod | null;
     // A count KPI: the partners are its total base, without targets or facts of their own.
     count: boolean;
+    weight?: boolean;
 }>();
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
@@ -69,7 +71,11 @@ const totals = usePlanPartnerTotals(
 );
 
 const money = (value: unknown): string =>
-    value === null || value === undefined ? '—' : formatMinorExact(Number(value));
+    value === null || value === undefined
+        ? '—'
+        : props.weight
+          ? formatKilograms(Number(value))
+          : formatMinorExact(Number(value));
 const rows = computed(() =>
     items.value.map(c => {
         const fact = c.lineId ? facts.value.get(c.lineId) : undefined;

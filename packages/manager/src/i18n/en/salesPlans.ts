@@ -227,7 +227,8 @@ export default {
             requestTooLarge:
                 'No fact: the request is too large for the analytics service. Narrow the KPI slices.',
             analyticsUnavailable: 'No fact: the analytics service did not answer. Try again later.',
-            salesBasisOnly: 'No fact: the gross profit fact needs a plan on the sales basis.',
+            salesBasisOnly:
+                'No fact: this figure (gross profit, weight) needs a plan on the sales basis.',
             otherCurrency: 'No fact: the sale lines are not in the management currency.',
             noCost: 'No fact: none of the sale lines has a cost yet.',
             managerLevelUnavailable:

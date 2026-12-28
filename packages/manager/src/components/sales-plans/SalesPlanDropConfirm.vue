@@ -6,6 +6,7 @@ import type { VersionKpi } from '../../api/salesPlanKpis';
 import type { DroppedPlanLine, PendingDrop } from '../../composables/useCompositionRefresh';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { formatCount, isCountKpi } from '../../utils/salesPlanCount';
+import { formatKilograms, isWeightKpi } from '../../utils/salesPlanWeight';
 
 const props = defineProps<{ pending: PendingDrop; kpis: VersionKpi[]; busy: boolean }>();
 const emit = defineEmits<{ confirm: []; close: [] }>();
@@ -17,14 +18,18 @@ const metricName = (code: string): string =>
     metricLabel(code, props.kpis.find(kpi => kpi.code === code)?.name ?? code);
 
 function amounts(line: DroppedPlanLine): string {
-    const count = isCountKpi(props.kpis.find(kpi => kpi.code === line.metric));
+    const kpi = props.kpis.find(k => k.code === line.metric);
+    const count = isCountKpi(kpi);
+    const weight = isWeightKpi(kpi);
     return (['amount', 'targetAmount', 'proposalAmount'] as const)
         .filter(field => Number(line[field] ?? 0) !== 0)
         .map(field =>
             t(`salesPlans.composition.drop.${field}`, {
-                value: count
-                    ? formatCount(Number(line[field]))
-                    : formatMinorExact(Number(line[field])),
+                value: weight
+                    ? formatKilograms(Number(line[field]))
+                    : count
+                      ? formatCount(Number(line[field]))
+                      : formatMinorExact(Number(line[field])),
             }),
         )
         .join(', ');

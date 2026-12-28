@@ -12,13 +12,14 @@ import { asDateTime, monthEnd, monthOf, monthStart } from '../utils/salesMonths'
 import type { PlanPeriod } from '../utils/salesPlanPeriod';
 import { minorToInputText, parseMajorToMinor } from '../utils/salesPlanAmounts';
 import { COUNT_UNIT } from '../utils/salesPlanCount';
+import { WEIGHT_UNIT } from '../utils/salesPlanWeight';
 
 export type SalesPlanKpi = SalesPlanKpiFieldsFragment;
 export type VersionKpi = SalesPlanVersionKpisQuery['salesPlanVersionKpis'][number];
 
 // The fact sources a money KPI can take; a count KPI always counts active units.
 export const FACT_SOURCES = ['turnover', 'gross-profit'] as const;
-export const KPI_UNITS = ['money', 'count'] as const;
+export const KPI_UNITS = ['money', 'count', 'weight_kg'] as const;
 export const COUNTING_UNITS = ['partner', 'delivery-point'] as const;
 
 export async function fetchKpis(includeInactive: boolean, search = ''): Promise<SalesPlanKpi[]> {
@@ -60,11 +61,12 @@ export function kpiInput(draft: KpiDraft): {
     validTo: string | null;
 } {
     const count = draft.unit === COUNT_UNIT;
+    const weight = draft.unit === WEIGHT_UNIT;
     return {
         name: draft.name.trim(),
         unit: draft.unit,
-        additive: !count && draft.additive,
-        factSource: count ? 'activeUnits' : draft.factSource || null,
+        additive: weight || (!count && draft.additive),
+        factSource: count ? 'activeUnits' : weight ? 'sold-weight' : draft.factSource || null,
         countThresholdAmount:
             count && draft.threshold.trim() ? parseMajorToMinor(draft.threshold) : null,
         countingUnit: count ? draft.countingUnit : null,

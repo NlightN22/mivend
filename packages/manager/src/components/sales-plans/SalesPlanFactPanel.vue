@@ -17,6 +17,7 @@ import type { SalesPlanLine } from '../../api/salesPlans';
 import type { VersionKpi } from '../../api/salesPlanKpis';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { isCountKpi, isPointsKpi } from '../../utils/salesPlanCount';
+import { isWeightKpi } from '../../utils/salesPlanWeight';
 
 const props = defineProps<{
     planId: string;
@@ -105,6 +106,7 @@ const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
                                 :figures="row"
                                 :drill="expandable ? drill : null"
                                 :count="isCountKpi(metric)"
+                                :weight="isWeightKpi(metric)"
                                 :points="isPointsKpi(metric)"
                             />
                         </tbody>

@@ -98,6 +98,9 @@ async function submit(): Promise<void> {
                     <p class="kpi-form__hint">{{ t('salesPlanCount.threshold.hint') }}</p>
                 </MvFormField>
             </template>
+            <MvNotice v-else-if="form.draft.value.unit === 'weight_kg'" variant="info">{{
+                t('salesPlanCount.weightDefinition')
+            }}</MvNotice>
             <template v-else>
                 <MvCheckbox
                     v-model="form.draft.value.additive"

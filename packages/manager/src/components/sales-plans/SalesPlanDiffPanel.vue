@@ -4,6 +4,7 @@ import { MvButton, MvErrorState, MvNotice, MvPanel, MvSkeleton } from '@mivend/u
 import { useCurrency } from '../../composables/useCurrency';
 import type { VersionKpi } from '../../api/salesPlanKpis';
 import { formatCount, isCountKpi } from '../../utils/salesPlanCount';
+import { formatKilograms, isWeightKpi } from '../../utils/salesPlanWeight';
 import type { SalesPlanDiffRow } from '../../api/salesPlans';
 
 const props = defineProps<{
@@ -18,8 +19,9 @@ const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
 const shown = (row: SalesPlanDiffRow, value: number | null): string => {
     if (value === null) return '—';
-    const count = isCountKpi(props.kpis.find(kpi => kpi.code === row.metric));
-    return count ? formatCount(Number(value)) : formatMinorExact(Number(value));
+    const kpi = props.kpis.find(k => k.code === row.metric);
+    if (isWeightKpi(kpi)) return formatKilograms(Number(value));
+    return isCountKpi(kpi) ? formatCount(Number(value)) : formatMinorExact(Number(value));
 };
 const delta = (row: SalesPlanDiffRow): string =>
     shown(

@@ -14,7 +14,12 @@ export interface TreeRowNode {
     expanded: boolean;
 }
 
-const props = defineProps<{ node: TreeRowNode; editing: boolean; count: boolean }>();
+const props = defineProps<{
+    node: TreeRowNode;
+    editing: boolean;
+    count: boolean;
+    weight?: boolean;
+}>();
 const emit = defineEmits<{
     toggle: [];
     'edit-amount': [minor: number];
@@ -24,7 +29,10 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const amounts = useLineAmounts(() => props.count);
+const amounts = useLineAmounts(
+    () => props.count,
+    () => props.weight ?? false,
+);
 
 const money = (value: unknown): string => amounts.show(Number(value));
 const totalBase = (): number | null =>
