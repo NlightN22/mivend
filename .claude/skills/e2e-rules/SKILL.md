@@ -35,6 +35,10 @@ Every `make e2e-*` run boots a throwaway stack on its own fresh database (#274, 
 - Selectors: roles/labels/visible text scoped to a region (`main`, a card, a table) over CSS
   classes; `exact` where a label is a prefix of another; no `networkidle` as a readiness signal —
   wait for the element/response that matters.
+- Wait for a condition, never for time: the response of the specific request (`page.waitForResponse`)
+  or the appearance/disappearance of the specific element, not `waitForTimeout` or a short fixed
+  timeout standing in for it. Real elapsed time is allowed only where time is the subject (an outage
+  window), with a one-line reason; a load-sensitive wait is a defect (#531).
 - Displayed formats (order number `100-0000447`, proforma `<order>-NN`) come from the shared
   formatter (`readE2eOrder().displayCode`), never re-implemented in the spec.
 
@@ -84,6 +88,7 @@ Copy into your report and tick every item, or write why it does not apply.
 - [ ] Each changed assertion matches the current, intended UI; the issue that changed it is named.
 - [ ] Product defects found are fixed in product code (with a test at the right level) or reported — none hidden by a weakened test.
 - [ ] Open product decisions are listed for the user, not decided in the test.
+- [ ] No `waitForTimeout` or fixed sleep; every wait is for a specific response or element (a time wait has a one-line reason).
 - [ ] Every external key another spec or a retry could also send is unique per test.
 - [ ] Orders placed are cancelled/finished in hooks; their reservations are released.
 - [ ] Carts, proforma invoices, payments, documents created by the test are cleaned up.

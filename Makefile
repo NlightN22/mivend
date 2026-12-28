@@ -419,7 +419,7 @@ e2e-dev test-e2e: e2e-stack-build
 	else $(E2E_LOCK) bash infrastructure/scripts/e2e-shards.sh $(E2E_SHARDS); fi
 
 # Night run: the full suite as E2E_SHARDS shards, E2E_NIGHT_PARALLEL of them at once on their own ports and databases.
-E2E_NIGHT_PARALLEL ?= 4
+E2E_NIGHT_PARALLEL ?= 2
 e2e-night: e2e-stack-build
 	E2E_SHARD_PARALLEL=$(E2E_NIGHT_PARALLEL) $(E2E_LOCK) bash infrastructure/scripts/e2e-shards.sh $(E2E_SHARDS)
 

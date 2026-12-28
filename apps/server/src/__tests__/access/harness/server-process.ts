@@ -78,6 +78,10 @@ export interface GroupSpawn {
 }
 
 // Detached: the process and the Chrome it launches form one process group, stopped together.
+const logPaths = new WeakMap<ChildProcess, string>();
+
+export const logPathOf = (child: ChildProcess): string | undefined => logPaths.get(child);
+
 export function spawnCommandGroup(spec: GroupSpawn): ChildProcess {
     const log = createWriteStream(spec.logPath);
     const child = spawn(spec.command, spec.args, {
@@ -88,6 +92,7 @@ export function spawnCommandGroup(spec: GroupSpawn): ChildProcess {
     });
     child.stdout?.pipe(log);
     child.stderr?.pipe(log);
+    logPaths.set(child, spec.logPath);
     return child;
 }
 

@@ -4,9 +4,9 @@ import { resolve } from 'path';
 
 import { spawnCommandGroup, spawnGroup, waitForUrl } from '../access/harness/server-process';
 import { builtMode } from './built-artifacts';
-import { E2E_PORTS, REPO_ROOT, STACK_DIR } from './stack-env';
+import { E2E_PORTS, E2E_SLOT, REPO_ROOT, STACK_DIR } from './stack-env';
 
-const log = (name: string): string => resolve(STACK_DIR, `${name}.log`);
+const log = (name: string): string => resolve(STACK_DIR, `${name}${E2E_SLOT}.log`);
 
 function portInUse(port: number): Promise<boolean> {
     return new Promise(done => {
