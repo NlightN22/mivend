@@ -160,16 +160,27 @@ describe('closing an ended contract', () => {
         expect(await contract()).toMatchObject({ validTo: '2027-12-31', finishedOn: null });
     });
 
-    it('refuses a renewal that lost the race to the closer', async () => {
+    it('refuses a renewal that arrives after the closer finished the contract', async () => {
+        await expect(closer.close(ctx, id, AFTER_END)).resolves.toBe('finished');
+        await expect(h.renewal.renew(ctx, String(id), { termMonths: 12 })).rejects.toThrow();
+        expect((await contract()).validTo).toBe('2026-12-31');
+    });
+
+    it('leaves exactly one winner when a renewal and the closer race', async () => {
         const [closed, renewed] = await Promise.allSettled([
             closer.close(ctx, id, AFTER_END),
             new Promise(resolve => setTimeout(resolve, 100)).then(() =>
                 h.renewal.renew(ctx, String(id), { termMonths: 12 }),
             ),
         ]);
-        expect(closed).toMatchObject({ value: 'finished' });
-        expect(renewed.status).toBe('rejected');
-        expect((await contract()).validTo).toBe('2026-12-31');
+        const row = await contract();
+        if (renewed.status === 'rejected') {
+            expect(closed).toMatchObject({ value: 'finished' });
+            expect(row.validTo).toBe('2026-12-31');
+        } else {
+            expect(closed).toMatchObject({ value: 'skipped' });
+            expect(row).toMatchObject({ validTo: '2027-12-31', finishedOn: null });
+        }
     });
 
     describe('reopening', () => {
