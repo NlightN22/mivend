@@ -222,9 +222,9 @@ describe('RebateProgramJoinService on real Postgres', () => {
 });
 
 describe('a portal application of the client', () => {
-    const apply = (programUuid: string): Promise<string> =>
+    const apply = (programUuid: string, request: typeof ctx = ctx): Promise<string> =>
         joins.join(
-            ctx,
+            request,
             { programUuid, partnerUuid: PARTNER_A, goalAmount: null, baseAmount: null },
             7,
             'client',
@@ -343,7 +343,8 @@ describe('a portal application of the client', () => {
         await db.query(
             `INSERT INTO employee_manager ("erpId", "managerErpIds") VALUES ('sub-1', ARRAY['owner-erp'])`,
         );
-        expect(await code(apply(uuid))).toBe('NO_ERP_ID');
+        // The team is read once per request context, so the changed hierarchy needs a new request.
+        expect(await code(apply(uuid, {} as never))).toBe('NO_ERP_ID');
     });
 
     it('makes a declined client wait 24 hours before the next application', async () => {
