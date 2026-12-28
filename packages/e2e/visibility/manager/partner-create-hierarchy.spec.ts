@@ -13,7 +13,7 @@ const SUBORDINATE = 'E2E Vis manager-b';
 async function createPartnerAs(
     browser: Browser,
     actor: 'head-a' | 'manager-a',
-    client: 'a-free' | 'b-team',
+    client: 'a-free' | 'a-spare',
     owner: string,
 ): Promise<string> {
     const s = await openManagerAs(browser, actor);
@@ -58,6 +58,6 @@ test.describe('partner creation for a subordinate of another department', () => 
     });
 
     test('a manager creates a partner of an own client', async ({ browser }) => {
-        created.push(await createPartnerAs(browser, 'manager-a', 'b-team', 'E2E Vis manager-a'));
+        created.push(await createPartnerAs(browser, 'manager-a', 'a-spare', 'E2E Vis manager-a'));
     });
 });

@@ -1,5 +1,5 @@
 export type ActorKey = 'manager-a' | 'manager-b' | 'head-a' | 'operator-a' | 'head-b' | 'director';
-export type ClientKey = 'a-own' | 'a-free' | 'a-point' | 'b-own' | 'b-team' | 'none';
+export type ClientKey = 'a-own' | 'a-free' | 'a-point' | 'a-spare' | 'b-own' | 'b-team' | 'none';
 export type CustomerKey = 'customer-a' | 'customer-b' | 'customer-a-point';
 
 export const VIS_PASSWORD = 'E2eTest123!';
@@ -68,6 +68,12 @@ export const CLIENTS: ClientPlan[] = [
     },
     { key: 'b-team', department: VIS_DEPARTMENTS.b, manager: null, priceType: VIS_PRICE_TYPES.b },
     { key: 'none', department: VIS_DEPARTMENTS.root, manager: null, priceType: VIS_PRICE_TYPES.a },
+    {
+        key: 'a-spare',
+        department: VIS_DEPARTMENTS.a,
+        manager: 'manager-a',
+        priceType: VIS_PRICE_TYPES.a,
+    },
 ];
 
 export const clientErpId = (key: ClientKey): string => `e2e-vis-cp-${key}`;
@@ -89,12 +95,12 @@ export const customerEmail = (key: CustomerKey): string => `e2e-vis-${key}@test.
 
 // The union of docs/access-control.md for this seed, spelled out instead of recomputed; head-a reads b-own through its subordinate manager-b (#467).
 export const VISIBLE_CLIENTS: Record<ActorKey, ClientKey[]> = {
-    'manager-a': ['a-own', 'a-point', 'b-team'],
+    'manager-a': ['a-own', 'a-point', 'a-spare', 'b-team'],
     'manager-b': ['b-own'],
-    'head-a': ['a-own', 'a-free', 'a-point', 'b-own'],
-    'operator-a': ['a-own', 'a-free', 'a-point', 'b-own'],
+    'head-a': ['a-own', 'a-free', 'a-point', 'a-spare', 'b-own'],
+    'operator-a': ['a-own', 'a-free', 'a-point', 'a-spare', 'b-own'],
     'head-b': ['b-own', 'b-team'],
-    director: ['a-own', 'a-free', 'a-point', 'b-own', 'b-team', 'none'],
+    director: ['a-own', 'a-free', 'a-point', 'a-spare', 'b-own', 'b-team', 'none'],
 };
 
 // Read-time order branch: the point override, else the client's branch.
