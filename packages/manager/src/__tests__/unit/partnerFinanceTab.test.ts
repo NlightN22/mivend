@@ -165,6 +165,18 @@ describe('partner finance tab', () => {
         expect(wrapper.find('[data-testid=receivables-stale]').exists()).toBe(false);
     });
 
+    it('the overdue figure is plain text without the credit right', async () => {
+        api.permissions.delete('ReadCounterpartyCredit');
+        try {
+            api.finance.mockResolvedValue(view);
+            const wrapper = mountTab();
+            await flushPromises();
+            expect(wrapper.find('[data-testid=overdue-figure]').exists()).toBe(false);
+        } finally {
+            api.permissions.add('ReadCounterpartyCredit');
+        }
+    });
+
     it('shows a prepayment partner without a usage bar', async () => {
         api.finance.mockResolvedValue({
             ...view,

@@ -76,4 +76,15 @@ describe('overdue breakdown by contract', () => {
         expect(out.contracts).toEqual([]);
         expect(out.overpaymentOtherContracts).toEqual([]);
     });
+
+    it('leaves out a contract that has its own overdue line from the overpayment elsewhere', () => {
+        const out = buildOverdueBreakdown(
+            [
+                card({ contractId: '1', overdue: 500, currentBalance: -200 }),
+                card({ contractId: '2', currentBalance: -300 }),
+            ],
+            now,
+        );
+        expect(out.overpaymentOtherContracts).toEqual([{ currency: 'RUB', amount: 300 }]);
+    });
 });

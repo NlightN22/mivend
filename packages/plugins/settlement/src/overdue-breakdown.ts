@@ -56,8 +56,9 @@ export function buildOverdueBreakdown(
                 (a.oldestDueDate?.getTime() ?? Infinity) - (b.oldestDueDate?.getTime() ?? Infinity),
         );
     const over = new Map<string, number>();
+    const listed = new Set(contracts.map(c => c.contractId));
     for (const c of cards)
-        if (c.contractId !== null && c.currentBalance < 0)
+        if (c.contractId !== null && c.currentBalance < 0 && !listed.has(c.contractId))
             over.set(c.currency, (over.get(c.currency) ?? 0) - c.currentBalance);
     return {
         contracts,

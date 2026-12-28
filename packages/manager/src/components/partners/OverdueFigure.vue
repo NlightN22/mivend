@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { IconInfoCircle } from '@tabler/icons-vue';
 import { useI18n } from 'vue-i18n';
+import { useAuthStore } from '../../stores/auth';
 
 defineProps<{ text: string; disabled?: boolean }>();
 const emit = defineEmits<{ open: [] }>();
 const { t } = useI18n();
+const canOpen = useAuthStore().hasPermission('ReadCounterpartyCredit');
 </script>
 
 <template>
     <button
-        v-if="!disabled"
+        v-if="!disabled && canOpen"
         type="button"
         class="overdue-figure"
         data-testid="overdue-figure"

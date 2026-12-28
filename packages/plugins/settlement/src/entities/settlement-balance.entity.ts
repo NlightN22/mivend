@@ -13,6 +13,7 @@ import { bigintNumber } from './bigint-number.transformer';
 @Entity('settlement_balance')
 @Index('IDX_settlement_balance_key', ['balanceKey'], { unique: true })
 @Index('IDX_settlement_balance_scope', ['counterpartyId', 'contractId'])
+@Index('IDX_settlement_balance_updated_at', ['updatedAt'])
 @Index('IDX_settlement_balance_pending_counterparty', ['counterpartyErpId'], {
     where: `"counterpartyId" IS NULL`,
 })
