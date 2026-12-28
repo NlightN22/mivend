@@ -80,6 +80,7 @@ import type { AnalyticsPluginOptions } from './types';
         ClientTurnoverSeriesService,
     ],
     exports: [
+        WeightFactReader,
         GrossProfitAnalyticsService,
         ReportPartnerPort,
         OrderAnalyticsService,

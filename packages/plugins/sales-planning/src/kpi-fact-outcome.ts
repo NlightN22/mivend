@@ -10,6 +10,8 @@ export interface FactOutcome {
     linesWithoutVat?: boolean;
     // Gross profit only: how many sale lines have a cost; null for every other fact.
     coverage?: LineCoverage | null;
+    // Weight KPIs: sale lines of the figure without a weight, left out of it.
+    linesWithoutWeight?: number;
     // Count KPIs: the month the figure is of and the series of started months, never summed.
     count?: { month: string; months: CountMonth[] };
 }

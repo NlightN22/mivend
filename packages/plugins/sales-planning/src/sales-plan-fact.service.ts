@@ -6,11 +6,11 @@ import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { COUNT_UNIT } from './count-kpi';
 import { WEIGHT_UNIT } from './weight-kpi';
+import { WeightFactService } from './weight-fact.service';
 import { CompanyFactService } from './company-fact.service';
 import { GrossProfitFactService } from './gross-profit-fact.service';
 import { CountFactService } from './count-fact.service';
 import { DistributionFactService } from './distribution-fact.service';
-import type { CountMonth } from './count-fact-plan';
 import { KpiFactSourceService } from './kpi-fact-source.service';
 import { factTables, type FactRead, type SegmentRead } from './kpi-fact-tables';
 import {
@@ -18,13 +18,7 @@ import {
     MAX_SALES_CALLS_PER_READ,
     newSliceCallBudget,
 } from '@mivend/plugin-analytics';
-import {
-    factOutcomes,
-    noFact,
-    type FactOutcome,
-    type LineCoverage,
-    type Outcomes,
-} from './kpi-fact-outcome';
+import { factOutcomes, noFact, type FactOutcome, type Outcomes } from './kpi-fact-outcome';
 import { salesWindows, segmentSelection } from './kpi-product-selection';
 import { MAX_FACT_CALLS, factSegments, planFactFilters, productRulesOf } from './kpi-rules';
 import { windowReads } from './membership-days';
@@ -36,36 +30,9 @@ import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { businessTimeZone } from './sales-plan-period';
 import { TerritoryRangeConditionsService } from './territory-range-conditions.service';
 import { TerritoryRangeRowsService } from './territory-range-rows.service';
-import type { PlanBasis } from './types';
+import type { SalesPlanFactDto, SalesPlanFactRowDto } from './sales-plan-fact-dto';
 
-export interface SalesPlanFactRowDto {
-    lineId: string;
-    metric: string;
-    plan: number;
-    fact: number | null;
-    gap: number | null;
-    // Territory plans: the assignee's turnover outside the territory members; null elsewhere or when unknown.
-    outsideFact: number | null;
-    // Why there is no figure: unsupported filter, empty slice set, no fact source, no analytics right or analytics unavailable.
-    unavailableReason: string | null;
-    // True when the figure is revenue of sale lines without VAT, services not counted.
-    linesWithoutVat: boolean;
-    // Gross profit only: sale lines of the figure and how many have a cost; null for other facts.
-    coverage: LineCoverage | null;
-    // Count KPIs: the month the figure is of, the customers of the node that day and the figures of every started month.
-    factMonth: string | null;
-    factBase: number | null;
-    months: CountMonth[] | null;
-    // The earliest day a range change took customers from the territory and no revision covers it (ISO date).
-    rangeChangedOn: string | null;
-    computedAt: Date;
-}
-
-export interface SalesPlanFactDto {
-    versionId: string;
-    basis: PlanBasis;
-    rows: SalesPlanFactRowDto[];
-}
+export type { SalesPlanFactDto, SalesPlanFactRowDto };
 
 // Plan against fact: nothing is stored, a figure the analytics service cannot return is null with a reason, never zero.
 @Injectable()
@@ -82,6 +49,7 @@ export class SalesPlanFactService {
         private readonly counts: CountFactService,
         private readonly companies: CompanyFactService,
         private readonly distribution?: DistributionFactService,
+        private readonly weights?: WeightFactService,
     ) {}
 
     async fact(
@@ -188,7 +156,12 @@ export class SalesPlanFactService {
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return noFact('no fact source');
         if (!mayReadFact) return noFact('no analytics right');
-        if (kpi.unit === WEIGHT_UNIT) return noFact('no fact source');
+        if (kpi.unit === WEIGHT_UNIT) {
+            return (
+                this.weights?.read(ctx, { version, plan, code, lines: kpiLines }) ??
+                noFact('no fact source')
+            );
+        }
         if (kpiLines.some(line => line.kind === 'company')) {
             return this.companies.read(ctx, { version, plan, code, lines: kpiLines });
         }

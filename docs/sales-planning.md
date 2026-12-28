@@ -73,11 +73,16 @@ counterparty. Slices that overlap (brand and product group) are never summed as 
 ## Weight KPIs (#534)
 
 Unit `weight_kg`, fact source `sold-weight`, additive. A plan line holds the weight as an integer number of grams (kilograms x 1000), so allocation,
-reconciliation and sums use the integer arithmetic of money. The fact is the kilograms of shipped sales net of returns, so a weight KPI has a fact
-on the **sales basis only**; once the reader ships, an orders-basis plan's row says `sales basis only`, never a silent switch of the plan (the same rule as gross profit).
-A plan has one basis, so a brand plan in kilograms is a sales-basis plan and its money KPIs read the sales basis too. Until the fact reader ships,
-a weight KPI shows `no fact source` on every line kind (company lines too), and a plan that holds one cannot be sent for
-approval until the plan UI and the approval request carry a weight total. Liters are not planned.
+reconciliation and sums use the integer arithmetic of money. The fact is the kilograms of shipped sales net of returns (analytics sales lines,
+`WeightFactReader`), so a weight KPI has a fact on the **sales basis only**: an orders-basis plan's row says `sales basis only`, never a silent switch of
+the plan (the same rule as gross profit). A plan has one basis, so a brand plan in kilograms is a sales-basis plan and its money KPIs read the sales basis too.
+
+- Read per partner over the days its counterparties are members (the same membership days as the money fact), one call per brand and product category of the
+  KPI's slice sets (brand and product group sets; a customer group set or a product rule set is `unsupported filter`), 300 partner sets per call, page cap 60;
+  a read over a cap is `fact request too large` for the whole KPI, never a partial figure. Manager, head and department lines are the sum of the partners below.
+- Only territory plans have it (`unsupported for a plan without territory`), not company or distribution lines, and not a territory with product ranges.
+- Sale lines without a known weight are left out of the figure and counted (`linesWithoutWeight` of the outcome), never silently dropped.
+- Until the plan UI and the approval request carry a weight total, a plan that holds a weight KPI cannot be sent for approval. Liters are not planned.
 
 ## KPIs and slice sets (#432)
 

@@ -9,6 +9,7 @@ export type { OrderAnalyticsResult } from './src/order-analytics/order-analytics
 export { SalesAnalyticsService } from './src/sales-analytics/sales-analytics.service';
 export type { SalesAnalyticsResult } from './src/sales-analytics/sales-analytics.service';
 export { OrderSliceAnalyticsService } from './src/order-slices/order-slice-analytics.service';
+export { WeightFactReader, type WeightSubject } from './src/sales-lines/weight-fact.reader';
 export type {
     OrderSliceAnalyticsInput,
     OrderSliceAnalyticsResult,
