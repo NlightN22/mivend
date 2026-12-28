@@ -90,6 +90,9 @@ export class WeightFactService {
                             unitErpId(unit),
                         ]);
                     }
+                    // A window that cannot fit the budget is refused before its subjects are built.
+                    const asked = byPartner.size * brands.length * cats.length;
+                    if (asked / BATCH > MAX_FACT_CALLS - read.calls) return noFact(TOO_LARGE);
                     const subjects: WeightSubject[] = [...byPartner].flatMap(([partner, erpIds]) =>
                         brands.flatMap(manufacturerId =>
                             cats.map(productCategoryId => ({
