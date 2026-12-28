@@ -96,7 +96,6 @@ export default {
         loadFailed: 'The price type could not load.',
         errors: {
             failed: 'The price type was not changed. Try again.',
-            reasonRequired: 'Write the reason for the change.',
             unknown: 'This price type is not available.',
             unchanged: 'The partner already has this price type.',
         },

@@ -61,7 +61,7 @@ describe('CustomerPricingService', () => {
             mockRawQuery.mockResolvedValue([{ id: null }]);
         });
 
-        it('prefers the main contract price type over assignment and default', async () => {
+        it('prefers the partner price type over assignment and default', async () => {
             mockRawQuery.mockResolvedValue([{ id: '2' }]);
             mockPriceTypeRepo.findOne.mockResolvedValue(wholesalePriceType);
             mockCustomerPriceTypeRepo.findOne.mockResolvedValue({ priceType: retailPriceType });
@@ -72,15 +72,15 @@ describe('CustomerPricingService', () => {
             expect(mockPriceTypeRepo.findOne).toHaveBeenCalledWith({ where: { id: '2' } });
         });
 
-        it('restricts the main contract lookup to active contracts and price types', async () => {
+        it('restricts the partner lookup to the open partner link and an active price type', async () => {
             mockPriceTypeRepo.findOne.mockResolvedValue(null);
             mockCustomerPriceTypeRepo.findOne.mockResolvedValue(null);
 
             await service.getCustomerPriceType(mockCtx, '1');
 
             const sql = String(mockRawQuery.mock.calls[0][0]);
-            expect(sql).toContain('mco."isActive" = true');
-            expect(sql).toContain('mpt."isActive" = true');
+            expect(sql).toContain('ppc."validTo" IS NULL');
+            expect(sql).toContain('ppt."isActive" = true');
         });
 
         it('falls through to the existing assignment when the contract does not resolve', async () => {

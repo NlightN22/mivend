@@ -7,7 +7,6 @@ export interface PartnerPriceTypeCard {
 }
 
 export const PRICE_TYPE_ERRORS: Record<string, string> = {
-    PARTNER_REASON_REQUIRED: 'partners.priceType.errors.reasonRequired',
     PARTNER_PRICE_TYPE_UNKNOWN: 'partners.priceType.errors.unknown',
     PARTNER_PRICE_TYPE_UNCHANGED: 'partners.priceType.errors.unchanged',
 };
