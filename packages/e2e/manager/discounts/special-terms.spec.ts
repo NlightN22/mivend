@@ -124,7 +124,7 @@ test('the customer card opens the new page with that counterparty picked @on:man
     page,
 }) => {
     await page.goto(`/customers/${counterpartyId}?tab=discounts&discounts.source=requests`);
-    await page.getByRole('button', { name: 'New discount grant' }).click();
+    await page.getByRole('button', { name: 'Create special terms' }).click();
     await expect(page).toHaveURL(new RegExp(`${NEW_PAGE}\\?counterparty=${counterpartyId}$`));
     await expect(pickedCounterparty(page)).toBeChecked({ timeout: 15000 });
 });

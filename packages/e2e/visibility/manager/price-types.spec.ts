@@ -110,17 +110,11 @@ test.describe('07: discount grants of hidden price types', () => {
             await s.page.goto(
                 `/commercial-terms/special-terms/new?counterparty=${ids.clients['a-own']}`,
             );
-            const select = s.page.locator('#special-terms-field-priceTypeCode select');
-            await expect(select.locator('option', { hasText: ALLOWED[0] })).toHaveCount(1, {
-                timeout: 15000,
-            });
-            const offered = (await select
-                .locator('option')
-                .evaluateAll(o =>
-                    o.map(e => (e as HTMLOptionElement).value).filter(Boolean),
-                )) as string[];
-            expect(offered).toEqual([...ALLOWED]);
-            for (const code of [...HIDDEN, ...confidential]) expect(offered).not.toContain(code);
+            const fixed = s.page.getByTestId('special-terms-price-type');
+            await expect(fixed).toContainText(ALLOWED[0], { timeout: 15000 });
+            const shown =
+                (await s.page.locator('#special-terms-field-priceTypeCode').textContent()) ?? '';
+            for (const code of [...HIDDEN, ...confidential]) expect(shown).not.toContain(code);
             await shot(s.page, 'grant-form-manager-a');
         } finally {
             await s.context.close();

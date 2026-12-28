@@ -5,14 +5,15 @@ import { choose, clickAndAwait, field } from '../../fixtures/partners/ui';
 import { clientName } from '../../fixtures/visibility/plan';
 import { openManagerAs } from '../session';
 
-// The head of department A owns, through the employee-manager hierarchy, a manager of department B; his client is
-// visible to the head and the partner is created for that subordinate (the read-back inside the mutation).
+// The head of department A owns, through the employee-manager hierarchy, a manager of department B; the partner of a
+// client the head sees is owned by that subordinate (the read-back inside the mutation). Clients with a portal login
+// already have a seeded partner, so the wizard is run on the ones without.
 const SUBORDINATE = 'E2E Vis manager-b';
 
 async function createPartnerAs(
     browser: Browser,
     actor: 'head-a' | 'manager-a',
-    client: 'b-own' | 'a-own',
+    client: 'a-free' | 'b-team',
     owner: string,
 ): Promise<string> {
     const s = await openManagerAs(browser, actor);
@@ -50,13 +51,13 @@ test.describe('partner creation for a subordinate of another department', () => 
         for (const name of created) await deactivatePartner(await partnerIdByName(name));
     });
 
-    test('a department head creates a partner of a subordinate client from another department', async ({
+    test('a department head creates a partner owned by a subordinate from another department', async ({
         browser,
     }) => {
-        created.push(await createPartnerAs(browser, 'head-a', 'b-own', SUBORDINATE));
+        created.push(await createPartnerAs(browser, 'head-a', 'a-free', SUBORDINATE));
     });
 
     test('a manager creates a partner of an own client', async ({ browser }) => {
-        created.push(await createPartnerAs(browser, 'manager-a', 'a-own', 'E2E Vis manager-a'));
+        created.push(await createPartnerAs(browser, 'manager-a', 'b-team', 'E2E Vis manager-a'));
     });
 });

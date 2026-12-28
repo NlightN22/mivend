@@ -129,12 +129,12 @@ test('the source switch moves between ERP discounts and Requests @on:manager-gen
         timeout: 15000,
     });
     await expect(page.getByRole('columnheader').nth(1)).toContainText('Valid from');
-    await expect(page.getByRole('button', { name: 'New discount grant' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Create special terms' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Requests', exact: true }).click();
     await expect(page).toHaveURL(/source=requests/);
     await expect(page.getByRole('columnheader').nth(1)).toContainText('Date', { timeout: 15000 });
-    await expect(page.getByRole('button', { name: 'New discount grant' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create special terms' })).toBeVisible();
 
     await page.getByRole('button', { name: 'ERP discounts', exact: true }).click();
     await expect(page).not.toHaveURL(/source=/);
