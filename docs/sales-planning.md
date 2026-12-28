@@ -70,6 +70,14 @@ manager line carries the manager's.
 Org units come from `Department.parentErpId`, managers from the customer's assigned manager, customers from the
 counterparty. Slices that overlap (brand and product group) are never summed as independent volumes: each KPI is its own measure with its own lines.
 
+## Weight KPIs (#534)
+
+Unit `weight_kg`, fact source `sold-weight`, additive. A plan line holds the weight as an integer number of grams (kilograms x 1000), so allocation,
+reconciliation and sums use the integer arithmetic of money. The fact is the kilograms of shipped sales net of returns, so a weight KPI has a fact
+on the **sales basis only**; on an orders-basis plan its row says `sales basis only`, never a silent switch of the plan (the same rule as gross profit).
+A plan has one basis, so a brand plan in kilograms is a sales-basis plan and its money KPIs read the sales basis too. Until the fact reader ships,
+a weight KPI shows `no fact source`. Liters are not planned.
+
 ## KPIs and slice sets (#432)
 
 KPIs are data, not fixed measures; the owner defines them in the Planning menu (KPIs, Slice sets; right `ManageSalesPlanKpis`: general director and superadmin). Every plan
@@ -86,7 +94,7 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   again. Adding, ending or removing a member and changing product rules return an approved set to draft and bump its
   `contentVersion`; renaming does not. An approval for an older `contentVersion` is `stale`. Plans already created keep what they
   froze. The migration marks every existing set approved. Each request has its own numeric `number` (`sales_slice_set_approval`).
-- **KPI definition**: code, name, unit (`money` or `count`, see "Count KPIs"; never changed after creation), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis; `gross-profit`: sales basis only,
+- **KPI definition**: code, name, unit (`money`, `count`, see "Count KPIs", or `weight_kg`, see "Weight KPIs"; never changed after creation), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis; `gross-profit`: sales basis only,
   null = no fact yet), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
   `turnover` and `gross-profit` are KPIs like any other (gross profit has the `gross-profit` fact source, see "Gross profit fact (#459)").
 - **Product sets (#460, dimension `product`):** no members; dated include/exclude product rules of the shared shape

@@ -5,6 +5,7 @@ import { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { COUNT_UNIT } from './count-kpi';
+import { WEIGHT_UNIT } from './weight-kpi';
 import { CompanyFactService } from './company-fact.service';
 import { GrossProfitFactService } from './gross-profit-fact.service';
 import { CountFactService } from './count-fact.service';
@@ -193,6 +194,7 @@ export class SalesPlanFactService {
         if (this.distribution && kpiLines.some(line => line.kind === 'distribution')) {
             return this.distribution.read(ctx, { version, plan, code, lines: kpiLines, read });
         }
+        if (kpi.unit === WEIGHT_UNIT) return noFact('no fact source');
         if (kpi.unit === COUNT_UNIT) {
             return this.counts.read(ctx, { version, plan, code, lines: kpiLines, read });
         }

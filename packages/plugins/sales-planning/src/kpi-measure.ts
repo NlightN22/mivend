@@ -3,6 +3,7 @@ import { UserInputError } from '@vendure/core';
 import { ACTIVE_UNITS_SOURCE, COUNTING_UNITS, COUNT_UNIT, countParams } from './count-kpi';
 import { SUPPORTED_FACT_SOURCES, SUPPORTED_UNITS } from './kpi-rules';
 import type { KpiCountParams } from './types';
+import { SOLD_WEIGHT_SOURCE, WEIGHT_UNIT } from './weight-kpi';
 
 export interface KpiMeasure {
     unit: string;
@@ -45,6 +46,12 @@ export function measureOf(input: {
             factSource: ACTIVE_UNITS_SOURCE,
             countParams: countParams(threshold, countingUnit as KpiCountParams['countingUnit']),
         };
+    }
+    if (unit === WEIGHT_UNIT && factSource !== null && factSource !== SOLD_WEIGHT_SOURCE) {
+        throw new UserInputError('A weight KPI reads the sold weight');
+    }
+    if (unit !== WEIGHT_UNIT && factSource === SOLD_WEIGHT_SOURCE) {
+        throw new UserInputError('The sold weight belongs to a weight KPI');
     }
     if (factSource === ACTIVE_UNITS_SOURCE || threshold !== null || input.countingUnit) {
         throw new UserInputError('Active units and a threshold belong to a count KPI');
