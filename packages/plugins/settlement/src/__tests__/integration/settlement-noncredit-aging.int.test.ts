@@ -127,4 +127,26 @@ describe('aging of a non-credit contract (real Postgres)', () => {
         expect(cards.find(c => c.contractName === 'Equipment')).toMatchObject({ overdue: 0 });
         expect(cards.find(c => c.contractName === 'Credit')).toMatchObject({ overdue: 40000 });
     });
+
+    it('names the term used per contract, marks an individual one, and filters documents by contract', async () => {
+        await h.dataSource.query(
+            `UPDATE contract SET "controlledIndividually" = true, "debtDaysLimit" = 20 WHERE name = 'Equipment'`,
+        );
+        await sale('ct-credit', 'c2', 200, 300, null);
+        await sale('ct-equip', 'e3', 50, 500, daysAgo(10));
+        await balance('ct-credit', 0, 300);
+        await balance('ct-equip', 0, 500);
+        const cards = await shop.balanceCards(ctx, '1');
+        expect(cards.find(c => c.contractName === 'Credit')).toMatchObject({
+            termDays: 100,
+            individualTerm: false,
+        });
+        expect(cards.find(c => c.contractName === 'Equipment')).toMatchObject({
+            individualTerm: true,
+        });
+        const credit = cards.find(c => c.contractName === 'Credit')!.contractId!;
+        const onlyCredit = await shop.overdueDocuments(ctx, '1', 100, credit);
+        expect(onlyCredit.map(d => d.number)).toEqual(['c2']);
+        expect(await shop.overdueDocuments(ctx, '1', 100, '999')).toEqual([]);
+    });
 });

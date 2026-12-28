@@ -49,6 +49,7 @@ export class SettlementShopService {
                 FROM aged GROUP BY org, ctr),
              ent_sum AS (SELECT org, ctr, SUM(amt) AS total FROM ent GROUP BY org, ctr)
              SELECT bal.org AS "organizationErpId", bal.ctr AS "contractId", bal.currency,
+                bal.delay AS "termDays", bal.indiv AS "individualTerm",
                 bal.ob AS "openingBalance", bal.cb AS "closingBalance", bal.cname AS "contractName", bal.cust,
                 org."legalName" AS "organizationName",
                 COALESCE(a.overdue, 0) AS overdue,
@@ -75,6 +76,8 @@ export class SettlementShopService {
                         ? new Date(b.oldestOverdueDue as string)
                         : null,
                     unexplained: Number(b.unexplained),
+                    termDays: b.termDays === null ? null : Number(b.termDays),
+                    individualTerm: b.individualTerm === true,
                 }),
             )
             .filter(
@@ -97,6 +100,7 @@ export class SettlementShopService {
         ctx: RequestContext,
         counterpartyId: string,
         take: number,
+        contractId?: string,
     ): Promise<OverdueDocument[]> {
         const rows = await this.query(
             ctx,
@@ -105,8 +109,9 @@ export class SettlementShopService {
              FROM aged JOIN settlement_document_entry e ON e.id = aged.id
              JOIN settlement_document d ON d.id = e."documentId"
              WHERE aged.open > 0 AND aged.due <= now() - interval '1 day'
+                AND ($3::text IS NULL OR aged.ctr = $3)
              ORDER BY aged.due ASC, e.id ASC LIMIT $2`,
-            [counterpartyId, Math.min(Math.max(take, 1), MAX_PAGE + 1)],
+            [counterpartyId, Math.min(Math.max(take, 1), MAX_PAGE + 1), contractId ?? null],
         );
         return rows.map(r => ({
             number: String(r.number),

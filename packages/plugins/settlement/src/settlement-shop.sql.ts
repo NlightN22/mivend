@@ -10,6 +10,7 @@ bal AS (
         CASE WHEN NOT (${creditContractSql('c')}) THEN NULL
             WHEN c."controlledIndividually" IS TRUE AND c."debtDaysLimit" > 0
             THEN c."debtDaysLimit" ELSE NULLIF(cp."paymentDelayDays", 0) END AS delay,
+        (c."controlledIndividually" IS TRUE AND c."debtDaysLimit" > 0) AS indiv,
         (${creditContractSql('c')}) AS credit,
         c.name AS cname, (c."isCustomerContract" IS TRUE) AS cust
     FROM settlement_balance b

@@ -11,6 +11,41 @@ export const adminApiExtensions = gql`
         oldestDays: Int
     }
 
+    "Overdue of one customer contract, aged inside that contract; termDays is the payment term used, individual marks a term set for the contract itself."
+    type OverdueContractLine {
+        contractId: ID
+        contractName: String
+        organizationName: String
+        currency: String!
+        termDays: Int
+        individualTerm: Boolean!
+        overdue: Money!
+        balance: Money!
+        oldestDueDate: DateTime
+        daysOverdue: Int
+    }
+
+    "An overpayment on a contract is not offset against the overdue of another one; shown per currency beside the lines."
+    type OverpaymentLine {
+        currency: String!
+        amount: Money!
+    }
+
+    type CounterpartyOverdueBreakdown {
+        contracts: [OverdueContractLine!]!
+        overpaymentOtherContracts: [OverpaymentLine!]!
+    }
+
+    "An unpaid document past its due date, oldest first (the same source as the approval request)."
+    type OverdueDocumentLine {
+        number: String!
+        date: DateTime!
+        dueDate: DateTime!
+        daysOverdue: Int!
+        currency: String!
+        openAmount: Money!
+    }
+
     "One signed effect of an ERP document on a customer's settlement (positive increases the customer's debt)."
     type SettlementListItem {
         id: ID!
@@ -130,6 +165,10 @@ export const adminApiExtensions = gql`
 
     extend type Query {
         counterpartyOverdue(counterpartyId: ID!): CounterpartyOverdue
+        "Overdue of one counterparty by contract with the payment term, and the overpayment elsewhere; null outside the caller's scope; needs the credit right."
+        counterpartyOverdueBreakdown(counterpartyId: ID!): CounterpartyOverdueBreakdown
+        "Overdue documents of one contract of the counterparty, oldest first, at most 50; needs the credit right."
+        counterpartyOverdueDocuments(counterpartyId: ID!, contractId: ID!): [OverdueDocumentLine!]!
         "Balance, turnover and open orders of one counterparty; null when it is outside the caller's scope; needs the credit right."
         counterpartyMetrics(counterpartyId: ID!): CounterpartyMetrics
         "Manager-portal settlement documents of the customers the caller may see; needs ReadSettlementDocument."

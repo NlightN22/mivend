@@ -37,6 +37,7 @@ import { SettlementReconcileService } from './settlement-reconcile.service';
 import { createSettlementRetentionTask } from './settlement-retention.scheduled-task';
 import { SettlementRetentionService } from './settlement-retention.service';
 import { SettlementShopResolver } from './settlement-shop.resolver';
+import { OverdueBreakdownService } from './overdue-breakdown.service';
 import { SettlementShopService } from './settlement-shop.service';
 import { DEFAULT_RETENTION_MONTHS } from './types';
 
@@ -73,6 +74,7 @@ import { DEFAULT_RETENTION_MONTHS } from './types';
         SettlementSuggestService,
         CounterpartyMetricsService,
         CounterpartyFinanceService,
+        OverdueBreakdownService,
         ManagerCardService,
         SettlementTurnoverRollupService,
         RebatePaymentsAdapter,

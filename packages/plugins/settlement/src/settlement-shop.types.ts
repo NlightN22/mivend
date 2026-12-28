@@ -59,6 +59,9 @@ export interface SettlementBalanceCard {
     unexplained: number;
     // Earliest due date among the overdue open lots; staff-only, not part of the shop schema.
     oldestOverdueDue: Date | null;
+    // Payment term used for the contract's due dates; staff-only.
+    termDays?: number | null;
+    individualTerm?: boolean;
 }
 
 export interface CounterpartyOverdue {

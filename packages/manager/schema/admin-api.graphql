@@ -2233,6 +2233,11 @@ type CounterpartyOverdue {
   oldestDays: Int
 }
 
+type CounterpartyOverdueBreakdown {
+  contracts: [OverdueContractLine!]!
+  overpaymentOtherContracts: [OverpaymentLine!]!
+}
+
 """
 The current partner of a counterparty; id, number and name are null when the partner is outside the caller's partner scope.
 """
@@ -10248,6 +10253,42 @@ type OrganizationRequisites {
   legalName: String!
 }
 
+"""
+Overdue of one customer contract, aged inside that contract; termDays is the payment term used, individual marks a term set for the contract itself.
+"""
+type OverdueContractLine {
+  balance: Money!
+  contractId: ID
+  contractName: String
+  currency: String!
+  daysOverdue: Int
+  individualTerm: Boolean!
+  oldestDueDate: DateTime
+  organizationName: String
+  overdue: Money!
+  termDays: Int
+}
+
+"""
+An unpaid document past its due date, oldest first (the same source as the approval request).
+"""
+type OverdueDocumentLine {
+  currency: String!
+  date: DateTime!
+  daysOverdue: Int!
+  dueDate: DateTime!
+  number: String!
+  openAmount: Money!
+}
+
+"""
+An overpayment on a contract is not offset against the overdue of another one; shown per currency beside the lines.
+"""
+type OverpaymentLine {
+  amount: Money!
+  currency: String!
+}
+
 interface PaginatedList {
   items: [Node!]!
   totalItems: Int!
@@ -14143,6 +14184,16 @@ type Query {
   """
   counterpartyMetrics(counterpartyId: ID!): CounterpartyMetrics
   counterpartyOverdue(counterpartyId: ID!): CounterpartyOverdue
+
+  """
+  Overdue of one counterparty by contract with the payment term, and the overpayment elsewhere; null outside the caller's scope; needs the credit right.
+  """
+  counterpartyOverdueBreakdown(counterpartyId: ID!): CounterpartyOverdueBreakdown
+
+  """
+  Overdue documents of one contract of the counterparty, oldest first, at most 50; needs the credit right.
+  """
+  counterpartyOverdueDocuments(contractId: ID!, counterpartyId: ID!): [OverdueDocumentLine!]!
 
   """The sites of one counterparty inside the caller's scope, at most 200."""
   counterpartySites(counterpartyId: ID!): [PartnerSite!]!

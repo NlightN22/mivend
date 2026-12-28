@@ -63,6 +63,7 @@ describe('SettlementAdminResolver', () => {
                     throw new Error('must not run');
                 },
             } as never,
+            {} as never,
             { findOneVisible: async () => null } as never,
             {} as never,
             {} as never,
@@ -77,6 +78,7 @@ describe('SettlementAdminResolver', () => {
         const summary = { amount: 5, currency: 'RUB', oldestDays: 3 };
         const resolver = new SettlementAdminResolver(
             { overdue: async () => summary } as never,
+            {} as never,
             { findOneVisible: async () => ({ id: 1 }) } as never,
             {} as never,
             {} as never,
@@ -87,5 +89,59 @@ describe('SettlementAdminResolver', () => {
         expect(await resolver.counterpartyOverdue({} as never, { counterpartyId: '1' })).toEqual(
             summary,
         );
+    });
+
+    it('the breakdown and its documents answer nothing for an invisible counterparty and never read the ledger', async () => {
+        const boom = async (): Promise<never> => {
+            throw new Error('must not run');
+        };
+        const resolver = new SettlementAdminResolver(
+            {} as never,
+            { breakdown: boom, documents: boom } as never,
+            { findOneVisible: async () => null } as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        );
+        const ctx = {} as never;
+        expect(
+            await resolver.counterpartyOverdueBreakdown(ctx, { counterpartyId: '1' }),
+        ).toBeNull();
+        expect(
+            await resolver.counterpartyOverdueDocuments(ctx, {
+                counterpartyId: '1',
+                contractId: '2',
+            }),
+        ).toEqual([]);
+    });
+
+    it('the documents carry the days overdue and are asked for one contract', async () => {
+        const asked: string[][] = [];
+        const due = new Date(Date.now() - 5 * 86_400_000 - 1000);
+        const resolver = new SettlementAdminResolver(
+            {} as never,
+            {
+                documents: async (_c: unknown, cp: string, ct: string) => {
+                    asked.push([cp, ct]);
+                    return [
+                        { number: 'D1', date: due, dueDate: due, currency: 'RUB', openAmount: 7 },
+                    ];
+                },
+            } as never,
+            { findOneVisible: async () => ({ id: 1 }) } as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        );
+        const out = await resolver.counterpartyOverdueDocuments({} as never, {
+            counterpartyId: '1',
+            contractId: '2',
+        });
+        expect(asked).toEqual([['1', '2']]);
+        expect(out[0]).toMatchObject({ number: 'D1', daysOverdue: 5, openAmount: 7 });
     });
 });

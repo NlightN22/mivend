@@ -10,6 +10,8 @@ import type { CounterpartyMetrics } from './counterparty-metrics.types';
 import { SettlementAdminListService } from './settlement-admin-list.service';
 import { SettlementDocumentTypeService } from './settlement-document-type.service';
 import { SettlementSuggestService } from './settlement-suggest.service';
+import { OverdueBreakdownService } from './overdue-breakdown.service';
+import type { OverdueBreakdown } from './overdue-breakdown';
 import { SettlementShopService } from './settlement-shop.service';
 import type {
     SettlementListOptions,
@@ -17,7 +19,7 @@ import type {
     SettlementListPage,
     SettlementTypeCount,
 } from './settlement-admin.types';
-import type { CounterpartyOverdue } from './settlement-shop.types';
+import type { CounterpartyOverdue, OverdueDocument } from './settlement-shop.types';
 
 // The list queries have their own permission, not ReadCounterpartyCredit; the counterparty visibility
 // scope applies on top of it.
@@ -25,6 +27,7 @@ import type { CounterpartyOverdue } from './settlement-shop.types';
 export class SettlementAdminResolver {
     constructor(
         private readonly shopService: SettlementShopService,
+        private readonly overdueBreakdown: OverdueBreakdownService,
         private readonly counterparties: CounterpartyService,
         private readonly listService: SettlementAdminListService,
         private readonly suggestService: SettlementSuggestService,
@@ -43,6 +46,36 @@ export class SettlementAdminResolver {
         if (!(await this.counterparties.findOneVisible(ctx, args.counterpartyId, true)))
             return null;
         return this.shopService.overdue(ctx, String(args.counterpartyId));
+    }
+
+    @Query()
+    @Allow(CustomPermission.ReadCounterpartyCredit.Permission)
+    async counterpartyOverdueBreakdown(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { counterpartyId: ID },
+    ): Promise<OverdueBreakdown | null> {
+        if (!(await this.counterparties.findOneVisible(ctx, args.counterpartyId, true)))
+            return null;
+        return this.overdueBreakdown.breakdown(ctx, String(args.counterpartyId));
+    }
+
+    @Query()
+    @Allow(CustomPermission.ReadCounterpartyCredit.Permission)
+    async counterpartyOverdueDocuments(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { counterpartyId: ID; contractId: ID },
+    ): Promise<Array<OverdueDocument & { daysOverdue: number }>> {
+        if (!(await this.counterparties.findOneVisible(ctx, args.counterpartyId, true))) return [];
+        const docs = await this.overdueBreakdown.documents(
+            ctx,
+            String(args.counterpartyId),
+            String(args.contractId),
+        );
+        const now = Date.now();
+        return docs.map(d => ({
+            ...d,
+            daysOverdue: Math.max(0, Math.floor((now - d.dueDate.getTime()) / 86_400_000)),
+        }));
     }
 
     // Balances and turnover are finance figures: same right and scope guard as counterpartyOverdue.
