@@ -14,7 +14,7 @@ const ctx = (superAdmin: boolean): RequestContext =>
 interface DepsResult {
     visibility: {
         findVisible: Mock<() => Promise<{ items: never[]; totalItems: number }>>;
-        visibleIds: Mock<(_c: unknown, ids: unknown[]) => Promise<Set<string>>>;
+        readableIds: Mock<(_c: unknown, ids: unknown[]) => Promise<Set<string>>>;
     };
     orderService: {
         findAll: Mock<() => Promise<{ items: never[]; totalItems: number }>>;
@@ -26,7 +26,7 @@ interface DepsResult {
 function deps(visible: string[] = []): DepsResult {
     const visibility = {
         findVisible: vi.fn(async () => ({ items: [], totalItems: 0 })),
-        visibleIds: vi.fn(
+        readableIds: vi.fn(
             async (_c: unknown, ids: unknown[]) =>
                 new Set(ids.map(String).filter(id => visible.includes(id))),
         ),
