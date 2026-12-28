@@ -45,7 +45,7 @@ describe('30-day activity next to the credit limit and term', () => {
         const block = w.text();
         expect(block).toContain('$1900.00');
         expect(block).toContain('$475.00');
-        expect(block).toContain('4.5');
+        expect(block).toContain('4.5 days');
         expect(w.text()).toContain('Credit limit');
     });
 
@@ -62,5 +62,18 @@ describe('30-day activity next to the credit limit and term', () => {
         const none = mountTab();
         await flushPromises();
         expect(none.find('[data-testid=activity-cycle]').exists()).toBe(false);
+    });
+
+    it('writes a fractional cycle with the locale separator and the genitive plural in ru', async () => {
+        await setLocale('ru');
+        api.metrics.mockResolvedValue({
+            salesLast30DaysMinor: 1,
+            averageOrderLast30DaysMinor: 1,
+            orderingCycleDaysLast30: 4.5,
+        });
+        const w = mountTab();
+        await flushPromises();
+        expect(w.get('[data-testid=activity-cycle]').text()).toContain('4,5 дня');
+        await setLocale('en');
     });
 });

@@ -118,6 +118,7 @@ export default {
         available: 'Available',
         paymentTerms: 'Payment terms',
         days: '{count} day | {count} days',
+        daysFraction: '{count} days',
         activity: {
             turnover: 'Turnover, 30 days',
             averageOrder: 'Average order, 30 days',

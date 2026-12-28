@@ -119,6 +119,7 @@ const customers: typeof en = {
         available: 'Доступно',
         paymentTerms: 'Отсрочка платежа',
         days: '{count} день | {count} дня | {count} дней',
+        daysFraction: '{count} дня',
         activity: {
             turnover: 'Оборот за 30 дней',
             averageOrder: 'Средний заказ за 30 дней',

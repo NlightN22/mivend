@@ -17,11 +17,16 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ changed: [] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { formatWhole, formatMinor } = useCurrency();
 // Credit-gated figures stay hidden without their own documented read right (not a forbidden action).
 const activity = ref<CounterpartyMetrics | null>(null);
 const activityFailed = ref(false);
+function cycleText(days: number): string {
+    if (Number.isInteger(days)) return t('customers.overview.days', { count: days }, days);
+    const shown = new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(days);
+    return t('customers.overview.daysFraction', { count: shown });
+}
 onMounted(async () => {
     try {
         activity.value = await fetchCounterpartyMetrics(props.customer.id);
@@ -102,11 +107,7 @@ onMounted(async () => {
                     {{
                         activity.orderingCycleDaysLast30 === null
                             ? '—'
-                            : t(
-                                  'customers.overview.days',
-                                  { count: activity.orderingCycleDaysLast30 },
-                                  Math.max(1, Math.round(activity.orderingCycleDaysLast30)),
-                              )
+                            : cycleText(activity.orderingCycleDaysLast30)
                     }}
                 </dd>
             </div>
