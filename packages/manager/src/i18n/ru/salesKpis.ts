@@ -139,6 +139,7 @@ export default {
             turnover: 'Оборот',
             activeUnits: 'Активные контрагенты',
             'gross-profit': 'Валовая прибыль',
+            'sold-weight': 'Отгруженный вес, кг',
         },
         columns: {
             code: 'Код',

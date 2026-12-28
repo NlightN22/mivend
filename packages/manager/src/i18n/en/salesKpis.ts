@@ -139,6 +139,7 @@ export default {
             turnover: 'Turnover',
             activeUnits: 'Active counterparties',
             'gross-profit': 'Gross profit',
+            'sold-weight': 'Sold weight, kg',
         },
         columns: {
             code: 'Code',

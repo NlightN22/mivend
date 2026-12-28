@@ -17,6 +17,7 @@ import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { isCompanyPlan } from './company-plan-rules';
 import { lineAccess } from './line-scope';
 import { blockMessage } from './part-block-message';
+import { partDto } from './part-dto';
 import { sharedAnchors, lockedLines, partKindOf, submitBlock, toPartLine } from './part-rules';
 import { AllocationReserveService } from './allocation-reserve.service';
 import { PlanPartRequestPort } from './plan-part-request.port';
@@ -112,28 +113,16 @@ export class SalesPlanPartService {
                       statusOf,
                   })
                 : 'NOT_OWNER';
-            return {
-                id: row ? String(row.id) : null,
-                uuid: row?.uuid ?? null,
-                number: row?.number ?? null,
-                versionId: String(versionId),
-                anchorLineId: String(line.id),
-                kind: partKindOf(line.kind) as SalesPlanPartDto['kind'],
-                anchorSubjectId: line.subjectId,
-                // A distribution part is the whole plan: its first line's name would mislead.
+            return partDto({
+                line,
+                row,
+                versionId,
+                block,
                 anchorName:
                     line.kind === 'distribution'
                         ? null
                         : (names.get(subjectKey(line.kind, line.subjectId)) ?? null),
-                topLevel: line.parentLineId === null,
-                revision: row?.revision ?? 0,
-                status: row?.status ?? 'draft',
-                submittedAt: row?.submittedAt ?? null,
-                decidedAt: row?.decidedAt ?? null,
-                returnComment: row?.returnComment ?? null,
-                canSubmit: block === null || block === 'SUBMITTED',
-                blockedReason: block === 'SUBMITTED' ? null : block,
-            };
+            });
         });
     }
 
