@@ -14,6 +14,7 @@ const fact = (
     projected: '300.000',
     paceRequired: null,
     paceActual: null,
+    forecastRatio: '0.5500',
     evaluatedAt: '2026-12-11T05:30:00.000Z',
     decisionResolution: null,
     decisionReason: null,
@@ -56,6 +57,17 @@ describe('fulfilmentView', () => {
         expect(fulfilmentView(fact({ state: 'BEHIND', unreachable: true }))).toMatchObject({
             key: 'BEHIND',
             unreachable: true,
+        });
+    });
+
+    it('gives the forecast percent only for a judged commitment with a forecast', () => {
+        expect(fulfilmentView(fact({ state: 'BEHIND' }))).toMatchObject({ forecastPercent: 55 });
+        expect(fulfilmentView(fact({ state: 'GRACE', ratio: null }))).toMatchObject({
+            forecastPercent: null,
+        });
+        expect(fulfilmentView(fact({ state: 'STALE' }))).toMatchObject({ forecastPercent: null });
+        expect(fulfilmentView(fact({ forecastRatio: null }))).toMatchObject({
+            forecastPercent: null,
         });
     });
 });

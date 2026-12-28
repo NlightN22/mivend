@@ -1260,6 +1260,21 @@ type CommitmentConsumption {
   state: String!
 }
 
+"""The last judgement of a commitment in one calendar month (#538)"""
+type CommitmentCutoff {
+  consumed: String!
+
+  """The business day of the judgement, YYYY-MM-DD"""
+  cutoffDate: String!
+
+  """First day of the month, YYYY-MM-DD"""
+  month: String!
+  planToDate: String!
+  projected: String!
+  ratio: String
+  state: String!
+}
+
 type CommitmentDecision {
   decidedAt: DateTime!
   reason: String
@@ -1279,6 +1294,11 @@ type CommitmentFulfilment {
   """
   decisionResolution: String
   evaluatedAt: DateTime!
+
+  """
+  Projected end-of-period fulfilment as a share of the target (the actual pace carried to the end date)
+  """
+  forecastRatio: String
 
   """Weight commitments: what the last evaluation could not count"""
   leftOut: CommitmentLeftOut
@@ -1580,6 +1600,9 @@ type ContractCommitment {
   consumption: CommitmentConsumption!
   contractId: ID!
   currency: String
+
+  """The last 12 monthly cut-offs, oldest first; needs ReadCounterparty"""
+  cutoffs: [CommitmentCutoff!]!
   effectiveFrom: String
   effectiveTo: String
 

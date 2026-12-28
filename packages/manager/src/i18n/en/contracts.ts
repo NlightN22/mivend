@@ -207,6 +207,17 @@ export default {
             percentHint:
                 'Consumed share of the plan to date (the target spread evenly over the period), not of the whole target',
             evaluated: 'evaluated {date}',
+            forecast: 'Forecast {percent}% of target',
+            forecastHint: 'The actual pace carried to the end date, as a share of the whole target',
+        },
+        cutoffs: {
+            title: 'Monthly cut-offs',
+            month: 'Month',
+            state: 'State',
+            plan: 'Plan to date',
+            fact: 'Fact',
+            percent: 'Of plan',
+            day: 'as of {date}',
         },
         form: {
             createTitle: 'New client purchase commitment',

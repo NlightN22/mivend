@@ -15,6 +15,8 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
         "Needed and actual consumption per day"
         paceRequired: String
         paceActual: String
+        "Projected end-of-period fulfilment as a share of the target (the actual pace carried to the end date)"
+        forecastRatio: String
         evaluatedAt: DateTime!
         "limits-zeroed | terminated | kept: what the manager decided for an unreachable commitment, null while open"
         decisionResolution: String
@@ -22,6 +24,19 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
         decidedAt: DateTime
         "Weight commitments: what the last evaluation could not count"
         leftOut: CommitmentLeftOut
+    }
+
+    "The last judgement of a commitment in one calendar month (#538)"
+    type CommitmentCutoff {
+        "First day of the month, YYYY-MM-DD"
+        month: String!
+        "The business day of the judgement, YYYY-MM-DD"
+        cutoffDate: String!
+        state: String!
+        ratio: String
+        consumed: String!
+        planToDate: String!
+        projected: String!
     }
 
     type CommitmentDecision {
@@ -78,6 +93,8 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
     extend type ContractCommitment {
         "Null until the worker has judged the commitment; needs ReadCounterparty"
         fulfilment: CommitmentFulfilment
+        "The last 12 monthly cut-offs, oldest first; needs ReadCounterparty"
+        cutoffs: [CommitmentCutoff!]!
     }
 
     extend type Mutation {

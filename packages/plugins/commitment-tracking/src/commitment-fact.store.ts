@@ -17,11 +17,25 @@ export interface CommitmentFactView {
     paceRequired: string | null;
     paceActual: string | null;
     evaluatedAt: Date;
+    forecastRatio: string | null;
     decisionResolution: string | null;
     decisionReason: string | null;
     decidedAt: Date | null;
     leftOut: LeftOut | null;
 }
+
+export interface CommitmentCutoffView {
+    commitmentId: number;
+    month: string;
+    cutoffDate: string;
+    state: string;
+    ratio: string | null;
+    consumed: string;
+    planToDate: string;
+    projected: string;
+}
+
+export const CUTOFF_MONTHS = 12;
 
 export interface FactStamps {
     lastReminderAt: Date | null;
@@ -61,11 +75,31 @@ export class CommitmentFactStore {
             this.connection,
             ctx,
             `SELECT "commitmentId", state, unreachable, ratio::text, consumed::text, "planToDate"::text,
-                    projected::text, "paceRequired"::text, "paceActual"::text, "evaluatedAt",
+                    projected::text, "paceRequired"::text, "paceActual"::text, "forecastRatio"::text, "evaluatedAt",
                     "decisionResolution", "decisionReason", "decidedAt", "leftOut"
                FROM contract_commitment_fact WHERE "commitmentId" = ANY($1::int[])`,
             [commitmentIds],
             commitmentIds.length,
+        );
+    }
+
+    // The latest 12 months of each commitment, oldest first.
+    async findCutoffs(
+        ctx: RequestContext,
+        commitmentIds: number[],
+    ): Promise<CommitmentCutoffView[]> {
+        if (commitmentIds.length === 0) return [];
+        return ctxQueryBounded<CommitmentCutoffView>(
+            this.connection,
+            ctx,
+            `SELECT * FROM (
+                SELECT "commitmentId", to_char(month, 'YYYY-MM-DD') AS month, to_char("cutoffDate", 'YYYY-MM-DD') AS "cutoffDate",
+                       state, ratio::text, consumed::text, "planToDate"::text, projected::text,
+                       row_number() OVER (PARTITION BY "commitmentId" ORDER BY month DESC) AS rn
+                  FROM contract_commitment_cutoff WHERE "commitmentId" = ANY($1::int[])
+             ) c WHERE rn <= ${CUTOFF_MONTHS} ORDER BY "commitmentId", month`,
+            [commitmentIds],
+            commitmentIds.length * CUTOFF_MONTHS,
         );
     }
 

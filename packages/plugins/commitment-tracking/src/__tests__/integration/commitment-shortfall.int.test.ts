@@ -29,6 +29,7 @@ const MARCH_20 = at(3, 20);
 
 let db: DataSource;
 let service: CommitmentShortfallService;
+let store: CommitmentFactStore;
 let sent: Array<Record<string, string>>;
 let consumed: Record<string, number>;
 let tail: Record<string, number>;
@@ -94,10 +95,11 @@ beforeAll(async () => {
             return {};
         },
     };
+    store = new CommitmentFactStore(connection);
     service = new CommitmentShortfallService(
         connection,
         new CommitmentFiguresService(new ContractCommitmentConsumptionService(port), port),
-        new CommitmentFactStore(connection),
+        store,
         new CommitmentRecipientsService(connection, new ReportingHierarchyService(connection)),
         sender as never,
     );
@@ -264,6 +266,26 @@ describe('commitment shortfall worker', () => {
             { month: '2026-03-01', day: '2026-03-25', state: 'ON_TRACK', consumed: 250 },
             { month: '2026-04-01', day: '2026-04-02', state: 'ON_TRACK', consumed: 300 },
         ]);
+    });
+
+    it('reads the latest 12 cut-offs of each commitment, oldest first, without mixing commitments', async () => {
+        for (const id of [1, 2]) {
+            for (let m = 1; m <= (id === 1 ? 14 : 2); m += 1) {
+                const month = `${2025 + Math.floor((m - 1) / 12)}-${String(((m - 1) % 12) + 1).padStart(2, '0')}-01`;
+                await db.query(
+                    `INSERT INTO contract_commitment_cutoff (uuid, "commitmentId", month, "cutoffDate", state, ratio, consumed, "planToDate", projected)
+                     VALUES (gen_random_uuid(), $1, $2, $2, 'ON_TRACK', 1, 1, 1, 1)`,
+                    [id, month],
+                );
+            }
+        }
+        const rows = await store.findCutoffs(ctx, [1, 2]);
+        const first = rows.filter(r => r.commitmentId === 1);
+        expect(first).toHaveLength(12);
+        expect(first[0].month).toBe('2025-03-01');
+        expect(first[11].month).toBe('2026-02-01');
+        expect(rows.filter(r => r.commitmentId === 2)).toHaveLength(2);
+        expect(await store.findCutoffs(ctx, [])).toEqual([]);
     });
 
     it('warns the manager and the portal users once in the last week when the forecast falls short, not before', async () => {

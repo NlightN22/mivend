@@ -8,6 +8,7 @@ export interface FulfilmentView {
     variant: FulfilmentBadgeVariant;
     percent: number | null;
     unreachable: boolean;
+    forecastPercent: number | null;
     evaluatedAt: string | null;
 }
 
@@ -35,6 +36,7 @@ export function fulfilmentView(
             variant: 'neutral',
             percent: null,
             unreachable: false,
+            forecastPercent: null,
             evaluatedAt: null,
         };
     }
@@ -45,6 +47,10 @@ export function fulfilmentView(
         variant: FULFILMENT_VARIANTS[key],
         percent: judged ? Math.round(Number(fact.ratio) * 100) : null,
         unreachable: key !== 'NO_DATA' && fact.unreachable,
+        forecastPercent:
+            key === 'NO_DATA' || key === 'GRACE' || !fact.forecastRatio
+                ? null
+                : Math.round(Number(fact.forecastRatio) * 100),
         evaluatedAt: String(fact.evaluatedAt),
     };
 }

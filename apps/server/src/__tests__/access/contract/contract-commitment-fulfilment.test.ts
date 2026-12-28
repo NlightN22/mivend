@@ -7,6 +7,7 @@ import { PRICE_TYPES } from '../seed/fixture-plan';
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id } }`;
 const ADD = `mutation($i: CreateContractCommitmentInput!) { createContractCommitment(input: $i) { id } }`;
 const ADD_WITH_FULFILMENT = `mutation($i: CreateContractCommitmentInput!) { createContractCommitment(input: $i) { id fulfilment { state } } }`;
+const CUTOFFS = `query($c: ID!) { contractCommitments(contractId: $c) { id cutoffs { month state } } }`;
 const LIST = `query($c: ID!) { contractCommitments(contractId: $c) { id fulfilment { state unreachable ratio evaluatedAt } } }`;
 const DECIDE = `mutation($id: ID!, $r: String!, $reason: String) { decideCommitment(commitmentId: $id, resolution: $r, reason: $reason) { resolution } }`;
 const SUMMARY = `query($ids: [ID!]!) { commitmentShortfallSummary(counterpartyIds: $ids) { counterpartyId worstState worstRatio counts { unknown onTrack } evaluatedAt } }`;
@@ -138,6 +139,15 @@ describe('commitment fulfilment and shortfall summary', () => {
         expect(result.errors[0]).toMatch(/too large/i);
     });
 
+    it('reads no cut-offs for a commitment the worker has not judged, with the right', async () => {
+        const list = await admin<{ contractCommitments: Array<{ cutoffs: unknown[] }> }>(
+            await staffToken('director'),
+            CUTOFFS,
+            { c: own },
+        );
+        expect(list.data!.contractCommitments.every(c => c.cutoffs.length === 0)).toBe(true);
+    });
+
     it('refuses the summary and the fulfilment field without ReadCounterparty', async () => {
         const base = inject('accessBaseUrl');
         const root = await staffToken('superadmin');
@@ -185,6 +195,7 @@ describe('commitment fulfilment and shortfall summary', () => {
         expect((await admin(token, ADD_WITH_FULFILMENT, { i: commitment(own) })).errors[0]).toMatch(
             DENIED,
         );
+        expect((await admin(token, CUTOFFS, { c: own })).errors[0]).toMatch(DENIED);
         expect((await admin(token, ADD, { i: commitment(own) })).errors).toEqual([]);
     });
 

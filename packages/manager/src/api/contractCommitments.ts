@@ -13,7 +13,18 @@ import {
 
 export type CommitmentView = ContractCommitmentFieldsFragment & {
     fulfilment?: CommitmentFulfilmentFieldsFragment | null;
+    cutoffs?: CommitmentCutoffView[];
 };
+
+export interface CommitmentCutoffView {
+    month: string;
+    cutoffDate: string;
+    state: string;
+    ratio: string | null;
+    consumed: string;
+    planToDate: string;
+    projected: string;
+}
 
 export const COMMITMENT_KINDS = ['volume', 'amount', 'weight'] as const;
 export const COMMITMENT_MODES = ['target', 'enforced'] as const;

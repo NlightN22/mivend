@@ -5,7 +5,11 @@ import { CtxLoader } from 'shared';
 
 import type { BrandCommitmentSummary } from './commitment-brand-rollup';
 import { CommitmentBrandSummaryService } from './commitment-brand-summary.service';
-import { CommitmentFactStore, type CommitmentFactView } from './commitment-fact.store';
+import {
+    CommitmentFactStore,
+    type CommitmentCutoffView,
+    type CommitmentFactView,
+} from './commitment-fact.store';
 import {
     CommitmentShortfallSummaryService,
     type CommitmentShortfallSummary,
@@ -17,6 +21,11 @@ export class CommitmentFulfilmentResolver {
         const found = await this.store.findViews(ctx, keys.map(Number));
         const byId = new Map(found.map(row => [String(row.commitmentId), row]));
         return keys.map(key => byId.get(key) ?? null);
+    });
+
+    private cutoffRows = new CtxLoader<CommitmentCutoffView[]>(async (ctx, keys) => {
+        const found = await this.store.findCutoffs(ctx, keys.map(Number));
+        return keys.map(key => found.filter(row => String(row.commitmentId) === key));
     });
 
     constructor(
@@ -33,6 +42,15 @@ export class CommitmentFulfilmentResolver {
     ): Promise<CommitmentFactView | null> {
         assertCanRead(ctx);
         return this.facts.load(ctx, commitment.id);
+    }
+
+    @ResolveField()
+    cutoffs(
+        @Ctx() ctx: RequestContext,
+        @Parent() commitment: { id: string | number },
+    ): Promise<CommitmentCutoffView[]> {
+        assertCanRead(ctx);
+        return this.cutoffRows.load(ctx, commitment.id);
     }
 
     @Query()

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvProgressBar, MvStatusBadge } from '@mivend/ui-kit';
 import type { CommitmentView } from '../../api/contractCommitments';
+import CommitmentCutoffs from './CommitmentCutoffs.vue';
 import CommitmentFulfilment from './CommitmentFulfilment.vue';
 import { formatCommitmentValue, formatDay } from './contractFormat';
 import LeftOutNote from './LeftOutNote.vue';
@@ -89,6 +90,7 @@ const stateText = computed(() => {
         <p v-else class="commitment__state" data-testid="consumption-state">{{ stateText }}</p>
         <LeftOutNote v-if="read" :left-out="c.consumption.leftOut" />
         <CommitmentFulfilment v-if="c.isActive" :commitment="c" :can-decide="canManage" />
+        <CommitmentCutoffs v-if="c.isActive" :commitment="c" />
         <p v-if="c.partnerCommitmentId" class="commitment__state">
             {{ t('contracts.commitments.ofPartner') }}
         </p>

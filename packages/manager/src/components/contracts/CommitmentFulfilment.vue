@@ -48,6 +48,15 @@ const evaluated = computed(() =>
             data-testid="fulfilment-percent"
             >{{ t('contracts.commitments.fulfilment.percent', { percent: view.percent }) }}</span
         >
+        <span
+            v-if="view.forecastPercent !== null"
+            class="fulfilment__percent"
+            :title="t('contracts.commitments.fulfilment.forecastHint')"
+            data-testid="fulfilment-forecast"
+            >{{
+                t('contracts.commitments.fulfilment.forecast', { percent: view.forecastPercent })
+            }}</span
+        >
         <span v-if="evaluated" class="fulfilment__date">{{
             t('contracts.commitments.fulfilment.evaluated', { date: evaluated })
         }}</span>
