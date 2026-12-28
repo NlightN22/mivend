@@ -44,7 +44,8 @@ export type LinkKind =
     | 'programme'
     | 'settlement'
     | 'document'
-    | 'trading-point';
+    | 'trading-point'
+    | 'signed-commitment';
 
 export interface RequestLink {
     kind: LinkKind;

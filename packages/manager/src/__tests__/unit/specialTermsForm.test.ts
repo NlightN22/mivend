@@ -40,6 +40,10 @@ vi.mock('../../api/specialTermsParties', () => ({
     searchPartnerOptions: async () => [],
 }));
 vi.mock('../../api/specialTerms', () => ({ fetchSpecialTerms: vi.fn() }));
+vi.mock('../../api/specialTermsLimits', () => ({
+    fetchSpecialTermsLimits: async () => [],
+    saveSpecialTermsLimit: vi.fn(),
+}));
 vi.mock('vue-router', () => ({
     useRoute: () => ({ params: {}, query: api.query }),
     useRouter: () => ({ push: api.push, replace: api.replace }),
@@ -51,6 +55,7 @@ const filled = () => ({
     ...blankSpecialTermsForm(),
     priceTypeCode: 'WHOLESALE',
     percent: '5',
+    commitmentLevel: 'own',
     validFrom: '2099-01-01',
     validTo: '2099-02-01',
     justification: 'Volume held steady',
@@ -65,6 +70,7 @@ describe('special terms validation', () => {
         expect(validateSpecialTerms(empty, 'draft')).toEqual({});
         const errors = validateSpecialTerms(empty, 'submit');
         expect(Object.keys(errors).sort()).toEqual([
+            'commitmentLevel',
             'justification',
             'partnerId',
             'percent',
@@ -167,6 +173,86 @@ async function open(): Promise<Form> {
     await flushPromises();
     return state as unknown as Form;
 }
+
+describe('special terms caps and commitment level', () => {
+    const caps = {
+        percentByLevel: { none: 5, own: 7, 'customer-signed': null },
+        maxMonths: 3,
+    };
+
+    it('refuses a benefit above the cap of the level and a period above the maximum', () => {
+        const form = { ...filled(), commitmentLevel: 'none', percent: '6', validTo: '2099-06-01' };
+
+        expect(validateSpecialTerms(form, 'submit', Date.now(), undefined, caps)).toMatchObject({
+            percent: 'percentAboveCap',
+            validTo: 'termAboveMaximum',
+        });
+        expect(
+            validateSpecialTerms(
+                { ...form, commitmentLevel: 'own' },
+                'draft',
+                Date.now(),
+                undefined,
+                caps,
+            ),
+        ).toMatchObject({ validTo: 'termAboveMaximum' });
+    });
+
+    it('has no size cap for a customer-signed level and asks its commitment link', () => {
+        const form = {
+            ...filled(),
+            commitmentLevel: 'customer-signed',
+            percent: '40',
+            validTo: '2099-03-01',
+        };
+
+        expect(validateSpecialTerms(form, 'submit', Date.now(), undefined, caps)).toEqual({
+            commitmentLevel: 'levelSignedNeedsLink',
+        });
+        expect(
+            validateSpecialTerms(
+                { ...form, contractCommitmentId: '9' },
+                'submit',
+                Date.now(),
+                undefined,
+                caps,
+            ),
+        ).toEqual({});
+    });
+
+    it('refuses level none with a commitment link and does not cap a markup', () => {
+        const form = { ...filled(), commitmentLevel: 'none', contractCommitmentId: '9' };
+
+        expect(validateSpecialTerms(form, 'draft').commitmentLevel).toBe('levelNoneWithLink');
+        const markup = {
+            ...filled(),
+            benefitType: 'markup',
+            percent: '30',
+            counterpartyIds: ['1'],
+        };
+        expect(
+            validateSpecialTerms(markup, 'submit', Date.now(), undefined, caps).percent,
+        ).toBeUndefined();
+    });
+
+    it('asks nothing of the caps before they are loaded', () => {
+        const form = { ...filled(), commitmentLevel: 'none', percent: '99' };
+
+        expect(validateSpecialTerms(form, 'submit').percent).toBeUndefined();
+    });
+
+    it('words the server cap codes with the number', () => {
+        setLocale('en');
+        const t = i18n.global.t as unknown as (k: string, p?: Record<string, unknown>) => string;
+
+        expect(serverMessage(t, new Error('specialTerms.PERCENT_ABOVE_CAP:5'), 'x')).toContain(
+            '5%',
+        );
+        expect(serverMessage(t, new Error('specialTerms.TERM_ABOVE_MAXIMUM:3'), 'x')).toContain(
+            '3 months',
+        );
+    });
+});
 
 describe('the special terms form', () => {
     beforeEach(() => {

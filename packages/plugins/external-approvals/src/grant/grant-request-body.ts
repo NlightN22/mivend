@@ -1,4 +1,4 @@
-import { customerUrlFor, documentNumberOf, httpsLink } from '../request-links';
+import { customerUrlFor, documentNumberOf, httpsLink, linksField } from '../request-links';
 import { grantBenefitNote, type GrantBenefitFacts } from './grant-benefit-note';
 import { grantFactsBlock, type GrantApproverFacts } from './grant-facts';
 import type { UserRef } from '../types';
@@ -22,6 +22,8 @@ export interface GrantFacts {
     // Set for terms that are not an additional discount.
     benefit?: GrantBenefitFacts;
     approverFacts?: GrantApproverFacts;
+    // The page of the signed commitment document, sent for the customer-signed level.
+    signedCommitmentUrl?: string;
 }
 
 // The contract has no gift or bundle kind; they are an additional discount whose note says what is granted.
@@ -54,6 +56,7 @@ export interface GrantRequestBody {
     initiator: UserRef;
     documentNumber?: string;
     documentUrl?: string;
+    links?: Array<{ kind: string; url: string }>;
     discountGrant: {
         scope?: typeof ALL_CUSTOMERS_SCOPE;
         number: string;
@@ -87,6 +90,7 @@ export function buildGrantRequestBody(
         initiator: { system: 'erp', id: facts.initiatorErpId },
         ...(documentNumber && { documentNumber }),
         ...(documentUrl && { documentUrl }),
+        ...linksField([['signed-commitment', facts.signedCommitmentUrl]]),
         discountGrant: {
             ...(facts.counterparties.length === 0 && { scope: ALL_CUSTOMERS_SCOPE }),
             number: facts.number,

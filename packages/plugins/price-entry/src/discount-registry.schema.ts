@@ -38,6 +38,8 @@ export const discountRegistrySchema = gql`
         commitmentExceptionReason: String
         "do_not_renew | stop | recalculate | target_only"
         commitmentMissAction: String
+        "none | own | customer-signed; the cap on the percent follows it"
+        commitmentLevel: String
         "Set when a manager ended the term early; it no longer applies from this moment."
         stoppedAt: DateTime
         stopReason: String

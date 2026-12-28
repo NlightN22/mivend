@@ -8,6 +8,7 @@ import { useAuthStore } from '../../stores/auth';
 import { useCheckPolicies } from '../../composables/useCheckPolicies';
 import CreditWarningPanel from '../../components/settings/CreditWarningPanel.vue';
 import CheckPoliciesTable from '../../components/settings/CheckPoliciesTable.vue';
+import SpecialTermsLimitsSection from '../../components/settings/SpecialTermsLimitsSection.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -87,6 +88,10 @@ onMounted(() => {
                 @save="save"
                 @reset="reset"
             />
+        </MvPanel>
+
+        <MvPanel :title="t('settingsSystem.policies.specialTermsLimits.title')">
+            <SpecialTermsLimitsSection />
         </MvPanel>
     </div>
 </template>

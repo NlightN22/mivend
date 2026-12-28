@@ -33,6 +33,24 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 - The commitment can be created from the form (right `ManageContracts`, the contract card's own form and mutation);
   it is selected on save and the rest of the form stays.
 
+## Hard caps and commitment level (#537)
+
+A special terms request names a **commitment level**: `none` (no commitments), `own` (our side only, no signed paper from the
+customer) or `customer-signed`. Marketing filings carry no level and no caps, even with named customers.
+
+- Caps are rows of `special_terms_limit` (codes `percent-cap.none` 5, `percent-cap.own` 7, `max-months` 3 at migration), edited
+  by the right `ManageCheckPolicies` in Settings, Controls and policies. A missing row means no cap. `customer-signed` has no size
+  cap and always goes to approval.
+- The check `manager.special-terms-cap-exceeded` (stage `file-special-terms`, default consequence block) judges the benefit
+  (`approvalPercent ?? percent`; a markup, a missing percent and a fixed price in a draft are not capped) and the period
+  (calendar months from `validFrom`). The consequence is the policy row, so a softer policy lets the request through.
+  Both the form (`capProblems` in `shared`) and the server (`SpecialTermsCapService`, on file and on draft submit) apply the same rules.
+- Level rules: required on submit; `none` must not carry a commitment link; `customer-signed` must; `own` keeps the existing
+  commitment policy (link or exception reason). The level `none` is no bypass of that policy.
+- Errors are codes `specialTerms.PERCENT_ABOVE_CAP:<cap>`, `TERM_ABOVE_MAXIMUM:<months>`, `COMMITMENT_LEVEL_REQUIRED`,
+  `COMMITMENT_LEVEL_NONE_WITH_LINK`, `COMMITMENT_LEVEL_SIGNED_NEEDS_LINK`, translated by the client.
+- Not built: fractional caps; the link of a `customer-signed` request is the contract page until the signed-paper page (#541).
+
 ## Grant below the floor
 
 - A grant may ask for a price below the floor for one product group or facet value and 1 to 200 named customers, one floor approval for the whole document

@@ -111,6 +111,11 @@ import { orderDiscountAction, orderDiscountCondition } from './order-discount.pr
 import { OrderFloorPriceCheck } from './order-floor-price.check';
 import { PriceAdjustmentFloorCheck } from './price-adjustment-floor.check';
 import { SpecialTermsCommitmentCheck } from './special-terms-commitment.check';
+import { SpecialTermsCapCheck } from './special-terms-cap.check';
+import { SpecialTermsCapService } from './special-terms-cap.service';
+import { SpecialTermsLimitResolver } from './special-terms-limit.resolver';
+import { specialTermsLimitSchema } from './special-terms-limit.schema';
+import { SpecialTermsLimitService } from './special-terms-limit.service';
 import { PriceAdjustmentService } from './price-adjustment.service';
 import { DiscountGrantService } from './discount-grant.service';
 import { DiscountRegistryService } from './discount-registry.service';
@@ -154,6 +159,7 @@ import { SPECIAL_TERMS_FORM_PARTS } from './special-terms-form/special-terms-for
             orderBenefitsAdminSchema,
             orderLineLadderTraceSchema,
             SPECIAL_TERMS_FORM_PARTS.schema,
+            specialTermsLimitSchema,
         ]),
         resolvers: [
             PriceEntryAdminResolver,
@@ -175,6 +181,7 @@ import { SPECIAL_TERMS_FORM_PARTS } from './special-terms-form/special-terms-for
             OrderBenefitsAdminResolver,
             OrderLineLadderTraceResolver,
             ...SPECIAL_TERMS_FORM_PARTS.resolvers,
+            SpecialTermsLimitResolver,
         ],
     },
     providers: [
@@ -210,6 +217,9 @@ import { SPECIAL_TERMS_FORM_PARTS } from './special-terms-form/special-terms-for
         OrderDiscountPromotionBootstrapService,
         PriceAdjustmentFloorCheck,
         SpecialTermsCommitmentCheck,
+        SpecialTermsCapCheck,
+        SpecialTermsCapService,
+        SpecialTermsLimitService,
         OrderFloorPriceCheck,
         PriceAdjustmentService,
         DiscountGrantService,

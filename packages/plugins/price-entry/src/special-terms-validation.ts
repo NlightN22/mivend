@@ -1,4 +1,5 @@
 import { UserInputError } from '@vendure/core';
+import { COMMITMENT_LEVELS } from 'shared';
 
 import { assertBenefitPercent, benefitTypeOf } from './discount-benefit';
 import { COMMITMENT_MISS_ACTIONS } from './discount-grant.types';
@@ -11,6 +12,8 @@ export interface SpecialTermsRules {
     // A new filing needs a period that has not ended; the dev seed also stores past periods.
     requireOpenPeriod: boolean;
     requireCommitment: boolean;
+    // Special terms (not a promotion for everyone) carry a commitment level that matches their commitment link.
+    requireLevel: boolean;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -44,6 +47,18 @@ export function validateSpecialTerms(
     if (rules.requireCommitment && !input.contractCommitmentId && !reason) {
         throw new UserInputError('The terms need a commitment link or a reason for the exception');
     }
+    if (rules.requireLevel) assertLevel(input);
+}
+
+function assertLevel(input: DiscountGrantInput): void {
+    const level = input.commitmentLevel;
+    if (!level) throw new UserInputError('specialTerms.COMMITMENT_LEVEL_REQUIRED');
+    if (level === 'none' && input.contractCommitmentId) {
+        throw new UserInputError('specialTerms.COMMITMENT_LEVEL_NONE_WITH_LINK');
+    }
+    if (level === 'customer-signed' && !input.contractCommitmentId) {
+        throw new UserInputError('specialTerms.COMMITMENT_LEVEL_SIGNED_NEEDS_LINK');
+    }
 }
 
 function assertTexts(input: DiscountGrantDraftInput): void {
@@ -56,6 +71,9 @@ function assertTexts(input: DiscountGrantDraftInput): void {
         throw new UserInputError(
             `The commitment exception reason is at most ${MAX_COMMITMENT_REASON_LENGTH} characters`,
         );
+    }
+    if (input.commitmentLevel && !COMMITMENT_LEVELS.includes(input.commitmentLevel)) {
+        throw new UserInputError('Unknown commitment level');
     }
     const action = input.commitmentMissAction;
     if (action && !COMMITMENT_MISS_ACTIONS.includes(action)) {

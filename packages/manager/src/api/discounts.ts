@@ -84,6 +84,7 @@ export interface DiscountGrantInput {
     contractCommitmentId?: string | null;
     commitmentExceptionReason?: string | null;
     commitmentMissAction?: string | null;
+    commitmentLevel?: string | null;
 }
 
 export async function fetchPriceTypeCodes(): Promise<string[]> {

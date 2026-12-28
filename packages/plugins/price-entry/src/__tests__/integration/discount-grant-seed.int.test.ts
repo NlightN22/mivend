@@ -96,6 +96,7 @@ beforeAll(async () => {
         { evaluate: async () => ({ findings: [], strongestConsequence: null }) } as never,
         { plan: async () => null } as never,
         new GrantBenefitService(connection, {} as never),
+        { assertWithinCaps: async () => undefined } as never,
     );
     seeds = new DiscountGrantSeedService(connection, work, apply);
 });

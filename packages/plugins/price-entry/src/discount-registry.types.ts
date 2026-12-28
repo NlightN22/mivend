@@ -1,6 +1,7 @@
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import type { SelectQueryBuilder } from 'typeorm';
 import type { ID } from '@vendure/common/lib/shared-types';
+import type { CommitmentLevel } from 'shared';
 import type { BenefitType } from './discount-benefit';
 import type { CommitmentMissAction } from './discount-grant.types';
 import type { DocumentTemplateRef } from './document-template-values';
@@ -59,6 +60,7 @@ export interface DiscountRegistryEntryInput {
     commitmentNumber?: string | null;
     commitmentExceptionReason?: string | null;
     commitmentMissAction?: CommitmentMissAction | null;
+    commitmentLevel?: CommitmentLevel | null;
     allowsBelowFloor?: boolean;
     template?: DocumentTemplateRef | null;
     initiator?: { administratorId: string; name: string } | null;

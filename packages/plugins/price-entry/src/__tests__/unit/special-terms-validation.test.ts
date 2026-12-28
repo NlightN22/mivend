@@ -4,9 +4,10 @@ import type { DiscountGrantInput } from '../../discount-grant.types';
 import { validateSpecialTerms } from '../../special-terms-validation';
 
 const NOW = new Date('2026-12-12T10:00:00Z');
-const OPEN = { requireOpenPeriod: true, requireCommitment: false };
-const STORED = { requireOpenPeriod: false, requireCommitment: false };
-const STRICT = { requireOpenPeriod: true, requireCommitment: true };
+const OPEN = { requireOpenPeriod: true, requireCommitment: false, requireLevel: false };
+const STORED = { requireOpenPeriod: false, requireCommitment: false, requireLevel: false };
+const STRICT = { requireOpenPeriod: true, requireCommitment: true, requireLevel: false };
+const LEVELLED = { requireOpenPeriod: true, requireCommitment: false, requireLevel: true };
 
 function input(over: Partial<DiscountGrantInput> = {}): DiscountGrantInput {
     return {
@@ -85,5 +86,51 @@ describe('validateSpecialTerms', () => {
         expect(() =>
             validateSpecialTerms(input({ commitmentExceptionReason: 'one-off' }), STRICT, NOW),
         ).not.toThrow();
+    });
+
+    describe('the commitment level', () => {
+        it('is required for special terms and unknown values are refused', () => {
+            expect(() => validateSpecialTerms(input(), LEVELLED, NOW)).toThrow(
+                'specialTerms.COMMITMENT_LEVEL_REQUIRED',
+            );
+            expect(() =>
+                validateSpecialTerms(input({ commitmentLevel: 'gold' as never }), LEVELLED, NOW),
+            ).toThrow(/Unknown commitment level/);
+        });
+
+        it('is not asked of a document that is not special terms', () => {
+            expect(() => validateSpecialTerms(input(), OPEN, NOW)).not.toThrow();
+        });
+
+        it('none carries no commitment link, own takes a link or a reason', () => {
+            const none = { commitmentLevel: 'none' as const };
+            expect(() => validateSpecialTerms(input(none), LEVELLED, NOW)).not.toThrow();
+            expect(() =>
+                validateSpecialTerms(input({ ...none, contractCommitmentId: '7' }), LEVELLED, NOW),
+            ).toThrow('specialTerms.COMMITMENT_LEVEL_NONE_WITH_LINK');
+            const own = { commitmentLevel: 'own' as const };
+            expect(() => validateSpecialTerms(input(own), LEVELLED, NOW)).not.toThrow();
+            expect(() =>
+                validateSpecialTerms(
+                    input({ ...own, commitmentExceptionReason: 'not signed yet' }),
+                    LEVELLED,
+                    NOW,
+                ),
+            ).not.toThrow();
+        });
+
+        it('customer-signed needs the commitment link and no exception reason', () => {
+            const signed = { commitmentLevel: 'customer-signed' as const };
+            expect(() => validateSpecialTerms(input(signed), LEVELLED, NOW)).toThrow(
+                'specialTerms.COMMITMENT_LEVEL_SIGNED_NEEDS_LINK',
+            );
+            expect(() =>
+                validateSpecialTerms(
+                    input({ ...signed, contractCommitmentId: '7' }),
+                    LEVELLED,
+                    NOW,
+                ),
+            ).not.toThrow();
+        });
     });
 });

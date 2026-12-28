@@ -234,3 +234,10 @@ Price stacking and its total cap are deliberately **not** a check and have no po
 is calculated and raise no finding. The owner-changeable control is the published compatibility policy (off by default,
 `docs/pricing.md` "Commercial policies"). The price floor keeps applying to the resulting line price through
 `order.below-floor-price`.
+
+### Special terms caps (#537)
+
+`manager.special-terms-cap-exceeded` (subject `manager`, stage `file-special-terms`, default consequence block) reports a special
+terms benefit above the cap of its commitment level, or a period longer than the maximum. The numbers are rows of
+`special_terms_limit` (`docs/special-terms-and-marketing.md` "Hard caps and commitment level"), not code; the consequence is the
+policy row of the check. The check evaluates only the special terms path; marketing filings never run it.

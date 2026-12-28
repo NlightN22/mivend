@@ -19,6 +19,7 @@ import SpecialTermsSummary from '../../components/special-terms/SpecialTermsSumm
 const { t } = useI18n();
 const {
     form,
+    caps,
     options,
     party,
     templates,
@@ -145,6 +146,7 @@ function setCustomers(ids: string[]): void {
                             :errors="errors"
                             :contract-number="draftContract"
                             :template="templates.selected.value"
+                            :caps="caps"
                         />
                         <SpecialTermsSummary
                             :form="form"

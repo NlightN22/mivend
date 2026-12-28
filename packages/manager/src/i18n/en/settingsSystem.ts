@@ -69,6 +69,20 @@ export default {
         managerControls: 'Manager controls',
         managerLead:
             "Limits on a manager's own action: the consequence applies when the action is requested. A per-role limit stays in the role editor; here you choose what happens when it is exceeded. For a credit-term control the recipient is the role whose limit decides the escalation.",
+        specialTermsLimits: {
+            title: 'Special terms caps',
+            lead: 'The hard caps on special terms: the highest benefit by commitment level and the longest period. A request above a cap cannot be saved or sent. The level signed by the customer has no size cap and always goes to approval.',
+            invalid: 'A whole number from 1 to {max}',
+            save: 'Save',
+            saved: 'Saved',
+            saveFailed: 'The value was not saved. Try again in a moment.',
+            loadFailed: 'Could not load the caps',
+            codes: {
+                percent_cap_none: 'Highest benefit, no commitments (%)',
+                percent_cap_own: 'Highest benefit, our side only (%)',
+                max_months: 'Longest period (months)',
+            },
+        },
         loadFailed: 'Could not load controls and policies',
         saveFailed: 'Could not save the policy',
         resetFailed: 'Could not reset the override',

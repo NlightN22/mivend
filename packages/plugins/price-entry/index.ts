@@ -54,6 +54,10 @@ export { DiscountRegistryService } from './src/discount-registry.service';
 export { DiscountGrantSeedService } from './src/discount-grant-seed.service';
 export type { SeedGrantDecision, SeedGrantInput } from './src/discount-grant-seed.service';
 export { GrantBenefitService } from './src/grant-benefit.service';
+export { SpecialTermsCapCheck } from './src/special-terms-cap.check';
+export { SpecialTermsCapService } from './src/special-terms-cap.service';
+export { SpecialTermsLimitRow } from './src/special-terms-limit.entity';
+export { SpecialTermsLimitService } from './src/special-terms-limit.service';
 export { DocumentScopePort, SCOPED_DOCUMENT_TYPES } from './src/document-scope.port';
 export type {
     DocumentScopeEvaluator,

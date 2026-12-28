@@ -113,6 +113,7 @@ beforeAll(async () => {
         { evaluate: async () => policy } as never,
         { plan: async () => null } as never,
         new GrantBenefitService(connection, {} as never),
+        { assertWithinCaps: async () => undefined } as never,
     );
     service = new MarketingActivityService(
         connection,

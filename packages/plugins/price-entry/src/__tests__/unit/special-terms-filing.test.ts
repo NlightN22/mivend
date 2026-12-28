@@ -43,6 +43,7 @@ function setup(
             assertPriceList: async () => {},
             approvalPercent: async () => null,
         } as never,
+        { assertWithinCaps: async () => undefined } as never,
     );
     const create = vi.spyOn(service, 'create').mockResolvedValue({
         request: { id: '1', number: '10' },
@@ -79,6 +80,7 @@ describe('filing special terms evaluates the commitment check', () => {
         expect(create.mock.calls[0][5]).toEqual({
             requireOpenPeriod: true,
             requireCommitment: true,
+            requireLevel: true,
         });
     });
 
@@ -88,6 +90,7 @@ describe('filing special terms evaluates the commitment check', () => {
         expect(create.mock.calls[0][5]).toEqual({
             requireOpenPeriod: true,
             requireCommitment: false,
+            requireLevel: true,
         });
     });
 
@@ -101,6 +104,7 @@ describe('filing special terms evaluates the commitment check', () => {
         expect(create.mock.calls[0][5]).toEqual({
             requireOpenPeriod: true,
             requireCommitment: false,
+            requireLevel: true,
         });
     });
 

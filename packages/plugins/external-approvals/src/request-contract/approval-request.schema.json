@@ -800,6 +800,7 @@
                     "additionalProperties": false,
                     "properties": {
                         "concessionEstimate": { "type": ["integer", "null"], "minimum": 0 },
+                        "commitmentLevel": { "enum": ["none", "own", "customer-signed"] },
                         "brandIds": {
                             "type": "array",
                             "maxItems": 500,

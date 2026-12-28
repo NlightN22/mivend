@@ -46,11 +46,23 @@ export default {
             partnerId: 'Partner',
             counterpartyIds: 'Counterparties',
             commitmentMissAction: 'If the commitment is not met',
+            commitmentLevel: 'Commitment level',
             justification: 'Reason',
             templateUuid: 'Template',
             contractCommitmentId: 'Commitment',
             fixedPrice: 'Price per unit',
             productIds: 'Products',
+        },
+        commitmentLevel: {
+            unset: 'Not chosen',
+            none: 'None: no commitments',
+            own: 'Our side only',
+            'customer-signed': 'Signed by the customer',
+            signedHint:
+                'No size cap here, the terms always go to approval. The commitment link is required.',
+            capHint: 'The benefit is at most {cap}% at this level.',
+            termHint: 'The period is at most {months} months.',
+            latestEnd: 'Latest end date: {date}.',
         },
         errors: {
             templateRequired: 'The template requires this',
@@ -68,6 +80,19 @@ export default {
                 'The fixed price equals the price in the price list, so there is nothing to approve. Change the price.',
             FIXED_PRICE_TOO_HIGH:
                 'The fixed price is more than double the price list. Lower the price.',
+            levelRequired: 'Choose the commitment level',
+            levelNoneWithLink:
+                'Level "none" has no commitment link: remove the link or choose another level',
+            levelSignedNeedsLink: 'Link the commitment the customer signed',
+            percentAboveCap: 'Above the maximum for this commitment level',
+            termAboveMaximum: 'The period is longer than the maximum',
+            PERCENT_ABOVE_CAP:
+                'The benefit is above the maximum of {cap}% for this commitment level.',
+            TERM_ABOVE_MAXIMUM: 'The period is longer than the maximum of {cap} months.',
+            COMMITMENT_LEVEL_REQUIRED: 'Choose the commitment level.',
+            COMMITMENT_LEVEL_NONE_WITH_LINK: 'Level "none" cannot have a commitment link.',
+            COMMITMENT_LEVEL_SIGNED_NEEDS_LINK:
+                'Level "signed by the customer" needs the commitment link.',
             titleTooLong: 'At most 200 characters',
             renewalReason: 'Say why this is renewed, do not repeat the previous reason',
         },

@@ -6,6 +6,8 @@ export interface GrantApproverFacts {
     brandIds: string[];
     categoryIds: string[];
     scopeSize: number;
+    // Set for special terms: the route follows it (none | own | customer-signed).
+    commitmentLevel?: string | null;
 }
 
 export function grantFactsBlock(facts: GrantApproverFacts): GrantApproverFacts {
@@ -17,6 +19,7 @@ export function grantFactsBlock(facts: GrantApproverFacts): GrantApproverFacts {
         brandIds: cappedIds(facts.brandIds),
         categoryIds: cappedIds(facts.categoryIds),
         scopeSize: clampScopeSize(facts.scopeSize),
+        ...(facts.commitmentLevel && { commitmentLevel: facts.commitmentLevel }),
     };
 }
 

@@ -1,4 +1,5 @@
 import { datePeriodError } from '@mivend/ui-kit';
+import { capProblems, type SpecialTermsCaps } from 'shared/src/special-terms-caps';
 import type { DocumentTemplate } from '../../api/documentTemplates';
 import { templateErrors, type TemplateKeys } from '../../utils/documentTemplate';
 import type { DiscountGrantInput } from '../../api/discounts';
@@ -26,6 +27,7 @@ export interface SpecialTermsFormState {
     counterpartyIds: string[];
     // An empty counterparty list means everybody, so it has to be said, never implied.
     allCustomers: boolean;
+    commitmentLevel: string;
     contractCommitmentId: string;
     commitmentExceptionReason: string;
     commitmentMissAction: string;
@@ -34,6 +36,7 @@ export interface SpecialTermsFormState {
 
 export type SpecialTermsField =
     | 'templateUuid'
+    | 'commitmentLevel'
     | 'contractCommitmentId'
     | 'title'
     | 'priceTypeCode'
@@ -60,6 +63,7 @@ export const FIELD_ORDER: SpecialTermsField[] = [
     'validTo',
     'partnerId',
     'counterpartyIds',
+    'commitmentLevel',
     'contractCommitmentId',
     'justification',
 ];
@@ -99,6 +103,7 @@ export function blankSpecialTermsForm(): SpecialTermsFormState {
         partnerId: '',
         counterpartyIds: [],
         allCustomers: false,
+        commitmentLevel: '',
         contractCommitmentId: '',
         commitmentExceptionReason: '',
         commitmentMissAction: '',
@@ -112,6 +117,7 @@ export function validateSpecialTerms(
     mode: 'draft' | 'submit',
     now: number = Date.now(),
     template: TemplateCheck = { required: false, selected: null },
+    caps: SpecialTermsCaps | null = null,
 ): SpecialTermsErrors {
     const errors: SpecialTermsErrors = {};
     const submit = mode === 'submit';
@@ -151,6 +157,7 @@ export function validateSpecialTerms(
     if (submit && form.benefitType === 'markup' && form.allCustomers) {
         errors.percent = 'markupNamedOnly';
     }
+    Object.assign(errors, levelErrors(form, submit, caps));
     const broken = templateErrors(
         template.selected,
         TEMPLATE_KEYS,
@@ -159,6 +166,35 @@ export function validateSpecialTerms(
         mode,
     );
     return { ...broken, ...errors };
+}
+
+// The same rules the server enforces: the level matches the commitment link, and the caps of the level hold.
+function levelErrors(
+    form: SpecialTermsFormState,
+    submit: boolean,
+    caps: SpecialTermsCaps | null,
+): SpecialTermsErrors {
+    const errors: SpecialTermsErrors = {};
+    const level = form.commitmentLevel;
+    if (submit && !level) errors.commitmentLevel = 'levelRequired';
+    if (level === 'none' && form.contractCommitmentId) errors.commitmentLevel = 'levelNoneWithLink';
+    if (submit && level === 'customer-signed' && !form.contractCommitmentId) {
+        errors.commitmentLevel = 'levelSignedNeedsLink';
+    }
+    if (!caps) return errors;
+    const capped = form.benefitType !== 'markup' && form.benefitType !== 'fixed-price';
+    const found = capProblems(
+        {
+            commitmentLevel: level,
+            percent: capped && form.percent.trim() ? Number(form.percent) : null,
+            validFrom: form.validFrom || null,
+            validTo: form.validTo || null,
+        },
+        caps,
+    );
+    if (found.some(p => p.kind === 'percent')) errors.percent = 'percentAboveCap';
+    if (found.some(p => p.kind === 'duration')) errors.validTo = 'termAboveMaximum';
+    return errors;
 }
 
 export function firstErrorField(errors: SpecialTermsErrors): SpecialTermsField | null {
@@ -210,6 +246,7 @@ export function toGrantInput(
         supersedesDiscountRuleId,
         counterpartyIds: form.counterpartyIds.length ? form.counterpartyIds : null,
         partnerId: form.partnerId || null,
+        commitmentLevel: form.commitmentLevel || null,
         contractCommitmentId: form.contractCommitmentId || null,
         commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
         commitmentMissAction: form.commitmentMissAction || null,
@@ -234,6 +271,7 @@ export function toDraftInput(
         supersedesDiscountRuleId,
         counterpartyIds: form.counterpartyIds,
         partnerId: form.partnerId || null,
+        commitmentLevel: form.commitmentLevel || null,
         contractCommitmentId: form.contractCommitmentId || null,
         commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
         commitmentMissAction: form.commitmentMissAction || null,

@@ -232,6 +232,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'Warehouse',
     'BranchSettings',
     'ExchangeAttentionRuleRow',
+    'SpecialTermsLimitRow',
     'CreditTermLimit',
     'ErpUser',
     'DepartmentBranchMapping',

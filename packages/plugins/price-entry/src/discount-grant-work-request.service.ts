@@ -23,13 +23,18 @@ import { GrantBelowFloorService } from './grant-below-floor.service';
 import { assertNamedParties } from './grant-party-check';
 import { GrantRequestPort } from './grant-request.port';
 import type { SpecialTermsFilingParams } from './special-terms-commitment.check';
+import { SpecialTermsCapService } from './special-terms-cap.service';
 import { type SpecialTermsRules, validateSpecialTerms } from './special-terms-validation';
 
 export const MAX_GRANT_COUNTERPARTIES = 500;
 const COMMITMENT_REFUSED =
     'The commitment is unknown, inactive or not one of the picked counterparties';
 
-const STORING_RULES: SpecialTermsRules = { requireOpenPeriod: false, requireCommitment: false };
+const STORING_RULES: SpecialTermsRules = {
+    requireOpenPeriod: false,
+    requireCommitment: false,
+    requireLevel: false,
+};
 
 export interface ResolvedCommitment {
     id: number;
@@ -56,6 +61,7 @@ export class DiscountGrantWorkRequestService {
         private readonly checks: ChecksService,
         private readonly belowFloor: GrantBelowFloorService,
         private readonly benefits: GrantBenefitService,
+        private readonly caps: SpecialTermsCapService,
         private readonly scopes: DocumentScopePort = new DocumentScopePort(),
     ) {}
 
@@ -103,12 +109,12 @@ export class DiscountGrantWorkRequestService {
         counterpartyIds: string[],
         commitmentFree: boolean,
     ): Promise<SpecialTermsRules> {
+        const skipped = commitmentFree && counterpartyIds.length === 0;
         return {
             requireOpenPeriod: true,
-            requireCommitment:
-                commitmentFree && counterpartyIds.length === 0
-                    ? false
-                    : await this.needsExceptionReason(ctx, input),
+            requireCommitment: skipped ? false : await this.needsExceptionReason(ctx, input),
+            // A marketing activity is not special terms: no commitment level, no caps.
+            requireLevel: !commitmentFree,
         };
     }
 
@@ -160,6 +166,14 @@ export class DiscountGrantWorkRequestService {
         const floorLines = (await this.belowFloor.plan(ctx, input, ids)) ?? [];
         const needsFloorApproval = floorLines.length > 0;
         const approvalPercent = await this.benefits.approvalPercent(ctx, input);
+        if (rules.requireLevel) {
+            await this.caps.assertWithinCaps(ctx, {
+                commitmentLevel: input.commitmentLevel,
+                percent: approvalPercent ?? input.percent,
+                validFrom: input.validFrom,
+                validTo: input.validTo,
+            });
+        }
         const payload: DiscountGrantPayload = {
             ...input,
             benefitType: benefitTypeOf(input),
@@ -236,6 +250,7 @@ export class DiscountGrantWorkRequestService {
             commitmentNumber: commitment?.number ?? null,
             commitmentExceptionReason: request.commitmentExceptionReason,
             commitmentMissAction: input.commitmentMissAction ?? null,
+            commitmentLevel: input.commitmentLevel ?? null,
             allowsBelowFloor: request.allowsBelowFloor,
             template: input.template ?? null,
         });

@@ -24,6 +24,7 @@ import { DocumentTemplateService } from './document-template.service';
 import { DocumentScopePort } from './document-scope.port';
 import { assertNamedParties } from './grant-party-check';
 import { GrantRequestPort } from './grant-request.port';
+import { SpecialTermsCapService } from './special-terms-cap.service';
 import { validateDraft } from './special-terms-validation';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -47,6 +48,7 @@ export class DiscountGrantDraftService {
         private readonly work: DiscountGrantWorkRequestService,
         private readonly benefits: GrantBenefitService,
         private readonly templates: DocumentTemplateService,
+        private readonly caps: SpecialTermsCapService,
         private readonly scopes: DocumentScopePort = new DocumentScopePort(),
     ) {}
 
@@ -59,6 +61,7 @@ export class DiscountGrantDraftService {
         const actor = await this.actor(ctx);
         const input = await this.templates.apply(ctx, 'special-terms', requested, 'draft');
         validateDraft(input);
+        await this.caps.assertDraftWithinCaps(ctx, input);
         assertBenefit(input, () => ctx.channel.defaultCurrencyCode, false);
         await this.benefits.assertProducts(ctx, input.productIds);
         if (uuid && !UUID_V4.test(uuid)) throw new UserInputError('The uuid is not a v4 uuid');

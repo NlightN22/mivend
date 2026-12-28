@@ -17,6 +17,10 @@ import {
     DiscountRuleService,
     GrantFloorLine,
     GrantRequestPort,
+    SpecialTermsCapCheck,
+    SpecialTermsCapService,
+    SpecialTermsLimitRow,
+    SpecialTermsLimitService,
 } from '@mivend/plugin-price-entry';
 import {
     createTestConnection,
@@ -45,6 +49,10 @@ export interface GrantHarness {
     requests: GrantApprovalRequestService;
     work: DiscountGrantWorkRequestService;
     drafts: DiscountGrantDraftService;
+    caps: SpecialTermsCapService;
+    limits: SpecialTermsLimitService;
+    // The policy consequence of the cap check; `block` is the default of the real check.
+    capPolicy: { consequence: 'block' | 'warn' };
     // Who is saving a draft; tests switch the administrator to check ownership.
     actor: { administratorId: string };
     results: GrantResultHandler;
@@ -69,6 +77,7 @@ const ENTITIES = [
     ExternalApprovalResult,
     Partner,
     PartnerCounterparty,
+    SpecialTermsLimitRow,
 ];
 
 export async function startHarness(schemaName: string): Promise<GrantHarness> {
@@ -124,8 +133,32 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
     const answer = { status: 201, body: {} as unknown };
     const hooks = { beforeAnswer: null as (() => Promise<void>) | null };
     const floor = { lines: null as unknown[] | null };
+    const limits = new SpecialTermsLimitService(connection);
+    const capPolicy = { consequence: 'block' as 'block' | 'warn' };
+    const capCheck = new SpecialTermsCapCheck(null as never);
+    const caps = new SpecialTermsCapService(
+        actorScope('staff-1') as never,
+        {
+            evaluate: async (_c: unknown, _t: unknown, subject: never) => ({
+                findings: capCheck.evaluate(subject).map(f => ({
+                    ...f,
+                    checkCode: 'manager.special-terms-cap-exceeded',
+                    consequence: capPolicy.consequence,
+                })),
+            }),
+        } as never,
+        limits,
+    );
+    await dataSource.getRepository(SpecialTermsLimitRow).save([
+        { code: 'percent-cap.none', value: 5 },
+        { code: 'percent-cap.own', value: 7 },
+        { code: 'max-months', value: 3 },
+    ]);
     const harness = {
         dataSource,
+        caps,
+        limits,
+        capPolicy,
         schema,
         requests,
         apply,
@@ -147,6 +180,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
                     input.allowsBelowFloor ? floor.lines : null,
             } as never,
             new GrantBenefitService(connection, {} as never),
+            caps,
         ),
         results: new GrantResultHandler(connection, apply),
         sender: new GrantRequestSenderService(
@@ -181,6 +215,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
                 template: null,
             }),
         } as never,
+        harness.caps,
     );
     return harness;
 }
@@ -201,13 +236,17 @@ export async function seedCounterparties(ds: DataSource, count = 2): Promise<str
     return saved.map(c => String(c.id));
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+
+// A period of two months from today, inside the 3-month cap of the seeded limit rows.
 export const grantInput = (counterpartyIds: string[], over = {}) => ({
     priceTypeCode: 'WHOLESALE',
     facetCode: 'brand',
     facetValueCode: 'acme',
     percent: 7,
-    validFrom: '2026-01-01T00:00:00.000Z',
-    validTo: '2099-01-01T00:00:00.000Z',
+    commitmentLevel: 'own',
+    validFrom: new Date(Date.now() - DAY).toISOString(),
+    validTo: new Date(Date.now() + 60 * DAY).toISOString(),
     justification: 'Volume held steady',
     counterpartyIds,
     ...over,

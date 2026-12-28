@@ -1,0 +1,15 @@
+query SpecialTermsLimits {
+    specialTermsLimits {
+        code
+        value
+        updatedAt
+    }
+}
+
+mutation SetSpecialTermsLimit($code: String!, $value: Int!) {
+    setSpecialTermsLimit(code: $code, value: $value) {
+        code
+        value
+        updatedAt
+    }
+}

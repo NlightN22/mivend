@@ -20,6 +20,7 @@ import {
     TEMPLATE_KEYS,
 } from '../components/special-terms/specialTermsForm';
 import { fromMinorUnits } from '../components/special-terms/benefit';
+import { useSpecialTermsLimits } from './useSpecialTermsLimits';
 import { serverMessage } from '../utils/documentTemplateMessage';
 import { blankDocumentScope, scopeActive, scopeReady } from '../utils/documentScope';
 import { useAuthStore } from '../stores/auth';
@@ -53,11 +54,15 @@ export function useSpecialTermsForm() {
     );
     const party = useSpecialTermsParty(form, options.remember);
     const templates = useDocumentTemplate('special-terms', form, TEMPLATE_KEYS);
+    const limits = useSpecialTermsLimits();
     const check = (mode: 'draft' | 'submit'): SpecialTermsErrors =>
-        validateSpecialTerms(form, mode, Date.now(), {
-            required: templates.options.value.required,
-            selected: templates.selected.value,
-        });
+        validateSpecialTerms(
+            form,
+            mode,
+            Date.now(),
+            { required: templates.options.value.required, selected: templates.selected.value },
+            limits.caps.value,
+        );
     const { currencyCode } = useCurrency();
     watch(currencyCode, code => (form.currencyCode = code ?? ''), { immediate: true });
     // The customer's own price type is the default; a person who picked another one keeps it.
@@ -127,6 +132,7 @@ export function useSpecialTermsForm() {
             contractCommitmentId: entry.contractCommitmentId ?? '',
             commitmentExceptionReason: entry.commitmentExceptionReason ?? '',
             commitmentMissAction: entry.commitmentMissAction ?? '',
+            commitmentLevel: entry.commitmentLevel ?? '',
             allowsBelowFloor: entry.allowsBelowFloor,
         });
     }
@@ -180,6 +186,7 @@ export function useSpecialTermsForm() {
     }
 
     onMounted(async () => {
+        void limits.load();
         try {
             await prefill();
         } catch (e) {
@@ -280,6 +287,7 @@ export function useSpecialTermsForm() {
 
     return {
         form,
+        caps: limits.caps,
         options,
         party,
         templates,

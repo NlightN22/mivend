@@ -131,6 +131,7 @@ beforeAll(async () => {
         { evaluate: async () => ({ findings: [], strongestConsequence: null }) } as never,
         { plan: async () => null } as never,
         new GrantBenefitService(connection, {} as never),
+        { assertWithinCaps: async () => undefined } as never,
     );
     activities = new MarketingActivityService(connection, numbering, grants, registry, templates);
 });

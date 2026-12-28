@@ -123,6 +123,7 @@ beforeAll(async () => {
             assertPriceList: async () => undefined,
             approvalPercent: async () => null,
         } as never,
+        { assertWithinCaps: async () => undefined } as never,
     );
     marketing = new MarketingActivityService(connection, numbering, requests, registry, {
         apply: async (_c: unknown, _k: unknown, input: object) => ({ ...input, template: null }),

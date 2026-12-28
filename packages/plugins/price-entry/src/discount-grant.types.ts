@@ -1,6 +1,8 @@
 import { ID } from '@vendure/common/lib/shared-types';
 import type { LadderScale } from '@mivend/plugin-rebate';
 
+import type { CommitmentLevel } from 'shared';
+
 import type { BenefitType } from './discount-benefit';
 
 import { DiscountGrantScopeType } from './discount-grant.entity';
@@ -100,6 +102,8 @@ export interface DiscountGrantInput {
     contractCommitmentId?: string | null;
     commitmentExceptionReason?: string | null;
     commitmentMissAction?: CommitmentMissAction | null;
+    // Required when special terms are sent; the caps and the approval route follow it.
+    commitmentLevel?: CommitmentLevel | null;
     templateUuid?: string | null;
     // Set by the server from templateUuid, never by a client.
     template?: DocumentTemplateRef | null;

@@ -66,6 +66,13 @@ function grantRules(body: Rec, now: Date): string[] {
     if (duplicates(list(grant.counterparties).map(c => text(c.id)))) {
         problems.push('discountGrant.counterparties repeats a counterparty');
     }
+    const facts = isRec(grant.facts) ? grant.facts : {};
+    const signedLink = list(body.links).some(link => link.kind === 'signed-commitment');
+    if (facts.commitmentLevel === 'customer-signed' && !signedLink) {
+        problems.push(
+            'links needs a signed-commitment link for the commitmentLevel customer-signed',
+        );
+    }
     if (
         grant.supersedesDiscountRuleId !== undefined &&
         grant.supersedesDiscountRuleId === grant.discountRuleId

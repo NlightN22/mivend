@@ -17,12 +17,14 @@ import type { GrantFloorLineFacts } from './grant-floor-request-body';
 import type { GrantBenefitFacts } from './grant-benefit-note';
 import { GrantFactsService } from './grant-facts.service';
 import { buildGrantRequestBody } from './grant-request-body';
+import { contractUrlFor } from '../request-links';
 
 interface FactsRow {
     uuid: string;
     version: number;
     number: string;
     status: string;
+    contractCommitmentId: number | null;
     ruleErpId: string;
     initiatorErpId: string;
     payload: {
@@ -39,6 +41,7 @@ interface FactsRow {
         validTo: string;
         justification: string;
         commitmentMissAction?: string | null;
+        commitmentLevel?: string | null;
         ladder?: GrantBenefitFacts['ladder'];
         gift?: QuantityPayload['gift'];
         bundle?: QuantityPayload['bundle'];
@@ -79,7 +82,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
         const [row] = await ctxQuery<FactsRow[]>(
             this.connection,
             ctx,
-            `SELECT uuid, version, number, status, "ruleErpId", "initiatorErpId", payload
+            `SELECT uuid, version, number, status, "contractCommitmentId", "ruleErpId", "initiatorErpId", payload
                FROM discount_grant_request WHERE id = $1`,
             [grantRequestId],
         );
@@ -113,14 +116,18 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 commitmentMissAction: row.payload.commitmentMissAction,
                 supersedesDiscountRuleId: row.payload.supersedesDiscountRuleId,
                 initiatorErpId: row.initiatorErpId,
-                approverFacts: await this.grantFacts.load(ctx, {
-                    counterpartyIds: ids,
-                    percent: row.payload.approvalPercent ?? row.payload.percent,
-                    validFrom: new Date(row.payload.validFrom),
-                    validTo: new Date(row.payload.validTo),
-                    facetCode: row.payload.facetCode ?? null,
-                    facetValueCode: row.payload.facetValueCode ?? null,
-                }),
+                signedCommitmentUrl: await this.signedCommitmentUrl(ctx, row),
+                approverFacts: {
+                    ...(await this.grantFacts.load(ctx, {
+                        counterpartyIds: ids,
+                        percent: row.payload.approvalPercent ?? row.payload.percent,
+                        validFrom: new Date(row.payload.validFrom),
+                        validTo: new Date(row.payload.validTo),
+                        facetCode: row.payload.facetCode ?? null,
+                        facetValueCode: row.payload.facetValueCode ?? null,
+                    })),
+                    commitmentLevel: row.payload.commitmentLevel ?? null,
+                },
             },
             {
                 sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
@@ -154,6 +161,23 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 documentPath,
             );
         }
+    }
+
+    // The contract page of the commitment, which holds its signed paper; sent only for the customer-signed level.
+    private async signedCommitmentUrl(
+        ctx: RequestContext,
+        row: FactsRow,
+    ): Promise<string | undefined> {
+        if (row.payload.commitmentLevel !== 'customer-signed' || !row.contractCommitmentId) {
+            return undefined;
+        }
+        const [contract] = await ctxQuery<Array<{ contractId: number }>>(
+            this.connection,
+            ctx,
+            `SELECT "contractId" FROM contract_commitment WHERE id = $1`,
+            [row.contractCommitmentId],
+        );
+        return contract && contractUrlFor(this.options.managerPublicUrl, contract.contractId);
     }
 
     // One price.below-floor approval for the whole document, filed in the same transaction as the grant's own request.

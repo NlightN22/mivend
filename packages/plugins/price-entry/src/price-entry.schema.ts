@@ -122,6 +122,8 @@ export const adminApiSchema: DocumentNode = gql`
         commitmentExceptionReason: String
         "do_not_renew | stop | recalculate | target_only; a note for people, nothing runs on it"
         commitmentMissAction: String
+        "none | own | customer-signed; required when special terms are sent"
+        commitmentLevel: String
         "The chosen partner; named counterparties must be linked to it today."
         partnerId: ID
         "additional-discount (default) | final-discount | fixed-price"
@@ -161,6 +163,8 @@ export const adminApiSchema: DocumentNode = gql`
         commitmentExceptionReason: String
         "do_not_renew | stop | recalculate | target_only; a note for people, nothing runs on it"
         commitmentMissAction: String
+        "none | own | customer-signed; required when special terms are sent"
+        commitmentLevel: String
         "The chosen partner; named counterparties must be linked to it today."
         partnerId: ID
         "additional-discount (default) | final-discount | fixed-price"

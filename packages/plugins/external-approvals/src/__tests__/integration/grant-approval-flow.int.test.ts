@@ -82,7 +82,8 @@ describe('filing a grant for approval', () => {
             discountGrant: {
                 discountRuleId: `portal-${filed.uuid}`,
                 percent: 7,
-                validTo: '2099-01-01',
+                validTo: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+                facts: expect.objectContaining({ commitmentLevel: 'own' }),
                 counterparties: [
                     { id: 'cp-1', name: 'Short 1' },
                     { id: 'cp-2', name: 'Short 2' },

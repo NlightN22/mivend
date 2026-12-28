@@ -4015,6 +4015,9 @@ input DiscountGrantDraftInput {
   benefitType: String
   commitmentExceptionReason: String
 
+  """none | own | customer-signed; required when special terms are sent"""
+  commitmentLevel: String
+
   """
   do_not_renew | stop | recalculate | target_only; a note for people, nothing runs on it
   """
@@ -4091,6 +4094,9 @@ input DiscountGrantInput {
   benefitType: String
   commitmentExceptionReason: String
 
+  """none | own | customer-signed; required when special terms are sent"""
+  commitmentLevel: String
+
   """
   do_not_renew | stop | recalculate | target_only; a note for people, nothing runs on it
   """
@@ -4153,6 +4159,9 @@ type DiscountRegistryEntry {
   """
   benefitType: String!
   commitmentExceptionReason: String
+
+  """none | own | customer-signed; the cap on the percent follows it"""
+  commitmentLevel: String
 
   """do_not_renew | stop | recalculate | target_only"""
   commitmentMissAction: String
@@ -8526,6 +8535,7 @@ type Mutation {
   Set multiple key-value pairs in a transaction (each automatically scoped)
   """
   setSettingsStoreValues(inputs: [SettingsStoreInput!]!): [SetSettingsStoreValueResult!]!
+  setSpecialTermsLimit(code: String!, value: Int!): SpecialTermsLimit!
 
   """Appoints the person from today; the previous holder leaves."""
   setStaffPositionHolder(administratorId: ID!, positionId: ID!): StaffPosition!
@@ -15063,6 +15073,7 @@ type Query {
 
   """Newest first, at most 50; the row must be visible to the caller."""
   specialTermsForms(entryId: ID!): [SpecialTermsForm!]!
+  specialTermsLimits: [SpecialTermsLimit!]!
   specialTermsPayback(input: SpecialTermsEconomicsInput!): SpecialTermsPayback!
 
   """
@@ -18415,6 +18426,12 @@ type SpecialTermsForm {
   """
   number: String!
   uuid: String!
+}
+
+type SpecialTermsLimit {
+  code: String!
+  updatedAt: DateTime!
+  value: Int!
 }
 
 type SpecialTermsPayback {

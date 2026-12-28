@@ -2,7 +2,9 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvFormField, MvNotice, MvSelect, MvTextarea } from '@mivend/ui-kit';
+import type { SpecialTermsCaps } from 'shared/src/special-terms-caps';
 import { fieldId } from '../../composables/useSpecialTermsForm';
+import SpecialTermsCommitmentLevel from './SpecialTermsCommitmentLevel.vue';
 import DiscountGrantBelowFloor from '../discounts/DiscountGrantBelowFloor.vue';
 import DiscountGrantCommitmentFields from '../discounts/DiscountGrantCommitmentFields.vue';
 import type { DocumentTemplate } from '../../api/documentTemplates';
@@ -17,6 +19,7 @@ const props = defineProps<{
     errors: SpecialTermsErrors;
     contractNumber?: string | null;
     template: DocumentTemplate | null;
+    caps: SpecialTermsCaps | null;
 }>();
 const form = defineModel<SpecialTermsFormState>('form', { required: true });
 const { t } = useI18n();
@@ -26,6 +29,12 @@ const basisRule = computed(() => fieldState(props.template, 'basis'));
 
 <template>
     <div class="special-terms-terms">
+        <SpecialTermsCommitmentLevel
+            v-model:level="form.commitmentLevel"
+            :caps="caps"
+            :valid-from="form.validFrom"
+            :error="errors.commitmentLevel"
+        />
         <div :id="fieldId('contractCommitmentId')">
             <DiscountGrantCommitmentFields
                 v-model:commitment-id="form.contractCommitmentId"
