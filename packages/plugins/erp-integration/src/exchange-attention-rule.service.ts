@@ -62,6 +62,7 @@ export class ExchangeAttentionRuleService {
         }
         const repo = this.connection.getRepository(ctx, ExchangeAttentionRuleRow);
         const row = (await repo.findOneBy({ code })) ?? repo.create({ code });
+        if (row.updatedAt && row.value === value) return row;
         row.value = value;
         row.updatedAt = new Date();
         return repo.save(row);

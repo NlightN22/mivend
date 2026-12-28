@@ -7,18 +7,20 @@ import { ExchangeAttentionRuleService } from '../../exchange-attention-rule.serv
 function build(rows: { code: string; value: number }[]): {
     service: ExchangeAttentionRuleService;
     save: ReturnType<typeof vi.fn>;
+    existing: { current: object | null };
 } {
     const save = vi.fn(async (row: unknown) => row);
+    const existing: { current: object | null } = { current: null };
     const repo = {
         find: vi.fn().mockResolvedValue(rows),
-        findOneBy: vi.fn().mockResolvedValue(null),
+        findOneBy: vi.fn(async () => existing.current),
         create: (row: object) => row,
         save,
     };
     const service = new ExchangeAttentionRuleService({
         getRepository: () => repo,
     } as never);
-    return { service, save };
+    return { service, save, existing };
 }
 
 describe('ExchangeAttentionRuleService', () => {
@@ -45,6 +47,13 @@ describe('ExchangeAttentionRuleService', () => {
     ])('refuses %s and writes nothing', async (_label, code, value) => {
         const { service, save } = build([]);
         await expect(service.set(testRequestContext, code, value)).rejects.toThrow();
+        expect(save).not.toHaveBeenCalled();
+    });
+
+    it('does not save again when the value is unchanged', async () => {
+        const { service, save, existing } = build([]);
+        existing.current = { code: 'outbox.retries-above', value: 8, updatedAt: new Date() };
+        await service.set(testRequestContext, 'outbox.retries-above', 8);
         expect(save).not.toHaveBeenCalled();
     });
 
