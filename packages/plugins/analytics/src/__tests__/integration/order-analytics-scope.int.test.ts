@@ -268,7 +268,7 @@ describe('OrderAnalyticsScopeService.visibleCustomerErpIds', () => {
         visibleErpIds.mockResolvedValue(['c1']);
 
         expect(await scopeService.visibleCustomerErpIds(ctx)).toEqual(['c1']);
-        expect(visibleErpIds).toHaveBeenCalledWith(ctx, 20_000);
+        expect(visibleErpIds).toHaveBeenCalledWith(ctx, 20_000, true);
     });
 });
 
