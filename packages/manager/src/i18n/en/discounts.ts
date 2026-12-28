@@ -92,7 +92,7 @@ export default {
         noContract: 'No contract',
         belowFloor: {
             label: 'Allow a price below the floor',
-            hint: 'The positions that would sell under the purchase floor need a second approval for each customer; the grant starts only when all approvals are given.',
+            hint: 'The positions that would sell under the purchase floor need one more approval for the whole document, covering all its customers; the grant starts only when it is given.',
             notEligible:
                 'Only for a named list of 1 to {max} customers and one value of a product group.',
         },

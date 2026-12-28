@@ -11,24 +11,24 @@ const box = (w: ReturnType<typeof mountWith>) => w.get('input[type=checkbox]');
 describe('below the floor in the grant form', () => {
     beforeEach(() => setLocale('en'));
 
-    it('is available for 1 to 20 customers and a group value', () => {
-        for (const customers of [1, 20]) {
+    it('is available for 1 to 200 customers and a group value', () => {
+        for (const customers of [1, 20, 200]) {
             const w = mountWith({ modelValue: false, customers, hasGroupValue: true });
             expect(box(w).attributes('disabled')).toBeUndefined();
-            expect(w.text()).toContain('second approval');
+            expect(w.text()).toContain('one more approval');
         }
     });
 
-    it('is off and says why with no customers, more than 20, or no group value', () => {
+    it('is off and says why with no customers, more than 200, or no group value', () => {
         for (const props of [
             { customers: 0, hasGroupValue: true },
-            { customers: 21, hasGroupValue: true },
+            { customers: 201, hasGroupValue: true },
             { customers: 3, hasGroupValue: false },
         ]) {
             const w = mountWith({ modelValue: true, ...props });
             expect(box(w).attributes('disabled')).toBeDefined();
             expect((box(w).element as HTMLInputElement).checked).toBe(false);
-            expect(w.text()).toContain('1 to 20 customers');
+            expect(w.text()).toContain('1 to 200 customers');
         }
     });
 

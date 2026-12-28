@@ -6,7 +6,8 @@ import { MvCheckbox } from '@mivend/ui-kit';
 const props = defineProps<{ modelValue: boolean; customers: number; hasGroupValue: boolean }>();
 defineEmits<{ 'update:modelValue': [value: boolean] }>();
 const { t } = useI18n();
-const MAX_CUSTOMERS = 20;
+// Same bound as the server scan (MAX_BELOW_FLOOR_COUNTERPARTIES).
+const MAX_CUSTOMERS = 200;
 const eligible = computed(
     () => props.hasGroupValue && props.customers >= 1 && props.customers <= MAX_CUSTOMERS,
 );
