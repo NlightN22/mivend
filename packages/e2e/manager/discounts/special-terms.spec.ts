@@ -68,6 +68,13 @@ const pickedCounterparty = (page: Page) =>
         name: new RegExp(TERMS_COUNTERPARTY.shortName),
     });
 
+// The standard form label is not bound to the select, so the field is found by its label text.
+const selectOf = (page: Page, label: string) =>
+    page
+        .locator('.mv-field')
+        .filter({ has: page.locator('.mv-field__label', { hasText: new RegExp(`^${label}`) }) })
+        .locator('select');
+
 const ddmmyyyy = (offset: number): string =>
     new Date(Date.now() + offset * 86_400_000)
         .toISOString()
@@ -109,10 +116,10 @@ test('a filing with a commitment of the picked counterparty is accepted and open
     page,
 }) => {
     await fillForm(page, 'e2e-with-link');
-    const contractSelect = page.getByRole('combobox', { name: 'Contract', exact: true });
+    const contractSelect = selectOf(page, 'Contract');
     const option = contractSelect.getByRole('option', { name: new RegExp(`· ${contractName}$`) });
     await contractSelect.selectOption({ label: (await option.textContent()) ?? '' });
-    const commitments = page.getByRole('combobox', { name: /^Commitment/ });
+    const commitments = selectOf(page, 'Commitment');
     await expect(commitments).toBeVisible({ timeout: 15000 });
     await commitments.selectOption(commitmentId);
     await page.getByRole('button', { name: 'Send for approval' }).click();
