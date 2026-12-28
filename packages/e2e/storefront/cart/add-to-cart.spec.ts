@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { cartSaved } from './cart-saved';
 
 const ADD_BTN = /^\+\s*Add$|^Add to cart$/;
 
@@ -26,8 +27,9 @@ async function addFirstProductToCart(page: Page): Promise<void> {
             timeout: 10000,
         });
     }
+    const saved = cartSaved(page, 'AddToCart');
     await page.getByRole('button', { name: ADD_BTN }).first().click();
-    await page.waitForTimeout(500);
+    await saved;
 }
 
 test.describe('Cart — add to cart', () => {

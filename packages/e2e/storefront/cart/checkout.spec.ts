@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { finishOrdersPlacedInEachTest } from '../order-cleanup';
+import { cartSaved } from './cart-saved';
 
 finishOrdersPlacedInEachTest();
 
@@ -28,8 +29,9 @@ async function ensureItemInCart(page: Page): Promise<void> {
             timeout: 10000,
         });
     }
+    const saved = cartSaved(page, 'AddToCart');
     await page.getByRole('button', { name: ADD_BTN }).first().click();
-    await page.waitForTimeout(500);
+    await saved;
 }
 
 test.describe('Checkout', () => {

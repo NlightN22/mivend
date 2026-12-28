@@ -22,7 +22,7 @@ for (const path of PAGES) {
         expect(scrollBefore, 'a 500px viewport must scroll to reach Next').toBeGreaterThan(0);
 
         await nextButton.click();
-        await page.waitForTimeout(300);
+        await expect(page.locator('.p-paginator-page[aria-current="page"]')).toHaveText('2');
 
         const scrollAfter = await page.evaluate(() => window.scrollY);
         expect(scrollAfter).toBeGreaterThan(0);

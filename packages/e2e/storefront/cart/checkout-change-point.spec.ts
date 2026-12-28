@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { finishOrdersPlacedInEachTest } from '../order-cleanup';
+import { cartSaved } from './cart-saved';
 
 finishOrdersPlacedInEachTest();
 
@@ -23,11 +24,12 @@ async function ensureItemInCart(page: Page): Promise<void> {
             timeout: 10000,
         });
     }
+    const saved = cartSaved(page, 'AddToCart');
     await page
         .getByRole('button', { name: /^\+\s*Add$|^Add to cart$/ })
         .first()
         .click();
-    await page.waitForTimeout(400);
+    await saved;
 }
 
 async function openCheckout(page: Page): Promise<void> {
