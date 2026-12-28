@@ -70,7 +70,7 @@ onMounted(load);
                     :data-testid="`overdue-contract-${c.contractId}`"
                 >
                     <div class="overdue-panel__head">
-                        <div>
+                        <div class="overdue-panel__title">
                             <strong>{{ c.contractName ?? '—' }}</strong>
                             <span class="overdue-panel__muted">
                                 {{
@@ -131,11 +131,21 @@ onMounted(load);
                                     ) as OverdueDocumentLine[]"
                                     :key="`${d.number}-${d.dueDate}`"
                                 >
-                                    <td>{{ d.number }}</td>
-                                    <td>{{ formatDate(d.date) }}</td>
-                                    <td>{{ formatDate(d.dueDate) }}</td>
-                                    <td>{{ d.daysOverdue }}</td>
-                                    <td>{{ formatMoney(d.openAmount, d.currency) }}</td>
+                                    <td :data-label="t('overdueBreakdown.doc.number')">
+                                        {{ d.number }}
+                                    </td>
+                                    <td :data-label="t('overdueBreakdown.doc.date')">
+                                        {{ formatDate(d.date) }}
+                                    </td>
+                                    <td :data-label="t('overdueBreakdown.doc.due')">
+                                        {{ formatDate(d.dueDate) }}
+                                    </td>
+                                    <td :data-label="t('overdueBreakdown.doc.days')">
+                                        {{ d.daysOverdue }}
+                                    </td>
+                                    <td :data-label="t('overdueBreakdown.doc.open')">
+                                        {{ formatMoney(d.openAmount, d.currency) }}
+                                    </td>
                                 </tr>
                             </tbody>
                         </table>
@@ -178,6 +188,13 @@ onMounted(load);
     justify-content: space-between;
 }
 
+.overdue-panel__title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
+}
+
 .overdue-panel__sum {
     white-space: nowrap;
 }
@@ -201,8 +218,32 @@ onMounted(load);
     text-align: left;
 }
 
-.overdue-panel__docs {
-    display: block;
-    overflow-x: auto;
+@media (width <= 600px) {
+    .overdue-panel__docs thead {
+        display: none;
+    }
+
+    .overdue-panel__docs,
+    .overdue-panel__docs tbody,
+    .overdue-panel__docs tr,
+    .overdue-panel__docs td {
+        display: block;
+    }
+
+    .overdue-panel__docs tr {
+        padding: 6px 0;
+        border-top: 1px solid var(--app-border);
+    }
+
+    .overdue-panel__docs td {
+        display: flex;
+        gap: 8px;
+        justify-content: space-between;
+    }
+
+    .overdue-panel__docs td::before {
+        content: attr(data-label);
+        color: var(--app-text-grey);
+    }
 }
 </style>

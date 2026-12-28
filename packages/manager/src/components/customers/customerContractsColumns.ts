@@ -17,6 +17,7 @@ export function buildContractColumns(
         { field: 'number', header: col('number'), width: 130, filterConfig: none },
         { field: 'term', header: col('term'), width: 200, filterConfig: none },
         { field: 'status', header: col('status'), width: 130, filterConfig: none },
+        { field: 'overdue', header: col('overdue'), width: 160, filterConfig: none },
         {
             field: 'scan',
             header: col('scan'),
@@ -25,7 +26,6 @@ export function buildContractColumns(
             mobile: { badge: true },
         },
         { field: 'files', header: col('files'), width: 100, filterConfig: none },
-        { field: 'overdue', header: col('overdue'), width: 160, filterConfig: none },
         { field: 'actions', header: col('actions'), width: 230, filterConfig: none },
     ];
 }
