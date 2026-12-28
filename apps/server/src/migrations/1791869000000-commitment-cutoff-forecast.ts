@@ -8,10 +8,10 @@ export class CommitmentCutoffForecast1791869000000 implements MigrationInterface
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
-            `CREATE TABLE "contract_commitment_cutoff" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "commitmentId" integer NOT NULL, "month" date NOT NULL, "cutoffDate" date NOT NULL, "state" character varying NOT NULL, "ratio" numeric(12,4), "consumed" numeric(18,3) NOT NULL, "planToDate" numeric(18,3) NOT NULL, "projected" numeric(18,3) NOT NULL, "id" SERIAL NOT NULL, CONSTRAINT "PK_contract_commitment_cutoff" PRIMARY KEY ("id"))`,
+            `CREATE TABLE "contract_commitment_cutoff" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "commitmentId" integer NOT NULL, "month" date NOT NULL, "cutoffDate" date NOT NULL, "state" character varying NOT NULL, "ratio" numeric(12,4), "consumed" numeric(18,3) NOT NULL, "planToDate" numeric(18,3) NOT NULL, "projected" numeric(18,3) NOT NULL, "id" SERIAL NOT NULL, CONSTRAINT "PK_869155337e786577038c282f086" PRIMARY KEY ("id"))`,
         );
         await queryRunner.query(
-            `CREATE UNIQUE INDEX "IDX_contract_commitment_cutoff_uuid" ON "contract_commitment_cutoff" ("uuid")`,
+            `CREATE UNIQUE INDEX "IDX_66c2a928a6428815c2f2c36d07" ON "contract_commitment_cutoff" ("uuid")`,
         );
         await queryRunner.query(
             `CREATE UNIQUE INDEX "IDX_contract_commitment_cutoff_month" ON "contract_commitment_cutoff" ("commitmentId", "month")`,

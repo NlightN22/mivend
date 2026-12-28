@@ -79,7 +79,7 @@ commitment: `state`, `unreachable`, `ratio`, `consumed`, `planToDate`, `projecte
   `contract-commitment-forecast` and the counterparty's portal logins `contract-commitment-forecast-client` (message
   `<number>|<percent of the target>|<counterparty>|<end date>`, stamp `lastForecastNoticeAt`, same lock and transaction as the other
   notices, a failed delivery is not stamped). The warning is a notification; a Work task kind for it is a follow-up if the owner asks.
-  Nothing is cancelled automatically.
+  Nothing is cancelled automatically. A warning that reached the manager but failed for the customer is stamped and not retried for the customer (the same as the reminders).
 - Concurrency: the stamps are read and written under the advisory lock `commitment-fact:<commitment id>`; the notifications are
   written in the same transaction, so two parallel runs or a retry after a failed delivery never send twice or stamp an unsent reminder.
 - Fail open: analytics unavailable (`ContractConsumptionUnavailableError`) or a consumption snapshot older than 6 hours sets the

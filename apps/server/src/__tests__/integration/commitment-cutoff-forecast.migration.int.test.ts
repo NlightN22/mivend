@@ -66,6 +66,15 @@ describe('commitment cut-off and forecast migration', () => {
             'contract-commitment-forecast',
             'contract-commitment-forecast-client',
         ]);
+        const names = await db.query(
+            `SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND tablename = 'contract_commitment_cutoff' ORDER BY indexname`,
+            [schema],
+        );
+        expect(names.map((r: { indexname: string }) => r.indexname)).toEqual([
+            'IDX_66c2a928a6428815c2f2c36d07',
+            'IDX_contract_commitment_cutoff_month',
+            'PK_869155337e786577038c282f086',
+        ]);
         await run('down');
         expect(await tableExists()).toBe(false);
         expect(await db.query(`SELECT code FROM notification_type_setting`)).toEqual([]);
