@@ -1,14 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DataSource, type DataSourceOptions } from 'typeorm';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { preBootstrapConfig } from '@vendure/core/dist/bootstrap';
 
 let expected: { table: string; kind: string; name: string }[];
 let migrations: string;
 
-// Offline guard for the drift the real-Postgres probe finds: every index and check name an entity expects must
-// be created by a migration (or a plugin migration-sql helper) under that name; a missing or custom-named one is drift.
+// A plain substring: migrations build names in loops and pair lists, so a stricter pattern misses real creations.
+// A name that only appears in a DROP is caught by the real-Postgres migrations-match-entities test.
+const creates = (name: string): boolean => migrations.includes(name);
+
 beforeAll(async () => {
     vi.stubEnv('INSTANCE_TYPE', 'central');
     vi.stubEnv('INSTANCE_NUMBER_CODE', '001');
@@ -44,13 +46,17 @@ beforeAll(async () => {
     migrations = files.map(f => readFileSync(f, 'utf8')).join('\n');
 }, 60_000);
 
+afterAll(() => {
+    vi.unstubAllEnvs();
+});
+
 describe('entity index and check names are created by a migration', () => {
     it('lists them', () => {
         expect(expected.length).toBeGreaterThan(100);
     });
 
     it('every expected name appears in the migrations', () => {
-        const missing = expected.filter(e => !migrations.includes(e.name));
+        const missing = expected.filter(e => !creates(e.name));
         expect(missing.map(e => `${e.table} ${e.kind} ${e.name}`)).toEqual([]);
     });
 });
