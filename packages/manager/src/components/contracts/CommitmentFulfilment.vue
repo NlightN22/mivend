@@ -79,6 +79,13 @@ const evaluated = computed(() =>
     font-weight: 600;
 }
 
+.fulfilment__percent + .fulfilment__percent::before {
+    content: '·';
+    margin-right: 8px;
+    font-weight: 400;
+    color: var(--el-text-color-secondary);
+}
+
 .fulfilment__date {
     font-size: 13px;
     color: var(--el-text-color-secondary);
