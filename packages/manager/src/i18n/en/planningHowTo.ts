@@ -4,7 +4,7 @@ export default {
     intro: 'The steps of a head, in order.',
     steps: [
         'Territories: open yours and check its members, head and assignee.',
-        'Gaps and overlaps, Territory conflicts: fix partners that have no territory or sit in two.',
+        'Coverage and control, Gaps and overlaps: fix partners that have no territory or product gaps.',
         'Sales plans, Create plan: pick the territory, the period, the basis and the KPI.',
         'Type the amount of your line in the Plan column.',
         'Allocate: choose a method, Calculate, then Apply to give it to the next level.',

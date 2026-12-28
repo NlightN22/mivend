@@ -52,7 +52,6 @@ export const GLOSSARY_TERMS = [
     'systemHealth',
     'team',
     'territory',
-    'territoryConflict',
     'territoryCoverage',
     'territoryGap',
     'unsortedData',

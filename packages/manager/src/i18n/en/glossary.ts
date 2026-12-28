@@ -318,12 +318,6 @@ export default {
         purpose: 'They split the client base between people.',
         how: 'Open a territory for its rules and members; create one with rules.',
     },
-    territoryConflict: {
-        name: 'Territory conflicts',
-        short: 'Partners whose counterparties sit in other territories.',
-        purpose: 'It shows where two rules claim the same clients.',
-        how: 'Open a partner and decide which territory keeps them.',
-    },
     territoryCoverage: {
         name: 'Coverage',
         short: 'How well the territories cover the client base.',

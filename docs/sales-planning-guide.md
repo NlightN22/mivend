@@ -17,7 +17,7 @@ Everything is in the manager portal under **Planning**.
 1. **Check the territory.** Planning, Territories, open yours. Members: every partner you plan must be a member.
    The head and the assignee must be set and linked to an ERP user, otherwise the plan shows the notice
    "The territory assignee has no ERP user: the plan has no manager line".
-2. **Check the gaps.** **Gaps and overlaps** and **Territory conflicts** list partners with no territory or in two territories of one channel.
+2. **Check the gaps.** **Coverage and control** lists partners that sit in no territory; **Gaps and overlaps** lists product overlaps and uncovered products.
    Fix them on the partner card before planning; a partner outside any territory has no plan line.
 3. **Create the plan.** Planning, Sales plans, **Create plan**: pick the territory, the period, the basis (orders or sales) and the KPI.
    The plan opens as a draft with the department and its head.

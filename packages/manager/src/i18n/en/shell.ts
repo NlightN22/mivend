@@ -25,7 +25,6 @@ export default {
         territoryGaps: 'Gaps and overlaps',
         territoryVacancies: 'Vacancies',
         territoryDefects: 'Territory defects',
-        territoryConflicts: 'Territory conflicts',
         approvals: 'Approvals',
         team: 'Team',
         bulkOperations: 'Bulk operations',
