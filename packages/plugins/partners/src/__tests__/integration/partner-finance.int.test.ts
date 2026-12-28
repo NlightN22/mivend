@@ -22,6 +22,7 @@ beforeAll(async () => {
                 aging: ledger.aging,
             };
         },
+        exchangeAsOf: async (): Promise<Date | null> => null,
     };
     service = new PartnerFinanceService(f.connection, f.read, finance as never);
 });
