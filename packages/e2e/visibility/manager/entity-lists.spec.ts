@@ -20,7 +20,7 @@ const clientOf = (key: CustomerKey): string =>
 
 // A head also sees the documents of its reporting team (customer-b is served by manager-b, a subordinate).
 const CASES: { actor: ActorKey; own: CustomerKey; other?: CustomerKey; team?: CustomerKey }[] = [
-    { actor: 'head-a', own: 'customer-a', team: 'customer-b' },
+    { actor: 'head-a', own: 'customer-a', other: 'customer-a-point', team: 'customer-b' },
     { actor: 'manager-b', own: 'customer-b', other: 'customer-a' },
 ];
 
