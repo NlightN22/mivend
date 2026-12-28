@@ -19,11 +19,12 @@ import {
     createCommitmentShortfallTask,
     type CommitmentTrackingOptions,
 } from './commitment-shortfall.scheduled-task';
+import { ContractCommitmentCutoff } from './contract-commitment-cutoff.entity';
 import { ContractCommitmentFact } from './contract-commitment-fact.entity';
 
 @VendurePlugin({
     imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin, NotificationPlugin],
-    entities: [ContractCommitmentFact],
+    entities: [ContractCommitmentFact, ContractCommitmentCutoff],
     providers: [
         registerNotificationTypes(Object.values(COMMITMENT_NOTIFICATION_TYPES)),
         CommitmentBrandSummaryService,

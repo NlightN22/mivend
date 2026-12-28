@@ -50,7 +50,10 @@ const TABLES = [
     `customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar, "deletedAt" timestamp)`,
     `contract_commitment_fact (id serial primary key, uuid uuid, "commitmentId" int unique, state varchar, unreachable boolean default false,
         ratio numeric, consumed numeric, "planToDate" numeric, projected numeric, "paceRequired" numeric, "paceActual" numeric,
-        "evaluatedAt" timestamp, "lastReminderAt" timestamp, "lastDecisionNoticeAt" timestamp, "decisionResolution" varchar, "leftOut" jsonb, "updatedAt" timestamp default now())`,
+ "evaluatedAt" timestamp, "lastReminderAt" timestamp, "lastDecisionNoticeAt" timestamp, "lastForecastNoticeAt" timestamp, "forecastRatio" numeric, "decisionResolution" varchar, "leftOut" jsonb, "updatedAt" timestamp default now())`,
+    `contract_commitment_cutoff (id serial primary key, uuid uuid, "commitmentId" int, month date, "cutoffDate" date, state varchar,
+        ratio numeric, consumed numeric, "planToDate" numeric, projected numeric, "updatedAt" timestamp default now(),
+        unique ("commitmentId", month))`,
 ];
 
 beforeAll(async () => {
@@ -115,7 +118,7 @@ beforeEach(async () => {
     senderFails = false;
     await db.query(
         `TRUNCATE contract_commitment, contract, counterparty, administrator, employee_manager, "user", customer,
-            contract_commitment_fact RESTART IDENTITY`,
+            contract_commitment_fact, contract_commitment_cutoff RESTART IDENTITY`,
     );
     await db.query(`INSERT INTO administrator ("customFieldsErpid") VALUES ('m'), ('top')`);
     await db.query(`INSERT INTO employee_manager ("erpId", "managerErpIds") VALUES ('m', '{top}')`);
@@ -243,6 +246,58 @@ describe('commitment shortfall worker', () => {
             toClients().every(n => n.sourceType === 'contract-commitment-shortfall-client'),
         ).toBe(true);
         expect(sent.every(n => n.sourceId.startsWith('CC-1:'))).toBe(true);
+    });
+
+    it('keeps one cut-off per month with the last judgement of that month and never rewrites a past one', async () => {
+        const uuid = await commitment();
+        consumed[uuid] = 200;
+        await service.run(ctx, at(3, 12));
+        consumed[uuid] = 250;
+        await service.run(ctx, at(3, 25));
+        consumed[uuid] = 300;
+        await service.run(ctx, at(4, 2));
+        const rows = await db.query(
+            `SELECT to_char(month, 'YYYY-MM-DD') AS month, to_char("cutoffDate", 'YYYY-MM-DD') AS day, state, consumed::float AS consumed
+               FROM contract_commitment_cutoff ORDER BY month`,
+        );
+        expect(rows).toEqual([
+            { month: '2026-03-01', day: '2026-03-25', state: 'ON_TRACK', consumed: 250 },
+            { month: '2026-04-01', day: '2026-04-02', state: 'ON_TRACK', consumed: 300 },
+        ]);
+    });
+
+    it('warns the manager and the portal users once in the last week when the forecast falls short, not before', async () => {
+        const uuid = await commitment();
+        consumed[uuid] = 150;
+        const kinds = (): string[] => sent.map(n => n.sourceType).sort();
+        await service.run(ctx, at(3, 20));
+        expect(kinds().filter(k => k.includes('forecast'))).toEqual([]);
+        await service.run(ctx, at(4, 5));
+        const warned = sent.filter(n => n.sourceType.includes('forecast'));
+        expect(warned.map(n => n.sourceType).sort()).toEqual([
+            'contract-commitment-forecast',
+            'contract-commitment-forecast-client',
+            'contract-commitment-forecast-client',
+        ]);
+        expect(warned[0].message.split('|')[3]).toBe('2026-04-09');
+        expect(Number((await fact()).forecastRatio)).toBeLessThan(1);
+        const before = sent.length;
+        await service.run(ctx, at(4, 8));
+        expect(sent.filter(n => n.sourceType.includes('forecast'))).toHaveLength(3);
+        expect(sent.length).toBeGreaterThanOrEqual(before);
+    });
+
+    it('does not warn when the forecast reaches the target, and does not stamp a failed delivery', async () => {
+        const uuid = await commitment();
+        consumed[uuid] = 395;
+        await service.run(ctx, at(4, 5));
+        expect(sent.filter(n => n.sourceType.includes('forecast'))).toEqual([]);
+        consumed[uuid] = 150;
+        senderFails = true;
+        await expect(service.run(ctx, at(4, 5))).rejects.toThrow();
+        senderFails = false;
+        await service.run(ctx, at(4, 6));
+        expect(sent.filter(n => n.sourceType.includes('forecast'))).toHaveLength(3);
     });
 
     it('sends the decision notice for an unreachable commitment once within the interval', async () => {

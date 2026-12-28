@@ -6,7 +6,10 @@ import { withAggregateLock } from 'shared';
 
 import { nextCandidates, type Candidate } from './commitment-candidates.query';
 import {
+    daysLeft,
     evaluate,
+    forecastRatio,
+    forecastWarningDue,
     needsClientReminder,
     needsManagerReminder,
     repeatDue,
@@ -18,7 +21,12 @@ import {
     periodOf,
     type CommitmentFigures,
 } from './commitment-figures.service';
-import { COMMITMENT_NOTIFICATION_TYPES, loggerCtx, noticeMessage } from './commitment-notices';
+import {
+    COMMITMENT_NOTIFICATION_TYPES,
+    forecastMessage,
+    loggerCtx,
+    noticeMessage,
+} from './commitment-notices';
 import { CommitmentRecipientsService } from './commitment-recipients.service';
 
 const BATCH = 100;
@@ -28,6 +36,7 @@ export interface ShortfallResult {
     unread: number;
     reminded: number;
     decisionNotices: number;
+    forecastNotices: number;
 }
 
 export const commitmentLockKey = (commitmentId: number): string =>
@@ -51,6 +60,7 @@ export class CommitmentShortfallService {
             unread: 0,
             reminded: 0,
             decisionNotices: 0,
+            forecastNotices: 0,
         };
         let afterId = 0;
         for (;;) {
@@ -105,10 +115,14 @@ export class CommitmentShortfallService {
                 ...period,
                 today,
             });
-            const sent = await this.apply(ctx, candidate, evaluation, own, now);
+            const sent = await this.apply(ctx, candidate, evaluation, own, now, {
+                today,
+                to: period.to,
+            });
             result.evaluated += 1;
             result.reminded += sent.reminded;
             result.decisionNotices += sent.decision;
+            result.forecastNotices += sent.forecast;
         }
     }
 
@@ -119,7 +133,8 @@ export class CommitmentShortfallService {
         evaluation: Evaluation,
         figures: CommitmentFigures,
         now: Date,
-    ): Promise<{ reminded: number; decision: number }> {
+        when: { today: string; to: string },
+    ): Promise<{ reminded: number; decision: number; forecast: number }> {
         const id = Number(commitment.id);
         return withAggregateLock(this.connection, ctx, commitmentLockKey(id), async txCtx => {
             const stamps = await this.facts.lockStamps(txCtx, id);
@@ -132,6 +147,8 @@ export class CommitmentShortfallService {
                 repeatDue(stamps.lastDecisionNoticeAt, now);
             let reminded = 0;
             let decision = 0;
+            let forecast = 0;
+            const share = forecastRatio(evaluation.projected, Number(commitment.target));
             if (remind || decide) {
                 const managers = await this.recipients.managers(txCtx, counterparty);
                 const note = {
@@ -176,14 +193,51 @@ export class CommitmentShortfallService {
                     if (decision > 0) next.lastDecisionNoticeAt = now;
                 }
             }
-            await this.facts.write(txCtx, id, evaluation, figures, now, next);
+            const warn = forecastWarningDue(
+                evaluation.level,
+                share,
+                daysLeft(when.to, when.today),
+                stamps.lastForecastNoticeAt !== null,
+            );
+            if (warn && share !== null) {
+                const managers = await this.recipients.managers(txCtx, counterparty);
+                const clients = await this.recipients.clients(txCtx, Number(counterparty.id));
+                const note = {
+                    sourceId: `${commitment.number}:forecast`,
+                    message: forecastMessage(
+                        commitment.number,
+                        share,
+                        counterparty.name ?? '',
+                        when.to,
+                    ),
+                };
+                forecast += await this.notify(
+                    txCtx,
+                    managers,
+                    'administrator',
+                    'managerForecast',
+                    'warning',
+                    note,
+                );
+                forecast += await this.notify(
+                    txCtx,
+                    clients,
+                    'customer',
+                    'clientForecast',
+                    'warning',
+                    note,
+                );
+                if (forecast > 0) next.lastForecastNoticeAt = now;
+            }
+            await this.facts.write(txCtx, id, evaluation, figures, now, next, share);
+            await this.facts.writeCutoff(txCtx, id, when.today, evaluation, figures.consumed);
             if (reminded + decision > 0) {
                 Logger.verbose(
                     `Commitment ${commitment.number}: ${reminded} reminder(s), ${decision} decision notice(s)`,
                     loggerCtx,
                 );
             }
-            return { reminded, decision };
+            return { reminded, decision, forecast };
         });
     }
 
@@ -215,4 +269,6 @@ const NOTICE_TITLES: Record<keyof typeof COMMITMENT_NOTIFICATION_TYPES, string> 
     managerShortfall: 'Contract commitment is behind plan',
     clientShortfall: 'Contract commitment is behind plan',
     managerDecision: 'Contract commitment looks unreachable: decide its fate',
+    managerForecast: 'Contract commitment is projected to fall short of its target',
+    clientForecast: 'Contract commitment is projected to fall short of its target',
 };

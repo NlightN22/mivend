@@ -27,3 +27,16 @@ describe('commitment notices', () => {
         expect(decision.title).not.toBe(reminder.title);
     });
 });
+
+describe('commitment forecast notice', () => {
+    it('words the forecast with the percent and the end date', () => {
+        const out = localizeReservationNotice(
+            item('contract-commitment-forecast', 'CC-0000012|55|Client One|2026-04-09'),
+        );
+
+        expect(out.title).not.toBe('Server title');
+        expect(out.message).toContain('55%');
+        expect(out.message).toContain('Client One');
+        expect(out.message).not.toContain('2026-04-09|');
+    });
+});

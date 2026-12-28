@@ -64,6 +64,16 @@ export default {
             description:
                 'A message to the counterparty portal users when a commitment stands below 50% of the plan to date.',
         },
+        'contract-commitment-forecast': {
+            label: 'Contract commitment forecast',
+            description:
+                'One week before the end of a commitment, a message to the client manager when its projected fulfilment (the actual pace carried to the end date) is below the target. Sent once.',
+        },
+        'contract-commitment-forecast-client': {
+            label: 'Counterparty: commitment forecast',
+            description:
+                'A message to the counterparty portal users one week before the end of a commitment when its projected fulfilment is below the target. Sent once.',
+        },
         'contract-commitment-unreachable': {
             label: 'Contract commitment unreachable',
             description:

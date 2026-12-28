@@ -52,6 +52,13 @@ export class ContractCommitmentFact extends UuidEntity {
     @Column({ type: 'timestamp', nullable: true })
     lastDecisionNoticeAt!: Date | null;
 
+    // Projected end-of-period fulfilment as a share of the target (the actual pace carried to the end date).
+    @Column({ type: 'numeric', precision: 12, scale: 4, nullable: true })
+    forecastRatio!: string | null;
+
+    @Column({ type: 'timestamp', nullable: true })
+    lastForecastNoticeAt!: Date | null;
+
     // limits-zeroed | terminated | kept: the manager's recorded decision on an unreachable commitment; mivend only records it.
     @Column({ type: 'varchar', nullable: true })
     decisionResolution!: string | null;

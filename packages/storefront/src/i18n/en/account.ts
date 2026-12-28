@@ -159,6 +159,11 @@ export default {
             message:
                 'Your commitment {commitment} stands at {percent}% of the plan to date. Please place orders to reach the committed volume, or contact your manager.',
         },
+        commitmentForecast: {
+            title: 'Your contract commitment may not be met',
+            message:
+                'At the current pace your commitment {commitment} reaches {percent}% of its target by {date}. Please place orders to reach the committed volume, or contact your manager.',
+        },
         cancelWarning: {
             title: 'Order will be cancelled',
             message:

@@ -4,6 +4,7 @@ export const MANAGER_RATIO = 0.7;
 export const CLIENT_RATIO = 0.5;
 export const UNREACHABLE_FACTOR = 2;
 export const REPEAT_DAYS = 14;
+export const FORECAST_DAYS = 7;
 export const SNAPSHOT_MAX_AGE_MS = 6 * 3_600_000;
 
 export type FactLevel = 'GRACE' | 'ON_TRACK' | 'BEHIND' | 'CRITICAL';
@@ -92,3 +93,28 @@ export function repeatDue(last: Date | null, now: Date): boolean {
 
 export const snapshotStale = (snapshotAt: Date, now: Date): boolean =>
     now.getTime() - snapshotAt.getTime() > SNAPSHOT_MAX_AGE_MS;
+
+export const daysLeft = (to: string, today: string): number => dayNumber(to) - dayNumber(today);
+
+export const monthStart = (day: string): string => `${day.slice(0, 7)}-01`;
+
+// Projected fulfilment at the end of the period: the actual pace carried to the end date, as a share of the target.
+export const forecastRatio = (projected: number, target: number): number | null =>
+    target > 0 ? projected / target : null;
+
+// One warning, in the last week, for a judged commitment that is projected to fall short.
+export function forecastWarningDue(
+    level: FactLevel,
+    ratio: number | null,
+    left: number,
+    alreadyWarned: boolean,
+): boolean {
+    return (
+        !alreadyWarned &&
+        level !== 'GRACE' &&
+        left >= 0 &&
+        left <= FORECAST_DAYS &&
+        ratio !== null &&
+        ratio < 1
+    );
+}

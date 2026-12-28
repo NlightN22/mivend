@@ -3,7 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import type { LeftOut } from '@mivend/plugin-counterparty';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 
-import type { Evaluation } from './commitment-evaluation';
+import { monthStart, type Evaluation } from './commitment-evaluation';
 import type { CommitmentFigures } from './commitment-figures.service';
 
 export interface CommitmentFactView {
@@ -26,6 +26,7 @@ export interface CommitmentFactView {
 export interface FactStamps {
     lastReminderAt: Date | null;
     lastDecisionNoticeAt: Date | null;
+    lastForecastNoticeAt: Date | null;
     decisionResolution: string | null;
 }
 
@@ -47,7 +48,7 @@ export class CommitmentFactStore {
         const [row] = await ctxQuery<FactStamps[]>(
             this.connection,
             ctx,
-            `SELECT "lastReminderAt", "lastDecisionNoticeAt", "decisionResolution" FROM contract_commitment_fact
+            `SELECT "lastReminderAt", "lastDecisionNoticeAt", "lastForecastNoticeAt", "decisionResolution" FROM contract_commitment_fact
               WHERE "commitmentId" = $1 LIMIT 1 FOR UPDATE`,
             [commitmentId],
         );
@@ -75,13 +76,15 @@ export class CommitmentFactStore {
         { consumed, leftOut }: CommitmentFigures,
         now: Date,
         stamps: FactStamps,
+        forecast: number | null,
     ): Promise<void> {
         await ctxQuery(
             this.connection,
             ctx,
             `UPDATE contract_commitment_fact SET state = $2, unreachable = $3, ratio = $4, consumed = $5,
                 "planToDate" = $6, projected = $7, "paceRequired" = $8, "paceActual" = $9, "evaluatedAt" = $10,
-                "lastReminderAt" = $11, "lastDecisionNoticeAt" = $12, "leftOut" = $13, "updatedAt" = now()
+                "lastReminderAt" = $11, "lastDecisionNoticeAt" = $12, "leftOut" = $13,
+                "forecastRatio" = $14, "lastForecastNoticeAt" = $15, "updatedAt" = now()
               WHERE "commitmentId" = $1`,
             [
                 commitmentId,
@@ -97,6 +100,37 @@ export class CommitmentFactStore {
                 stamps.lastReminderAt,
                 stamps.lastDecisionNoticeAt,
                 leftOut ? JSON.stringify(leftOut) : null,
+                forecast === null ? null : fixed(forecast, 4),
+                stamps.lastForecastNoticeAt,
+            ],
+        );
+    }
+
+    // One row per commitment and month, rewritten by each run of the month; a past month keeps its last figures.
+    async writeCutoff(
+        ctx: RequestContext,
+        commitmentId: number,
+        day: string,
+        evaluation: Evaluation,
+        consumed: number,
+    ): Promise<void> {
+        await ctxQuery(
+            this.connection,
+            ctx,
+            `INSERT INTO contract_commitment_cutoff (uuid, "commitmentId", month, "cutoffDate", state, ratio, consumed, "planToDate", projected)
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8)
+             ON CONFLICT ("commitmentId", month) DO UPDATE SET "cutoffDate" = EXCLUDED."cutoffDate", state = EXCLUDED.state,
+                ratio = EXCLUDED.ratio, consumed = EXCLUDED.consumed, "planToDate" = EXCLUDED."planToDate",
+                projected = EXCLUDED.projected, "updatedAt" = now()`,
+            [
+                commitmentId,
+                monthStart(day),
+                day,
+                evaluation.level,
+                evaluation.ratio === null ? null : fixed(evaluation.ratio, 4),
+                fixed(consumed, 3),
+                fixed(evaluation.planToDate, 3),
+                fixed(evaluation.projected, 3),
             ],
         );
     }

@@ -27,6 +27,7 @@ const EMAIL_CONFIRMATION_SOURCE = 'email-confirmation';
 const RESERVATION_RELEASED_SOURCE = 'reservation-released';
 const CANCEL_WARNING_SOURCE = 'order-cancel-warning';
 const COMMITMENT_SHORTFALL_SOURCE = 'contract-commitment-shortfall-client';
+const COMMITMENT_FORECAST_SOURCE = 'contract-commitment-forecast-client';
 const REBATE_REPORT_SOURCE = 'rebate-accrual-report';
 
 function localizedText(
@@ -67,6 +68,18 @@ function localizedText(
             message: i18n.global.t('notifications.commitmentShortfall.message', {
                 commitment,
                 percent,
+            }),
+        };
+    }
+    if (sourceType === COMMITMENT_FORECAST_SOURCE) {
+        // The server stores `<commitment number>|<forecast percent>|<counterparty name>|<end date>`.
+        const [commitment = '', percent = '', , end = ''] = message.split('|');
+        return {
+            title: i18n.global.t('notifications.commitmentForecast.title'),
+            message: i18n.global.t('notifications.commitmentForecast.message', {
+                commitment,
+                percent,
+                date: end ? formatDate(`${end}T00:00:00`) : '',
             }),
         };
     }

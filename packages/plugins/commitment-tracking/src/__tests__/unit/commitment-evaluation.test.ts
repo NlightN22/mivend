@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
     addDaysIso,
+    daysLeft,
+    forecastRatio,
+    forecastWarningDue,
+    monthStart,
     daysInPeriod,
     type Evaluation,
     evaluate,
@@ -145,5 +149,24 @@ describe('who is reminded and how often', () => {
         const now = new Date('2026-06-15T12:00:00Z');
         expect(snapshotStale(new Date('2026-06-15T06:00:00Z'), now)).toBe(false);
         expect(snapshotStale(new Date('2026-06-15T05:59:00Z'), now)).toBe(true);
+    });
+});
+
+describe('forecast', () => {
+    it('is the projected end value over the target, and the month start is the first day', () => {
+        expect(forecastRatio(220, 400)).toBe(0.55);
+        expect(forecastRatio(1, 0)).toBeNull();
+        expect(monthStart('2026-03-25')).toBe('2026-03-01');
+        expect(daysLeft('2026-04-09', '2026-04-02')).toBe(7);
+    });
+
+    it('warns once, in the last 7 days, only a judged commitment projected below the target', () => {
+        expect(forecastWarningDue('BEHIND', 0.8, 7, false)).toBe(true);
+        expect(forecastWarningDue('ON_TRACK', 0.99, 0, false)).toBe(true);
+        expect(forecastWarningDue('ON_TRACK', 0.8, 8, false)).toBe(false);
+        expect(forecastWarningDue('ON_TRACK', 0.8, -1, false)).toBe(false);
+        expect(forecastWarningDue('ON_TRACK', 1, 3, false)).toBe(false);
+        expect(forecastWarningDue('GRACE', 0.5, 3, false)).toBe(false);
+        expect(forecastWarningDue('BEHIND', 0.5, 3, true)).toBe(false);
     });
 });

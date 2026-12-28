@@ -71,6 +71,15 @@ commitment: `state`, `unreachable`, `ratio`, `consumed`, `planToDate`, `projecte
   resolution and reason); a commitment that stops being unreachable (or whose contract ends) closes its task without a resolution and
   is not reopened for the same manager. mivend zeroes no limit and terminates no contract itself: the page links the existing
   "Request limit change" and the termination goes through the ERP. The `action-task.closed` event marks the row closed (done in Work).
+- Monthly cut-offs (#538): every run upserts one row per commitment and calendar month in `contract_commitment_cutoff`
+  (`month`, `cutoffDate`, `state`, `ratio`, `consumed`, `planToDate`, `projected`); a month that has passed is never rewritten, so
+  its row is the last judgement made in that month. A run that could not read the source (`UNAVAILABLE`, `STALE`) writes none.
+- Forecast (#538): `projected / target` (the actual pace carried to the end date) is stored on the fact as `forecastRatio` at every
+  run. Once, in the last 7 days of the period (`FORECAST_DAYS`), for a judged commitment with a forecast below 1, the manager gets
+  `contract-commitment-forecast` and the counterparty's portal logins `contract-commitment-forecast-client` (message
+  `<number>|<percent of the target>|<counterparty>|<end date>`, stamp `lastForecastNoticeAt`, same lock and transaction as the other
+  notices, a failed delivery is not stamped). The warning is a notification; a Work task kind for it is a follow-up if the owner asks.
+  Nothing is cancelled automatically.
 - Concurrency: the stamps are read and written under the advisory lock `commitment-fact:<commitment id>`; the notifications are
   written in the same transaction, so two parallel runs or a retry after a failed delivery never send twice or stamp an unsent reminder.
 - Fail open: analytics unavailable (`ContractConsumptionUnavailableError`) or a consumption snapshot older than 6 hours sets the
