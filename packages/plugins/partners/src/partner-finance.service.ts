@@ -23,7 +23,11 @@ export class PartnerFinanceService {
         if (links.length > FINANCE_MAX_COUNTERPARTIES)
             throw new QueryTooLargeError(FINANCE_MAX_COUNTERPARTIES);
         const ids = links.map(l => String(l.counterpartyId));
-        const [refs, batch] = await Promise.all([this.refs(ctx, ids), this.finance.read(ctx, ids)]);
+        const [refs, batch, exchangeAsOf] = await Promise.all([
+            this.refs(ctx, ids),
+            this.finance.read(ctx, ids),
+            this.finance.exchangeAsOf(ctx),
+        ]);
         return aggregatePartnerFinance({
             partnerId: String(partner.id),
             limitCurrency: ctx.channel.defaultCurrencyCode,
@@ -31,6 +35,7 @@ export class PartnerFinanceService {
             counterparties: refs,
             ledger: batch.rows,
             aging: batch.aging,
+            exchangeAsOf,
         });
     }
 

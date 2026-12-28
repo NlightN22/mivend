@@ -9,6 +9,7 @@ query PartnerFinance($partnerId: ID!) {
         counterpartiesVisible
         counterpartiesWithoutData
         dataAsOf
+        exchangeAsOf
         currencies {
             currency
             balanceMinor

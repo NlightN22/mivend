@@ -19,6 +19,9 @@ const DATA_AT_SQL = `
     WHERE b."counterpartyId" = ANY($1::text[]) AND NOT b."isDeleted"
     GROUP BY b."counterpartyId"`;
 
+// The newest balance write company-wide: the freshness of the exchange itself, since 1C sends only changes.
+const EXCHANGE_AT_SQL = `SELECT MAX("updatedAt") AS "at" FROM settlement_balance`;
+
 type Row = Record<string, unknown>;
 const num = (v: unknown): number => Number(v ?? 0);
 
@@ -59,6 +62,11 @@ export class CounterpartyFinanceService {
             dataAt: new Date(r.dataAt as string),
         }));
         return { rows, aging: mergeAging(buckets) };
+    }
+
+    async exchangeAsOf(ctx: RequestContext): Promise<Date | null> {
+        const rows = await ctxQueryBounded<Row>(this.connection, ctx, EXCHANGE_AT_SQL, [], 1);
+        return rows[0]?.at ? new Date(rows[0].at as string) : null;
     }
 
     private query(

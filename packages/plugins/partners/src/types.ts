@@ -210,4 +210,5 @@ export interface PartnerFinanceDto {
     counterpartiesVisible: number;
     counterpartiesWithoutData: number;
     dataAsOf: Date | null;
+    exchangeAsOf: Date | null;
 }

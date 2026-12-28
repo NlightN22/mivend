@@ -38,6 +38,7 @@ const view = {
     counterpartiesVisible: 2,
     counterpartiesWithoutData: 1,
     dataAsOf: long,
+    exchangeAsOf: long,
     currencies: [
         {
             currency: 'EUR',
@@ -145,6 +146,23 @@ describe('partner finance tab', () => {
         expect(wrapper.get('[data-testid=receivables-EUR]').text()).toContain('€20.00');
         expect(wrapper.get('[data-testid=partner-credit-limit]').text()).toContain('50,000');
         expect(wrapper.get('[data-testid=finance-events]').text()).toContain('In development');
+    });
+
+    it('a quiet counterparty is plain information while the exchange is live', async () => {
+        api.finance.mockResolvedValue({ ...view, exchangeAsOf: new Date().toISOString() });
+        const wrapper = mountTab();
+        await flushPromises();
+        expect(wrapper.get('[data-testid=receivables-asof]').text()).toContain(
+            'Last change in accounting',
+        );
+        expect(wrapper.find('[data-testid=receivables-stale]').exists()).toBe(false);
+    });
+
+    it('warns only when the exchange itself is old', async () => {
+        api.finance.mockResolvedValue({ ...view, exchangeAsOf: null });
+        const wrapper = mountTab();
+        await flushPromises();
+        expect(wrapper.find('[data-testid=receivables-stale]').exists()).toBe(false);
     });
 
     it('shows a prepayment partner without a usage bar', async () => {

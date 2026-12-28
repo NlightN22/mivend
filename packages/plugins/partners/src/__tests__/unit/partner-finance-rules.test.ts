@@ -94,6 +94,12 @@ describe('aggregatePartnerFinance', () => {
             ],
         });
         expect(out.dataAsOf).toEqual(old);
+        expect(out.exchangeAsOf).toBeNull();
+        const live = new Date('2026-12-28T06:00:00Z');
+        expect(
+            aggregatePartnerFinance({ ...base, counterparties: [], ledger: [], exchangeAsOf: live })
+                .exchangeAsOf,
+        ).toEqual(live);
     });
 
     it('treats an empty or zero partner limit as prepayment and reports a negative available over the limit', () => {

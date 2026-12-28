@@ -16,7 +16,7 @@ import { agingBuckets, staleDays, usageVariant } from '../../utils/partnerFinanc
 const props = defineProps<{ state: PartnerFinanceState }>();
 const { t } = useI18n();
 const finance = computed(() => props.state.finance.value);
-const stale = computed(() => staleDays(finance.value?.dataAsOf ?? null));
+const stale = computed(() => staleDays(finance.value?.exchangeAsOf ?? null));
 const limitMoney = (minor: number): string =>
     formatMoney(minor, finance.value?.limitCurrency ?? '');
 const variant = computed(() =>

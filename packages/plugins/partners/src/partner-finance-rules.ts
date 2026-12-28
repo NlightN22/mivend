@@ -68,6 +68,7 @@ export function aggregatePartnerFinance(input: {
     counterparties: FinanceCounterpartyRef[];
     ledger: FinanceLedgerRow[];
     aging: FinanceAgingRow[];
+    exchangeAsOf?: Date | null;
 }): PartnerFinanceDto {
     const byId = new Map(input.ledger.map(r => [r.counterpartyId, r]));
     const rows = input.counterparties.map(ref =>
@@ -100,6 +101,7 @@ export function aggregatePartnerFinance(input: {
         counterpartiesVisible: rows.length,
         counterpartiesWithoutData: rows.length - known.length,
         dataAsOf: dates.length ? new Date(Math.min(...dates)) : null,
+        exchangeAsOf: input.exchangeAsOf ?? null,
     };
 }
 

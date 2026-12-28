@@ -113,6 +113,19 @@ describe('CounterpartyFinanceService on real Postgres', () => {
         expect(batch.rows[0].figures[0].overdueMinor).toBe(1000);
     });
 
+    it('the exchange freshness is the newest balance write of anyone, null on an empty ledger', async () => {
+        expect(await service.exchangeAsOf(ctx)).toBeNull();
+        await balance('cp-1', 'RUB', 10);
+        await h.dataSource.query(
+            `UPDATE settlement_balance SET "updatedAt" = '2026-12-18T04:08:00Z'`,
+        );
+        await balance('cp-2', 'RUB', 5);
+        await h.dataSource.query(
+            `UPDATE settlement_balance SET "updatedAt" = '2026-12-28T06:00:00Z' WHERE "counterpartyId" = '2'`,
+        );
+        expect((await service.exchangeAsOf(ctx))?.toISOString()).toBe('2026-12-28T06:00:00.000Z');
+    });
+
     it('fails closed over the counterparty ceiling', async () => {
         const ids = Array.from({ length: 501 }, (_, i) => String(i + 1));
         await expect(service.read(ctx, ids)).rejects.toMatchObject({

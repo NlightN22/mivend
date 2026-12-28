@@ -58,8 +58,10 @@ export const partnerFinanceApiExtensions: DocumentNode = gql`
         counterpartiesVisible: Int!
         "Visible counterparties with no ledger balance row; their figures are not in the totals."
         counterpartiesWithoutData: Int!
-        "The oldest ledger update among the counterparties that have data."
+        "The oldest last change among the counterparties that have data; 1C sends only changes, so a quiet counterparty is old without being stale."
         dataAsOf: DateTime
+        "The newest settlement write company-wide: the freshness of the exchange; the stale warning is judged on it."
+        exchangeAsOf: DateTime
     }
 
     extend type Query {

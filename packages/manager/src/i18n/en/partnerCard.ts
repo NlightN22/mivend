@@ -63,9 +63,9 @@ export default {
         },
         receivables: {
             title: 'Receivables',
-            asOf: 'Ledger data as of {date}',
+            asOf: 'Last change in accounting: {date}',
             noData: 'No ledger data for the visible counterparties yet.',
-            stale: 'The ledger data is {n} days old; the figures may be outdated.',
+            stale: 'The exchange with accounting has delivered no settlement data for {n} days; the figures may be outdated.',
             partial:
                 '{n} of {total} counterparties have no ledger data; their figures are not in the totals.',
             prepayment: 'No credit (prepayment)',
