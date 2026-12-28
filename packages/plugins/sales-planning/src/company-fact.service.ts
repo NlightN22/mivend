@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 
 import { COUNT_UNIT } from './count-kpi';
+import { WEIGHT_UNIT } from './weight-kpi';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import type { SalesPlan } from './entities/sales-plan.entity';
@@ -28,7 +29,11 @@ export class CompanyFactService {
         const { version, plan, code, lines } = input;
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return noFact('no fact source');
-        if (kpi.unit === COUNT_UNIT || kpi.factSource === 'gross-profit') {
+        if (
+            kpi.unit === COUNT_UNIT ||
+            kpi.unit === WEIGHT_UNIT ||
+            kpi.factSource === 'gross-profit'
+        ) {
             return noFact('unsupported for a company line');
         }
         const sets = version.snapshot?.sets ?? {};

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
+import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesPlanKpiService } from '../../sales-plan-kpi.service';
 import { PERIOD, createCompositionFixture, type CompositionFixture } from './composition-fixture';
@@ -71,6 +72,12 @@ describe('weight KPI in a plan', () => {
                 .sort();
         expect(kinds(code)).toEqual(kinds('turnover'));
         expect(kinds(code).length).toBeGreaterThan(0);
+    });
+
+    it('refuses to send a plan with a weight metric for approval, storing no part', async () => {
+        const versionId = await create();
+        await expect(f.submit(versionId)).rejects.toThrow('cannot be sent for approval yet');
+        expect(await f.dataSource.getRepository(SalesPlanPart).count()).toBe(0);
     });
 
     it('refuses to change the unit later', async () => {

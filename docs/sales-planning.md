@@ -74,9 +74,10 @@ counterparty. Slices that overlap (brand and product group) are never summed as 
 
 Unit `weight_kg`, fact source `sold-weight`, additive. A plan line holds the weight as an integer number of grams (kilograms x 1000), so allocation,
 reconciliation and sums use the integer arithmetic of money. The fact is the kilograms of shipped sales net of returns, so a weight KPI has a fact
-on the **sales basis only**; on an orders-basis plan its row says `sales basis only`, never a silent switch of the plan (the same rule as gross profit).
+on the **sales basis only**; once the reader ships, an orders-basis plan's row says `sales basis only`, never a silent switch of the plan (the same rule as gross profit).
 A plan has one basis, so a brand plan in kilograms is a sales-basis plan and its money KPIs read the sales basis too. Until the fact reader ships,
-a weight KPI shows `no fact source`. Liters are not planned.
+a weight KPI shows `no fact source` on every line kind (company lines too), and a plan that holds one cannot be sent for
+approval until the plan UI and the approval request carry a weight total. Liters are not planned.
 
 ## KPIs and slice sets (#432)
 

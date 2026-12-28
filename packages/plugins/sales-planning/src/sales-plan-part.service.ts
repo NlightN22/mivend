@@ -27,6 +27,7 @@ import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
 import { SalesPlanTerritoryService } from './sales-plan-territory.service';
 import { planLockKey } from './sales-plan.service';
+import { assertNoWeightPart } from './weight-kpi';
 import { PLAN_LINE_CEILING, planPartNumber, type PlanPartStatus } from './types';
 
 const PARTS_CEILING = 20_000;
@@ -250,6 +251,7 @@ export class SalesPlanPartService {
             { where: { versionId } },
             PLAN_LINE_CEILING,
         );
+        assertNoWeightPart(version.snapshot?.kpis, lines);
         const access = lineAccess(
             lines.map(line => ({ ...toPartLine(line), subjectId: line.subjectId })),
             accessOf(scope, plan),

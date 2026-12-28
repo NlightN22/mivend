@@ -107,8 +107,14 @@ describe('fact of a company line', () => {
         expect(counted.outcomes(1).reason).toBe('unsupported for a company line');
         const gross = await run(table({}), {}, 'sales', { factSource: 'gross-profit' });
         expect(gross.outcomes(1).reason).toBe('unsupported for a company line');
+        const weight = await run(table({}), {}, 'sales', {
+            unit: 'weight_kg',
+            factSource: 'sold-weight',
+        });
+        expect(weight.outcomes(1).reason).toBe('unsupported for a company line');
         expect(counted.fetch).not.toHaveBeenCalled();
         expect(gross.fetch).not.toHaveBeenCalled();
+        expect(weight.fetch).not.toHaveBeenCalled();
     });
 
     it('has no figure for a KPI whose frozen definition is missing', async () => {

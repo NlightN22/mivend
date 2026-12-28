@@ -188,13 +188,13 @@ export class SalesPlanFactService {
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return noFact('no fact source');
         if (!mayReadFact) return noFact('no analytics right');
+        if (kpi.unit === WEIGHT_UNIT) return noFact('no fact source');
         if (kpiLines.some(line => line.kind === 'company')) {
             return this.companies.read(ctx, { version, plan, code, lines: kpiLines });
         }
         if (this.distribution && kpiLines.some(line => line.kind === 'distribution')) {
             return this.distribution.read(ctx, { version, plan, code, lines: kpiLines, read });
         }
-        if (kpi.unit === WEIGHT_UNIT) return noFact('no fact source');
         if (kpi.unit === COUNT_UNIT) {
             return this.counts.read(ctx, { version, plan, code, lines: kpiLines, read });
         }
