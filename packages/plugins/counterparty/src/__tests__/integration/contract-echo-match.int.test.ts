@@ -16,6 +16,7 @@ import { TestContract } from './contract-table.fixture';
 
 let dataSource: DataSource;
 let service: ContractService;
+let mirror: ContractErpMirrorService;
 let numbers = 0;
 const ctx = {} as RequestContext;
 const { schema, extra } = testSchemaOptions('contract_echo_match');
@@ -39,7 +40,8 @@ beforeAll(async () => {
         withTransaction: (_c: unknown, work: (c: unknown) => Promise<unknown>) =>
             dataSource.transaction(manager => work({ manager })),
     } as unknown as TransactionalConnection;
-    service = new ContractService(connection, new ContractErpMirrorService(connection), {
+    mirror = new ContractErpMirrorService(connection);
+    service = new ContractService(connection, mirror, {
         next: async () => String(++numbers).padStart(10, '0'),
     } as never);
 });
@@ -125,6 +127,14 @@ describe('ContractService.upsertActiveState: the echo of a contract mivend creat
         const all = await rows();
         expect(all).toHaveLength(1);
         expect(all[0]).toMatchObject({ id: portal.id, erpId: 'erp-1' });
+    });
+
+    it('keeps one mirror row when many first writes of one erpId arrive at once', async () => {
+        await Promise.all(
+            Array.from({ length: 12 }, (_, i) => mirror.write(ctx, 'erp-m', { name: `n${i}` })),
+        );
+
+        expect(await dataSource.getRepository(ContractErp).countBy({ erpId: 'erp-m' })).toBe(1);
     });
 
     it('creates the ERP row when the echoed uuid is unknown or absent', async () => {
