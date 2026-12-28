@@ -3,7 +3,8 @@ import CommercialTermsShell from '../../components/commercial-terms/CommercialTe
 import FormDraftNotice from '../../components/commercial-terms/FormDraftNotice.vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
-import { fieldId, focusField, useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
+import { fieldId, focusField } from '../../composables/specialTermsFocus';
+import { useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
 import SpecialTermsErrorSummary from '../../components/special-terms/SpecialTermsErrorSummary.vue';
 import SpecialTermsEconomics from '../../components/special-terms/SpecialTermsEconomics.vue';
 import SpecialTermsRebateOffer from '../../components/special-terms/SpecialTermsRebateOffer.vue';

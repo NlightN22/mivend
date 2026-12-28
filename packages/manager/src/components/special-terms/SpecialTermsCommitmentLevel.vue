@@ -7,7 +7,7 @@ import {
     latestEndOf,
     type SpecialTermsCaps,
 } from 'shared/src/special-terms-caps';
-import { fieldId } from '../../composables/useSpecialTermsForm';
+import { fieldId } from '../../composables/specialTermsFocus';
 import { formatDate } from '../../i18n/format';
 
 const props = defineProps<{

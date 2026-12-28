@@ -9,7 +9,7 @@ import {
     MvInput,
     MvMultiSelect,
 } from '@mivend/ui-kit';
-import { fieldId } from '../../composables/useSpecialTermsForm';
+import { fieldId } from '../../composables/specialTermsFocus';
 import type { CounterpartyOption } from '../../api/discounts';
 import type { PartyOption } from '../../api/specialTermsParties';
 import SpecialTermsPartnerPicker from './SpecialTermsPartnerPicker.vue';

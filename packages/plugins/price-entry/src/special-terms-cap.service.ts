@@ -8,7 +8,7 @@ import { capProblems } from 'shared';
 import type { CapSubject } from 'shared';
 
 import { benefitTypeOf } from './discount-benefit';
-import type { DiscountGrantDraftInput } from './discount-grant.types';
+import type { DiscountGrantDraftInput, DiscountGrantInput } from './discount-grant.types';
 import { SPECIAL_TERMS_CAP_CHECK_CODE } from './special-terms-cap.check';
 import type { SpecialTermsCapParams } from './special-terms-cap.check';
 import { SpecialTermsLimitService } from './special-terms-limit.service';
@@ -35,6 +35,19 @@ export class SpecialTermsCapService {
         await this.assertWithinCaps(ctx, {
             commitmentLevel: input.commitmentLevel,
             percent: benefitTypeOf(input) === 'fixed-price' ? null : input.percent,
+            validFrom: input.validFrom,
+            validTo: input.validTo,
+        });
+    }
+
+    async assertFilingWithinCaps(
+        ctx: RequestContext,
+        input: DiscountGrantInput,
+        approvalPercent: number | null,
+    ): Promise<void> {
+        await this.assertWithinCaps(ctx, {
+            commitmentLevel: input.commitmentLevel,
+            percent: approvalPercent ?? input.percent,
             validFrom: input.validFrom,
             validTo: input.validTo,
         });

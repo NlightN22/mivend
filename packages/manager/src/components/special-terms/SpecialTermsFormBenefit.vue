@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvFormField, MvInput, MvSelect } from '@mivend/ui-kit';
-import { fieldId } from '../../composables/useSpecialTermsForm';
+import { fieldId } from '../../composables/specialTermsFocus';
 import type { FacetOption } from '../../api/discounts';
 import { BENEFIT_TYPES, benefitTypeLabel } from './benefit';
 import type { DocumentTemplate } from '../../api/documentTemplates';

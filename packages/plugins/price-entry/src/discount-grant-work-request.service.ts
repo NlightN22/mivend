@@ -9,6 +9,7 @@ import { Contract, ContractCommitment, Counterparty } from '@mivend/plugin-count
 import { NumberingService } from '@mivend/plugin-numbering';
 
 import { assertBenefit, benefitTypeOf, isMarkup, isPriceBenefit } from './discount-benefit';
+import { buildGrantPayload } from './grant-payload';
 import { GrantBenefitService } from './grant-benefit.service';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import type {
@@ -164,32 +165,10 @@ export class DiscountGrantWorkRequestService {
         const commitment = await this.resolveCommitment(ctx, input.contractCommitmentId, ids);
         await this.assertCounterparties(ctx, ids);
         const floorLines = (await this.belowFloor.plan(ctx, input, ids)) ?? [];
-        const needsFloorApproval = floorLines.length > 0;
         const approvalPercent = await this.benefits.approvalPercent(ctx, input);
-        if (rules.requireLevel) {
-            await this.caps.assertWithinCaps(ctx, {
-                commitmentLevel: input.commitmentLevel,
-                percent: approvalPercent ?? input.percent,
-                validFrom: input.validFrom,
-                validTo: input.validTo,
-            });
-        }
-        const payload: DiscountGrantPayload = {
-            ...input,
-            benefitType: benefitTypeOf(input),
-            ...(approvalPercent !== null && { approvalPercent }),
-            facetCode: input.facetCode ?? null,
-            facetValueCode: input.facetValueCode ?? null,
-            minWeightKg: input.minWeightKg ?? null,
-            minAmount: input.minAmount ?? null,
-            ...(input.ladder?.metric === 'amount' &&
-                !input.currencyCode && { currencyCode: ctx.channel.defaultCurrencyCode }),
-            supersedesDiscountRuleId: input.supersedesDiscountRuleId ?? null,
-            counterpartyIds: ids,
-            requestedByJustification: input.justification,
-            allowsBelowFloor: needsFloorApproval,
-            ...(needsFloorApproval && { floorLines }),
-        };
+        if (rules.requireLevel) await this.caps.assertFilingWithinCaps(ctx, input, approvalPercent);
+        const payload = buildGrantPayload(ctx, input, ids, approvalPercent, floorLines);
+        const needsFloorApproval = floorLines.length > 0;
         return { ids, commitment, payload, needsFloorApproval };
     }
 

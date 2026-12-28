@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvFormField, MvNotice, MvSelect, MvTextarea } from '@mivend/ui-kit';
 import type { SpecialTermsCaps } from 'shared/src/special-terms-caps';
-import { fieldId } from '../../composables/useSpecialTermsForm';
+import { fieldId } from '../../composables/specialTermsFocus';
 import SpecialTermsCommitmentLevel from './SpecialTermsCommitmentLevel.vue';
 import DiscountGrantBelowFloor from '../discounts/DiscountGrantBelowFloor.vue';
 import DiscountGrantCommitmentFields from '../discounts/DiscountGrantCommitmentFields.vue';

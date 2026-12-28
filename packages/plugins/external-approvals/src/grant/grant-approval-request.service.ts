@@ -7,60 +7,16 @@ import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
 import { quantityFacts } from './grant-quantity-facts';
-import type { QuantityPayload } from './grant-quantity-facts';
 import { ExternalGrantApprovalRequest } from '../entities/external-grant-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import { buildGrantFloorBody, floorDocumentKey } from './grant-floor-request-body';
-import type { RebateRefFact } from '../floor-breakdown';
 import type { GrantFloorLineFacts } from './grant-floor-request-body';
 import type { GrantBenefitFacts } from './grant-benefit-note';
 import { GrantFactsService } from './grant-facts.service';
 import { buildGrantRequestBody } from './grant-request-body';
-import { contractUrlFor } from '../request-links';
-
-interface FactsRow {
-    uuid: string;
-    version: number;
-    number: string;
-    status: string;
-    contractCommitmentId: number | null;
-    ruleErpId: string;
-    initiatorErpId: string;
-    payload: {
-        percent: number;
-        approvalPercent?: number;
-        validFrom: string;
-        facetCode?: string | null;
-        benefitType?: string;
-        priceTypeCode: string;
-        fixedPrice?: number | null;
-        currencyCode?: string | null;
-        productIds?: string[] | null;
-        facetValueCode?: string | null;
-        validTo: string;
-        justification: string;
-        commitmentMissAction?: string | null;
-        commitmentLevel?: string | null;
-        ladder?: GrantBenefitFacts['ladder'];
-        gift?: QuantityPayload['gift'];
-        bundle?: QuantityPayload['bundle'];
-        counterpartyIds: string[] | null;
-        supersedesDiscountRuleId: string | null;
-        floorLines?: FloorLine[];
-    };
-}
-
-interface FloorLine {
-    variantId: string;
-    referencePrice: number;
-    unitPrice: number;
-    floorPrice: number | null;
-    purchasePrice: number | null;
-    rebateReserve?: number;
-    rebateRefs?: RebateRefFact[];
-    reason: 'below-floor' | 'no-floor';
-}
+import type { FactsRow, FloorLine } from './grant-facts-row';
+import { signedCommitmentUrl } from './signed-commitment-url';
 
 // Writes the outbox row inside the filing transaction; the sender task does the HTTP call later.
 @Injectable()
@@ -116,7 +72,12 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 commitmentMissAction: row.payload.commitmentMissAction,
                 supersedesDiscountRuleId: row.payload.supersedesDiscountRuleId,
                 initiatorErpId: row.initiatorErpId,
-                signedCommitmentUrl: await this.signedCommitmentUrl(ctx, row),
+                signedCommitmentUrl: await signedCommitmentUrl(
+                    this.connection,
+                    ctx,
+                    this.options.managerPublicUrl,
+                    row,
+                ),
                 approverFacts: {
                     ...(await this.grantFacts.load(ctx, {
                         counterpartyIds: ids,
@@ -161,23 +122,6 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 documentPath,
             );
         }
-    }
-
-    // The contract page of the commitment, which holds its signed paper; sent only for the customer-signed level.
-    private async signedCommitmentUrl(
-        ctx: RequestContext,
-        row: FactsRow,
-    ): Promise<string | undefined> {
-        if (row.payload.commitmentLevel !== 'customer-signed' || !row.contractCommitmentId) {
-            return undefined;
-        }
-        const [contract] = await ctxQuery<Array<{ contractId: number }>>(
-            this.connection,
-            ctx,
-            `SELECT "contractId" FROM contract_commitment WHERE id = $1`,
-            [row.contractCommitmentId],
-        );
-        return contract && contractUrlFor(this.options.managerPublicUrl, contract.contractId);
     }
 
     // One price.below-floor approval for the whole document, filed in the same transaction as the grant's own request.

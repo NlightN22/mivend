@@ -16,10 +16,10 @@ import {
     toGrantInput,
     validateSpecialTerms,
     type SpecialTermsErrors,
-    type SpecialTermsField,
     TEMPLATE_KEYS,
 } from '../components/special-terms/specialTermsForm';
 import { fromMinorUnits } from '../components/special-terms/benefit';
+import { focusField } from './specialTermsFocus';
 import { useSpecialTermsLimits } from './useSpecialTermsLimits';
 import { serverMessage } from '../utils/documentTemplateMessage';
 import { blankDocumentScope, scopeActive, scopeReady } from '../utils/documentScope';
@@ -29,19 +29,6 @@ import { useFormAutosave } from './useFormAutosave';
 import { useDocumentTemplate } from './useDocumentTemplate';
 import { useSpecialTermsOptions } from './useSpecialTermsOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
-
-export const fieldId = (field: SpecialTermsField): string => `special-terms-field-${field}`;
-
-export function focusField(field: SpecialTermsField): void {
-    // The period shares one wrapper; its end is the last input in it.
-    const isEnd = field === 'validTo';
-    const wrapper = document.getElementById(fieldId(isEnd ? 'validFrom' : field));
-    wrapper?.scrollIntoView({ block: 'center' });
-    const controls = wrapper?.querySelectorAll<HTMLElement>(
-        isEnd ? 'input' : 'input, select, textarea, button',
-    );
-    controls?.[isEnd ? controls.length - 1 : 0]?.focus();
-}
 
 export function useSpecialTermsForm() {
     const { t } = useI18n();
