@@ -15,6 +15,10 @@ const ALLOW_LIST: Record<string, { reason: string; session?: true }> = {
         reason: 'Vendure session + ContractFileReadService scope check; 404 for guest/hidden/missing',
         session: true,
     },
+    'packages/plugins/price-entry/src/special-terms-form/special-terms-form.controller.ts': {
+        reason: 'Vendure session + RequestDiscountGrantApproval and visibility of the terms in the service; 404 for guest/hidden/missing',
+        session: true,
+    },
     'packages/plugins/rebate/src/documents/rebate-agreement-document.controller.ts': {
         reason: 'Vendure session + ReadRebate and partner scope check in the service; 404 for guest/hidden/missing',
         session: true,
