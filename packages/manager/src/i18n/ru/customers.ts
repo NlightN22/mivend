@@ -273,6 +273,7 @@ const customers: typeof en = {
             status: 'Статус',
             scan: 'Скан',
             files: 'Файлы',
+            overdue: 'Просрочка',
             actions: 'Действия',
         },
         search: 'Поиск по договорам…',

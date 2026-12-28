@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvPanel, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
 import type { PartnerFinanceState } from '../../composables/usePartnerFinance';
 import { formatDate, formatMoney } from '../../i18n/format';
 import { counterpartyCardPath } from '../../utils/counterpartyCard';
 import { limitFigure, otherCurrencies } from '../../utils/partnerFinanceView';
+import OverdueBreakdownDialog from './OverdueBreakdownDialog.vue';
+import OverdueFigure from './OverdueFigure.vue';
 
+const shown = ref<{ id: string; name: string }[] | null>(null);
 const props = defineProps<{ partnerId: string; state: PartnerFinanceState }>();
 const { t } = useI18n();
 const finance = computed(() => props.state.finance.value);
@@ -70,7 +73,11 @@ const money = (minor: number | null | undefined, code = currency.value): string 
                         {{ money(c.usedMinor) }}
                     </span>
                     <span :data-label="t('partners.view.finance.counterparties.debt')">
-                        {{ money(limitFigure(c, currency)?.overdueMinor ?? 0) }}
+                        <OverdueFigure
+                            :text="money(limitFigure(c, currency)?.overdueMinor ?? 0)"
+                            :disabled="!limitFigure(c, currency)?.overdueMinor"
+                            @open="shown = [{ id: c.counterpartyId, name: c.name }]"
+                        />
                     </span>
                     <span
                         v-for="o in otherCurrencies(c, currency)"
@@ -95,6 +102,7 @@ const money = (minor: number | null | undefined, code = currency.value): string 
                 }}</span>
             </div>
         </div>
+        <OverdueBreakdownDialog v-if="shown" :counterparties="shown" @close="shown = null" />
     </MvPanel>
 </template>
 

@@ -273,6 +273,7 @@ export default {
             status: 'Status',
             scan: 'Scan',
             files: 'Files',
+            overdue: 'Overdue',
             actions: 'Actions',
         },
         search: 'Search contracts…',

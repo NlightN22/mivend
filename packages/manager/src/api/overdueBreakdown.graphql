@@ -1,0 +1,31 @@
+query CounterpartyOverdueBreakdown($counterpartyId: ID!) {
+    counterpartyOverdueBreakdown(counterpartyId: $counterpartyId) {
+        contracts {
+            contractId
+            contractName
+            organizationName
+            currency
+            termDays
+            individualTerm
+            overdue
+            balance
+            oldestDueDate
+            daysOverdue
+        }
+        overpaymentOtherContracts {
+            currency
+            amount
+        }
+    }
+}
+
+query CounterpartyOverdueDocuments($counterpartyId: ID!, $contractId: ID!) {
+    counterpartyOverdueDocuments(counterpartyId: $counterpartyId, contractId: $contractId) {
+        number
+        date
+        dueDate
+        daysOverdue
+        currency
+        openAmount
+    }
+}

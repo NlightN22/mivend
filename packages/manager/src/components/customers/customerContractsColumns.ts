@@ -25,6 +25,7 @@ export function buildContractColumns(
             mobile: { badge: true },
         },
         { field: 'files', header: col('files'), width: 100, filterConfig: none },
+        { field: 'overdue', header: col('overdue'), width: 160, filterConfig: none },
         { field: 'actions', header: col('actions'), width: 230, filterConfig: none },
     ];
 }

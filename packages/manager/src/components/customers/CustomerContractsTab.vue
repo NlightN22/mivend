@@ -22,6 +22,8 @@ import { formatTerm } from '../contracts/contractFormat';
 import { useCustomerContractTerms } from '../../composables/useCustomerContractTerms';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildContractColumns } from './customerContractsColumns';
+import { fetchOverdueBreakdown } from '../../api/overdueBreakdown';
+import { formatMoney } from '../../i18n/format';
 import type { TableViewState } from '../../composables/tableViewState';
 import { useAuthStore } from '../../stores/auth';
 import {
@@ -35,6 +37,7 @@ const { t } = useI18n();
 const authStore = useAuthStore();
 const canManage = authStore.hasPermission('ManageContractFiles');
 const canReadCommitments = authStore.hasPermission('ReadCounterparty');
+const canReadCredit = authStore.hasPermission('ReadCounterpartyCredit');
 const editGate = usePermissionGate('ManageContracts');
 const { lookups, terms, settings, creating, loadTerms, startCreate, created } =
     useCustomerContractTerms(() => props.counterpartyId);
@@ -43,8 +46,25 @@ const columns = computed(() =>
     buildContractColumns(
         f => t(`customers.contracts.columns.${f}`),
         t('customers.contracts.search'),
-    ),
+    ).filter(c => c.field !== 'overdue' || canReadCredit),
 );
+const overdueOf = ref(new Map<string, { overdue: number; currency: string }>());
+const overdueFailed = ref(false);
+async function loadOverdue(): Promise<void> {
+    if (!canReadCredit) return;
+    overdueFailed.value = false;
+    try {
+        const b = await fetchOverdueBreakdown(props.counterpartyId);
+        overdueOf.value = new Map(
+            (b?.contracts ?? []).map(c => [
+                c.contractId ?? '',
+                { overdue: c.overdue, currency: c.currency },
+            ]),
+        );
+    } catch {
+        overdueFailed.value = true;
+    }
+}
 const baseColumns = columns.value;
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; name: string }>(
     `customer-contracts-datatable:${authStore.administrator?.id ?? 'anonymous'}`,
@@ -97,6 +117,7 @@ function refresh(): void {
     void load();
     void loadTerms();
     void loadCount();
+    void loadOverdue();
 }
 
 watch([() => tableState.value.filters.name, view, () => tableState.value.pageSize], () => {
@@ -236,6 +257,16 @@ function applyView(state: TableViewState): void {
                     {{ t('customers.contracts.noScan') }}
                 </MvStatusBadge>
                 <span v-else>—</span>
+            </template>
+            <template #cell-overdue="{ data }">
+                <span v-if="overdueFailed" :title="t('overdueBreakdown.failedTitle')">—</span>
+                <template v-else-if="overdueOf.get((data as ContractRow).id)">{{
+                    formatMoney(
+                        overdueOf.get((data as ContractRow).id)?.overdue ?? 0,
+                        overdueOf.get((data as ContractRow).id)?.currency ?? '',
+                    )
+                }}</template>
+                <span v-else class="contracts-none">—</span>
             </template>
             <template #cell-files="{ data }">{{ (data as ContractRow).files.length }}</template>
             <template #cell-actions="{ data }">

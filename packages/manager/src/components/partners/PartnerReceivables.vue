@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvErrorState,
@@ -12,11 +12,19 @@ import {
 import type { PartnerFinanceState } from '../../composables/usePartnerFinance';
 import { formatDate, formatMoney } from '../../i18n/format';
 import { agingBuckets, staleDays, usageVariant } from '../../utils/partnerFinanceView';
+import OverdueBreakdownDialog from './OverdueBreakdownDialog.vue';
+import OverdueFigure from './OverdueFigure.vue';
 
 const props = defineProps<{ state: PartnerFinanceState }>();
 const { t } = useI18n();
 const finance = computed(() => props.state.finance.value);
 const stale = computed(() => staleDays(finance.value?.exchangeAsOf ?? null));
+const shown = ref<{ id: string; name: string }[] | null>(null);
+function openOverdue(currency: string): void {
+    shown.value = (finance.value?.counterparties ?? [])
+        .filter(c => c.figures.some(f => f.currency === currency && f.overdueMinor > 0))
+        .map(c => ({ id: c.counterpartyId, name: c.name }));
+}
 const limitMoney = (minor: number): string =>
     formatMoney(minor, finance.value?.limitCurrency ?? '');
 const variant = computed(() =>
@@ -129,7 +137,13 @@ const variant = computed(() =>
                     </div>
                     <div>
                         <dt>{{ t('partners.view.finance.overdue') }}</dt>
-                        <dd>{{ formatMoney(c.overdueMinor, c.currency) }}</dd>
+                        <dd>
+                            <OverdueFigure
+                                :text="formatMoney(c.overdueMinor, c.currency)"
+                                :disabled="c.overdueMinor <= 0"
+                                @open="openOverdue(c.currency)"
+                            />
+                        </dd>
                     </div>
                 </dl>
                 <h4 class="receivables__aging">
@@ -143,6 +157,7 @@ const variant = computed(() =>
                 </ul>
             </section>
         </template>
+        <OverdueBreakdownDialog v-if="shown" :counterparties="shown" @close="shown = null" />
     </MvPanel>
 </template>
 
