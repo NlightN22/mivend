@@ -259,6 +259,7 @@ export default {
         kpp: 'КПП',
         since: 'с {date}',
         remove: 'Убрать',
+        settlements: 'Расчёты',
         addLabel: 'Добавить контрагента',
         addPlaceholder: 'Название или ИНН',
         add: 'Добавить',

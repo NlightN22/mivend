@@ -20,6 +20,9 @@ query CounterpartyMetrics($counterpartyId: ID!) {
         salesLast12MonthsMinor
         saleDocumentsLast12Months
         averageCheckMinor
+        saleDocumentsLast30Days
+        averageOrderLast30DaysMinor
+        orderingCycleDaysLast30
         openOrdersCount
         computedAt
     }

@@ -119,6 +119,12 @@ const customers: typeof en = {
         available: 'Доступно',
         paymentTerms: 'Отсрочка платежа',
         days: '{count} день | {count} дня | {count} дней',
+        activity: {
+            turnover: 'Оборот за 30 дней',
+            averageOrder: 'Средний заказ за 30 дней',
+            cycle: 'Цикл заказов',
+            failed: 'Не удалось загрузить цифры за 30 дней.',
+        },
     },
     tradingPoints: {
         title: 'Площадки',

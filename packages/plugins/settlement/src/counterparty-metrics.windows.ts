@@ -64,3 +64,8 @@ export function computeWindows(now: Date, timeZone: string = processTimeZone()):
 export function averageCheck(netMinor: number, saleDocuments: number): number | null {
     return saleDocuments > 0 ? Math.round(netMinor / saleDocuments) : null;
 }
+
+// Average gap in days between the days with a sale document; null with fewer than two such days.
+export function orderingCycleDays(orderDays: number, spanDays: number): number | null {
+    return orderDays >= 2 ? Math.round((spanDays / (orderDays - 1)) * 10) / 10 : null;
+}

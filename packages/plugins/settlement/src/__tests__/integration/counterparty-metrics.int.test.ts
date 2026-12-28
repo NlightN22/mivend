@@ -166,6 +166,31 @@ describe('CounterpartyMetricsService (real Postgres)', () => {
         expect(m.salesLast12MonthsMinor).toBe((100000000 + 11 + 1100 + 10000) * 100);
     });
 
+    it('30-day average order and ordering cycle use sale documents of the window only', async () => {
+        await doc('c1', 'Sale', '2026-11-01T10:00:00Z', 1000);
+        await doc('c2', 'Sale', '2026-11-04T10:00:00Z', 500);
+        await doc('c3', 'Sale', '2026-11-10T09:00:00Z', 300);
+        await doc('c4', 'Sale', '2026-11-10T15:00:00Z', 200);
+        await doc('c5', 'Ret', '2026-11-11T10:00:00Z', -100);
+        await doc('c6', 'Sale', '2026-08-01T10:00:00Z', 9000);
+        const m = await service.metrics(ctx, '1', NOW);
+        expect(m.salesLast30DaysMinor).toBe(190000);
+        expect(m.saleDocumentsLast30Days).toBe(4);
+        expect(m.averageOrderLast30DaysMinor).toBe(47500);
+        expect(m.orderingCycleDaysLast30).toBe(4.5);
+    });
+
+    it('has no ordering cycle with one order day and no average order without a sale', async () => {
+        await doc('o1', 'Sale', '2026-11-10T09:00:00Z', 300);
+        await doc('o2', 'Sale', '2026-11-10T15:00:00Z', 200);
+        const one = await service.metrics(ctx, '1', NOW);
+        expect(one.orderingCycleDaysLast30).toBeNull();
+        expect(one.averageOrderLast30DaysMinor).toBe(25000);
+        const none = await service.metrics(ctx, '2', NOW);
+        expect(none.averageOrderLast30DaysMinor).toBeNull();
+        expect(none.saleDocumentsLast30Days).toBe(0);
+    });
+
     it('isolates counterparties and gives a null average check with no sale documents', async () => {
         await doc('other', 'Sale', '2026-11-10T10:00:00Z', 4000, { cp: 'cp-2' });
         await doc('pay', 'Pay', '2026-11-10T10:00:00Z', -10);

@@ -2,7 +2,8 @@
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvStatusBadge } from '@mivend/ui-kit';
 import type { PartnerCounterpartyItem } from '../../api/partners';
-import { counterpartyCardPath } from '../../utils/counterpartyCard';
+import { counterpartyCardPath, counterpartySettlementsPath } from '../../utils/counterpartyCard';
+import { useAuthStore } from '../../stores/auth';
 
 defineProps<{
     partnerId: string;
@@ -12,15 +13,25 @@ defineProps<{
 }>();
 defineEmits<{ remove: [id: string] }>();
 const { t } = useI18n();
+const canReadSettlements = useAuthStore().hasPermission('ReadSettlementDocument');
 </script>
 
 <template>
     <li class="cp-row" data-testid="counterparty-row">
-        <RouterLink
-            :to="counterpartyCardPath(item.counterpartyId, partnerId)"
-            class="cp-row__name"
-            >{{ item.name }}</RouterLink
-        >
+        <span class="cp-row__name-cell">
+            <RouterLink
+                :to="counterpartyCardPath(item.counterpartyId, partnerId)"
+                class="cp-row__name"
+                >{{ item.name }}</RouterLink
+            >
+            <RouterLink
+                v-if="canReadSettlements"
+                :to="counterpartySettlementsPath(item.counterpartyId, partnerId)"
+                class="cp-row__settlements"
+                data-testid="counterparty-settlements-link"
+                >{{ t('partners.counterparties.settlements') }}</RouterLink
+            >
+        </span>
         <span class="cp-row__cell" :data-label="t('partners.view.structure.columns.taxId')"
             >{{ item.inn || '—' }} / {{ item.kpp || '—' }}</span
         >
@@ -69,6 +80,16 @@ const { t } = useI18n();
     color: var(--app-nav-accent);
     text-decoration: none;
     overflow-wrap: anywhere;
+}
+
+.cp-row__name-cell {
+    display: grid;
+    gap: 2px;
+}
+
+.cp-row__settlements {
+    font-size: 13px;
+    color: var(--app-nav-accent);
 }
 
 .cp-row__cell {

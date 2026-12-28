@@ -29,3 +29,10 @@ export function partnerLineState(
     if (!current) return 'none';
     return canReadPartners && current.id ? 'visible' : 'hidden';
 }
+
+export function counterpartySettlementsPath(
+    counterpartyId: string,
+    partnerId?: string | null,
+): string {
+    return `${counterpartyCardPath(counterpartyId, partnerId)}?tab=settlements`;
+}

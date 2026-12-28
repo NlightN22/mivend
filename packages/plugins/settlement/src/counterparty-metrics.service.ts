@@ -3,7 +3,12 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { SettlementDocument } from './entities/settlement-document.entity';
-import { averageCheck, computeWindows, type MetricsWindows } from './counterparty-metrics.windows';
+import {
+    averageCheck,
+    computeWindows,
+    orderingCycleDays,
+    type MetricsWindows,
+} from './counterparty-metrics.windows';
 import type {
     ContractBalanceRow,
     CounterpartyMetrics,
@@ -24,6 +29,9 @@ interface TurnoverRow {
     prev30: number;
     last12: number;
     saleDocuments: number;
+    saleDocuments30: number;
+    orderDays30: number;
+    spanDays30: number;
 }
 
 const BALANCES_SQL = `
@@ -49,7 +57,12 @@ const TURNOVER_SQL = `
         COALESCE(SUM(e."amountMinor") FILTER (WHERE d.date >= $3), 0) AS last30,
         COALESCE(SUM(e."amountMinor") FILTER (WHERE d.date >= $4 AND d.date < $3), 0) AS prev30,
         COALESCE(SUM(e."amountMinor"), 0) AS last12,
-        COUNT(DISTINCT d.id) FILTER (WHERE t.category = 'sale') AS "saleDocuments"
+        COUNT(DISTINCT d.id) FILTER (WHERE t.category = 'sale') AS "saleDocuments",
+        COUNT(DISTINCT d.id) FILTER (WHERE t.category = 'sale' AND d.date >= $3) AS "saleDocuments30",
+        COUNT(DISTINCT (d.date AT TIME ZONE $6)::date)
+            FILTER (WHERE t.category = 'sale' AND d.date >= $3) AS "orderDays30",
+        COALESCE(MAX((d.date AT TIME ZONE $6)::date) FILTER (WHERE t.category = 'sale' AND d.date >= $3)
+            - MIN((d.date AT TIME ZONE $6)::date) FILTER (WHERE t.category = 'sale' AND d.date >= $3), 0) AS "spanDays30"
     FROM settlement_document_entry e
     JOIN settlement_document d ON d.id = e."documentId" AND NOT d."isDeleted"
         AND d.date >= $5 AND d.date < $2
@@ -118,6 +131,7 @@ export class CounterpartyMetricsService implements CounterpartyMetricsProvider {
             own.reduce((acc, r) => acc + pick(r), 0);
         const last12 = sum(r => r.last12);
         const saleDocuments = sum(r => r.saleDocuments);
+        const saleDocuments30 = sum(r => r.saleDocuments30);
         return {
             currency,
             balanceMinor: totals.get(currency) ?? 0,
@@ -128,6 +142,15 @@ export class CounterpartyMetricsService implements CounterpartyMetricsProvider {
             salesLast12MonthsMinor: last12,
             saleDocumentsLast12Months: saleDocuments,
             averageCheckMinor: averageCheck(last12, saleDocuments),
+            saleDocumentsLast30Days: saleDocuments30,
+            averageOrderLast30DaysMinor: averageCheck(
+                sum(r => r.last30),
+                saleDocuments30,
+            ),
+            orderingCycleDaysLast30: orderingCycleDays(
+                sum(r => r.orderDays30),
+                sum(r => r.spanDays30),
+            ),
             openOrdersCount: Number(orderRows[0]?.total ?? 0),
             computedAt: w.computedAt,
         };
@@ -144,6 +167,7 @@ export class CounterpartyMetricsService implements CounterpartyMetricsProvider {
             w.last30Start,
             w.prev30Start,
             w.last12Start,
+            w.timeZone,
         ]);
         return rows.map(r => ({
             currency: String(r.currency),
@@ -151,6 +175,9 @@ export class CounterpartyMetricsService implements CounterpartyMetricsProvider {
             prev30: Number(r.prev30),
             last12: Number(r.last12),
             saleDocuments: Number(r.saleDocuments),
+            saleDocuments30: Number(r.saleDocuments30),
+            orderDays30: Number(r.orderDays30),
+            spanDays30: Number(r.spanDays30),
         }));
     }
 }

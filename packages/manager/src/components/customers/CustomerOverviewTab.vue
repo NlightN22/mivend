@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CustomerListItem, CustomerCredit } from '../../api/customers';
 import { useCurrency } from '../../composables/useCurrency';
 import CustomerTradingPoints from './CustomerTradingPoints.vue';
 import type { ManagerOption } from '../../api/orders';
+import { fetchCounterpartyMetrics, type CounterpartyMetrics } from '../../api/counterpartyMetrics';
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         customer: CustomerListItem;
         credit: CustomerCredit | null;
@@ -16,7 +18,17 @@ withDefaults(
 const emit = defineEmits<{ changed: [] }>();
 
 const { t } = useI18n();
-const { formatWhole } = useCurrency();
+const { formatWhole, formatMinor } = useCurrency();
+// The credit limit is derived from these figures; null without the credit right or outside the scope.
+const activity = ref<CounterpartyMetrics | null>(null);
+const activityFailed = ref(false);
+onMounted(async () => {
+    try {
+        activity.value = await fetchCounterpartyMetrics(props.customer.id);
+    } catch {
+        activityFailed.value = true;
+    }
+});
 </script>
 
 <template>
@@ -70,7 +82,39 @@ const { formatWhole } = useCurrency();
                     }}
                 </dd>
             </div>
+            <div v-if="activity" data-testid="activity-turnover">
+                <dt>{{ t('customers.overview.activity.turnover') }}</dt>
+                <dd>{{ formatMinor(activity.salesLast30DaysMinor) }}</dd>
+            </div>
+            <div v-if="activity" data-testid="activity-average-order">
+                <dt>{{ t('customers.overview.activity.averageOrder') }}</dt>
+                <dd>
+                    {{
+                        activity.averageOrderLast30DaysMinor === null
+                            ? '—'
+                            : formatMinor(activity.averageOrderLast30DaysMinor)
+                    }}
+                </dd>
+            </div>
+            <div v-if="activity" data-testid="activity-cycle">
+                <dt>{{ t('customers.overview.activity.cycle') }}</dt>
+                <dd>
+                    {{
+                        activity.orderingCycleDaysLast30 === null
+                            ? '—'
+                            : t(
+                                  'customers.overview.days',
+                                  { count: activity.orderingCycleDaysLast30 },
+                                  Math.max(1, Math.round(activity.orderingCycleDaysLast30)),
+                              )
+                    }}
+                </dd>
+            </div>
         </dl>
+
+        <p v-if="activityFailed" class="overview-tab__empty">
+            {{ t('customers.overview.activity.failed') }}
+        </p>
 
         <CustomerTradingPoints
             :customer="customer"

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { averageCheck, computeWindows } from '../../counterparty-metrics.windows';
+import {
+    averageCheck,
+    computeWindows,
+    orderingCycleDays,
+} from '../../counterparty-metrics.windows';
 
 describe('computeWindows', () => {
     it('uses local calendar days in UTC and includes today in the last 30 days', () => {
@@ -32,5 +36,14 @@ describe('averageCheck', () => {
 
     it('is null with zero documents', () => {
         expect(averageCheck(500, 0)).toBeNull();
+    });
+});
+
+describe('ordering cycle', () => {
+    it('is the average gap between order days and null below two days', () => {
+        expect(orderingCycleDays(3, 9)).toBe(4.5);
+        expect(orderingCycleDays(2, 7)).toBe(7);
+        expect(orderingCycleDays(1, 0)).toBeNull();
+        expect(orderingCycleDays(0, 0)).toBeNull();
     });
 });

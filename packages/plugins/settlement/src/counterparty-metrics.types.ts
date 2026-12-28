@@ -25,6 +25,9 @@ export interface CounterpartyMetrics {
     salesLast12MonthsMinor: number;
     saleDocumentsLast12Months: number;
     averageCheckMinor: number | null;
+    saleDocumentsLast30Days: number;
+    averageOrderLast30DaysMinor: number | null;
+    orderingCycleDaysLast30: number | null;
     openOrdersCount: number;
     computedAt: Date;
 }

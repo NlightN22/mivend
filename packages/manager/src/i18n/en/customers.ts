@@ -118,6 +118,12 @@ export default {
         available: 'Available',
         paymentTerms: 'Payment terms',
         days: '{count} day | {count} days',
+        activity: {
+            turnover: 'Turnover, 30 days',
+            averageOrder: 'Average order, 30 days',
+            cycle: 'Ordering cycle',
+            failed: 'Could not load the 30-day figures.',
+        },
     },
     tradingPoints: {
         title: 'Sites',

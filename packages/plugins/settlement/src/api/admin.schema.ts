@@ -119,6 +119,11 @@ export const adminApiExtensions = gql`
         saleDocumentsLast12Months: Int!
         "Net turnover of 12 months per sale document; null when there is no sale document."
         averageCheckMinor: Money
+        saleDocumentsLast30Days: Int!
+        "Net turnover of 30 days per sale document, the formula of the initial credit limit; null without a sale document."
+        averageOrderLast30DaysMinor: Money
+        "Average days between the days with a sale document in the last 30; null with fewer than two such days."
+        orderingCycleDaysLast30: Float
         openOrdersCount: Int!
         computedAt: DateTime!
     }

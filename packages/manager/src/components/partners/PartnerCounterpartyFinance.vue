@@ -4,11 +4,13 @@ import { useI18n } from 'vue-i18n';
 import { MvNotice, MvPanel, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
 import type { PartnerFinanceState } from '../../composables/usePartnerFinance';
 import { formatDate, formatMoney } from '../../i18n/format';
-import { counterpartyCardPath } from '../../utils/counterpartyCard';
+import { counterpartyCardPath, counterpartySettlementsPath } from '../../utils/counterpartyCard';
+import { useAuthStore } from '../../stores/auth';
 import { limitFigure, otherCurrencies } from '../../utils/partnerFinanceView';
 import OverdueBreakdownDialog from './OverdueBreakdownDialog.vue';
 import OverdueFigure from './OverdueFigure.vue';
 
+const canReadSettlements = useAuthStore().hasPermission('ReadSettlementDocument');
 const shown = ref<{ id: string; name: string }[] | null>(null);
 const props = defineProps<{ partnerId: string; state: PartnerFinanceState }>();
 const { t } = useI18n();
@@ -58,6 +60,13 @@ const money = (minor: number | null | undefined, code = currency.value): string 
                         >{{ c.name }}</RouterLink
                     >
                     <span class="cp-finance__muted"> {{ c.inn || '—' }}</span>
+                    <RouterLink
+                        v-if="canReadSettlements"
+                        :to="counterpartySettlementsPath(c.counterpartyId, partnerId)"
+                        class="cp-finance__name"
+                        data-testid="cp-finance-settlements-link"
+                        >{{ t('partners.counterparties.settlements') }}</RouterLink
+                    >
                     <MvStatusBadge v-if="!c.isActive" variant="neutral">{{
                         t('partners.view.finance.counterparties.inactive')
                     }}</MvStatusBadge>

@@ -261,6 +261,7 @@ export default {
         kpp: 'KPP',
         since: 'since {date}',
         remove: 'Remove',
+        settlements: 'Settlements',
         addLabel: 'Add a counterparty',
         addPlaceholder: 'Name or tax id',
         add: 'Add',
