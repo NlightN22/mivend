@@ -12,6 +12,7 @@ function input(overrides: Partial<StreamHealthInput>): StreamHealthInput {
         lagByStream: new Map(),
         backlogByStream: new Map(),
         noopByStream: new Map(),
+        inboxPendingOlderThanMinutes: 30,
         ...overrides,
     };
 }
@@ -153,5 +154,31 @@ describe('buildStreamHealthRows', () => {
                 attentionFor({ pending: 1, oldestPendingAt: new Date('2026-12-22T11:29:00Z') }),
             ).toBe(true);
         });
+    });
+});
+
+describe('inbox attention threshold (#525)', () => {
+    const backlog = {
+        pending: 1,
+        processing: 0,
+        failed: 0,
+        dependencyMissing: 0,
+        replayPending: 0,
+        oldestPendingAt: new Date('2026-12-22T09:40:00Z'),
+    };
+    const now = new Date('2026-12-22T10:00:00Z');
+    const attention = (minutes: number): boolean =>
+        buildStreamHealthRows(
+            input({
+                consumedStreams: ['s'],
+                backlogByStream: new Map([['s', backlog]]),
+                inboxPendingOlderThanMinutes: minutes,
+                now,
+            }),
+        )[0].attention;
+
+    it('flags a pending row older than the row value and not before', () => {
+        expect(attention(30)).toBe(false);
+        expect(attention(15)).toBe(true);
     });
 });

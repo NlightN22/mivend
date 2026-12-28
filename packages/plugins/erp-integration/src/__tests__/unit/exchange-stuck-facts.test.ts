@@ -39,6 +39,7 @@ describe('stuck exchange facts', () => {
             ],
             [],
             now,
+            30,
         );
         expect(facts).toEqual([
             {
@@ -69,6 +70,7 @@ describe('stuck exchange facts', () => {
                 }),
             ] as never,
             now,
+            30,
         );
         expect(facts.map(f => [f.name, f.stuckCount, f.oldestAgeMinutes])).toEqual([
             ['failed', 1, 0],

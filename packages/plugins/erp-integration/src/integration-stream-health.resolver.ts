@@ -14,6 +14,7 @@ import type { VariantUnitHealth } from './variant-unit-health.service';
 import { OrderCheckHealthService } from './order-checks/order-check-health.service';
 import type { OrderCheckHealthRow } from './order-checks/order-check-health.service';
 import { RejectedOrderHealthService } from './rejected-order-health.service';
+import { ExchangeAttentionRuleService } from './exchange-attention-rule.service';
 import { UnsentOrderHealthService } from './unsent-order-health.service';
 import type { UnsentOrderHealth } from './unsent-order-health.service';
 import { IntegrationInboxHealthService } from './integration-inbox-health.service';
@@ -45,6 +46,7 @@ export class IntegrationStreamHealthResolver {
         private readonly rejectedOrders: RejectedOrderHealthService,
         private readonly orderChecks: OrderCheckHealthService,
         private readonly unsentOrders: UnsentOrderHealthService,
+        private readonly attentionRules: ExchangeAttentionRuleService,
     ) {}
 
     @Query()
@@ -55,11 +57,12 @@ export class IntegrationStreamHealthResolver {
     async integrationStreamHealth(
         @Ctx() ctx: RequestContext,
     ): Promise<IntegrationStreamHealthReport> {
-        const [lagRows, backlog, noops, contactFailures] = await Promise.all([
+        const [lagRows, backlog, noops, contactFailures, rules] = await Promise.all([
             findBounded(this.connection.getRepository(ctx, KafkaConsumerLagEntry)),
             this.inbox.getBacklogByStream(ctx),
             this.inbox.getNoopSummaryByStream(ctx),
             this.inbox.getContactFailureSummaryByStream(ctx),
+            this.attentionRules.rules(ctx),
         ]);
         const latest = await this.contractVersions.getLatestVersion();
         const topics: Record<string, string> = this.options.kafkaConsumer.topics;
@@ -75,6 +78,7 @@ export class IntegrationStreamHealthResolver {
                 backlogByStream: new Map(backlog.map(b => [b.stream, b])),
                 noopByStream: new Map(noops.map(n => [n.stream, n])),
                 contactFailureByStream: new Map(contactFailures.map(n => [n.stream, n])),
+                inboxPendingOlderThanMinutes: rules.inbox.pendingOlderThanMinutes,
             }),
         };
     }

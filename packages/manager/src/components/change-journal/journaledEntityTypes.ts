@@ -71,6 +71,7 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'Branch',
     'Warehouse',
     'BranchSettings',
+    'ExchangeAttentionRuleRow',
     'CreditTermLimit',
     'ErpUser',
     'DepartmentBranchMapping',

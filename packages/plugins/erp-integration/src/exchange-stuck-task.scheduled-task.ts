@@ -2,6 +2,7 @@ import { RequestContextService, ScheduledTask } from '@vendure/core';
 import { ExchangeStuckTaskService } from '@mivend/plugin-external-approvals';
 import { cronEveryMs } from 'shared';
 
+import { ExchangeAttentionRuleService } from './exchange-attention-rule.service';
 import { stuckFacts } from './exchange-stuck-facts';
 import { IntegrationInboxHealthService } from './integration-inbox-health.service';
 import { IntegrationOutboxHealthService } from './integration-outbox-health.service';
@@ -18,13 +19,16 @@ export function createExchangeStuckTaskTask(options: ErpIntegrationPluginOptions
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             const ctx = await injector.get(RequestContextService).create({ apiType: 'admin' });
-            const [outbox, inbox] = await Promise.all([
+            const [outbox, inbox, rules] = await Promise.all([
                 injector.get(IntegrationOutboxHealthService).getHealthByEventType(ctx),
                 injector.get(IntegrationInboxHealthService).getBacklogByStream(ctx),
+                injector.get(ExchangeAttentionRuleService).rules(ctx),
             ]);
             return injector
                 .get(ExchangeStuckTaskService)
-                .reconcile(stuckFacts(outbox, inbox, new Date()));
+                .reconcile(
+                    stuckFacts(outbox, inbox, new Date(), rules.inbox.pendingOlderThanMinutes),
+                );
         },
     });
 }

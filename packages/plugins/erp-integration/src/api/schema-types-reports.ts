@@ -23,11 +23,18 @@ export const reportTypes = `
         status: String!
     }
 
+    type ExchangeAttentionRule {
+        "outbox.pending-older-than-minutes | outbox.retries-above | inbox.pending-older-than-minutes | unsent.failed-older-than-minutes | unsent.waiting-older-than-minutes"
+        code: String!
+        value: Int!
+        updatedAt: DateTime!
+    }
+
     type IntegrationUnsentOrderHealth {
         "failed | waiting"
         kind: String!
         count: Int!
-        "Orders older than the rule (exchange-attention-rule.ts)."
+        "Orders older than the rule (exchange_attention_rule rows)."
         stuck: Int!
         oldestAt: DateTime
         attention: Boolean!

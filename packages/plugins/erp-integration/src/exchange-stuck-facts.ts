@@ -11,6 +11,7 @@ export function stuckFacts(
     outbox: readonly OutboxHealthByEventType[],
     inbox: readonly IntegrationInboxBacklogByStream[],
     now: Date,
+    inboxPendingOlderThanMinutes: number,
 ): ExchangeStuckFact[] {
     const outboxFacts = outbox
         .filter(row => row.stuck > 0)
@@ -23,7 +24,7 @@ export function stuckFacts(
             lastError: row.lastError,
         }));
     const inboxFacts = inbox
-        .filter(row => inboxNeedsAttention(row, now))
+        .filter(row => inboxNeedsAttention(row, now, inboxPendingOlderThanMinutes))
         .map(row => ({
             subjectType: 'inbox' as const,
             name: row.stream,

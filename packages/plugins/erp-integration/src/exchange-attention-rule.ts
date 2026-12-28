@@ -1,22 +1,23 @@
-// Rows of the rule that makes a stuck exchange row visible; kept in code like the other policy rows (#463).
-export interface ExchangeAttentionRule {
-    // A pending row older than this is stuck.
-    pendingOlderThanMinutes: number;
-    // A pending row retried more often than this is stuck.
-    retriesAbove: number;
+// The rule codes and the values the migration seeds; the thresholds themselves live in exchange_attention_rule rows (#525).
+export const ATTENTION_RULE_CODES = [
+    'outbox.pending-older-than-minutes',
+    'outbox.retries-above',
+    'inbox.pending-older-than-minutes',
+    'unsent.failed-older-than-minutes',
+    'unsent.waiting-older-than-minutes',
+] as const;
+
+export type AttentionRuleCode = (typeof ATTENTION_RULE_CODES)[number];
+
+export interface ExchangeAttentionRules {
+    outbox: { pendingOlderThanMinutes: number; retriesAbove: number };
+    inbox: { pendingOlderThanMinutes: number };
+    unsent: { failedOlderThanMinutes: number; waitingOlderThanMinutes: number };
 }
 
-export const OUTBOX_ATTENTION_RULE: ExchangeAttentionRule = {
-    pendingOlderThanMinutes: 30,
-    retriesAbove: 5,
+// Used only while a row is missing, so a health read never fails on it.
+export const FALLBACK_ATTENTION_RULES: ExchangeAttentionRules = {
+    outbox: { pendingOlderThanMinutes: 30, retriesAbove: 5 },
+    inbox: { pendingOlderThanMinutes: 30 },
+    unsent: { failedOlderThanMinutes: 30, waitingOlderThanMinutes: 480 },
 };
-
-export const INBOX_ATTENTION_RULE: Pick<ExchangeAttentionRule, 'pendingOlderThanMinutes'> = {
-    pendingOlderThanMinutes: 30,
-};
-
-// A portal order that has no order.confirmed because its reservation failed or still waits for a manager.
-export const UNSENT_ORDER_RULE = {
-    failedOlderThanMinutes: 30,
-    waitingOlderThanMinutes: 480,
-} as const;

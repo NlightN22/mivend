@@ -3,7 +3,7 @@ import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { ctxQueryBounded } from 'shared';
 
-import { UNSENT_ORDER_RULE } from './exchange-attention-rule';
+import { ExchangeAttentionRuleService } from './exchange-attention-rule.service';
 
 export interface UnsentOrderHealth {
     kind: 'failed' | 'waiting';
@@ -16,9 +16,13 @@ export interface UnsentOrderHealth {
 // Portal orders that never reached the outbox: reservation FAILED, or AWAITING_CONFIRMATION (#525).
 @Injectable()
 export class UnsentOrderHealthService {
-    constructor(private readonly connection: TransactionalConnection) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly attentionRules: ExchangeAttentionRuleService,
+    ) {}
 
     async getUnsentOrders(ctx: RequestContext): Promise<UnsentOrderHealth[]> {
+        const { unsent: rule } = await this.attentionRules.rules(ctx);
         const rows = await ctxQueryBounded<{
             kind: 'failed' | 'waiting';
             count: number;
@@ -45,7 +49,7 @@ export class UnsentOrderHealthService {
                                     WHERE x.event_type = 'order.confirmed' AND x.payload ->> 'orderId' = o.id::text)
               ) t GROUP BY kind
             `,
-            [UNSENT_ORDER_RULE.failedOlderThanMinutes, UNSENT_ORDER_RULE.waitingOlderThanMinutes],
+            [rule.failedOlderThanMinutes, rule.waitingOlderThanMinutes],
         );
         return (['failed', 'waiting'] as const).map(kind => {
             const row = rows.find(r => r.kind === kind);

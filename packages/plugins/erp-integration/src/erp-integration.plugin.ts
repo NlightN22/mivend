@@ -140,7 +140,9 @@ import { ExchangeHealthPollerService } from './exchange-health-poller.service';
 import { createExchangeHealthPollTask } from './exchange-health-poll.scheduled-task';
 import { createExchangeStuckTaskTask } from './exchange-stuck-task.scheduled-task';
 import { ExchangeHealthResolver } from './exchange-health.resolver';
+import { ExchangeAttentionRuleResolver } from './exchange-attention-rule.resolver';
 import { IntegrationStreamHealthResolver } from './integration-stream-health.resolver';
+import { ExchangeAttentionRuleService } from './exchange-attention-rule.service';
 import { IntegrationOutboxHealthService } from './integration-outbox-health.service';
 import { ContractVersionClient } from './contract-version.client';
 import { VariantUnitHealthService } from './variant-unit-health.service';
@@ -263,6 +265,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         ReconciliationHealService,
         ReconciliationLocalIdsService,
         IntegrationOutboxHealthService,
+        ExchangeAttentionRuleService,
         ContractVersionClient,
         VariantUnitHealthService,
         RejectedOrderHealthService,
@@ -308,6 +311,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
             KafkaLagResolver,
             ExchangeHealthResolver,
             IntegrationStreamHealthResolver,
+            ExchangeAttentionRuleResolver,
             IntegrationEventListResolver,
             IntegrationOutboxRecoveryResolver,
             RebateErpReconciliationResolver,

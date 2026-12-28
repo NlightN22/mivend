@@ -12,6 +12,8 @@ import {
 } from 'shared';
 
 import { OrderStatusReference, seedTestOrderStatuses } from '@mivend/plugin-erp-order';
+import { ExchangeAttentionRuleRow } from '../../../entities/exchange-attention-rule.entity';
+import { ExchangeAttentionRuleService } from '../../../exchange-attention-rule.service';
 import { IntegrationInboxEvent } from '../../../entities/integration-inbox-event.entity';
 import type { KafkaConsumerLagEntry } from '../../../entities/kafka-consumer-lag.entity';
 import { IntegrationInboxHealthService } from '../../../integration-inbox-health.service';
@@ -40,6 +42,7 @@ class TestOrder {
 let dataSource: DataSource;
 let inbox: IntegrationInboxService;
 let resolver: IntegrationStreamHealthResolver;
+let rules: ExchangeAttentionRuleService;
 let lagRows: KafkaConsumerLagEntry[] = [];
 
 const { schema, extra } = testSchemaOptions('erp_integration_stream_health');
@@ -51,25 +54,33 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [IntegrationInboxEvent, IntegrationOutboxEntry, OrderStatusReference, TestOrder],
+        entities: [
+            ExchangeAttentionRuleRow,
+            IntegrationInboxEvent,
+            IntegrationOutboxEntry,
+            OrderStatusReference,
+            TestOrder,
+        ],
         synchronize: true,
     });
     await dataSource.initialize();
     await seedTestOrderStatuses((sql, params) => dataSource.query(sql, params));
     inbox = new IntegrationInboxService(createTestConnection(dataSource));
     const topics = Object.fromEntries(ALL_INBOUND_STREAMS.map(s => [s, `topic-${s}`]));
+    rules = new ExchangeAttentionRuleService(createTestConnection(dataSource));
     resolver = new IntegrationStreamHealthResolver(
         { kafkaConsumer: { topics } } as unknown as ErpIntegrationPluginOptions,
         {
             getRepository: () => ({ find: async () => lagRows }),
         } as unknown as TransactionalConnection,
         new IntegrationInboxHealthService(createTestConnection(dataSource)),
-        new IntegrationOutboxHealthService(createTestConnection(dataSource)),
+        new IntegrationOutboxHealthService(createTestConnection(dataSource), rules),
         { getLatestVersion: async () => '99.0.0' } as unknown as ContractVersionClient,
         new VariantUnitHealthService(createTestConnection(dataSource)),
         new RejectedOrderHealthService(createTestConnection(dataSource)),
         new OrderCheckHealthService(createTestConnection(dataSource)),
-        new UnsentOrderHealthService(createTestConnection(dataSource)),
+        new UnsentOrderHealthService(createTestConnection(dataSource), rules),
+        rules,
     );
 });
 
@@ -77,6 +88,7 @@ afterEach(async () => {
     await dataSource.getRepository(IntegrationInboxEvent).clear();
     lagRows = [];
     await dataSource.getRepository(IntegrationOutboxEntry).clear();
+    await dataSource.getRepository(ExchangeAttentionRuleRow).clear();
     await dataSource.query('TRUNCATE "order" RESTART IDENTITY');
 });
 
@@ -259,6 +271,16 @@ describe('integrationOutboxHealth', () => {
             const row = await confirmed();
             expect(row).toMatchObject({ stuck: 1, attention: true, maxRetryCount: 14 });
             expect(row.nextRetryAt?.getTime()).toBe(next.getTime());
+        });
+
+        it('follows the rule rows: a changed threshold moves the flag with no code change', async () => {
+            await saveRow({ status: 'pending', createdAt: ago(10), retryCount: 3 });
+            expect(await confirmed()).toMatchObject({ stuck: 0, attention: false });
+            await rules.set(testRequestContext, 'outbox.pending-older-than-minutes', 5);
+            expect(await confirmed()).toMatchObject({ stuck: 1, attention: true });
+            await rules.set(testRequestContext, 'outbox.pending-older-than-minutes', 60);
+            await rules.set(testRequestContext, 'outbox.retries-above', 2);
+            expect(await confirmed()).toMatchObject({ stuck: 1, attention: true });
         });
 
         it('lights up for a failed row and drops back once the row is published', async () => {

@@ -9,6 +9,8 @@ import {
     testRequestContext,
     testSchemaOptions,
 } from 'shared';
+import { ExchangeAttentionRuleRow } from '../../../entities/exchange-attention-rule.entity';
+import { ExchangeAttentionRuleService } from '../../../exchange-attention-rule.service';
 import { IntegrationOutboxEntry } from '../../../entities/integration-outbox-entry.entity';
 import type { UnsentOrderHealth } from '../../../unsent-order-health.service';
 import { UnsentOrderHealthService } from '../../../unsent-order-health.service';
@@ -30,6 +32,7 @@ class TestOrder {
 const { schema, extra } = testSchemaOptions('erp_unsent_order_health');
 let dataSource: DataSource;
 let service: UnsentOrderHealthService;
+let rules: ExchangeAttentionRuleService;
 // The columns are timestamps without a zone holding UTC, so the test writes UTC text, not a local-zone Date.
 const ago = (minutes: number): Date =>
     new Date(new Date(Date.now() - minutes * 60_000).toISOString().replace('Z', '')) as Date;
@@ -47,14 +50,16 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [IntegrationOutboxEntry, TestOrder],
+        entities: [ExchangeAttentionRuleRow, IntegrationOutboxEntry, TestOrder],
         synchronize: true,
     });
     await dataSource.initialize();
-    service = new UnsentOrderHealthService(createTestConnection(dataSource));
+    rules = new ExchangeAttentionRuleService(createTestConnection(dataSource));
+    service = new UnsentOrderHealthService(createTestConnection(dataSource), rules);
 });
 
 afterEach(async () => {
+    await dataSource.getRepository(ExchangeAttentionRuleRow).clear();
     await dataSource.getRepository(IntegrationOutboxEntry).clear();
     await dataSource.query('TRUNCATE "order" RESTART IDENTITY');
 });
@@ -88,6 +93,18 @@ describe('unsent portal orders (#525)', () => {
         expect(rows.failed).toMatchObject({ count: 1, stuck: 1, attention: true });
         expect(rows.failed.oldestAt).toBeInstanceOf(Date);
         expect(rows.waiting.attention).toBe(false);
+    });
+
+    it('follows the rule rows for the failed and the waiting limit', async () => {
+        await save({ reservationState: 'FAILED', failedAt: ago(10) });
+        await save({ reservationState: 'AWAITING_CONFIRMATION', placedAt: ago(100) });
+        expect(await read()).toMatchObject({ failed: { stuck: 0 }, waiting: { stuck: 0 } });
+        await rules.set(testRequestContext, 'unsent.failed-older-than-minutes', 5);
+        await rules.set(testRequestContext, 'unsent.waiting-older-than-minutes', 60);
+        expect(await read()).toMatchObject({
+            failed: { stuck: 1, attention: true },
+            waiting: { stuck: 1, attention: true },
+        });
     });
 
     it('raises attention for a waiting order older than 8 hours', async () => {

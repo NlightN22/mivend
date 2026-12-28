@@ -61,6 +61,8 @@ export const operations = `
         integrationStreamHealth: IntegrationStreamHealthReport!
         "Outbound events written to the outbox per event type: not yet published, dead-lettered, oldest pending age, last error."
         integrationOutboxHealth: [IntegrationOutboxHealth!]!
+        "The thresholds that mark a stuck exchange row (issue #525)."
+        exchangeAttentionRules: [ExchangeAttentionRule!]!
         "How many variants reference a unit that has not arrived (soft link, issue #200)."
         variantUnitHealth: VariantUnitHealth!
         "Orders currently refused by the ERP (Order.customFields.erpStatus = REJECTED), issue #204."
@@ -86,6 +88,8 @@ export const operations = `
     }
 
     extend type Mutation {
+        "Changes one exchange attention threshold, a whole number from 1 to 100000 (issue #525). Needs ManageErpIntegration."
+        setExchangeAttentionRule(code: String!, value: Int!): ExchangeAttentionRule!
         "Asks Integration Service to re-publish dead-lettered inbox entities (1 to 100 row ids); replayed rows become resolved. Needs RecoverIntegrationEvents."
         replayFailedIntegrationInbox(ids: [ID!]!): [IntegrationInboxReplayResult!]!
         "Resolves a failed inbox row that can never be replayed (e.g. undecodable, no entity id) with a required reason; the row leaves the failures list permanently. Needs RecoverIntegrationEvents."

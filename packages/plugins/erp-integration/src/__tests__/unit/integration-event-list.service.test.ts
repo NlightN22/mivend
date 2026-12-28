@@ -1,6 +1,7 @@
 import { testRequestContext } from 'shared';
 import { describe, expect, it, vi } from 'vitest';
 
+import { FALLBACK_ATTENTION_RULES } from '../../exchange-attention-rule';
 import { IntegrationEventListService } from '../../integration-event-list.service';
 import { IntegrationOutboxHealthService } from '../../integration-outbox-health.service';
 import { InvalidListOptionsError } from '../../list-options';
@@ -87,6 +88,7 @@ describe('outbox health masks stored error text', () => {
 
         const result = await new IntegrationOutboxHealthService(
             connection as never,
+            { rules: async () => FALLBACK_ATTENTION_RULES } as never,
         ).getHealthByEventType(testRequestContext);
 
         const row = result.find(r => r.eventType === 'order.confirmed');

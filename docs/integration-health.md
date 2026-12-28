@@ -393,3 +393,17 @@ separate follow-up.
 - Free-text search on `entityId` and sorts other than the default scan the partial index's rows (the problem set,
   not the whole table).
 - The Vendure Dashboard ListPage cannot show an "at least" marker, so its problem lists show 10000 without a '+' when capped (known limitation; the manager portal shows the note and the chip '+').
+
+## Attention thresholds are rows (#525)
+
+What counts as a stuck exchange row is data, not code: table `exchange_attention_rule` (`code`, `value`), seeded by the migration, read per request by `ExchangeAttentionRuleService`. A missing row falls back to the seeded value so a health read never fails.
+
+| Code | Seed | Used by |
+| --- | --- | --- |
+| `outbox.pending-older-than-minutes` | 30 | outbox row pending longer than this is stuck |
+| `outbox.retries-above` | 5 | outbox row pending with more retries is stuck |
+| `inbox.pending-older-than-minutes` | 30 | inbox stream with a pending row older than this needs attention |
+| `unsent.failed-older-than-minutes` | 30 | portal order with a failed reservation and no `order.confirmed` |
+| `unsent.waiting-older-than-minutes` | 480 | portal order waiting for the manager and no `order.confirmed` |
+
+Read: admin query `exchangeAttentionRules`. Change: mutation `setExchangeAttentionRule(code, value)` (whole number 1 to 100000, needs `ManageErpIntegration`); the next health read, the dashboard flag and the 10-minute stuck-rows task use the new value. A failed outbox row is always stuck, whatever the thresholds say.

@@ -2,6 +2,7 @@ import { StockOrganization } from './entities/stock-organization.entity';
 import { StorageLocationAssignment } from './entities/storage-location-assignment.entity';
 import { IntegrationOutboxEntry } from './entities/integration-outbox-entry.entity';
 import { IntegrationInboxEvent } from './entities/integration-inbox-event.entity';
+import { ExchangeAttentionRuleRow } from './entities/exchange-attention-rule.entity';
 import { InboxExpiryState } from './entities/inbox-expiry-state.entity';
 import { KafkaConsumerStatus } from './entities/kafka-consumer-status.entity';
 import { KafkaConsumerLagEntry } from './entities/kafka-consumer-lag.entity';
@@ -39,6 +40,7 @@ export const PLUGIN_ENTITIES = [
     IntegrationOutboxEntry,
     IntegrationInboxEvent,
     InboxExpiryState,
+    ExchangeAttentionRuleRow,
     KafkaConsumerStatus,
     KafkaConsumerLagEntry,
     ExchangeHealthSnapshot,

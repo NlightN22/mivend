@@ -8,15 +8,19 @@ import { APPROVAL_SKIP_REASON } from './order-checks/approval-send-hold';
 import { PAYMENT_SKIP_REASON } from './order-checks/payment-send-hold';
 import { CREDIT_SKIP_REASON } from '@mivend/plugin-external-approvals';
 import { sanitizeErrorText } from './error-text';
-import { OUTBOX_ATTENTION_RULE } from './exchange-attention-rule';
+import { ExchangeAttentionRuleService } from './exchange-attention-rule.service';
 import { mergeOutboxHealth } from './outbox-health';
 import type { OutboxHealthByEventType } from './outbox-health';
 
 @Injectable()
 export class IntegrationOutboxHealthService {
-    constructor(private readonly connection: TransactionalConnection) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly attentionRules: ExchangeAttentionRuleService,
+    ) {}
 
     async getHealthByEventType(ctx: RequestContext): Promise<OutboxHealthByEventType[]> {
+        const { outbox: rule } = await this.attentionRules.rules(ctx);
         const rows = await ctxQueryBounded<OutboxHealthByEventType>(
             this.connection,
             ctx,
@@ -48,8 +52,8 @@ export class IntegrationOutboxHealthService {
         `,
             [
                 [HELD_SKIP_REASON, APPROVAL_SKIP_REASON, PAYMENT_SKIP_REASON, CREDIT_SKIP_REASON],
-                OUTBOX_ATTENTION_RULE.pendingOlderThanMinutes,
-                OUTBOX_ATTENTION_RULE.retriesAbove,
+                rule.pendingOlderThanMinutes,
+                rule.retriesAbove,
             ],
         );
         return mergeOutboxHealth(
