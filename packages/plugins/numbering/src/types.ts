@@ -26,7 +26,8 @@ export type NumberingDocumentType =
     | 'mechanism-template'
     | 'rebate-document'
     | 'rebate-acceptance'
-    | 'product-scope';
+    | 'product-scope'
+    | 'special-terms-form';
 
 // Fixed, hardcoded names — never built from caller input (see NumberingService.next).
 export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
@@ -58,6 +59,7 @@ export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
     'rebate-document': 'mivend_number_seq_rebate_document',
     'rebate-acceptance': 'mivend_number_seq_rebate_acceptance',
     'product-scope': 'mivend_number_seq_product_scope',
+    'special-terms-form': 'mivend_number_seq_special_terms_form',
 };
 
 export const NUMBERING_PLUGIN_OPTIONS = Symbol('NUMBERING_PLUGIN_OPTIONS');

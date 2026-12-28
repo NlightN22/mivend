@@ -201,3 +201,16 @@ partner card.
 - Manager-side lists of a counterparty's grants and their counts ignore the scope. A renewal starts with a copy of the previous scope
   (frozen list included), made by the server when its draft or request is created; without the right it stays as is.
 
+
+## Paper form of the commitments (#541)
+
+A special terms row with named customers has a printable form for the customer to sign: the terms, the period, the
+benefit, the commitment goal and what happens if it is missed (the row's miss action), in Russian and English.
+
+- It is a document template kind, `special-terms-commitment-form`, rendered by the shared document-template engine
+  from an admin-uploaded, approved HTML body (`/commercial-terms/print-templates`); no approved body, no print.
+- Each print gets a numeric number from its own sequence and is named `<terms number>-<form number>`. The PDF is kept in
+  the private files bucket and served by `/special-terms-form/<uuid>` to a viewer who may see the terms; a stored form is
+  never re-rendered. Printing needs the right to file special terms.
+- A blank form (the same template with fill-in lines, bound to no terms) is printed from the same card.
+- The signed paper and its https page for the approvals service come with the commitment level of #537.

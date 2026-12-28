@@ -5,6 +5,7 @@ import {
     RuntimeVendureConfig,
     VendurePlugin,
 } from '@vendure/core';
+import { createObjectStore, OBJECT_STORE } from 'shared';
 import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 import { DiscountRegistrySearchProvider } from './discount-registry-search.provider';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
@@ -118,6 +119,10 @@ import { GrantedDiscountService } from './granted-discount.service';
 import { DocumentScopeOwnerService } from './document-scope-owner.service';
 import { DocumentScopePort } from './document-scope.port';
 import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
+import { SpecialTermsFormController } from './special-terms-form/special-terms-form.controller';
+import { SpecialTermsFormResolver } from './special-terms-form/special-terms-form.resolver';
+import { specialTermsFormSchema } from './special-terms-form/special-terms-form.schema';
+import { SpecialTermsFormService } from './special-terms-form/special-terms-form.service';
 
 @VendurePlugin({
     imports: [
@@ -134,6 +139,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         ReservationPlugin,
     ],
     entities: PRICE_ENTRY_ENTITIES,
+    controllers: [SpecialTermsFormController],
     shopApiExtensions: {
         schema: concatAST([shopApiSchema, clientTermsSchema]),
         resolvers: [ProductVariantPriceResolver, OrderLineDiscountResolver, ClientTermsResolver],
@@ -151,6 +157,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
             documentTemplateSchema,
             orderBenefitsAdminSchema,
             orderLineLadderTraceSchema,
+            specialTermsFormSchema,
         ]),
         resolvers: [
             PriceEntryAdminResolver,
@@ -171,10 +178,13 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
             DocumentTemplateResolver,
             OrderBenefitsAdminResolver,
             OrderLineLadderTraceResolver,
+            SpecialTermsFormResolver,
         ],
     },
     providers: [
         SpecialTermsContractDependent,
+        SpecialTermsFormService,
+        { provide: OBJECT_STORE, useFactory: () => createObjectStore() },
         DiscountRegistrySearchProvider,
         MarketingActivityService,
         MarketingActivityRebateService,

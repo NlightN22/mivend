@@ -7,6 +7,7 @@ export default {
         'rebate-agreement-annex':
             'Соглашение о ретро-бонусе, приложение № 1 (параметры начисления)',
         'rebate-accrual-report': 'Ежемесячный отчёт о начислении ретро-бонуса',
+        'special-terms-commitment-form': 'Особые условия: форма обязательств на подпись',
     },
     state: {
         notUploaded: 'Бланк не загружен',
@@ -40,6 +41,7 @@ export default {
             organization: 'Наша организация',
             agreement: 'Соглашение',
             document: 'Документ',
+            terms: 'Особые условия',
             accrual: 'Начисления',
         },
         rows: 'строки',
@@ -76,6 +78,17 @@ export default {
             dataDate: 'Дата данных о продажах',
             accruedInMonth: 'Начислено за месяц',
             accruedToDate: 'Начислено с начала по конец месяца',
+            issueDate: 'Дата печати',
+            counterpartiesText: 'Названные контрагенты через точку с запятой',
+            termsTitle: 'Название условий',
+            benefitTextRu: 'Выгода (текст на русском)',
+            benefitTextEn: 'Выгода (текст на английском)',
+            contractNumber: 'Номер договора',
+            commitmentNumber: 'Номер обязательства',
+            commitmentGoalTextRu: 'Цель обязательства (текст на русском)',
+            commitmentGoalTextEn: 'Цель обязательства (текст на английском)',
+            consequenceTextRu: 'Что будет, если обязательство не выполнено (текст на русском)',
+            consequenceTextEn: 'Что будет, если обязательство не выполнено (текст на английском)',
             accrualRows:
                 'Строки начислений (даты, учтённые продажи, килограммы, процент, начислено)',
         },

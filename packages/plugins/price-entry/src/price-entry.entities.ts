@@ -17,6 +17,7 @@ import { GrantedDiscount } from './granted-discount.entity';
 import { PriceDecisionTrace } from './price-decision-trace.entity';
 import { MarketingBudgetConsumption } from './marketing-budget-consumption.entity';
 import { MarketingActivityMechanic } from './marketing-activity-mechanic.entity';
+import { SpecialTermsForm } from './special-terms-form/special-terms-form.entity';
 
 export const PRICE_ENTRY_ENTITIES = [
     ProductVariantPriceEntry,
@@ -36,4 +37,5 @@ export const PRICE_ENTRY_ENTITIES = [
     PriceDecisionTrace,
     MarketingBudgetConsumption,
     MarketingActivityMechanic,
+    SpecialTermsForm,
 ];

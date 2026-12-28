@@ -2,10 +2,18 @@ import {
     REBATE_ACCRUAL_REPORT_KIND,
     REBATE_AGREEMENT_ANNEX_KIND,
     REBATE_AGREEMENT_SUPPLEMENT_KIND,
+    SPECIAL_TERMS_COMMITMENT_FORM_KIND,
+    SPECIAL_TERMS_FORM_CODES,
 } from '@mivend/plugin-rebate';
 
 export type PlaceholderKind = 'text' | 'rows';
-export type PlaceholderSource = 'partner' | 'organization' | 'agreement' | 'document' | 'accrual';
+export type PlaceholderSource =
+    | 'partner'
+    | 'organization'
+    | 'agreement'
+    | 'document'
+    | 'accrual'
+    | 'terms';
 
 export interface PlaceholderDefinition {
     code: string;
@@ -45,6 +53,31 @@ const bilingual = (code: string, label: string): PlaceholderDefinition[] => [
 ];
 
 const documentNumber = text('documentNumber', 'Document number', 'document');
+
+const FORM_LABELS: Record<(typeof SPECIAL_TERMS_FORM_CODES)[number], [string, PlaceholderSource]> =
+    {
+        documentNumber: ['Document number (terms number and form number)', 'document'],
+        issueDate: ['Date of the print', 'document'],
+        organizationLegalName: ['Organization legal name', 'organization'],
+        organizationTaxId: ['Organization tax id', 'organization'],
+        organizationAddress: ['Organization legal address', 'organization'],
+        partnerName: ['Partner name', 'partner'],
+        partnerTaxId: ['Tax id of the first named counterparty', 'partner'],
+        counterpartiesText: ['Named counterparties, separated by semicolons', 'terms'],
+        termsTitle: ['Title of the terms', 'terms'],
+        periodFrom: ['Period start', 'terms'],
+        periodTo: ['Period end', 'terms'],
+        goodsTextRu: ['Goods the terms cover, in Russian', 'terms'],
+        goodsTextEn: ['Goods the terms cover, in English', 'terms'],
+        benefitTextRu: ['The benefit, in Russian', 'terms'],
+        benefitTextEn: ['The benefit, in English', 'terms'],
+        contractNumber: ['Contract number', 'terms'],
+        commitmentNumber: ['Commitment number', 'terms'],
+        commitmentGoalTextRu: ['The commitment goal, in Russian', 'terms'],
+        commitmentGoalTextEn: ['The commitment goal, in English', 'terms'],
+        consequenceTextRu: ['What happens if the commitment is not met, in Russian', 'terms'],
+        consequenceTextEn: ['What happens if the commitment is not met, in English', 'terms'],
+    };
 
 // Kinds are code because each carries behaviour (the values its print builds); the body of a template is data.
 export const TEMPLATE_KINDS: readonly TemplateKindDefinition[] = [
@@ -115,6 +148,13 @@ export const TEMPLATE_KINDS: readonly TemplateKindDefinition[] = [
                 kind: 'rows',
             },
         ],
+    },
+    {
+        kind: SPECIAL_TERMS_COMMITMENT_FORM_KIND,
+        label: 'Special terms: commitments form to be signed',
+        placeholders: SPECIAL_TERMS_FORM_CODES.map(code =>
+            text(code, FORM_LABELS[code][0], FORM_LABELS[code][1]),
+        ),
     },
 ];
 

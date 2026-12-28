@@ -1,0 +1,26 @@
+fragment SpecialTermsFormFields on SpecialTermsForm {
+    uuid
+    number
+    entryId
+    issuedAt
+    issuedByName
+    downloadUrl
+}
+
+query SpecialTermsForms($entryId: ID!) {
+    specialTermsForms(entryId: $entryId) {
+        ...SpecialTermsFormFields
+    }
+}
+
+mutation PrintSpecialTermsForm($entryId: ID!) {
+    printSpecialTermsForm(entryId: $entryId) {
+        ...SpecialTermsFormFields
+    }
+}
+
+mutation PrintBlankSpecialTermsForm {
+    printBlankSpecialTermsForm {
+        ...SpecialTermsFormFields
+    }
+}

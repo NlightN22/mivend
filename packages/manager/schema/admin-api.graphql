@@ -8103,6 +8103,9 @@ type Mutation {
   prepareOidcSignOut: String
   previewBulkBatch(parameters: JSON, selection: BulkSelectionInput!, type: String!): BulkBatch!
 
+  """Prints the empty form with lines to fill in by hand."""
+  printBlankSpecialTermsForm: SpecialTermsForm!
+
   """
   Prints the accrual report of an ended month (YYYY-MM); refusals carry TEMPLATE_* or REBATE_REPORT_*.
   """
@@ -8117,6 +8120,11 @@ type Mutation {
   Prints the supplement from the approved template and keeps the PDF; refusals carry TEMPLATE_NOT_FOUND, TEMPLATE_NOT_APPROVED or TEMPLATE_VALUE_MISSING (with the placeholder names).
   """
   printRebateAgreementSupplement(uuid: String!): RebateAgreementDocument!
+
+  """
+  Prints the commitments form of the terms from the approved template; refusals carry TEMPLATE_NOT_FOUND, TEMPLATE_NOT_APPROVED or TEMPLATE_VALUE_MISSING.
+  """
+  printSpecialTermsForm(entryId: ID!): SpecialTermsForm!
 
   """
   Bottom-up: a line owner proposes an amount for an own line of a draft version.
@@ -15052,6 +15060,9 @@ type Query {
   """Generate slug for entity"""
   slugForEntity(input: SlugForEntityInput!): String!
   specialTermsEconomics(input: SpecialTermsEconomicsInput!): SpecialTermsEconomics!
+
+  """Newest first, at most 50; the row must be visible to the caller."""
+  specialTermsForms(entryId: ID!): [SpecialTermsForm!]!
   specialTermsPayback(input: SpecialTermsEconomicsInput!): SpecialTermsPayback!
 
   """
@@ -18386,6 +18397,24 @@ type SpecialTermsEconomicsLine {
   cost: String!
   currency: String!
   turnover: String!
+}
+
+"""
+A printed paper form of special terms for the customer to sign; the stored PDF is what downloadUrl serves, whatever the template says now.
+"""
+type SpecialTermsForm {
+  downloadUrl: String!
+
+  """Null for a blank form."""
+  entryId: ID
+  issuedAt: DateTime!
+  issuedByName: String!
+
+  """
+  Numeric document number; the form of a registry row is also named <terms number>-<this number>.
+  """
+  number: String!
+  uuid: String!
 }
 
 type SpecialTermsPayback {

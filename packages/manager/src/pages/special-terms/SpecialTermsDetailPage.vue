@@ -20,6 +20,8 @@ import StopGrantAction from '../../components/commercial-terms/StopGrantAction.v
 import { useSpecialTermsPublish } from '../../composables/useSpecialTermsPublish';
 import SpecialTermsFacts from '../../components/special-terms/SpecialTermsFacts.vue';
 import SpecialTermsEconomics from '../../components/special-terms/SpecialTermsEconomics.vue';
+import SpecialTermsPaperForm from '../../components/special-terms/SpecialTermsPaperForm.vue';
+import { useAuthStore } from '../../stores/auth';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -27,6 +29,7 @@ const detail = ref<SpecialTermsDetail | null>(null);
 const loading = ref(true);
 const failed = ref(false);
 
+const auth = useAuthStore();
 const publish = useSpecialTermsPublish(() => String(route.params.id));
 const canToggle = computed(
     () =>
@@ -153,6 +156,13 @@ onMounted(load);
                     </div>
                     <SpecialTermsFacts :detail="detail" />
                 </MvPanel>
+                <SpecialTermsPaperForm
+                    v-if="detail.entry.status !== 'draft' && detail.entry.counterpartyIds?.length"
+                    :entry-id="String(detail.entry.id)"
+                    :terms-number="detail.entry.number"
+                    :can-print="publish.allowed.value"
+                    :can-open-templates="auth.hasPermission('ReadDocumentTemplate')"
+                />
                 <MvPanel
                     v-if="['additional-discount', 'markup'].includes(detail.entry.benefitType)"
                 >

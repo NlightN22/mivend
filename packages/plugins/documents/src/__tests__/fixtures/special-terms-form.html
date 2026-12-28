@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <style>
+            @page { size: A4; margin: 18mm; }
+            body { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.45; color: #000; }
+            h1 { font-size: 17px; text-align: center; margin: 0 0 4px; }
+            .sub { text-align: center; margin-bottom: 14px; }
+            table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; }
+            td, th { border: 1px solid #000; padding: 5px 7px; vertical-align: top; text-align: left; }
+            th { width: 34%; background: #f1f1f1; }
+            .sign td { border: 0; padding-top: 34px; width: 50%; }
+            .line { border-bottom: 1px solid #000; height: 22px; }
+            .note { font-size: 10px; margin-top: 10px; }
+        </style>
+    </head>
+    <body>
+        <h1>Форма обязательств по особым условиям / Special terms: commitments form</h1>
+        <div class="sub">№ {{documentNumber}} · {{issueDate}}</div>
+        <table>
+            <tr><th>Поставщик / Supplier</th><td>{{organizationLegalName}}, ИНН / tax id {{organizationTaxId}}, {{organizationAddress}}</td></tr>
+            <tr><th>Партнёр / Partner</th><td>{{partnerName}}, ИНН / tax id {{partnerTaxId}}</td></tr>
+            <tr><th>Контрагенты / Counterparties</th><td>{{counterpartiesText}}</td></tr>
+            <tr><th>Условия / Terms</th><td>{{termsTitle}}</td></tr>
+            <tr><th>Срок / Period</th><td>{{periodFrom}} — {{periodTo}}</td></tr>
+            <tr><th>Договор / Contract</th><td>{{contractNumber}}</td></tr>
+            <tr><th>Товары / Goods</th><td>{{goodsTextRu}}<br />{{goodsTextEn}}</td></tr>
+            <tr><th>Выгода / Benefit</th><td>{{benefitTextRu}}<br />{{benefitTextEn}}</td></tr>
+            <tr><th>Обязательство {{commitmentNumber}} / Commitment {{commitmentNumber}}</th><td>{{commitmentGoalTextRu}}<br />{{commitmentGoalTextEn}}</td></tr>
+            <tr><th>Если обязательство не выполнено / If the commitment is not met</th><td>{{consequenceTextRu}}<br />{{consequenceTextEn}}</td></tr>
+        </table>
+        <p>
+            Клиент подтверждает обязательство выше и принимает последствия его невыполнения. /
+            The customer confirms the commitment above and accepts the consequence of missing it.
+        </p>
+        <table class="sign">
+            <tr>
+                <td>Поставщик / Supplier<div class="line"></div>подпись, дата / signature, date</td>
+                <td>Клиент / Customer<div class="line"></div>подпись, печать, дата / signature, stamp, date</td>
+            </tr>
+        </table>
+        <div class="note">Подписанный экземпляр загружается в карточку особых условий. / Upload the signed copy to the special terms card.</div>
+    </body>
+</html>
