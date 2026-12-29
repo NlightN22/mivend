@@ -44,7 +44,7 @@ Implementation nuances:
 Owner decisions that bind future work:
 - A partner has at least one counterparty and one site; a counterparty belongs to exactly one partner; no holding entity (ERP head-counterparty fields only feed candidates for review); a site can exist standalone.
 - Counterparties without a valid tax id and outside the wholesale group get no automatic partners; doubles are not merged by us (warn control, staff merge); the portal is authoritative for counterparty identity fields.
-- ADR-008: partner credit limit and term are explicit mandatory figures, changed only through approval (never hand-edited); caps partner >= counterparty >= contract; the shared counterparty pool stays until a separate credit spec. The initial figures above are the one-off exception, computed once.
+- ADR-008: partner credit limit and term are explicit mandatory figures, changed only through approval (never hand-edited); caps partner >= counterparty >= contract; at an order an empty or 0 partner limit is prepayment and a limit > 0 is checked against the summed exposure of the partner's counterparties; the counterparty pool no longer decides for a partner counterparty. The initial figures above are the one-off exception, computed once.
 - Any population apply and the real credit backfill need the owner's explicit word in the chat. 14 prod portal logins without a partner are listed on the defects page; no manual creation for them.
 - Order site: free choice of any partner site in an order is agreed; the other order-site points are only proposed (ADR-001/002).
 

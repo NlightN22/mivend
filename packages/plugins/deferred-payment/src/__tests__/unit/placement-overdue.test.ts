@@ -17,6 +17,7 @@ const service = new DeferredCreditAssessmentService(
     { resolve: resolvePolicy } as never,
     { forOrder: async (_c: unknown, o: Order) => o.totalWithTax } as never,
     { daysFor } as never,
+    { limitFor: async () => null } as never,
 );
 const order = { id: 9, customFields: {}, totalWithTax: 10_000, customer: { id: 7 } } as never;
 const ctx = {} as RequestContext;

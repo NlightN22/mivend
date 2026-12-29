@@ -14,6 +14,7 @@ import { ReservationPlugin } from '@mivend/plugin-reservation';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
 import { DEFAULT_DEFERRED_ORDER_MAX_AGE_DAYS } from './constants';
 import { OpenDeferredExposureService } from './open-deferred-exposure.service';
+import { PartnerCreditExposureService } from './partner-credit-exposure.service';
 import { DeferredCreditAssessmentService } from './deferred-credit-assessment.service';
 import { DeferredCreditShopResolver } from './api/shop.resolver';
 import { CreditFlagService } from './credit-flag.service';
@@ -51,6 +52,7 @@ import { CreditPlacementService } from './credit-placement.service';
         CreditFlagService,
         CreditPlacementService,
         OpenDeferredExposureService,
+        PartnerCreditExposureService,
         DeferredCreditAssessmentService,
         OverdueDaysAdapter,
         OrderShippableAmountService,
@@ -60,6 +62,7 @@ import { CreditPlacementService } from './credit-placement.service';
     exports: [
         CreditPlacementService,
         OpenDeferredExposureService,
+        PartnerCreditExposureService,
         DeferredCreditAssessmentService,
         OverdueDaysAdapter,
     ],

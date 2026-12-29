@@ -33,6 +33,7 @@ describe('reprice after a short reservation and the credit limit (#514)', () => 
             { resolve: async () => ({ enabled: true, consequence: 'warn' }) } as never,
             { forOrder: async () => order.totalWithTax } as never,
             { daysFor: async () => 0 } as never,
+            { limitFor: async () => null } as never,
         );
         let evaluate: (stage: string) => Promise<unknown[]> = async () => [];
         new CreditLimitCheckRegistrar(

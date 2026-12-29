@@ -11,6 +11,7 @@ import { DEFAULT_PREPAYMENT_RESERVE_DAYS, isLimitControlled } from 'shared';
 
 import { CREDIT_LIMIT_CHECK_CODE } from './credit-limit.check';
 import { OpenDeferredExposureService } from './open-deferred-exposure.service';
+import { PartnerCreditExposureService } from './partner-credit-exposure.service';
 import { OrderShippableAmountService } from './order-shippable-amount.service';
 import { OverdueDaysAdapter } from './overdue-days.adapter';
 
@@ -30,6 +31,10 @@ export interface DeferredCreditAssessment {
     // The term control: the oldest unpaid document is overdue by at least one day (limit-controlled buyers, credit.limit policy on).
     overdue: boolean;
     overdueDays: number;
+    // Which limit decided: the partner's sum, or the counterparty pool (ADR-008, #542).
+    level: 'partner' | 'counterparty';
+    partnerLimitRubles?: number;
+    partnerUsedRubles?: number;
 }
 
 // Single source of the over-limit decision, shared by the placement policy and the checkout preview.
@@ -44,6 +49,7 @@ export class DeferredCreditAssessmentService {
         private readonly checkPolicies: CheckPolicyService,
         private readonly shippable: OrderShippableAmountService,
         private readonly overdueDays: OverdueDaysAdapter,
+        private readonly partnerCredit: PartnerCreditExposureService,
     ) {}
 
     // The order's own branch once placed; before placement, the preferred trading point's servicing branch.
@@ -75,12 +81,22 @@ export class DeferredCreditAssessmentService {
             orderRubles,
             (await this.shippable.forOrder(ctx, order, branchId)) / 100,
         );
-        const limitControlled = isLimitControlled(counterparty);
-        const decision = this.creditLimitCheckService.decide(
-            counterparty,
-            null,
-            open + shippableRubles,
-        );
+        const partner = await this.partnerCredit.limitFor(ctx, counterparty.id);
+        const level = partner;
+        // An empty or zero partner limit means no credit at all; the term (payment delay) stays on the counterparty.
+        const limitControlled = level
+            ? level.limitRubles > 0 && Number(counterparty.paymentDelayDays) > 0
+            : isLimitControlled(counterparty);
+        const partnerUsed = level
+            ? await this.partnerCredit.usedFor(ctx, level.partnerId, order.id)
+            : 0;
+        const decision = level
+            ? {
+                  withinLimit:
+                      Math.round((partnerUsed + shippableRubles) * 100) <=
+                      Math.round(level.limitRubles * 100),
+              }
+            : this.creditLimitCheckService.decide(counterparty, null, open + shippableRubles);
         const settings = await this.branchSettingsService.resolveEffective(ctx, branchId);
         // The `checkout` policy of `credit.limit`: off = no limit control, hold = manager confirmation,
         // info/warn = the order may go to the ERP now once the customer acknowledges.
@@ -90,8 +106,9 @@ export class DeferredCreditAssessmentService {
             'checkout',
             branchId,
         );
-        const available =
-            Number(counterparty.creditLimit) - Number(counterparty.creditBalance) - open;
+        const available = level
+            ? level.limitRubles - partnerUsed
+            : Number(counterparty.creditLimit) - Number(counterparty.creditBalance) - open;
         const overdueDays =
             policy.enabled && limitControlled
                 ? await this.overdueDays.daysFor(ctx, String(counterparty.id))
@@ -109,6 +126,11 @@ export class DeferredCreditAssessmentService {
             excessKopecks: limitControlled ? Math.max(0, Math.round(-available * 100)) : 0,
             overdue: overdueDays >= 1,
             overdueDays,
+            level: level ? 'partner' : 'counterparty',
+            ...(level && {
+                partnerLimitRubles: level.limitRubles,
+                partnerUsedRubles: partnerUsed,
+            }),
         };
     }
 }

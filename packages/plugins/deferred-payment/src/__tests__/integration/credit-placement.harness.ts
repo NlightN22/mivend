@@ -2,6 +2,7 @@ import { OrderStatusReference, seedTestOrderStatuses } from '@mivend/plugin-erp-
 import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
 import { DataSource, Repository } from 'typeorm';
 import { CheckPolicyService, CheckRegistry, ChecksService } from '@mivend/plugin-checks';
+import { PartnerCreditExposureService } from '../../partner-credit-exposure.service';
 import { CreditLimitCheckService } from '@mivend/plugin-counterparty';
 import type { Order, RequestContext } from '@vendure/core';
 import {
@@ -43,6 +44,7 @@ interface UseCreditPlacementHarnessResult {
         delayDays?: number,
         managerErpId?: string | null,
     ) => Promise<Buyer>;
+    addPartner: (limit: string | null, counterpartyIds: number[]) => Promise<number>;
     addOrder: (
         buyer: Buyer,
         rubles: number,
@@ -165,6 +167,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
             }),
         } as never,
     );
+    const partnerCredit = new PartnerCreditExposureService(connection as never, exposureService);
     const assessment = new DeferredCreditAssessmentService(
         counterpartyService as never,
         new CreditLimitCheckService(null as never, null as never),
@@ -181,6 +184,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         } as never,
         { forOrder: async (_ctx: unknown, order: Order) => order.totalWithTax } as never,
         { daysFor: async () => state.overdueDays } as never,
+        partnerCredit,
     );
     const registry = new CheckRegistry();
     registry.registerSubjectType({
@@ -205,6 +209,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         checks,
         { recordFailure } as never,
         { forOrder: async () => [] } as never,
+        partnerCredit,
     );
 
     async function setCasePolicy(
@@ -246,6 +251,20 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
             [String(cp.id)],
         );
         return { customerId: Number(cu.id), counterpartyId: Number(cp.id) };
+    }
+
+    async function addPartner(limit: string | null, counterpartyIds: number[]): Promise<number> {
+        const [p] = await run(
+            `INSERT INTO partner ("creditLimitAmount") VALUES ($1) RETURNING id`,
+            [limit],
+        );
+        for (const id of counterpartyIds) {
+            await run(
+                `INSERT INTO partner_counterparty ("partnerId", "counterpartyId") VALUES ($1, $2)`,
+                [p.id, id],
+            );
+        }
+        return Number(p.id);
     }
 
     async function addPayment(
@@ -331,6 +350,9 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         await run(`CREATE TABLE counterparty (
             id serial PRIMARY KEY, "erpId" varchar, "creditLimit" bigint NOT NULL DEFAULT 0,
             "creditBalance" bigint NOT NULL DEFAULT 0, "paymentDelayDays" integer NOT NULL DEFAULT 0, "managerErpId" varchar)`);
+        await run(`CREATE TABLE partner (id serial PRIMARY KEY, "creditLimitAmount" varchar)`);
+        await run(`CREATE TABLE partner_counterparty (
+            id serial PRIMARY KEY, "partnerId" int NOT NULL, "counterpartyId" int NOT NULL, "validTo" date)`);
         await run(
             `CREATE TABLE customer (id serial PRIMARY KEY, "customFieldsCounterpartyid" varchar)`,
         );
@@ -366,7 +388,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         state.overdueDays = 0;
         state.reserveDays = 3;
         await run(
-            `TRUNCATE shipping_line, shipping_method, check_policy, payment, "order", customer, counterparty RESTART IDENTITY`,
+            `TRUNCATE shipping_line, shipping_method, check_policy, payment, "order", customer, counterparty, partner, partner_counterparty RESTART IDENTITY`,
         );
     });
 
@@ -374,6 +396,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         state,
         run,
         addBuyer,
+        addPartner,
         addOrder,
         addOrderRow,
         addPayment,

@@ -16,6 +16,7 @@ const EMPTY_PREVIEW: PlacementPreview = {
     excessKopecks: 0,
     overdue: false,
     overdueDays: 0,
+    level: 'counterparty',
     payableCardAmount: 0,
     acknowledgementRequired: false,
     availableForms: [],

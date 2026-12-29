@@ -336,7 +336,7 @@ row in the partner structure log with the before and after.
   the sum of the partner's counterparties' limits (this one replaced by the new pool) must not exceed
   `Partner.creditLimitAmount` when set. Days: a contract's days must not exceed the counterparty's (the main contract's
   `debtDaysLimit`), and the counterparty's days must not exceed `Partner.creditTermDays` when set. Null partner fields mean
-  no cap. Only figures the request touches are judged; an existing breach elsewhere does not block an unrelated request.
+  no cap on these change requests only (at an order an empty or 0 partner limit means no credit, prepayment). Only figures the request touches are judged; an existing breach elsewhere does not block an unrelated request.
 - **Refusal**: a request that would break a higher cap is not sent; the error names the figure and by how much it is exceeded and
   says what must change above (the main contract in the same request, the partner by its own request first). A partner-level breach is worded neutrally (only the excess, no partner name or
   absolute cap, and `cap`/`requested` are empty), because the caller may not see the partner. The other counterparties' share of the partner

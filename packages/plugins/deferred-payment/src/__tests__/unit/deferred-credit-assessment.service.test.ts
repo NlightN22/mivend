@@ -14,6 +14,8 @@ const resolveServicingBranchId = vi.fn();
 const resolvePolicy = vi.fn();
 const shippableKopecks = vi.fn();
 const daysFor = vi.fn();
+const limitFor = vi.fn();
+const usedFor = vi.fn();
 const service = new DeferredCreditAssessmentService(
     { getForCustomer } as never,
     new CreditLimitCheckService(null as never, null as never),
@@ -23,6 +25,7 @@ const service = new DeferredCreditAssessmentService(
     { resolve: resolvePolicy } as never,
     { forOrder: shippableKopecks } as never,
     { daysFor } as never,
+    { limitFor, usedFor } as never,
 );
 const ctx = {} as RequestContext;
 const order = (
@@ -47,6 +50,9 @@ beforeEach(() => {
     getPreferredForCustomer.mockResolvedValue(null);
     shippableKopecks.mockReset();
     shippableKopecks.mockImplementation(async (_c: unknown, o: Order) => o.totalWithTax);
+    limitFor.mockReset();
+    limitFor.mockResolvedValue(null);
+    usedFor.mockReset();
     daysFor.mockReset();
     daysFor.mockResolvedValue(0);
     resolvePolicy.mockReset();
@@ -73,6 +79,7 @@ describe('DeferredCreditAssessmentService.assess', () => {
             excessKopecks: 0,
             overdue: false,
             overdueDays: 0,
+            level: 'counterparty',
         });
     });
 
@@ -117,6 +124,7 @@ describe('DeferredCreditAssessmentService.assess', () => {
             excessKopecks: 0,
             overdue: false,
             overdueDays: 0,
+            level: 'counterparty',
         });
         expect(sumUnconfirmedRubles).toHaveBeenCalledWith(ctx, 3, 9);
     });
@@ -293,6 +301,45 @@ describe('DeferredCreditAssessmentService.assess: shippable amount', () => {
         expect(await service.assess(ctx, order(500000))).toMatchObject({
             exceeded: false,
             shippableAmount: 0,
+        });
+    });
+
+    describe('partner level (#542)', () => {
+        const buyer = { id: 3, creditLimit: 0, creditBalance: 0, paymentDelayDays: 14 };
+
+        it('is prepayment when the partner limit is zero or empty, whatever the counterparty pool', async () => {
+            getForCustomer.mockResolvedValue({ ...buyer, creditLimit: 5000 });
+            limitFor.mockResolvedValue({ partnerId: 1, limitRubles: 0 });
+            usedFor.mockResolvedValue(0);
+            const result = await service.assess(ctx, order(10000));
+            expect(result).toMatchObject({
+                limitControlled: false,
+                exceeded: false,
+                level: 'partner',
+            });
+        });
+
+        it('judges the order on the summed partner exposure, not on the counterparty pool', async () => {
+            getForCustomer.mockResolvedValue({ ...buyer, creditLimit: 100 });
+            limitFor.mockResolvedValue({ partnerId: 1, limitRubles: 1000 });
+            usedFor.mockResolvedValue(900);
+            const within = await service.assess(ctx, order(10000));
+            expect(within).toMatchObject({
+                exceeded: false,
+                limitControlled: true,
+                availableCredit: 100,
+                partnerLimitRubles: 1000,
+                partnerUsedRubles: 900,
+            });
+            const over = await service.assess(ctx, order(10100));
+            expect(over?.exceeded).toBe(true);
+        });
+
+        it('keeps the term on the counterparty: no payment delay means prepayment', async () => {
+            getForCustomer.mockResolvedValue({ ...buyer, paymentDelayDays: 0 });
+            limitFor.mockResolvedValue({ partnerId: 1, limitRubles: 1000 });
+            usedFor.mockResolvedValue(0);
+            expect((await service.assess(ctx, order(10000)))?.limitControlled).toBe(false);
         });
     });
 });

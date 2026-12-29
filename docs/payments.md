@@ -1145,7 +1145,7 @@ arriving between them can leave the three values briefly inconsistent; the next 
 - A flagged main contract's own `effectiveCreditLimit` is not enforced at checkout yet (needs per-contract
   balances, #151); only the pool check applies.
 - Debt = the counterparty balance stream value (all contracts); check = balance + open deferred
-  orders + this order against the pool.
+  orders + this order against the pool. For a partner counterparty the order decision is made on the partner: an empty or 0 partner limit is no credit (prepayment), and only a partner limit > 0 allows deferral, checked against the summed exposure of all the partner's counterparties; the pool does not decide.
 
 ### Payment term (days) vs amount limit (decided with #224)
 

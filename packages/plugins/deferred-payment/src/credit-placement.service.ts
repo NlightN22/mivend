@@ -38,6 +38,7 @@ import {
     type CreditPlacementReason,
     type PlacementCaseKey,
 } from './placement-cases';
+import { PartnerCreditExposureService } from './partner-credit-exposure.service';
 import { decidePlacement, payableAmountKopecks, type PlacementDecision } from './placement-policy';
 
 export const CARD_AMOUNT_CHANGED_MESSAGE = `${CARD_AMOUNT_CHANGED_CODE}: the amount to pay changed, confirm it again`;
@@ -67,6 +68,7 @@ const NO_LIMIT: DeferredCreditAssessment = {
     excessKopecks: 0,
     overdue: false,
     overdueDays: 0,
+    level: 'counterparty',
 };
 
 // Applies the credit policy to every payment form at placement; the exposure read and the
@@ -81,6 +83,7 @@ export class CreditPlacementService {
         private readonly checks: ChecksService,
         private readonly orderChecks: OrderChecksService,
         private readonly floorFacts: OrderFloorFactsService,
+        private readonly partnerCredit: PartnerCreditExposureService,
     ) {}
 
     async place(
@@ -141,11 +144,21 @@ export class CreditPlacementService {
             };
         };
         if (!counterparty) return this.connection.withTransaction(ctx, evaluate);
+        const partner = await this.partnerCredit.limitFor(ctx, counterparty.id);
+        const underCounterpartyLock = (outer: RequestContext): Promise<PlacementResult> =>
+            withAggregateLock(
+                this.connection,
+                outer,
+                `credit-exposure:${counterparty.id}`,
+                evaluate,
+            );
+        if (!partner) return underCounterpartyLock(ctx);
+        // The partner lock is always taken before the counterparty lock (docs/concurrency.md).
         return withAggregateLock(
             this.connection,
             ctx,
-            `credit-exposure:${counterparty.id}`,
-            evaluate,
+            `credit-exposure-partner:${partner.partnerId}`,
+            underCounterpartyLock,
         );
     }
 

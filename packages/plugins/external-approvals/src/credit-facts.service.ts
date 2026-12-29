@@ -130,7 +130,9 @@ export class CreditFactsService {
         const counterparty = order.customerId
             ? await this.counterparties.getForCustomer(ctx, order.customerId)
             : null;
-        if (!reason && counterparty && !(Number(counterparty.creditLimit) > 0)) {
+        const live = reason ? null : await this.liveTerms(ctx, order);
+        const partnerTerms = live?.level === 'partner' ? live : null;
+        if (!reason && counterparty && !partnerTerms && !(Number(counterparty.creditLimit) > 0)) {
             return { required: false, reason: 'no credit limit (prepayment)' };
         }
         if (!order.uuid || !counterparty?.managerErpId) {
@@ -161,9 +163,13 @@ export class CreditFactsService {
             counterpartyErpId: counterparty.erpId,
             counterpartyName: counterparty.legalName || counterparty.shortName,
             managerErpId: counterparty.managerErpId,
-            creditLimitRubles: reason ? 0 : Number(counterparty.creditLimit),
-            creditBalanceRubles: Number(counterparty.creditBalance),
-            openUnconfirmedRubles: open,
+            creditLimitRubles: reason
+                ? 0
+                : (partnerTerms?.partnerLimitRubles ?? Number(counterparty.creditLimit)),
+            creditBalanceRubles: partnerTerms
+                ? (partnerTerms.partnerUsedRubles ?? 0)
+                : Number(counterparty.creditBalance),
+            openUnconfirmedRubles: partnerTerms ? 0 : open,
             overdueDays:
                 picture?.days ?? (await this.overdue.daysFor(ctx, String(counterparty.id))),
             ...(picture?.amountKopecks && { overdueAmountKopecks: picture.amountKopecks }),
