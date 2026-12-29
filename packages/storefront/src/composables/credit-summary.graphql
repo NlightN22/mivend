@@ -1,0 +1,9 @@
+query MyCreditSummary {
+    myCreditSummary {
+        level
+        hasCredit
+        limit
+        used
+        available
+    }
+}

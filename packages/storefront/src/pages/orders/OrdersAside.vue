@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCreditSummary } from '../../composables/useCreditSummary';
 import { formatMoney as formatLocaleMoney } from '../../i18n/format';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -10,12 +11,12 @@ import { MyAdvanceBalanceDocument } from '../../api/generated/graphql';
 const { t } = useI18n();
 const authStore = useAuthStore();
 const { formatCurrencyAmount } = useCurrency();
+const creditSummary = useCreditSummary();
 
 const availableLimit = computed(() => {
-    const cp = authStore.counterparty;
-    if (!cp) return '—';
-    const val = cp.creditLimit - cp.creditBalance;
-    return formatCurrencyAmount(val);
+    const credit = creditSummary.value;
+    if (!credit || !credit.hasCredit) return '—';
+    return formatCurrencyAmount(credit.available);
 });
 
 const paymentDelay = computed(() => {

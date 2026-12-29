@@ -193,6 +193,7 @@ export default {
         line: 'Line',
         multiplicity: '{sku}: {quantity} is not a multiple of {multiple}',
         credit: 'Order {amount}, available credit {credit}',
+        creditPartner: 'Order {amount}, credit available under the partner limit {credit}',
     },
     notes: {
         reservationFailed: 'Reservation failed: {reason}',

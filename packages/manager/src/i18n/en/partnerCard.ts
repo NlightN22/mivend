@@ -69,6 +69,12 @@ export default {
             partial:
                 '{n} of {total} counterparties have no ledger data; their figures are not in the totals.',
             prepayment: 'No credit (prepayment)',
+            order: {
+                title: 'Limit at an order',
+                hint: 'What the order check uses: the debt and open orders of all the partner counterparties against the partner limit. The figures above count only the debt in the ledger.',
+                used: 'Taken at an order',
+                available: 'Available at an order',
+            },
             usage: 'Used {used} of {limit}',
             unknown: 'Unknown',
             debt: 'Debt',

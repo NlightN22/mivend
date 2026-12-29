@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCreditSummary } from '../../composables/useCreditSummary';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
@@ -15,11 +16,13 @@ const documentsText = computed(() => {
 });
 const authStore = useAuthStore();
 const { formatCurrencyAmount } = useCurrency();
+const creditSummary = useCreditSummary();
 
 const limitText = computed(() => {
     const cp = authStore.counterparty;
-    if (!cp) return t('account.attention.noLimitData');
-    const amount = formatCurrencyAmount(cp.creditLimit - cp.creditBalance);
+    const credit = creditSummary.value;
+    if (!cp || !credit) return t('account.attention.noLimitData');
+    const amount = formatCurrencyAmount(credit.available);
     const n = cp.paymentDelayDays;
     return n > 0
         ? t('account.attention.availableDeferred', { amount, n }, n)

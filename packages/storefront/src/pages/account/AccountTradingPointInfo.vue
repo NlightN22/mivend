@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCreditSummary } from '../../composables/useCreditSummary';
 import { computed } from 'vue';
 import { useAuthStore } from '../../stores/auth';
 import { useCurrency } from '../../composables/useCurrency';
@@ -13,9 +14,10 @@ const tradingPoint = computed(() => authStore.tradingPoint);
 const counterparty = computed(() => authStore.counterparty);
 
 const warningPercent = useCreditWarningPercent();
+const creditSummary = useCreditSummary();
 const level = computed(() => {
-    const cp = counterparty.value;
-    return cp ? creditLevel(cp.creditBalance, cp.creditLimit, warningPercent.value) : null;
+    const credit = creditSummary.value;
+    return credit ? creditLevel(credit.used, credit.limit, warningPercent.value) : null;
 });
 </script>
 
@@ -58,12 +60,16 @@ const level = computed(() => {
                                       'account.currentPoint.deferredLimit',
                                       {
                                           n: counterparty.paymentDelayDays,
-                                          amount: formatCurrencyAmount(counterparty.creditLimit),
+                                          amount: formatCurrencyAmount(
+                                              creditSummary?.limit ?? counterparty.creditLimit,
+                                          ),
                                       },
                                       counterparty.paymentDelayDays,
                                   )
                                 : $t('account.currentPoint.limit', {
-                                      amount: formatCurrencyAmount(counterparty.creditLimit),
+                                      amount: formatCurrencyAmount(
+                                          creditSummary?.limit ?? counterparty.creditLimit,
+                                      ),
                                   })
                         }}
                     </div>

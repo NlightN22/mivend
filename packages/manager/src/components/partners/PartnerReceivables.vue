@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvErrorState,
@@ -9,13 +9,17 @@ import {
     MvSkeleton,
     MvStatusBadge,
 } from '@mivend/ui-kit';
+import {
+    fetchPartnerCreditSummary,
+    type PartnerCreditSummary,
+} from '../../api/partnerCreditSummary';
 import type { PartnerFinanceState } from '../../composables/usePartnerFinance';
 import { formatDate, formatMoney } from '../../i18n/format';
 import { agingBuckets, staleDays, usageVariant } from '../../utils/partnerFinanceView';
 import OverdueBreakdownDialog from './OverdueBreakdownDialog.vue';
 import OverdueFigure from './OverdueFigure.vue';
 
-const props = defineProps<{ state: PartnerFinanceState }>();
+const props = defineProps<{ state: PartnerFinanceState; partnerId?: string }>();
 const { t } = useI18n();
 const finance = computed(() => props.state.finance.value);
 const stale = computed(() => staleDays(finance.value?.exchangeAsOf ?? null));
@@ -25,6 +29,18 @@ function openOverdue(currency: string): void {
         .filter(c => c.figures.some(f => f.currency === currency && f.overdueMinor > 0))
         .map(c => ({ id: c.counterpartyId, name: c.name }));
 }
+const orderCredit = ref<PartnerCreditSummary | null>(null);
+async function loadOrderCredit(): Promise<void> {
+    if (!props.partnerId) return;
+    try {
+        orderCredit.value = await fetchPartnerCreditSummary(props.partnerId);
+    } catch (e) {
+        console.warn('[partners] could not load the credit at an order:', e);
+    }
+}
+onMounted(loadOrderCredit);
+watch(() => props.partnerId, loadOrderCredit);
+const rubles = (value: number): string => formatMoney(Math.round(value * 100), 'RUB');
 const limitMoney = (minor: number): string =>
     formatMoney(minor, finance.value?.limitCurrency ?? '');
 const variant = computed(() =>
@@ -115,6 +131,29 @@ const variant = computed(() =>
                         </dd>
                     </div>
                 </dl>
+                <div
+                    v-if="orderCredit && orderCredit.hasCredit"
+                    data-testid="receivables-order-credit"
+                >
+                    <h3 class="receivables__subtitle">
+                        {{ t('partners.view.finance.receivables.order.title') }}
+                    </h3>
+                    <dl class="receivables__grid">
+                        <div>
+                            <dt>{{ t('partners.view.finance.receivables.order.used') }}</dt>
+                            <dd>{{ rubles(orderCredit.used) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('partners.view.finance.receivables.order.available') }}</dt>
+                            <dd :class="{ receivables__over: orderCredit.available < 0 }">
+                                {{ rubles(orderCredit.available) }}
+                            </dd>
+                        </div>
+                    </dl>
+                    <p class="receivables__muted">
+                        {{ t('partners.view.finance.receivables.order.hint') }}
+                    </p>
+                </div>
             </div>
             <p v-if="!finance.currencies.length" class="receivables__muted">
                 {{ t('partners.view.finance.receivables.noDebt') }}

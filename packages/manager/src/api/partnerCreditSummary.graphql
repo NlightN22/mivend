@@ -1,0 +1,9 @@
+query PartnerCreditSummary($partnerId: ID!) {
+    partnerCreditSummary(partnerId: $partnerId) {
+        level
+        hasCredit
+        limit
+        used
+        available
+    }
+}

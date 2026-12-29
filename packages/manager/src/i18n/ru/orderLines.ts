@@ -196,6 +196,7 @@ const orderLines: typeof en = {
         line: 'Позиция',
         multiplicity: '{sku}: {quantity} не кратно {multiple}',
         credit: 'Заказ {amount}, доступный кредит {credit}',
+        creditPartner: 'Заказ {amount}, доступно по лимиту партнёра {credit}',
     },
     notes: {
         reservationFailed: 'Резерв не удался: {reason}',

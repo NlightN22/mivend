@@ -11,6 +11,7 @@ export function evaluateCreditLimit(
         orderAmount: number;
         shippableAmount: number;
         excessKopecks: number;
+        level?: 'partner' | 'counterparty';
     } | null,
 ): Finding[] {
     if (!assessment?.exceeded) return [];
@@ -23,6 +24,7 @@ export function evaluateCreditLimit(
                 orderAmount: assessment.orderAmount,
                 shippableAmount: assessment.shippableAmount,
                 excessKopecks: assessment.excessKopecks,
+                level: assessment.level ?? 'counterparty',
             },
         },
     ];

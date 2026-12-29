@@ -21,6 +21,7 @@ describe('evaluateCreditLimit', () => {
                     orderAmount: 500,
                     shippableAmount: 500,
                     excessKopecks: 40000,
+                    level: 'counterparty',
                 },
             },
         ]);

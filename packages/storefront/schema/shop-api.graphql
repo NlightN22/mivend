@@ -754,6 +754,24 @@ input CreateCustomerInput {
   title: String
 }
 
+type CreditSummary {
+  available: Float!
+
+  """A limit above zero and a payment term: deferral is available."""
+  hasCredit: Boolean!
+
+  """
+  Which limit decides at an order: the partner's or the counterparty's own.
+  """
+  level: String!
+  limit: Float!
+
+  """
+  Balance plus open orders not yet in the balance (summed over the partner's counterparties at partner level).
+  """
+  used: Float!
+}
+
 """
 @description
 ISO 4217 currency code
@@ -4861,6 +4879,11 @@ type Query {
   myCommercialTerms(options: CommercialTermsOptions): CustomerTermList!
   myContractFiles(skip: Int, take: Int): ShopContractFilePage!
   myContracts: [ShopContract!]!
+
+  """
+  The figures the order check uses for the signed-in buyer's counterparty.
+  """
+  myCreditSummary: CreditSummary
   myDocuments(options: DocumentListOptions): DocumentList!
   myHiddenTradingPoints: [TradingPoint!]!
   myOrders(options: OrderListOptions, search: String): OrderList!

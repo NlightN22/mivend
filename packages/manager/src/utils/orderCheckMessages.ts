@@ -19,6 +19,7 @@ export interface OrderCheckFacts {
     organization?: OrgRef;
     storageOrganizations?: OrgBreakdown[];
     needed?: number;
+    level?: string;
     available?: number;
     quantity?: number;
     requiredMultiple?: number;
@@ -85,10 +86,15 @@ export function findingDetail(f: OrderCheckFinding): string | null {
         });
     }
     if (f.messageKey === 'credit.limit.exceeded') {
-        return tr('orderLines.checkDetail.credit', {
-            amount: facts.orderAmount,
-            credit: facts.availableCredit,
-        });
+        return tr(
+            facts.level === 'partner'
+                ? 'orderLines.checkDetail.creditPartner'
+                : 'orderLines.checkDetail.credit',
+            {
+                amount: facts.orderAmount,
+                credit: facts.availableCredit,
+            },
+        );
     }
     if (f.messageKey === 'manager.signed-document-required.missing') {
         return tr('orderLines.checkDetail.signedDocument', {

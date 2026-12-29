@@ -34,7 +34,7 @@ const finance = usePartnerFinance(toRef(props, 'partnerId'), canReadCredit);
     <div class="finance-tab">
         <PartnerCredit v-if="!limitedView" :partner-id="partnerId" />
         <template v-if="canReadCredit">
-            <PartnerReceivables v-if="!limitedView" :state="finance" />
+            <PartnerReceivables v-if="!limitedView" :state="finance" :partner-id="partnerId" />
             <PartnerCounterpartyFinance :partner-id="partnerId" :state="finance" />
         </template>
         <MvNotice v-else variant="info">{{

@@ -16,14 +16,16 @@ import BalanceRestrictions from './BalanceRestrictions.vue';
 import { formatTotals } from './balanceFormat';
 import { dueTotals, nextPayment, overdueTotals, restrictions } from './balanceView';
 import { useBalance } from './useBalance';
+import { useCreditSummary } from '../../composables/useCreditSummary';
 
 const { t } = useI18n();
 const { demoAllowed } = useDemoMode();
 const authStore = useAuthStore();
 const { contracts, balances, unpaid, unpaidTotal, loading, failed, load } = useBalance();
 
-const limit = computed(() => authStore.counterparty?.creditLimit ?? 0);
-const used = computed(() => authStore.counterparty?.creditBalance ?? 0);
+const creditSummary = useCreditSummary();
+const limit = computed(() => creditSummary.value?.limit ?? 0);
+const used = computed(() => creditSummary.value?.used ?? 0);
 const available = computed(() => limit.value - used.value);
 const percent = computed(() => usedPercent(used.value, limit.value));
 const deferralDays = computed(() => authStore.counterparty?.paymentDelayDays ?? 0);

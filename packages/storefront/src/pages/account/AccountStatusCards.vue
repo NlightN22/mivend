@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCreditSummary } from '../../composables/useCreditSummary';
 import { computed } from 'vue';
 import { useAuthStore } from '../../stores/auth';
 import { useCurrency } from '../../composables/useCurrency';
@@ -12,12 +13,12 @@ const props = defineProps<{
 const authStore = useAuthStore();
 const shown = (value: number | null): string => (value === null ? '—' : String(value));
 const { formatCurrencyAmount } = useCurrency();
+const creditSummary = useCreditSummary();
 
 const availableLimit = computed(() => {
-    const cp = authStore.counterparty;
-    if (!cp) return '—';
-    const val = cp.creditLimit - cp.creditBalance;
-    return formatCurrencyAmount(val);
+    const credit = creditSummary.value;
+    if (!credit || !credit.hasCredit) return '—';
+    return formatCurrencyAmount(credit.available);
 });
 
 const delayDays = computed(() => authStore.counterparty?.paymentDelayDays ?? 0);

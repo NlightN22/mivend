@@ -3003,6 +3003,14 @@ input CreateZoneInput {
   name: String!
 }
 
+type CreditSummary {
+  available: Float!
+  hasCredit: Boolean!
+  level: String!
+  limit: Float!
+  used: Float!
+}
+
 input CreditTermExtensionFilterParameter {
   _and: [CreditTermExtensionFilterParameter!]
   counterpartyErpId: StringOperators
@@ -14607,6 +14615,11 @@ type Query {
   ): PartnerCounterpartyList!
   partnerCreditChangePreview(input: PartnerCreditChangeInput!): PartnerCreditChangePreview!
   partnerCreditChangeRequests(partnerId: ID!): [PartnerCreditChange!]!
+
+  """
+  The figures the order check uses for a partner (needs ReadPartners and ReadCounterpartyCredit).
+  """
+  partnerCreditSummary(partnerId: ID!): CreditSummary
 
   """
   Receivables of one partner over its visible counterparties (ReadPartners and ReadCounterpartyCredit); null outside the caller's scope; at most 500 counterparties, else QUERY_TOO_LARGE.
