@@ -31,6 +31,7 @@ describe('reservation term approval flow (real Postgres)', () => {
                 approvalType: 'reservation.extension',
                 documentId: termUuid,
                 documentNumber: '1001-01',
+                participants: { manager: { system: 'erp', id: 'mgr-1' } },
                 counterparty: { id: 'cp-1', name: 'Customer 1' },
                 reservationExtension: { requestedDays: 9, totalDays: 10, prepaid: false },
             },

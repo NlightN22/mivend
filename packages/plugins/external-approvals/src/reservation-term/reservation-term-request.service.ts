@@ -27,13 +27,14 @@ interface FactsRow {
     orderCode: string;
     counterpartyId: number | null;
     counterpartyErpId: string | null;
+    managerErpId: string | null;
     name: string | null;
 }
 
 const FACTS_SQL = `SELECT r.uuid, r.number, r.version, r.status,
         to_char(r."currentExpiresAt", 'YYYY-MM-DD') AS "currentExpiry", r."requestedDays", r."totalDays",
         r.prepaid, r.justification, r."initiatorErpId", o.code AS "orderCode",
-        counterparty.id AS "counterpartyId", counterparty."erpId" AS "counterpartyErpId",
+        counterparty.id AS "counterpartyId", counterparty."erpId" AS "counterpartyErpId", counterparty."managerErpId",
         COALESCE(NULLIF(counterparty."shortName", ''), counterparty."legalName") AS name
     FROM reservation_term_request r
     JOIN "order" o ON o.id = CASE WHEN r."orderId" ~ '^[1-9][0-9]{0,8}$' THEN r."orderId"::int END

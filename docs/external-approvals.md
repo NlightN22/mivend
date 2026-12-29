@@ -693,8 +693,9 @@ Body (contract 3.0.0): `approvalType` `reservation.extension`, `documentId`,
 `documentVersion`, `documentNumber`, `initiator` the filing staff member's ERP id, `counterparty {id, name, url?}`,
 optional https `documentUrl` (the order), and `reservationExtension`: `customer {id, name}`, `currentExpiry` (omitted for a
 first reservation), `requestedDays` (1..365: days added, the typed days for a confirmation), `totalDays` (1..365, not
-below `requestedDays`, counted from the first reserve), `prepaid`, optional `justification`. No currency, participants,
-role or ceiling.
+below `requestedDays`, counted from the first reserve), `prepaid`, optional `justification`, and (contract 8.1.0)
+`participants.manager`, the counterparty's ERP manager, sent only when known; the service routes the sales manager by
+it. No currency, role or ceiling.
 
 Answers: an automatic approval (`auto: true`, `initiator-is-approver`) counts as accepted and is applied by the result
 event that follows; otherwise the service has one approval step at the covering level. A 400 naming

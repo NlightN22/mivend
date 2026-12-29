@@ -402,6 +402,7 @@
                         "documentVersion",
                         "documentNumber",
                         "initiator",
+                        "participants",
                         "counterparty",
                         "documentUrl",
                         "links",

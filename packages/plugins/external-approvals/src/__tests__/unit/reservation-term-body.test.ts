@@ -25,6 +25,16 @@ const facts: ReservationTermFacts = {
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
 
 describe('buildReservationTermBody', () => {
+    it('names the ERP manager of the counterparty as the participant, and only when known', () => {
+        const withManager = buildReservationTermBody({ ...facts, managerErpId: 'mgr-1' }, options);
+        expect(withManager.participants).toEqual({ manager: { system: 'erp', id: 'mgr-1' } });
+        expect(approvalBodyViolations(withManager)).toEqual([]);
+        for (const unknown of [null, '', undefined]) {
+            const body = buildReservationTermBody({ ...facts, managerErpId: unknown }, options);
+            expect(body).not.toHaveProperty('participants');
+        }
+    });
+
     it('sends the facts of a later end date, with no role, threshold or approver', () => {
         const body = buildReservationTermBody(facts, options);
         expect(body).toMatchObject({

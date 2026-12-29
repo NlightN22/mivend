@@ -74,7 +74,7 @@ export function useReservationTermHarness(name: string): void {
             `CREATE TABLE customer (id serial PRIMARY KEY, "customFieldsCounterpartyid" varchar)`,
         );
         await dataSource.query(
-            `CREATE TABLE counterparty (id serial PRIMARY KEY, "erpId" varchar, "shortName" varchar, "legalName" varchar)`,
+            `CREATE TABLE counterparty (id serial PRIMARY KEY, "erpId" varchar, "shortName" varchar, "legalName" varchar, "managerErpId" varchar)`,
         );
         const base = createTestConnection(dataSource);
         connection = {
@@ -141,7 +141,7 @@ export function useReservationTermHarness(name: string): void {
             external_reservation_approval_request, external_approval_result RESTART IDENTITY`,
         );
         await dataSource.query(
-            `INSERT INTO counterparty ("erpId", "shortName") VALUES ('cp-1', 'Customer 1')`,
+            `INSERT INTO counterparty ("erpId", "shortName", "managerErpId") VALUES ('cp-1', 'Customer 1', 'mgr-1')`,
         );
         const order = await dataSource
             .getRepository(TestOrder)

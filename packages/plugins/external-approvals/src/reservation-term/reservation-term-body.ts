@@ -19,6 +19,8 @@ export interface ReservationTermFacts {
     prepaid: boolean;
     justification: string | null;
     initiatorErpId: string;
+    // The ERP manager of the counterparty; the approvals service routes the sales manager by it.
+    managerErpId?: string | null;
 }
 
 export interface ReservationTermBody {
@@ -28,6 +30,7 @@ export interface ReservationTermBody {
     documentVersion: number;
     documentNumber: string;
     initiator: UserRef;
+    participants?: { manager: UserRef };
     counterparty: { id: string; name: string; url?: string };
     documentUrl?: string;
     reservationExtension: {
@@ -59,6 +62,9 @@ export function buildReservationTermBody(
         documentVersion: facts.version,
         documentNumber: facts.number.slice(0, 100),
         initiator: { system: 'erp', id: facts.initiatorErpId },
+        ...(facts.managerErpId && {
+            participants: { manager: { system: 'erp', id: facts.managerErpId } },
+        }),
         counterparty: { ...customer, ...(url && { url }) },
         ...(documentUrl && { documentUrl }),
         reservationExtension: {
