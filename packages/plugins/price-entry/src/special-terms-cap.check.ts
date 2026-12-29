@@ -29,6 +29,8 @@ export class SpecialTermsCapCheck implements OnModuleInit {
 
     evaluate(subject: ManagerActionSubject<SpecialTermsCapParams>): Finding[] {
         const { caps, ...terms } = subject.params;
+        // Another check of the same stage asks with its own params.
+        if (!caps) return [];
         return capProblems(terms, caps).map(problem => ({
             severity: 'error' as const,
             facts: {

@@ -205,6 +205,7 @@ describe('the marketer builds rules without the client base', () => {
                     validTo: new Date(Date.now() + 30 * day).toISOString(),
                     justification,
                     counterpartyIds: [counterparty],
+                    commitmentLevel: 'own',
                     commitmentExceptionReason: 'access matrix',
                 },
             },

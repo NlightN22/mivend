@@ -30,6 +30,16 @@ function service(consequence: 'block' | 'warn', caps: object = CAPS): SpecialTer
 }
 
 describe('SpecialTermsCapCheck', () => {
+    it('ignores the params of another check of the same stage', () => {
+        expect(
+            check.evaluate({
+                roleCodes: [],
+                branchId: null,
+                params: { hasCommitmentLink: false },
+            } as never),
+        ).toEqual([]);
+    });
+
     const run = (params: object): ReturnType<typeof check.evaluate> =>
         check.evaluate({
             roleCodes: [],

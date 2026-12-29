@@ -26,6 +26,8 @@ export class SpecialTermsCommitmentCheck implements OnModuleInit {
     }
 
     evaluate(subject: ManagerActionSubject<SpecialTermsFilingParams>): Finding[] {
+        // Another check of the same stage asks with its own params.
+        if (typeof subject.params.hasCommitmentLink !== 'boolean') return [];
         if (subject.params.hasCommitmentLink) return [];
         return [
             {

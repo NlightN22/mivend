@@ -14,6 +14,17 @@ const subject = (hasCommitmentLink: boolean) => ({
 });
 
 describe('SpecialTermsCommitmentCheck', () => {
+    it('ignores the params of another check of the same stage', () => {
+        const check = new SpecialTermsCommitmentCheck({} as unknown as CheckRegistry);
+        expect(
+            check.evaluate({
+                roleCodes: [],
+                branchId: null,
+                params: { caps: {}, commitmentLevel: 'own' },
+            } as never),
+        ).toEqual([]);
+    });
+
     it('registers a warning-by-default check for the filing stage of the manager subject', () => {
         const registerCheck = vi.fn();
         new SpecialTermsCommitmentCheck({

@@ -40,24 +40,24 @@ export async function seedDiscountGrants(seed: DiscountGrantSeed): Promise<void>
         throw new Error(`Discount grant seed failed: ${JSON.stringify(run.errors)}`);
 }
 
-// A company-wide grant has no counterparties; the seed record files it like the approvals service would receive it.
-export async function seedCompanyWidePendingGrant(): Promise<void> {
-    const exchangeId = 'e2e-company-wide-pending-v1';
+// A pending request for one counterparty, filed like the approvals service would receive it.
+export async function seedPendingGrant(counterpartyErpId: string): Promise<void> {
+    const exchangeId = 'e2e-pending-grant-v1';
     await postBatch(exchangeId, [
         {
             type: 'discountGrant',
             data: {
-                erpId: 'e2e-grant-company-wide-2',
-                counterpartyErpIds: [],
+                erpId: 'e2e-grant-pending-2',
+                counterpartyErpIds: [counterpartyErpId],
                 priceTypeCode: 'WHOLESALE',
                 percent: 2,
                 validTo: new Date(Date.now() + 90 * DAY).toISOString(),
-                justification: 'e2e company-wide pending grant',
+                justification: 'e2e pending grant',
                 decision: 'pending',
             },
         },
     ]);
     const run = await waitForRun(exchangeId);
     if (run.status !== 'done' || run.errors.length > 0)
-        throw new Error(`Company-wide grant seed failed: ${JSON.stringify(run.errors)}`);
+        throw new Error(`Pending grant seed failed: ${JSON.stringify(run.errors)}`);
 }
