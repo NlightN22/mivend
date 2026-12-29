@@ -1,6 +1,7 @@
 import type { DataSource } from 'typeorm';
 
 const tablesSql = (schema: string, counterpartyIdType: string): string => `
+    CREATE TABLE IF NOT EXISTS ${schema}partner (id serial PRIMARY KEY, "priceTypeId" int);
     CREATE TABLE IF NOT EXISTS ${schema}partner_counterparty (id serial PRIMARY KEY, "partnerId" int, "counterpartyId" ${counterpartyIdType}, "validFrom" date, "validTo" date);
     CREATE TABLE IF NOT EXISTS ${schema}staff_position (id serial PRIMARY KEY, "administratorId" varchar);
     CREATE TABLE IF NOT EXISTS ${schema}partner_owner_assignment (id serial PRIMARY KEY, "partnerId" int, "positionId" int, "validFrom" date, "validTo" date);
