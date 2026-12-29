@@ -546,7 +546,7 @@ Benefit kinds (#499): `benefitKind`, `fixedPrice`, `unmetConsequence` (from the 
 Body: `approvalType` `discount.grant`, `documentId` the grant request uuid, `documentVersion`, `initiator` the filing staff member's ERP id (a login without
 one cannot file: `UserInputError`), optional https `documentUrl` (`<MANAGER_PUBLIC_URL>/discounts`), no currency, and `discountGrant`: `number` (the registry
 number, digits only), `discountRuleId` (the `erpId` the rule gets, `portal-<uuid>`; the rule does not exist before approval), `percent` (the percent of the
-rule to be created), `validTo` (`YYYY-MM-DD`), `counterparties` (`{id: ERP id, name}` snapshot, 1..500), `justification`, optional `supersedesDiscountRuleId`
+rule to be created; the highest step for terms given as steps, #540), `validTo` (`YYYY-MM-DD`), `counterparties` (`{id: ERP id, name}` snapshot, 1..500), `justification`, optional `supersedesDiscountRuleId`
 (a renewal is a new request with a new uuid; the old rule is left as it is, as in the internal path, and expires by its own `validTo`).
 
 Answers: `not-required` creates the grant at once (the same apply code as an approval, no event); `in-progress` waits for the event. The event is

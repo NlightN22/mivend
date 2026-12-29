@@ -97,8 +97,8 @@ customer) or `customer-signed`. Marketing filings carry no level and no caps, ev
   repricing): a lost activity is given back, one that now applies is booked within its budget or taken off the order
   (the order may then get dearer). Lock order of the edit: proforma lock, order lock, budget lock, as in a repricing.
 - Discounts never add up: the largest one applies, and the card says so. There are no per-activity compatibility modes.
-- Threshold ladders: marketing activities only today. Special terms get a ladder by owner decision 2026-12-28 (#540); the
-  design is in "Ladder in special terms (design)" below and is built after the owner's review.
+- Threshold ladders: marketing activities and, by owner decision 2026-12-28 (#540), special terms ("Ladder in special
+  terms" below).
 
 ### Gift and bundle
 
@@ -233,7 +233,7 @@ benefit, the commitment goal and what happens if it is missed (the row's miss ac
 - A blank form (the same template with fill-in lines, bound to no terms) is printed from the same card.
 - Signed paper (#541): a `customer-signed` draft carries the paper the customer signed. It is a contract file of kind `signed-commitment` on the contract of the linked commitment, attached to the draft (`subjectType` `special-terms`, `subjectUuid` the request uuid) through the common signed-document rule (`required_signed_document`, seeded at start). Only a draft takes it. Sending the draft runs the control `manager.signed-document-required` at the stage `file-signed-commitment` (default `block`); a direct filing without a draft is refused for this level because it has no uuid to attach to. The approvals request carries the `signed-commitment` link to the page of the special terms, where the paper is listed and downloaded.
 
-## Ladder in special terms (design, #540)
+## Ladder in special terms (#540)
 
 Owner decision 2026-12-28, go confirmed 2026-12-29. Narrow only: the terms name a partner and counterparties (#544); a
 ladder for everybody is a marketing activity.
@@ -256,3 +256,12 @@ ladder for everybody is a marketing activity.
 - **Form.** The special terms form gets a "Steps" mode next to the flat percent, with the shared steps editor of the
   marketing form (ui-kit), both languages.
 
+Built as designed. How it is stored and read:
+
+- The filing and the draft take `ladder` (metric and steps) instead of `percent`; the server takes the top step as the
+  percent (`withTopStepPercent`), so the caps, the floor plan, the approval facts and the registry row read the highest
+  step. A flat percent together with steps, or steps for a fixed price, a final discount or a markup, is refused.
+- The registry row keeps the steps (`discount_registry_entry.ladder`, null for a flat percent); the card, the customer's
+  terms list and the form read them from there. A draft keeps unfinished steps in its own copy of the form.
+- Document templates do not describe steps for special terms (their mechanics list has no ladder for this kind); a
+  template is not extended for them in this change.
