@@ -13,7 +13,8 @@ import { useAuthStore } from '../../stores/auth';
 
 const props = defineProps<{
     subject: EconomicsSubject;
-    companyWide: boolean;
+    // Only rows filed before #544 can be company-wide.
+    companyWide?: boolean;
     markup?: boolean;
 }>();
 const { t } = useI18n();

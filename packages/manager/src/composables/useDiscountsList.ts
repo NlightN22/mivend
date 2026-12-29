@@ -37,7 +37,11 @@ export interface DiscountsListState {
 
 // Search, view, builder conditions, sort, page and page size live in the URL, so a filtered list is a link.
 // A fixed customer (an embedded list) is never in the URL; urlPrefix namespaces the keys.
-export function useDiscountsList(counterpartyId = '', urlPrefix = ''): DiscountsListState {
+export function useDiscountsList(
+    counterpartyId = '',
+    urlPrefix = '',
+    specialTermsOnly = false,
+): DiscountsListState {
     const { fromQuery, toQuery } = useUrlSyncedState(DISCOUNTS_URL_DEFAULTS, urlPrefix);
     const urlState: DiscountsUrlState = { ...DISCOUNTS_URL_DEFAULTS };
     const page = ref(1);
@@ -63,6 +67,7 @@ export function useDiscountsList(counterpartyId = '', urlPrefix = ''): Discounts
                     pageSize.value,
                     sort.value,
                     ownershipArg(ownership.value),
+                    specialTermsOnly,
                 );
             } catch (e) {
                 console.warn('[discounts] could not load the list:', e);
@@ -87,6 +92,7 @@ export function useDiscountsList(counterpartyId = '', urlPrefix = ''): Discounts
                 conditionsToDiscountsFilter(filters.value.conditions),
                 counterpartyId,
                 ownershipArg(ownership.value),
+                specialTermsOnly,
             ),
         result => {
             counts.value = result;

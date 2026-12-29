@@ -90,11 +90,14 @@ describe('special terms validation', () => {
         });
     });
 
-    it('applies to everyone only when that is said', () => {
+    it('names counterparties of a partner on submit; a company-wide option does not exist', () => {
         const form = { ...filled(), counterpartyIds: [] };
 
         expect(validateSpecialTerms(form, 'submit').counterpartyIds).toBe('customersRequired');
-        expect(validateSpecialTerms({ ...form, allCustomers: true }, 'submit')).toEqual({});
+        expect(validateSpecialTerms({ ...form, partnerId: '' }, 'submit').partnerId).toBe(
+            'partnerRequired',
+        );
+        expect('allCustomers' in blankSpecialTermsForm()).toBe(false);
     });
 
     it('asks a fixed price for an amount and products or a group, and no percent', () => {
@@ -123,9 +126,6 @@ describe('special terms validation', () => {
         const form = { ...filled(), benefitType: 'markup', percent: '10', allowsBelowFloor: true };
         expect(toGrantInput(form, null)).toMatchObject({ percent: -10, allowsBelowFloor: false });
         expect(toDraftInput(form, null).percent).toBe(-10);
-        expect(validateSpecialTerms({ ...form, allCustomers: true }, 'submit').percent).toBe(
-            'markupNamedOnly',
-        );
     });
 
     it('sends a fixed price in minor units, with the products instead of the group', () => {

@@ -13,7 +13,6 @@ export default {
         coversFacet: 'Choose a value of {facet}: without one the terms cover no product.',
         coversValue: 'The terms cover products by {facet}: {value}.',
         selectPriceType: 'Select a price type',
-        allCustomers: 'For all counterparties (company-wide)',
         partnerSearch: 'Search by partner name...',
         changePartner: 'Change',
         noPartners: 'No partners found',
@@ -73,9 +72,8 @@ export default {
             productsRequired: 'Choose products or a product group value',
             periodReversed: 'The end date is before the start date',
             periodEnded: 'The period has already ended',
-            partnerRequired: 'Pick a partner or make the terms company-wide',
+            partnerRequired: 'Pick a partner',
             customersRequired: 'Pick counterparties or confirm the terms are for all of them',
-            markupNamedOnly: 'A markup needs named counterparties',
             FIXED_PRICE_EQUALS_LIST:
                 'The fixed price equals the price in the price list, so there is nothing to approve. Change the price.',
             FIXED_PRICE_TOO_HIGH:
@@ -89,6 +87,8 @@ export default {
             PERCENT_ABOVE_CAP:
                 'The benefit is above the maximum of {cap}% for this commitment level.',
             TERM_ABOVE_MAXIMUM: 'The period is longer than the maximum of {cap} months.',
+            COUNTERPARTIES_REQUIRED:
+                'Special terms name counterparties. For all customers, use a marketing activity.',
             COMMITMENT_LEVEL_REQUIRED: 'Choose the commitment level.',
             COMMITMENT_LEVEL_NONE_WITH_LINK: 'Level "none" cannot have a commitment link.',
             COMMITMENT_LEVEL_SIGNED_NEEDS_LINK:

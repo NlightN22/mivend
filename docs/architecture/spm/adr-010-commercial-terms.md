@@ -325,3 +325,11 @@ Not verified: the decision tables in Work, the exact DTOs and navigation of the 
 A successor agreement replaces the running one from a start at least 10 working days ahead. Turnover is counted per
 version, with no carry-over. Details: `docs/rebate.md`.
 
+## Owner decisions (2026-12-29): where the wide and the narrow go
+
+- **Special terms are narrow.** A partner, then counterparties named by hand, tied to a commitment. There is no "all customers" option (#544): a company-wide discount is a marketing activity.
+- **Rebates are narrow too.** An agreement or a mass program lists chosen partners or counterparties by hand; a program never means everybody.
+- **A larger audience is a marketing activity**: it carries a budget, efficiency and a forecast. More than a handful of hand-picked clients is a marketing activity (the exact number is not decided).
+- **The registers are separate** (special terms, rebates, marketing); a marketing mechanic is a registry row that special terms must not list.
+- Work on any of these starts from the ADR and `docs/special-terms-and-marketing.md` (skill `commercial-terms-docs-first`), never from the code.
+

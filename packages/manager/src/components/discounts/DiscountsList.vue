@@ -25,7 +25,11 @@ const props = withDefaults(
 defineEmits<{ new: []; renew: [row: DiscountRow] }>();
 
 const authStore = useAuthStore();
-const list = useDiscountsList(props.counterpartyId, props.urlPrefix);
+const list = useDiscountsList(
+    props.counterpartyId,
+    props.urlPrefix,
+    props.variant === 'special-terms',
+);
 const rows = computed(() => toDiscountRows(list.items.value, list.names.value));
 
 const chips = computed<FilterChip[]>(() =>

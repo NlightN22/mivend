@@ -22,11 +22,9 @@ export interface SpecialTermsFormState {
     validFrom: string;
     validTo: string;
     justification: string;
-    // The partner the named counterparties belong to; company-wide terms have none.
+    // The partner the named counterparties belong to.
     partnerId: string;
     counterpartyIds: string[];
-    // An empty counterparty list means everybody, so it has to be said, never implied.
-    allCustomers: boolean;
     commitmentLevel: string;
     contractCommitmentId: string;
     commitmentExceptionReason: string;
@@ -102,7 +100,6 @@ export function blankSpecialTermsForm(): SpecialTermsFormState {
         justification: '',
         partnerId: '',
         counterpartyIds: [],
-        allCustomers: false,
         commitmentLevel: '',
         contractCommitmentId: '',
         commitmentExceptionReason: '',
@@ -149,14 +146,11 @@ export function validateSpecialTerms(
             errors.validTo = 'periodEnded';
         }
     }
-    if (submit && !form.allCustomers) {
+    if (submit) {
         if (!form.partnerId) errors.partnerId = 'partnerRequired';
         else if (form.counterpartyIds.length === 0) errors.counterpartyIds = 'customersRequired';
     }
     if (submit && !form.justification.trim()) errors.justification = 'required';
-    if (submit && form.benefitType === 'markup' && form.allCustomers) {
-        errors.percent = 'markupNamedOnly';
-    }
     Object.assign(errors, levelErrors(form, submit, caps));
     const broken = templateErrors(
         template.selected,

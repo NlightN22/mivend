@@ -55,7 +55,7 @@ function setup(
 describe('filing special terms evaluates the commitment check', () => {
     it('asks the check at the file-special-terms stage when there is no link', async () => {
         const { service, evaluate } = setup({ findings: [], strongestConsequence: null });
-        await service.file(ctx, input(), []);
+        await service.file(ctx, input(), ['c1']);
         expect(evaluate).toHaveBeenCalledWith(
             ctx,
             MANAGER_SUBJECT_TYPE,
@@ -64,19 +64,33 @@ describe('filing special terms evaluates the commitment check', () => {
         );
     });
 
+    it('refuses special terms without counterparties and stores nothing, marketing keeps an empty list', async () => {
+        const { service, evaluate, create } = setup({ findings: [], strongestConsequence: null });
+        await expect(service.file(ctx, input(), [])).rejects.toThrow(
+            'specialTerms.COUNTERPARTIES_REQUIRED',
+        );
+        expect(evaluate).not.toHaveBeenCalled();
+        expect(create).not.toHaveBeenCalled();
+        await service.fileRequest(ctx, input(), [], true);
+        expect(create.mock.calls[0][5]).toMatchObject({
+            requireCommitment: false,
+            requireLevel: false,
+        });
+    });
+
     it('refuses under block and stores nothing', async () => {
         const { service, create, enqueue } = setup({
             findings: [{}],
             strongestConsequence: 'block',
         });
-        await expect(service.file(ctx, input(), [])).rejects.toThrow(/commitment/);
+        await expect(service.file(ctx, input(), ['c1'])).rejects.toThrow(/commitment/);
         expect(create).not.toHaveBeenCalled();
         expect(enqueue).not.toHaveBeenCalled();
     });
 
     it('under warn asks create to require a reason', async () => {
         const { service, create } = setup({ findings: [{}], strongestConsequence: 'warn' });
-        await service.file(ctx, input(), []);
+        await service.file(ctx, input(), ['c1']);
         expect(create.mock.calls[0][5]).toEqual({
             requireOpenPeriod: true,
             requireCommitment: true,
@@ -86,7 +100,7 @@ describe('filing special terms evaluates the commitment check', () => {
 
     it('with the check off no reason is required', async () => {
         const { service, create } = setup({ findings: [], strongestConsequence: null });
-        await service.file(ctx, input(), []);
+        await service.file(ctx, input(), ['c1']);
         expect(create.mock.calls[0][5]).toEqual({
             requireOpenPeriod: true,
             requireCommitment: false,

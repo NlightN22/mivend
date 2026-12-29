@@ -160,7 +160,6 @@ export function useSpecialTermsForm() {
                 validFrom: '',
                 validTo: '',
                 allowsBelowFloor: false,
-                allCustomers: !detail.entry.counterpartyIds?.length,
             });
             await party.restore(detail.entry.partnerIds);
             await pick(detail.entry.counterpartyIds ?? []);

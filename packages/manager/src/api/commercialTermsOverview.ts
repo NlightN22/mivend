@@ -21,9 +21,14 @@ export async function countSpecialTerms(): Promise<{
     belowFloor: CountResult;
 }> {
     const [counts, below] = await Promise.all([
-        fetchDiscountViewCounts(''),
+        fetchDiscountViewCounts('', undefined, '', undefined, true),
         adminApi(DiscountRegistryPageDocument, {
-            options: { take: 0, status: 'active', filter: { belowFloor: { eq: true } } },
+            options: {
+                take: 0,
+                status: 'active',
+                filter: { belowFloor: { eq: true } },
+                excludeMarketing: true,
+            },
         }),
     ]);
     return {

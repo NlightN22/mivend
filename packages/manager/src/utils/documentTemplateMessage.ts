@@ -3,7 +3,7 @@ type Translate = (key: string, params?: Record<string, unknown>) => string;
 const CODE = /documentTemplate\.(CHOICE_REQUIRED|UNAVAILABLE|INVALID)/;
 
 const TERMS_CODE =
-    /specialTerms\.(FIXED_PRICE_EQUALS_LIST|FIXED_PRICE_TOO_HIGH|PERCENT_ABOVE_CAP|TERM_ABOVE_MAXIMUM|COMMITMENT_LEVEL_REQUIRED|COMMITMENT_LEVEL_NONE_WITH_LINK|COMMITMENT_LEVEL_SIGNED_NEEDS_LINK)(?::(\d+))?/;
+    /specialTerms\.(FIXED_PRICE_EQUALS_LIST|FIXED_PRICE_TOO_HIGH|PERCENT_ABOVE_CAP|TERM_ABOVE_MAXIMUM|COMMITMENT_LEVEL_REQUIRED|COMMITMENT_LEVEL_NONE_WITH_LINK|COMMITMENT_LEVEL_SIGNED_NEEDS_LINK|COUNTERPARTIES_REQUIRED)(?::(\d+))?/;
 
 // The server names these refusals by code; anything else is shown as it came.
 export function serverMessage(t: Translate, error: unknown, fallback: string): string {

@@ -20,7 +20,7 @@ import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryListOptions, DiscountRegistryService } from './discount-registry.service';
 import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
 import { DiscountGrantStopService } from './discount-grant-stop.service';
-import { narrowByOwnership } from './registry-ownership';
+import { narrowByOwnership, narrowToSpecialTerms } from './registry-ownership';
 
 const usesPartnerName = (filter: object | null | undefined): boolean =>
     !!filter &&
@@ -50,7 +50,7 @@ export class DiscountRegistryResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { options?: DiscountRegistryListOptions },
     ): Promise<PaginatedList<DiscountRegistryEntry>> {
-        const { priceTypeCode, ownership, ...rest } = args.options ?? {};
+        const { priceTypeCode, ownership, excludeMarketing, ...rest } = args.options ?? {};
         const hideClientNames = !seesClientNames(ctx);
         // Matching or ordering by a name would tell it just as well.
         if (hideClientNames && (rest.sort?.partnerName || usesPartnerName(rest.filter))) {
@@ -66,6 +66,7 @@ export class DiscountRegistryResolver {
             narrow: async qb => {
                 await this.partnerScope.narrow(ctx, qb, rest.filter, 'any');
                 await narrowByOwnership(this.accessScope, ctx, qb, ownership);
+                if (excludeMarketing) narrowToSpecialTerms(qb);
             },
         });
     }

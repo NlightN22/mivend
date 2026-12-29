@@ -15,3 +15,10 @@ export async function narrowByOwnership<T extends ObjectLiteral>(
     const clause = ownershipClause('"entry"."initiatorAdministratorId"', owners);
     if (clause) qb.andWhere(clause.sql, clause.params);
 }
+
+// A marketing mechanic is a registry row of its own request, but it belongs to the marketing list, not to special terms.
+export function narrowToSpecialTerms<T extends ObjectLiteral>(qb: SelectQueryBuilder<T>): void {
+    qb.andWhere(
+        `NOT EXISTS (SELECT 1 FROM "marketing_activity_mechanic" "mm" WHERE "mm"."registryEntryId" = "entry"."id")`,
+    );
+}

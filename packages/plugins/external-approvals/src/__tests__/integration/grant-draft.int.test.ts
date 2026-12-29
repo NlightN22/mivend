@@ -139,6 +139,14 @@ describe('a special terms draft', () => {
         expect(await sent()).toBe(0);
     });
 
+    it('is never sent without counterparties: special terms are not company-wide', async () => {
+        const saved = await save({ ...grantInput(ids), counterpartyIds: [] });
+
+        await expect(submit(saved.id)).rejects.toThrow('specialTerms.COUNTERPARTIES_REQUIRED');
+        expect(await request()).toMatchObject({ status: 'draft' });
+        expect(await sent()).toBe(0);
+    });
+
     it('is sent by submit as a new filing is, once, however often it is repeated', async () => {
         const saved = await save(grantInput(ids));
 

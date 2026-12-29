@@ -14,7 +14,8 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   (visible by price-type scope), marketing reads the current link and names partners only through counterparties the
   user sees. Only `partner in` under `_and` narrows by counterparty visibility; inside `_or` / `_not` it does not.
 - A named-customer grant meets the special terms policy: a commitment link or an exception reason is required
-  (`manager.special-terms-commitment-required`, default warn). A company-wide grant skips it.
+  (`manager.special-terms-commitment-required`, default warn). A marketing activity (the only way to give a discount to all customers) skips it.
+- Special terms always name counterparties (#544, owner decision): filing or sending a draft with none is refused with `specialTerms.COUNTERPARTIES_REQUIRED`, and the form has no "all customers" option. A company-wide discount is a marketing activity (scope all customers, no commitment level). The ADR boundary (owner, 2026-12-29): special terms and rebates are narrow (chosen partners and counterparties), a larger audience is a marketing activity, and the registers are separate. Rows filed before this stay as they are: they are listed, shown ("All counterparties"), stopped and read like any other.
 
 - The benefit is an additional discount, a final discount from the price list, or a fixed price per unit for chosen
   products or a product group (`docs/pricing.md` "Special terms that set a price"). Marketing activities are

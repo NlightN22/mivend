@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-    MvButton,
-    MvCheckbox,
-    MvDateRangeField,
-    MvFormField,
-    MvInput,
-    MvMultiSelect,
-} from '@mivend/ui-kit';
+import { MvButton, MvDateRangeField, MvFormField, MvInput, MvMultiSelect } from '@mivend/ui-kit';
 import { fieldId } from '../../composables/specialTermsFocus';
 import type { CounterpartyOption } from '../../api/discounts';
 import type { PartyOption } from '../../api/specialTermsParties';
@@ -49,11 +42,6 @@ const summary = computed(() => {
     if (props.partnerTotal === null) return '';
     return t('specialTerms.form.appliesToSome', { count: chosen.value, total: props.partnerTotal });
 });
-
-function setAll(value: boolean): void {
-    form.value.allCustomers = value;
-    if (value) emit('partner', null);
-}
 </script>
 
 <template>
@@ -87,14 +75,7 @@ function setAll(value: boolean): void {
         </div>
 
         <div :id="fieldId('partnerId')" class="special-terms-scope__customers">
-            <MvCheckbox
-                :model-value="form.allCustomers"
-                :label="t('specialTerms.form.allCustomers')"
-                multiline
-                @update:model-value="setAll"
-            />
             <SpecialTermsPartnerPicker
-                v-if="!form.allCustomers"
                 :partner="partner"
                 :error="message(errors.partnerId)"
                 @pick="emit('partner', $event)"
@@ -102,7 +83,7 @@ function setAll(value: boolean): void {
         </div>
 
         <div
-            v-if="!form.allCustomers && partner"
+            v-if="partner"
             class="special-terms-scope__customers"
             data-testid="special-terms-counterparties"
         >

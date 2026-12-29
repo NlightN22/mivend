@@ -4273,6 +4273,11 @@ input DiscountRegistryListOptions {
   Narrows to entries that apply to this customer: its own and the company-wide ones.
   """
   counterpartyId: ID
+
+  """
+  Leaves out the mechanics of marketing activities: special terms are listed without them.
+  """
+  excludeMarketing: Boolean
   filter: DiscountRegistryFilterParameter
 
   """

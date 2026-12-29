@@ -36,9 +36,9 @@ const lines = computed(() => {
         fixedPrice: fixed ? toMinorUnits(f.fixedPrice) : null,
         currencyCode: f.currencyCode,
     });
-    const recipients = f.allCustomers
-        ? t('specialTerms.form.allCustomers')
-        : [props.partnerName, props.customerNames.join(', ')].filter(Boolean).join(': ');
+    const recipients = [props.partnerName, props.customerNames.join(', ')]
+        .filter(Boolean)
+        .join(': ');
     const commitment = f.contractCommitmentId
         ? t('documentTemplates.summary.linked')
         : f.commitmentExceptionReason.trim();

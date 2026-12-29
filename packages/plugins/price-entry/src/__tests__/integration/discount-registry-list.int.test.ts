@@ -11,6 +11,7 @@ import {
 } from 'shared';
 
 import { DiscountRegistryService } from '../../discount-registry.service';
+import { narrowToSpecialTerms } from '../../registry-ownership';
 import {
     TestCounterparty,
     TestRegistryEntry,
@@ -71,6 +72,9 @@ beforeAll(async () => {
         mapEntity(createTestConnection(dataSource)),
         sequentialNumbering(),
     );
+    await dataSource.query(
+        `CREATE TABLE marketing_activity_mechanic (id serial primary key, "registryEntryId" int NOT NULL)`,
+    );
     await seed('1000000001', WHOLESALE, 'materialized', days(90), 5, 'Customer One', ['cust-1']);
     await seed('1000000002', WHOLESALE, 'materialized', days(5), 10, 'Customer Two', ['cust-2']);
     await seed('1000000003', RETAIL, 'materialized', days(-3), 15, null);
@@ -90,6 +94,24 @@ afterAll(async () => {
 const ALLOWED = [WHOLESALE, RETAIL];
 
 describe('DiscountRegistryService list (integration, real Postgres)', () => {
+    it('leaves a marketing mechanic out of the special terms list only when asked', async () => {
+        const [mechanic] = await dataSource
+            .getRepository(TestRegistryEntry)
+            .find({ where: { number: '1000000002' } });
+        await dataSource.query(
+            `INSERT INTO marketing_activity_mechanic ("registryEntryId") VALUES ($1)`,
+            [mechanic.id],
+        );
+        const narrowed = await numbers({
+            allowedPriceTypeCodes: ALLOWED,
+            narrow: async qb => narrowToSpecialTerms(qb),
+        });
+        expect(narrowed).not.toContain('1000000002');
+        expect(narrowed).toContain('1000000001');
+        expect(await numbers({ allowedPriceTypeCodes: ALLOWED })).toContain('1000000002');
+        await dataSource.query(`DELETE FROM marketing_activity_mechanic`);
+    });
+
     it('shows only the allowed price types, in rows and in the count', async () => {
         const result = await service.findAllPaginated(ctx, { allowedPriceTypeCodes: ALLOWED });
         expect(result.totalItems).toBe(5);

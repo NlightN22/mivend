@@ -72,6 +72,8 @@ export const discountRegistrySchema = gql`
     input DiscountRegistryListOptions {
         "mine (initiated by the caller), team (with every subordinate) or all; it only narrows."
         ownership: String
+        "Leaves out the mechanics of marketing activities: special terms are listed without them."
+        excludeMarketing: Boolean
         take: Int
         skip: Int
         priceTypeCode: String

@@ -50,7 +50,7 @@ export interface PreparedGrant {
     needsFloorApproval: boolean;
 }
 
-// Files a grant in the approvals service (no counterparties means company-wide): the request row, its registry entry and the outbox row commit together.
+// Files a grant in the approvals service (special terms name counterparties, a marketing activity may cover everyone): the request row, its registry entry and the outbox row commit together.
 @Injectable()
 export class DiscountGrantWorkRequestService {
     constructor(
@@ -115,6 +115,9 @@ export class DiscountGrantWorkRequestService {
         counterpartyIds: string[],
         commitmentFree: boolean,
     ): Promise<SpecialTermsRules> {
+        if (!commitmentFree && counterpartyIds.length === 0) {
+            throw new UserInputError('specialTerms.COUNTERPARTIES_REQUIRED');
+        }
         const skipped = commitmentFree && counterpartyIds.length === 0;
         return {
             requireOpenPeriod: true,

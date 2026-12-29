@@ -21,6 +21,7 @@ export interface DiscountRegistryListOptions {
     skip?: number;
     search?: string;
     ownership?: string;
+    excludeMarketing?: boolean;
     priceTypeCode?: string;
     counterpartyId?: string;
     // Set by the resolver from PriceTypeAccessService and the session; never client arguments.
