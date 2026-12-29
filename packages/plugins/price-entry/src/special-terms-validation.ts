@@ -1,7 +1,10 @@
 import { UserInputError } from '@vendure/core';
 import { COMMITMENT_LEVELS } from 'shared';
 
-import { assertBenefitPercent, benefitTypeOf } from './discount-benefit';
+import { MAX_LADDER_STEPS } from '@mivend/plugin-rebate';
+
+import { assertBenefitPercent, benefitTypeOf, DEFAULT_BENEFIT } from './discount-benefit';
+import { validateMechanic } from './marketing-activity-validate';
 import { COMMITMENT_MISS_ACTIONS } from './discount-grant.types';
 import type { DiscountGrantDraftInput, DiscountGrantInput } from './discount-grant.types';
 
@@ -17,6 +20,24 @@ export interface SpecialTermsRules {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const LADDER_NEEDS_DISCOUNT = 'Only a discount can have a weight or amount threshold';
+
+// Terms with steps carry the top step as their percent (a copy of it is tolerated), so every check reads the highest step.
+export function withTopStepPercent(input: DiscountGrantInput): DiscountGrantInput {
+    if (!input.ladder) return input;
+    if (benefitTypeOf(input) !== DEFAULT_BENEFIT) throw new UserInputError(LADDER_NEEDS_DISCOUNT);
+    const { percent, ladder } = validateMechanic(null, input.ladder);
+    if (input.percent && input.percent !== percent) {
+        throw new UserInputError('Give either a discount percent or threshold steps, not both');
+    }
+    return { ...input, percent, ladder };
+}
+
+export function topStepPercent(ladder: DiscountGrantDraftInput['ladder']): number | null {
+    const steps = ladder?.steps ?? [];
+    return steps.length > 0 ? Math.max(...steps.map(step => step.percent ?? 0)) : null;
+}
 
 export function validateSpecialTerms(
     input: DiscountGrantInput,
@@ -87,6 +108,7 @@ function assertTexts(input: DiscountGrantDraftInput): void {
 // A draft may be incomplete but never holds a value that could not be sent.
 export function validateDraft(input: DiscountGrantDraftInput): void {
     const type = benefitTypeOf(input);
+    if (input.ladder) assertDraftLadder(input);
     if (input.percent != null && type !== 'fixed-price') {
         assertBenefitPercent(type, input.percent);
     }
@@ -99,4 +121,16 @@ export function validateDraft(input: DiscountGrantDraftInput): void {
         throw new UserInputError('The period ends before it starts');
     }
     assertTexts(input);
+}
+
+// Steps may be unfinished in a draft; what could never be sent is refused.
+function assertDraftLadder(input: DiscountGrantDraftInput): void {
+    if (benefitTypeOf(input) !== DEFAULT_BENEFIT) throw new UserInputError(LADDER_NEEDS_DISCOUNT);
+    if (input.percent) {
+        throw new UserInputError('Give either a discount percent or threshold steps, not both');
+    }
+    const { metric, steps } = input.ladder!;
+    if ((metric !== 'weight' && metric !== 'amount') || steps.length > MAX_LADDER_STEPS) {
+        throw new UserInputError('ladder.INVALID METRIC,STEP_COUNT');
+    }
 }

@@ -2,6 +2,7 @@ import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import type { SelectQueryBuilder } from 'typeorm';
 import type { ID } from '@vendure/common/lib/shared-types';
 import type { CommitmentLevel } from 'shared';
+import type { LadderScale } from '@mivend/plugin-rebate';
 import type { BenefitType } from './discount-benefit';
 import type { CommitmentMissAction } from './discount-grant.types';
 import type { DocumentTemplateRef } from './document-template-values';
@@ -45,6 +46,7 @@ export interface DiscountRegistryEntryInput {
     facetCode: string | null;
     facetValueCode: string | null;
     percent: number | null;
+    ladder?: LadderScale | null;
     benefitType?: BenefitType;
     fixedPrice?: number | null;
     currencyCode?: string | null;

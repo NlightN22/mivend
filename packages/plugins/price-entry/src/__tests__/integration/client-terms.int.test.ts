@@ -136,6 +136,25 @@ afterAll(async () => {
 });
 
 describe('myCommercialTerms', () => {
+    it('gives the steps of special terms given as a ladder, and none for a flat percent', async () => {
+        const ladder = {
+            metric: 'weight',
+            steps: [
+                { threshold: 100, percent: 3 },
+                { threshold: 500, percent: 7 },
+            ],
+        };
+        await term({ title: 'Stepped', counterpartyIds: ['10'], ladder });
+        await term({ title: 'Flat', counterpartyIds: ['10'] });
+        const { items } = await terms.list(ME);
+        expect(items.find(i => i.title === 'Stepped')).toMatchObject({ percent: 7, ladder });
+        expect(items.find(i => i.title === 'Flat')?.ladder).toBeNull();
+        expect((await terms.list(NEIGHBOUR)).items).toEqual([]);
+        await dataSource.query(
+            `DELETE FROM discount_registry_entry WHERE title IN ('Stepped', 'Flat')`,
+        );
+    });
+
     it('shows only published settled terms naming the caller own counterparty, with exactly the client fields', async () => {
         const own = await term({
             title: 'Spring',

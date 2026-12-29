@@ -34,7 +34,8 @@ export const SHOWN = `e."publishedToClient" AND e."status" = 'materialized' AND 
 
 // A marketing activity keeps its own published flag; its registry row is never listed as special terms, and an all-customers activity shows only to its own price type (none known: hidden).
 const TERMS_CTE = `terms AS (
-    SELECT e."uuid", 'special-terms' AS "kind", e."number", e."title", e."percent", e."validFrom", e."validTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode", e."grantRequestId", '[]'::jsonb AS "mechanics"
+    SELECT e."uuid", 'special-terms' AS "kind", e."number", e."title", e."percent", e."validFrom", e."validTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode", e."grantRequestId",
+           CASE WHEN e."ladder" IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(jsonb_build_object('type', 'volume-threshold') || e."ladder") END AS "mechanics"
       FROM discount_registry_entry e
      WHERE ${SHOWN} AND ${OWN_COUNTERPARTY}
        AND NOT EXISTS (SELECT 1 FROM marketing_activity_mechanic l WHERE l."registryEntryId" = e."id")

@@ -8,6 +8,7 @@ import type {
 } from './discount-grant-work-request.service';
 import type { DiscountGrantDraftInput, DiscountGrantInput } from './discount-grant.types';
 import type { DiscountRegistryEntryInput } from './discount-registry.service';
+import { topStepPercent } from './special-terms-validation';
 
 export interface DraftValues {
     commitment: ResolvedCommitment | null;
@@ -53,7 +54,11 @@ export function draftEntryFields(
         priceTypeCode: input.priceTypeCode || null,
         facetCode: input.facetCode || null,
         facetValueCode: input.facetValueCode || null,
-        percent: benefitTypeOf(input) === 'fixed-price' ? null : (input.percent ?? null),
+        percent:
+            benefitTypeOf(input) === 'fixed-price'
+                ? null
+                : (input.percent ?? topStepPercent(input.ladder)),
+        ladder: input.ladder ?? null,
         benefitType: benefitTypeOf(input),
         fixedPrice: input.fixedPrice ?? null,
         currencyCode: input.currencyCode || null,
@@ -82,6 +87,7 @@ export function submittedInput(draft: DiscountGrantDraftInput): DiscountGrantInp
         ...draft,
         priceTypeCode: draft.priceTypeCode ?? '',
         percent: draft.percent ?? 0,
+        ladder: draft.ladder ?? null,
         validFrom: draft.validFrom ?? '',
         validTo: draft.validTo ?? '',
         justification: draft.justification ?? '',

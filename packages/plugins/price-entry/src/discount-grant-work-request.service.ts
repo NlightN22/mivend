@@ -25,7 +25,11 @@ import { assertNamedParties } from './grant-party-check';
 import { GrantRequestPort } from './grant-request.port';
 import type { SpecialTermsFilingParams } from './special-terms-commitment.check';
 import { SpecialTermsCapService } from './special-terms-cap.service';
-import { type SpecialTermsRules, validateSpecialTerms } from './special-terms-validation';
+import {
+    type SpecialTermsRules,
+    validateSpecialTerms,
+    withTopStepPercent,
+} from './special-terms-validation';
 
 export const MAX_GRANT_COUNTERPARTIES = 500;
 const COMMITMENT_REFUSED =
@@ -154,10 +158,11 @@ export class DiscountGrantWorkRequestService {
 
     async prepare(
         ctx: RequestContext,
-        input: DiscountGrantInput,
+        requested: DiscountGrantInput,
         counterpartyIds: string[],
         rules: SpecialTermsRules,
     ): Promise<PreparedGrant> {
+        const input = withTopStepPercent(requested);
         const ids = [...new Set(counterpartyIds)];
         validateSpecialTerms(input, rules);
         assertBenefit(input, () => ctx.channel.defaultCurrencyCode, true);
@@ -222,7 +227,8 @@ export class DiscountGrantWorkRequestService {
             priceTypeCode: input.priceTypeCode,
             facetCode: input.facetCode ?? null,
             facetValueCode: input.facetValueCode ?? null,
-            percent: benefitTypeOf(input) === 'fixed-price' ? null : input.percent,
+            percent: benefitTypeOf(input) === 'fixed-price' ? null : payload.percent,
+            ladder: payload.ladder ?? null,
             benefitType: benefitTypeOf(input),
             fixedPrice: input.fixedPrice ?? null,
             currencyCode: input.currencyCode ?? null,

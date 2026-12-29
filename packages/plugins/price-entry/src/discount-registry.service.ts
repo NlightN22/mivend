@@ -90,6 +90,7 @@ export class DiscountRegistryService {
             facetCode: input.facetCode,
             facetValueCode: input.facetValueCode,
             percent: input.percent,
+            ladder: input.ladder ?? null,
             benefitType: input.benefitType ?? DEFAULT_BENEFIT,
             fixedPrice: input.fixedPrice ?? null,
             currencyCode: input.currencyCode ?? null,

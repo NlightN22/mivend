@@ -11,6 +11,7 @@ import { benefitTypeOf } from './discount-benefit';
 import type { DiscountGrantDraftInput, DiscountGrantInput } from './discount-grant.types';
 import { SPECIAL_TERMS_CAP_CHECK_CODE } from './special-terms-cap.check';
 import type { SpecialTermsCapParams } from './special-terms-cap.check';
+import { topStepPercent } from './special-terms-validation';
 import { SpecialTermsLimitService } from './special-terms-limit.service';
 
 // The client reads the number after the colon (`specialTerms.PERCENT_ABOVE_CAP:5`) and says it in its own language.
@@ -34,7 +35,10 @@ export class SpecialTermsCapService {
     ): Promise<void> {
         await this.assertWithinCaps(ctx, {
             commitmentLevel: input.commitmentLevel,
-            percent: benefitTypeOf(input) === 'fixed-price' ? null : input.percent,
+            percent:
+                benefitTypeOf(input) === 'fixed-price'
+                    ? null
+                    : (input.percent ?? topStepPercent(input.ladder)),
             validFrom: input.validFrom,
             validTo: input.validTo,
         });

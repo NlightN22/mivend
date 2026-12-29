@@ -19,6 +19,8 @@ export const discountRegistrySchema = gql`
         facetCode: String
         facetValueCode: String
         percent: Int
+        "The threshold steps of terms given as a ladder; null for a flat percent."
+        ladder: LadderScale
         "additional-discount | final-discount (from the list price) | fixed-price (per unit)"
         benefitType: String!
         "Minor units per unit, for a fixed price."

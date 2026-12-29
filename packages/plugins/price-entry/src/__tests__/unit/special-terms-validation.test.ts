@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DiscountGrantInput } from '../../discount-grant.types';
-import { validateSpecialTerms } from '../../special-terms-validation';
+import {
+    topStepPercent,
+    validateDraft,
+    validateSpecialTerms,
+    withTopStepPercent,
+} from '../../special-terms-validation';
 
 const NOW = new Date('2026-12-12T10:00:00Z');
 const OPEN = { requireOpenPeriod: true, requireCommitment: false, requireLevel: false };
@@ -132,5 +137,91 @@ describe('validateSpecialTerms', () => {
                 ),
             ).not.toThrow();
         });
+    });
+});
+
+const LADDER = {
+    metric: 'weight',
+    steps: [
+        { threshold: 100, percent: 3 },
+        { threshold: 500, percent: 7 },
+    ],
+};
+
+describe('special terms with threshold steps', () => {
+    it('takes the top step as the percent, treating a form zero as no percent', () => {
+        for (const percent of [undefined, 0]) {
+            const resolved = withTopStepPercent(
+                input({ percent: percent as never, ladder: LADDER }),
+            );
+            expect(resolved).toMatchObject({ percent: 7, ladder: LADDER });
+            expect(() => validateSpecialTerms(resolved, OPEN, NOW)).not.toThrow();
+        }
+    });
+
+    it('leaves terms without steps untouched', () => {
+        const plain = input();
+        expect(withTopStepPercent(plain)).toBe(plain);
+    });
+
+    it('tolerates a percent that is a copy of the top step, as a marketing mechanic sends it', () => {
+        expect(withTopStepPercent(input({ percent: 7, ladder: LADDER }))).toMatchObject({
+            percent: 7,
+        });
+    });
+
+    it('refuses steps together with another flat percent', () => {
+        expect(() => withTopStepPercent(input({ percent: 5, ladder: LADDER }))).toThrow(/not both/);
+    });
+
+    it.each(['fixed-price', 'final-discount', 'markup'] as const)(
+        'refuses steps for %s',
+        benefitType => {
+            expect(() =>
+                withTopStepPercent(input({ benefitType, percent: 0, ladder: LADDER })),
+            ).toThrow(/Only a discount/);
+        },
+    );
+
+    it.each([
+        [
+            'steps that do not rise',
+            [
+                { threshold: 100, percent: 5 },
+                { threshold: 200, percent: 5 },
+            ],
+            'PERCENT',
+        ],
+        [
+            'thresholds that do not rise',
+            [
+                { threshold: 100, percent: 3 },
+                { threshold: 100, percent: 5 },
+            ],
+            'THRESHOLD',
+        ],
+        ['a percent above 100', [{ threshold: 100, percent: 101 }], 'PERCENT'],
+        ['no steps', [], 'STEP_COUNT'],
+    ])('names the issue of %s', (_name, steps, issue) => {
+        expect(() =>
+            withTopStepPercent(input({ percent: 0, ladder: { metric: 'weight', steps } })),
+        ).toThrow(`ladder.INVALID ${issue}`);
+    });
+
+    it('reads the highest step of a draft scale, and none while it is empty', () => {
+        expect(topStepPercent(LADDER as never)).toBe(7);
+        expect(topStepPercent({ metric: 'weight', steps: [] })).toBeNull();
+        expect(topStepPercent(null)).toBeNull();
+    });
+
+    it('lets a draft keep unfinished steps but refuses what could never be sent', () => {
+        expect(() =>
+            validateDraft({ ladder: { metric: 'weight', steps: [{ threshold: 0, percent: 0 }] } }),
+        ).not.toThrow();
+        expect(() => validateDraft({ percent: 5, ladder: LADDER })).toThrow(/not both/);
+        expect(() => validateDraft({ benefitType: 'fixed-price', ladder: LADDER })).toThrow(
+            /Only a discount/,
+        );
+        expect(() => validateDraft({ ladder: { metric: 'volume', steps: [] } })).toThrow(/METRIC/);
     });
 });

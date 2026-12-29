@@ -2,6 +2,7 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import type { CommitmentLevel } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
+import type { LadderScale } from '@mivend/plugin-rebate';
 
 import type { BenefitType } from './discount-benefit';
 import type { CommitmentMissAction } from './discount-grant.types';
@@ -67,6 +68,10 @@ export class DiscountRegistryEntry extends UuidEntity {
 
     @Column({ type: 'int', nullable: true })
     fixedPrice!: number | null;
+
+    // The threshold steps of terms given as a ladder; `percent` is then the top step's.
+    @Column({ type: 'jsonb', nullable: true })
+    ladder!: LadderScale | null;
 
     @Column({ type: 'varchar', length: 3, nullable: true })
     currencyCode!: string | null;

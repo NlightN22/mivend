@@ -4092,6 +4092,11 @@ input DiscountGrantDraftInput {
   fixedPrice: Int
   justification: String
 
+  """
+  Threshold steps instead of a flat percent; the percent is then the top step's.
+  """
+  ladder: LadderScaleInput
+
   """The chosen partner; named counterparties must be linked to it today."""
   partnerId: ID
   percent: Int
@@ -4170,6 +4175,11 @@ input DiscountGrantInput {
   """Minor units per unit, for a fixed price."""
   fixedPrice: Int
   justification: String!
+
+  """
+  Threshold steps instead of a flat percent; the percent is then the top step's.
+  """
+  ladder: LadderScaleInput
   minAmount: Int
   minWeightKg: Float
 
@@ -4247,6 +4257,11 @@ type DiscountRegistryEntry {
   initiatorAdministratorId: String
   initiatorName: String
   justification: String
+
+  """
+  The threshold steps of terms given as a ladder; null for a flat percent.
+  """
+  ladder: LadderScale
 
   """
   Human-facing business number, taken when the request is filed; the grant it becomes keeps it.

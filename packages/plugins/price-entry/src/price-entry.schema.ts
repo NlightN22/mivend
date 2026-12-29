@@ -111,6 +111,8 @@ export const adminApiSchema: DocumentNode = gql`
         facetCode: String
         facetValueCode: String
         percent: Int
+        "Threshold steps instead of a flat percent; the percent is then the top step's."
+        ladder: LadderScaleInput
         validFrom: DateTime
         validTo: DateTime
         justification: String
@@ -143,6 +145,8 @@ export const adminApiSchema: DocumentNode = gql`
         facetValueCode: String
         "Required unless the benefit is a fixed price."
         percent: Int
+        "Threshold steps instead of a flat percent; the percent is then the top step's."
+        ladder: LadderScaleInput
         validFrom: DateTime!
         validTo: DateTime!
         minWeightKg: Float

@@ -185,7 +185,16 @@ export class DiscountGrantDraftService {
             });
             await this.connection.getRepository(tx, DiscountGrantRequest).save(row);
             const entry = await this.registry.updateFromRequest(tx, row.id, {
-                ...draftEntryFields(row, input, { commitment: prepared.commitment }, actor),
+                ...draftEntryFields(
+                    row,
+                    {
+                        ...input,
+                        percent: prepared.payload.percent,
+                        ladder: prepared.payload.ladder,
+                    },
+                    { commitment: prepared.commitment },
+                    actor,
+                ),
                 status: 'pending',
                 counterpartyIds: prepared.ids,
             });

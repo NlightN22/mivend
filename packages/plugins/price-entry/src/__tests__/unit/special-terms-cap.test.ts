@@ -139,3 +139,26 @@ describe('SpecialTermsCapService', () => {
         ).resolves.toBeUndefined();
     });
 });
+
+describe('SpecialTermsCapService with steps', () => {
+    it('judges a draft by its highest step', async () => {
+        const steps = [
+            { threshold: 100, percent: 3 },
+            { threshold: 500, percent: 6 },
+        ];
+        const draft = {
+            commitmentLevel: 'none' as const,
+            ...period,
+            ladder: { metric: 'weight', steps },
+        };
+        await expect(service('block').assertDraftWithinCaps(ctx, draft)).rejects.toThrow(
+            'specialTerms.PERCENT_ABOVE_CAP:5',
+        );
+        await expect(
+            service('block').assertDraftWithinCaps(ctx, {
+                ...draft,
+                ladder: { metric: 'weight', steps: steps.slice(0, 1) },
+            }),
+        ).resolves.toBeUndefined();
+    });
+});
