@@ -11,6 +11,7 @@ const KEYS: Record<string, string> = {
     'mixed currencies': 'mixedCurrencies',
     'fact request too large': 'requestTooLarge',
     'analytics unavailable': 'analyticsUnavailable',
+    'no partners below': 'noPartnersBelow',
     'sales basis only': 'salesBasisOnly',
     'other currency': 'otherCurrency',
     'no cost': 'noCost',

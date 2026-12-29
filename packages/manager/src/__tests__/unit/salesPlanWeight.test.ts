@@ -18,6 +18,13 @@ describe('weight amounts', () => {
         expect(parseKilograms('')).toBeNull();
     });
 
+    it('reads a lone separator by the locale: the group mark is thousands, else decimal', () => {
+        expect(parseKilograms('1,234', ',')).toBe(1_234_000);
+        expect(parseKilograms('1.234', ',')).toBe(1234);
+        expect(parseKilograms('1,234', '\u00a0')).toBe(1234);
+        expect(parseKilograms('1,5', ',')).toBe(1500);
+    });
+
     it('shows grams as kilograms and round-trips through the input text', () => {
         expect(formatKilograms(1500)).toMatch(/^1[.,\s\u00a0]?5$/);
         expect(parseKilograms(gramsToInputText(1234567))).toBe(1234567);

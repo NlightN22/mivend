@@ -96,6 +96,16 @@ describe('weight fact', () => {
         });
     });
 
+    it('says no partners below for a line with no partner line under it, not an outage', async () => {
+        const { svc } = service();
+        const outcomes = await svc.read(
+            {} as never,
+            { version: version(), plan: plan(), code: 'kg', lines: LINES.slice(0, 2) },
+            { calls: 0 },
+        );
+        expect(outcomes(2)).toMatchObject({ fact: null, reason: 'no partners below' });
+    });
+
     it('has a fact on the sales basis of a territory plan only', async () => {
         expect((await run(service().svc, version('orders')))(4).reason).toBe('sales basis only');
         expect((await run(service().svc, version(), plan(null)))(4).reason).toBe(

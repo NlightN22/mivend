@@ -141,7 +141,7 @@ export class WeightFactService {
             );
             return lineId => ({
                 fact: fact.get(lineId) ?? null,
-                reason: fact.get(lineId) == null ? 'analytics unavailable' : null,
+                reason: fact.get(lineId) == null ? 'no partners below' : null,
                 outside: null,
                 linesWithoutWeight: withoutWeight,
             });

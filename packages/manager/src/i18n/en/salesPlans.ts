@@ -226,6 +226,7 @@ export default {
                 'No fact: the lines of this KPI are in different currencies, so they are not added.',
             requestTooLarge:
                 'No fact: the request is too large for the analytics service. Narrow the KPI slices.',
+            noPartnersBelow: 'No fact: this line has no partners below it.',
             analyticsUnavailable: 'No fact: the analytics service did not answer. Try again later.',
             salesBasisOnly:
                 'No fact: this figure (gross profit, weight) needs a plan on the sales basis.',
