@@ -1192,3 +1192,14 @@ intent (`docs/contract-ownership.md`, "Initial limits" and "Divergence rule"). A
 positive limit on its counterparties' credit contracts gets one by a one-off tool, with no approval and with a journal row;
 a later ERP change of the amount or days is restored by the `contract-limit-reconcile` worker (off until
 `LIMIT_RECONCILE_ENABLED=true`), and a partner below the sum of its counterparties is raised to cover them.
+
+### Payment term gaps worklist (#543)
+
+The manager portal tab "Payment term gaps" on the data quality page (`/partners/defects?tab=credit-terms`, query
+`creditTermGaps`) lists, for live active partners with `creditLimitAmount` above zero, the active credit contracts
+(`limitContractSql`) of their open counterparties that break the cap order partner >= counterparty >= contract for days:
+`days-empty` (contract days empty or 0), `main-over-counterparty` (main contract days above
+`Counterparty.paymentDelayDays`), `days-over-partner` (contract days above `Partner.creditTermDays`, none when the partner
+has no term) and `no-distribution` (one row per partner when no contract of its counterparties carries a limit or days).
+The rules are `partner-credit-term-gap-rules.ts` with the SQL twin in `partner-credit-term-gap-sql.ts`; the list can be
+exported as CSV from the filtered pages (at most 2000 rows). Rights and scope: `docs/access-control.md`.

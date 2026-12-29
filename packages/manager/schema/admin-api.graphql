@@ -3061,6 +3061,58 @@ input CreditTermExtensionSortParameter {
   status: SortOrder
 }
 
+"""
+One gap in the credit terms of a partner that has a limit: days-empty, main-over-counterparty, days-over-partner or no-distribution (one per partner, without a contract).
+"""
+type CreditTermGap {
+  """Deferral days of the contract."""
+  contractDays: Int
+  contractId: ID
+  contractNumber: String
+
+  """Deferral days of the counterparty."""
+  counterpartyDays: Int
+  counterpartyId: ID
+  counterpartyName: String
+  gapCode: String!
+  id: ID!
+
+  """Deferral days of the partner; null when it has none."""
+  partnerDays: Int
+  partnerId: ID!
+  partnerName: String!
+  partnerNumber: String!
+  responsibleId: ID
+
+  """Empty when the partner has no responsible manager."""
+  responsibleName: String!
+}
+
+input CreditTermGapFilterParameter {
+  _and: [CreditTermGapFilterParameter!]
+  _or: [CreditTermGapFilterParameter!]
+  contractDays: NumberOperators
+  gapCode: StringOperators
+
+  """contains matches the partner name or number"""
+  name: StringOperators
+  partnerId: StringOperators
+  partnerNumber: StringOperators
+  responsibleId: StringOperators
+}
+
+type CreditTermGapList {
+  items: [CreditTermGap!]!
+  totalItems: Int!
+}
+
+input CreditTermGapSort {
+  contractDays: SortOrder
+  gapCode: SortOrder
+  name: SortOrder
+  partnerNumber: SortOrder
+}
+
 type CreditTermLimit {
   maxAmount: Int
   maxExtraDays: Int!
@@ -14290,6 +14342,11 @@ type Query {
   Payment term extension requests of a counterparty the caller can see, newest first
   """
   creditTermExtensionRequests(counterpartyErpId: String!): [CreditTermExtensionRequest!]!
+
+  """
+  Gaps in the credit terms of partners with a limit above zero, over their open counterparties' active credit contracts, inside the caller's scope (ReadPartners and ReadCounterpartyCredit), at most 50 per page, ordered by partner name unless sorted.
+  """
+  creditTermGaps(filter: CreditTermGapFilterParameter, skip: Int, sort: CreditTermGapSort, take: Int): CreditTermGapList!
   creditTermLimit(roleCode: String!): CreditTermLimit
 
   """

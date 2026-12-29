@@ -130,6 +130,9 @@ import { PartnerPortalUsersWorklistService } from './partner-portal-users-workli
 import { PartnerSimilarNamesWorklistService } from './partner-similar-names-worklist.service';
 import { PartnerUnmanagedWorklistService } from './partner-unmanaged-worklist.service';
 import { partnerDefectWorklistsApiExtensions } from './api/partner-defect-worklists.schema';
+import { PartnerCreditTermGapResolver } from './partner-credit-term-gap.resolver';
+import { PartnerCreditTermGapWorklistService } from './partner-credit-term-gap-worklist.service';
+import { partnerCreditTermGapApiExtensions } from './api/partner-credit-term-gap.schema';
 import { PartnerNotReadyWorklistResolver } from './partner-not-ready-worklist.resolver';
 import { PartnerNotReadyWorklistService } from './partner-not-ready-worklist.service';
 import { partnerNotReadyWorklistApiExtensions } from './api/partner-not-ready-worklist.schema';
@@ -199,6 +202,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerTaxIdOverlapService,
         PartnerTaxIdWorklistService,
         PartnerNotReadyWorklistService,
+        PartnerCreditTermGapWorklistService,
         PartnerUnmanagedWorklistService,
         PartnerSimilarNamesWorklistService,
         PartnerPortalUsersWorklistService,
@@ -310,6 +314,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerSitesApiExtensions,
             partnerTaxIdWorklistApiExtensions,
             partnerNotReadyWorklistApiExtensions,
+            partnerCreditTermGapApiExtensions,
             partnerDefectWorklistsApiExtensions,
             partnerPortalUsersApiExtensions,
             partnerSyncSettingsApiExtensions,
@@ -330,6 +335,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerSiteResolver,
             PartnerTaxIdWorklistResolver,
             PartnerNotReadyWorklistResolver,
+            PartnerCreditTermGapResolver,
             PartnerSyncSettingsResolver,
             PartnerDefectWorklistsResolver,
             PartnerCommitmentSummaryResolver,
