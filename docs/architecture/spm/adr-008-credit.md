@@ -40,6 +40,15 @@ Status: decided 2026-12-16 by delegation from the owner; it matches the current 
 10. Audit. Partner credit-change approvals and `credit-init` batches write partner structure log rows with the old and new figures (`partner-credit-apply.service.ts`, `partner-credit-recompute.service.ts`). Each placement stores `placement` metadata on the payment (route, `countsAgainstLimit`, case) and the public flags `creditLimitExceeded` and `creditOverdue`.
 11. Levels. At an order only the counterparty pool is checked (balance + open orders + this order against `creditLimit`; the contract check is `undetermined` for individually controlled contracts, #151). Partner >= counterparty >= contract caps are enforced on limit-change requests (`partners/src/limit-change/contract-limit-caps.ts`), not on orders. Decision: the partner total limit is the cap on the sum of counterparty exposures across the partner.
 
+### Partner-level amount check at an order (#542, owner 2026-12-28 and 2026-12-29)
+
+Decided, no open points: the amount is controlled at the partner, the term stays per contract and counterparty (overdue rule unchanged).
+
+- A partner with a limit (greater than zero): exposure is the sum over all its counterparties of the composition in item 1 (same currency), compared with the partner limit. Absence versus zero stays as item 5: an empty partner limit means no partner cap and the counterparty pool decides; an explicit zero means no credit.
+- Overpayment of one counterparty (a negative `creditBalance`) counts as 0 in the partner sum, so it never opens room for another counterparty.
+- A counterparty figure that cannot be read falls back to the existing counterparty pool check of item 11 (never unlimited).
+- The partner Finance tab and the order card show the figure the check uses (limit, used, available, deciding level). Approval facts stay additive. Placement takes a partner lock ordered before `credit-exposure:<counterpartyId>` (docs/concurrency.md).
+
 ### Gaps (code differs from the decision or is silent)
 
 - Partner level is not checked at order placement: nothing sums exposure over the partner's counterparties against the partner limit (`credit-placement.service.ts`, `deferred-credit-assessment.service.ts` read the counterparty only). The partner Finance tab has no exposure figure from this composition.
