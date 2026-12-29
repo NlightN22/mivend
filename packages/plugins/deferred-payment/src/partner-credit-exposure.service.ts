@@ -18,13 +18,33 @@ export class PartnerCreditExposureService {
     ) {}
 
     async limitFor(ctx: RequestContext, counterpartyId: ID): Promise<PartnerCreditLimit | null> {
-        const [row] = await ctxQuery<Array<{ partnerId: number; limit: string | null }>>(
-            this.connection,
+        return this.readLimit(
             ctx,
             `SELECT p.id AS "partnerId", p."creditLimitAmount" AS "limit"
                FROM partner_counterparty l JOIN partner p ON p.id = l."partnerId"
               WHERE l."counterpartyId" = $1 AND l."validTo" IS NULL LIMIT 1`,
-            [counterpartyId],
+            counterpartyId,
+        );
+    }
+
+    limitOfPartner(ctx: RequestContext, partnerId: number): Promise<PartnerCreditLimit | null> {
+        return this.readLimit(
+            ctx,
+            `SELECT p.id AS "partnerId", p."creditLimitAmount" AS "limit" FROM partner p WHERE p.id = $1`,
+            partnerId,
+        );
+    }
+
+    private async readLimit(
+        ctx: RequestContext,
+        sql: string,
+        id: ID,
+    ): Promise<PartnerCreditLimit | null> {
+        const [row] = await ctxQuery<Array<{ partnerId: number; limit: string | null }>>(
+            this.connection,
+            ctx,
+            sql,
+            [id],
         );
         if (!row) return null;
         const limitRubles = Number(row.limit ?? 0);

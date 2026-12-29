@@ -64,6 +64,54 @@ describe('partner-level amount check at an order (real Postgres)', () => {
     });
 });
 
+describe('credit summary for the cards equals what the check uses', () => {
+    it('shows the partner level sum, balances and open orders, as the check does', async () => {
+        const { a, b } = await twoBuyers('100000', 20_000, 30_000);
+        await h.addOrder(b, 10_000);
+        const summary = await h.summaries.forCounterparty(h.ctx, {
+            id: a.counterpartyId,
+            creditLimit: 500_000,
+            creditBalance: 20_000,
+            paymentDelayDays: 14,
+        });
+        expect(summary).toEqual({
+            level: 'partner',
+            hasCredit: true,
+            limit: 100_000,
+            used: 60_000,
+            available: 40_000,
+        });
+        const [row] = await h.run(`SELECT "partnerId" FROM partner_counterparty LIMIT 1`);
+        expect(await h.summaries.forPartner(h.ctx, Number(row.partnerId))).toEqual(summary);
+    });
+
+    it('shows no credit for an empty partner limit and the pool for a lone counterparty', async () => {
+        const { a } = await twoBuyers(null);
+        const empty = await h.summaries.forCounterparty(h.ctx, {
+            id: a.counterpartyId,
+            creditLimit: 500_000,
+            creditBalance: 0,
+            paymentDelayDays: 14,
+        });
+        expect(empty).toMatchObject({ level: 'partner', hasCredit: false, limit: 0 });
+        const solo = await h.addBuyer(100_000, 25_000);
+        expect(
+            await h.summaries.forCounterparty(h.ctx, {
+                id: solo.counterpartyId,
+                creditLimit: 100_000,
+                creditBalance: 25_000,
+                paymentDelayDays: 14,
+            }),
+        ).toEqual({
+            level: 'counterparty',
+            hasCredit: true,
+            limit: 100_000,
+            used: 25_000,
+            available: 75_000,
+        });
+    });
+});
+
 describe('partner lock (concurrent writers, real Postgres)', () => {
     async function placeAndPay(
         buyer: Awaited<ReturnType<typeof h.addBuyer>>,

@@ -2,6 +2,7 @@ import { OrderStatusReference, seedTestOrderStatuses } from '@mivend/plugin-erp-
 import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
 import { DataSource, Repository } from 'typeorm';
 import { CheckPolicyService, CheckRegistry, ChecksService } from '@mivend/plugin-checks';
+import { CreditSummaryService } from '../../credit-summary.service';
 import { PartnerCreditExposureService } from '../../partner-credit-exposure.service';
 import { CreditLimitCheckService } from '@mivend/plugin-counterparty';
 import type { Order, RequestContext } from '@vendure/core';
@@ -45,6 +46,7 @@ interface UseCreditPlacementHarnessResult {
         managerErpId?: string | null,
     ) => Promise<Buyer>;
     addPartner: (limit: string | null, counterpartyIds: number[]) => Promise<number>;
+    summaries: CreditSummaryService;
     addOrder: (
         buyer: Buyer,
         rubles: number,
@@ -168,6 +170,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         } as never,
     );
     const partnerCredit = new PartnerCreditExposureService(connection as never, exposureService);
+    const summaries = new CreditSummaryService(partnerCredit, exposureService);
     const assessment = new DeferredCreditAssessmentService(
         counterpartyService as never,
         new CreditLimitCheckService(null as never, null as never),
@@ -397,6 +400,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         run,
         addBuyer,
         addPartner,
+        summaries,
         addOrder,
         addOrderRow,
         addPayment,

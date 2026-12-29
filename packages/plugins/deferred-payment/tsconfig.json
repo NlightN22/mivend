@@ -17,6 +17,9 @@
             "path": "../counterparty"
         },
         {
+            "path": "../partners"
+        },
+        {
             "path": "../../shared"
         },
         {

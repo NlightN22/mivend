@@ -26,6 +26,7 @@
         "@mivend/plugin-checks": "workspace:*",
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-erp-order": "workspace:*",
+        "@mivend/plugin-partners": "workspace:*",
         "@mivend/plugin-price-entry": "workspace:*",
         "@mivend/plugin-reservation": "workspace:*",
         "@mivend/plugin-settlement": "workspace:*",

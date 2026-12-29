@@ -21,6 +21,17 @@ export const shopApiExtensions = gql`
         availableForms: [String!]!
     }
 
+    type CreditSummary {
+        "Which limit decides at an order: the partner's or the counterparty's own."
+        level: String!
+        "A limit above zero and a payment term: deferral is available."
+        hasCredit: Boolean!
+        limit: Float!
+        "Balance plus open orders not yet in the balance (summed over the partner's counterparties at partner level)."
+        used: Float!
+        available: Float!
+    }
+
     extend type Order {
         "What can ship now from warehouse stock; the credit limit is judged on it."
         shippableAmount: Money!
@@ -28,5 +39,7 @@ export const shopApiExtensions = gql`
 
     extend type Query {
         deferredCreditPreview: DeferredCreditPreview!
+        "The figures the order check uses for the signed-in buyer's counterparty."
+        myCreditSummary: CreditSummary
     }
 `;

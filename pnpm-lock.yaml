@@ -1110,6 +1110,9 @@ importers:
       '@mivend/plugin-erp-order':
         specifier: workspace:*
         version: link:../erp-order
+      '@mivend/plugin-partners':
+        specifier: workspace:*
+        version: link:../partners
       '@mivend/plugin-price-entry':
         specifier: workspace:*
         version: link:../price-entry

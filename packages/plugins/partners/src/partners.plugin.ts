@@ -267,6 +267,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCommitmentWarningService,
     ],
     exports: [
+        PartnerReadService,
         PartnerCommitmentReadService,
         ContractLimitApplyService,
         ContractLimitRequestPort,

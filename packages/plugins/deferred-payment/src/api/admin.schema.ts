@@ -9,7 +9,17 @@ export const adminApiExtensions = gql`
         shippableAmount: Money!
     }
 
+    type CreditSummary {
+        level: String!
+        hasCredit: Boolean!
+        limit: Float!
+        used: Float!
+        available: Float!
+    }
+
     extend type Query {
+        "The figures the order check uses for a partner (needs ReadPartners and ReadCounterpartyCredit)."
+        partnerCreditSummary(partnerId: ID!): CreditSummary
         creditLimitExceededCounterpartyIds: [ID!]!
     }
 `;
