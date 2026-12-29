@@ -5,6 +5,14 @@ import { templateErrors, type TemplateKeys } from '../../utils/documentTemplate'
 import type { DiscountGrantInput } from '../../api/discounts';
 import type { DiscountGrantDraftInput } from '../../api/generated/graphql';
 import { toMinorUnits } from './benefit';
+import type { LadderForm } from '../../utils/ladderForm';
+import {
+    blankLadderFields,
+    ladderInput,
+    stepsError,
+    topStepPercent,
+    usesSteps,
+} from './specialTermsLadder';
 
 export interface SpecialTermsFormState {
     templateUuid: string;
@@ -13,6 +21,9 @@ export interface SpecialTermsFormState {
     facetCode: string;
     facetValueCode: string;
     percent: string;
+    // Threshold steps replace the flat percent of an additional discount.
+    steps: boolean;
+    ladder: LadderForm;
     benefitType: string;
     // Decimal text in the channel currency.
     fixedPrice: string;
@@ -39,6 +50,7 @@ export type SpecialTermsField =
     | 'title'
     | 'priceTypeCode'
     | 'percent'
+    | 'ladder'
     | 'fixedPrice'
     | 'productIds'
     | 'validFrom'
@@ -55,6 +67,7 @@ export const FIELD_ORDER: SpecialTermsField[] = [
     'title',
     'priceTypeCode',
     'percent',
+    'ladder',
     'fixedPrice',
     'productIds',
     'validFrom',
@@ -91,6 +104,7 @@ export function blankSpecialTermsForm(): SpecialTermsFormState {
         facetCode: '',
         facetValueCode: '',
         percent: '',
+        ...blankLadderFields(),
         benefitType: 'additional-discount',
         fixedPrice: '',
         currencyCode: '',
@@ -131,7 +145,12 @@ export function validateSpecialTerms(
         }
     }
     const percent = Number(form.percent);
-    if (fixed) {
+    const steps = usesSteps(form);
+    if (steps) {
+        const rule = template.selected?.fieldRules.find(r => r.field === 'discountPercent');
+        const failed = stepsError(form, mode, { min: rule?.min ?? null, max: rule?.max ?? null });
+        if (failed) errors.ladder = failed;
+    } else if (fixed) {
         // A fixed price has no percent.
     } else if (form.percent.trim() === '') {
         if (submit) errors.percent = 'required';
@@ -156,7 +175,7 @@ export function validateSpecialTerms(
         template.selected,
         TEMPLATE_KEYS,
         { ...form },
-        form.benefitType,
+        steps ? 'ladder' : form.benefitType,
         mode,
     );
     return { ...broken, ...errors };
@@ -180,7 +199,7 @@ function levelErrors(
     const found = capProblems(
         {
             commitmentLevel: level,
-            percent: capped && form.percent.trim() ? Number(form.percent) : null,
+            percent: capped ? flatOrTopPercent(form) : null,
             validFrom: form.validFrom || null,
             validTo: form.validTo || null,
         },
@@ -190,6 +209,13 @@ function levelErrors(
     if (found.some(p => p.kind === 'duration')) errors.validTo = 'termAboveMaximum';
     return errors;
 }
+
+const flatOrTopPercent = (form: SpecialTermsFormState): number | null =>
+    usesSteps(form)
+        ? topStepPercent(form.ladder)
+        : form.percent.trim()
+          ? Number(form.percent)
+          : null;
 
 export function firstErrorField(errors: SpecialTermsErrors): SpecialTermsField | null {
     return FIELD_ORDER.find(field => errors[field]) ?? null;
@@ -204,17 +230,19 @@ type BenefitInput = Pick<
     | 'productIds'
     | 'facetCode'
     | 'facetValueCode'
+    | 'ladder'
 >;
 
 // The percent or the price, whichever the kind of benefit has.
-function benefitInput(form: SpecialTermsFormState): BenefitInput {
+function benefitInput(form: SpecialTermsFormState, mode: 'draft' | 'submit'): BenefitInput {
     const fixed = form.benefitType === 'fixed-price';
     const products = fixed && form.productIds.length ? form.productIds : null;
     return {
         benefitType: form.benefitType,
         // The form takes the size of a markup, the server a negative percent.
+        ladder: ladderInput(form, mode),
         percent:
-            fixed || !form.percent.trim()
+            fixed || usesSteps(form) || !form.percent.trim()
                 ? null
                 : (form.benefitType === 'markup' ? -1 : 1) * Number(form.percent),
         fixedPrice: fixed ? toMinorUnits(form.fixedPrice) : null,
@@ -232,7 +260,7 @@ export function toGrantInput(
     return {
         templateUuid: form.templateUuid || null,
         priceTypeCode: form.priceTypeCode,
-        ...benefitInput(form),
+        ...benefitInput(form, 'submit'),
         title: form.title.trim() || null,
         validFrom: new Date(form.validFrom).toISOString(),
         validTo: new Date(form.validTo).toISOString(),
@@ -257,7 +285,7 @@ export function toDraftInput(
     return {
         templateUuid: form.templateUuid || null,
         priceTypeCode: form.priceTypeCode || null,
-        ...benefitInput(form),
+        ...benefitInput(form, 'draft'),
         title: form.title.trim() || null,
         validFrom: iso(form.validFrom),
         validTo: iso(form.validTo),

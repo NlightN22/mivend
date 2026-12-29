@@ -10,6 +10,8 @@ import {
     toGrantInput,
     validateSpecialTerms,
 } from '../../components/special-terms/specialTermsForm';
+import type { SpecialTermsFormState } from '../../components/special-terms/specialTermsForm';
+import type { LadderForm } from '../../utils/ladderForm';
 import { serverMessage } from '../../utils/documentTemplateMessage';
 
 const api = vi.hoisted(() => ({
@@ -342,5 +344,99 @@ describe('the special terms form', () => {
 
         expect(state.errors.value.percent).toBe('required');
         expect(api.request).not.toHaveBeenCalled();
+    });
+});
+
+describe('special terms given as steps', () => {
+    const steps = (rows: Array<[string, string]>): LadderForm => ({
+        metric: 'weight',
+        steps: rows.map(([threshold, rate]) => ({ threshold, rate })),
+    });
+    const stepped = (
+        rows: Array<[string, string]> = [
+            ['100', '3'],
+            ['500', '6'],
+        ],
+    ): SpecialTermsFormState => ({
+        ...filled(),
+        percent: '',
+        steps: true,
+        ladder: steps(rows),
+    });
+    const caps = { percentByLevel: { none: 5, own: 7, 'customer-signed': null }, maxMonths: 3 };
+
+    it('needs no flat percent and sends the steps without one', () => {
+        expect(validateSpecialTerms(stepped(), 'submit')).toEqual({});
+        expect(toGrantInput(stepped(), null)).toMatchObject({
+            percent: null,
+            ladder: {
+                metric: 'weight',
+                steps: [
+                    { threshold: 100, percent: 3 },
+                    { threshold: 500, percent: 6 },
+                ],
+            },
+        });
+    });
+
+    it('sends the flat percent and no steps while the mode is flat, whatever the steps hold', () => {
+        const flat = { ...filled(), ladder: steps([['100', '3']]) };
+        expect(toGrantInput(flat, null)).toMatchObject({ percent: 5, ladder: null });
+    });
+
+    it('refuses steps that do not rise, and unfinished ones on submit only', () => {
+        const flat = stepped([
+            ['100', '5'],
+            ['200', '5'],
+        ]);
+        expect(validateSpecialTerms(flat, 'submit').ladder).toBe('ladderInvalid');
+        expect(validateSpecialTerms(flat, 'draft').ladder).toBe('ladderInvalid');
+        const unfinished = stepped([
+            ['100', '3'],
+            ['', ''],
+        ]);
+        expect(validateSpecialTerms(unfinished, 'submit').ladder).toBe('ladderInvalid');
+        expect(validateSpecialTerms(unfinished, 'draft')).toEqual({});
+    });
+
+    it('sends only the finished steps of a draft, and null when none is finished', () => {
+        const draft = toDraftInput(
+            stepped([
+                ['100', '3'],
+                ['', ''],
+            ]),
+            null,
+        );
+        expect(draft.ladder).toEqual({ metric: 'weight', steps: [{ threshold: 100, percent: 3 }] });
+        expect(toDraftInput(stepped([['', '']]), null).ladder).toBeNull();
+    });
+
+    it('judges the cap by the highest step', () => {
+        const form = { ...stepped(), commitmentLevel: 'none' };
+        expect(validateSpecialTerms(form, 'submit', Date.now(), undefined, caps)).toMatchObject({
+            percent: 'percentAboveCap',
+        });
+        expect(
+            validateSpecialTerms(
+                stepped([
+                    ['100', '3'],
+                    ['500', '5'],
+                ]),
+                'submit',
+                Date.now(),
+                undefined,
+                caps,
+            ),
+        ).toEqual({});
+    });
+
+    it('does not take steps for another benefit than an additional discount', () => {
+        const fixed = {
+            ...stepped(),
+            benefitType: 'fixed-price',
+            fixedPrice: '10',
+            productIds: ['1'],
+        };
+        expect(toGrantInput(fixed, null).ladder).toBeNull();
     });
 });

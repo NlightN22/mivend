@@ -9,6 +9,8 @@ import type { DocumentTemplate } from '../../api/documentTemplates';
 import { fieldState } from '../../utils/documentTemplate';
 import TemplateRangeHint from '../document-template/TemplateRangeHint.vue';
 import SpecialTermsProductPicker from './SpecialTermsProductPicker.vue';
+import SpecialTermsSteps from './SpecialTermsSteps.vue';
+import { usesSteps } from './specialTermsLadder';
 import type { SpecialTermsErrors, SpecialTermsFormState } from './specialTermsForm';
 
 const props = defineProps<{
@@ -201,6 +203,12 @@ function setScope(scope: string): void {
                 />
             </div>
         </MvFormField>
+        <SpecialTermsSteps
+            v-if="form.benefitType === 'additional-discount'"
+            v-model:form="form"
+            :error="errors.ladder"
+            :template="template"
+        />
         <MvFormField
             v-if="fixed && !priceRule.hidden"
             :required="priceRule.required"
@@ -220,7 +228,7 @@ function setScope(scope: string): void {
             </div>
         </MvFormField>
         <MvFormField
-            v-else-if="!fixed && !percentRule.hidden"
+            v-else-if="!fixed && !percentRule.hidden && !usesSteps(form)"
             :required="percentRule.required"
             :label="t(PERCENT_LABELS[form.benefitType] ?? 'specialTerms.form.fields.percent')"
             :error="message(errors.percent)"

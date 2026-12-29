@@ -10,6 +10,13 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     facetCode
     facetValueCode
     percent
+    ladder {
+        metric
+        steps {
+            threshold
+            percent
+        }
+    }
     benefitType
     fixedPrice
     currencyCode

@@ -3,11 +3,14 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FacetOption } from '../../api/discounts';
 import type { DocumentTemplate } from '../../api/documentTemplates';
+import { useLadderText } from '../../composables/useLadderText';
+import { ladderToValue } from '../../utils/ladderForm';
 import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 import { formatDate } from '../../i18n/format';
 import TermsSummary from '../document-template/TermsSummary.vue';
 import { benefitText, benefitTypeLabel, toMinorUnits } from './benefit';
 import type { SpecialTermsFormState } from './specialTermsForm';
+import { topStepPercent, usesSteps } from './specialTermsLadder';
 
 const props = defineProps<{
     form: SpecialTermsFormState;
@@ -19,6 +22,7 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 const labels = useMechanismTemplateLabels();
+const ladderText = useLadderText();
 
 const lines = computed(() => {
     const f = props.form;
@@ -32,7 +36,11 @@ const lines = computed(() => {
           : t('specialTerms.form.allProducts');
     const benefit = benefitText({
         benefitType: f.benefitType,
-        percent: f.percent.trim() ? Number(f.percent) : null,
+        percent: usesSteps(f)
+            ? topStepPercent(f.ladder)
+            : f.percent.trim()
+              ? Number(f.percent)
+              : null,
         fixedPrice: fixed ? toMinorUnits(f.fixedPrice) : null,
         currencyCode: f.currencyCode,
     });
@@ -56,6 +64,9 @@ const lines = computed(() => {
             label: t('specialTerms.detail.benefitType'),
             value: `${benefitTypeLabel(f.benefitType)}: ${benefit}`,
         },
+        ...(usesSteps(f)
+            ? [{ label: t('marketing.ladder.scale'), value: ladderText(ladderToValue(f.ladder)) }]
+            : []),
         { label: t('specialTerms.form.fields.productGroup'), value: products },
         {
             label: t('specialTerms.form.fields.priceTypeCode'),

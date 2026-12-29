@@ -69,6 +69,8 @@ export interface DiscountGrantInput {
     facetValueCode?: string | null;
     // Null for a fixed price.
     percent: number | null;
+    // Threshold steps instead of a flat percent; the server takes the top step as the percent.
+    ladder?: { metric: string; steps: Array<{ threshold: number; percent: number }> } | null;
     benefitType?: string | null;
     fixedPrice?: number | null;
     currencyCode?: string | null;

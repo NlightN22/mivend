@@ -9,11 +9,13 @@ import PartnerNameLinks from '../partners/PartnerNameLinks.vue';
 import { formatDate } from '../../i18n/format';
 import { productsByIds } from '../../api/territoryProduct';
 import { benefitText, benefitTypeLabel } from './benefit';
+import { useLadderText } from '../../composables/useLadderText';
 import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 
 const props = defineProps<{ detail: SpecialTermsDetail }>();
 const { t } = useI18n();
 const labels = useMechanismTemplateLabels();
+const ladderText = useLadderText();
 
 const nameOf = (code: string | null | undefined): string | null =>
     code ? (props.detail.codeNames.get(code) ?? code) : null;
@@ -83,10 +85,16 @@ const dateOrDash = (value: string | null): string => (value ? formatDate(value) 
                 {{
                     detail.entry.benefitType === 'fixed-price'
                         ? t('specialTerms.detail.fixedPrice')
-                        : t('specialTerms.detail.discount')
+                        : detail.entry.ladder
+                          ? t('specialTerms.detail.topStep')
+                          : t('specialTerms.detail.discount')
                 }}
             </dt>
             <dd>{{ benefitText(detail.entry) }}</dd>
+        </div>
+        <div v-if="detail.entry.ladder" class="special-terms-detail__wide">
+            <dt>{{ t('marketing.ladder.scale') }}</dt>
+            <dd data-testid="special-terms-ladder">{{ ladderText(detail.entry.ladder) }}</dd>
         </div>
         <div v-if="detail.entry.productIds?.length" class="special-terms-detail__wide">
             <dt>{{ t('specialTerms.detail.products') }}</dt>

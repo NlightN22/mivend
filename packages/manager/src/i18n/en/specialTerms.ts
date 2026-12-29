@@ -83,6 +83,7 @@ export default {
                 'Level "none" has no commitment link: remove the link or choose another level',
             levelSignedNeedsLink: 'Link the commitment the customer signed',
             percentAboveCap: 'Above the maximum for this commitment level',
+            ladderInvalid: 'Fix the steps: thresholds and percents must rise from step to step',
             termAboveMaximum: 'The period is longer than the maximum',
             PERCENT_ABOVE_CAP:
                 'The benefit is above the maximum of {cap}% for this commitment level.',
@@ -126,6 +127,12 @@ export default {
             estimated: 'The cost of {n} of these lines is an estimate.',
         },
     },
+    steps: {
+        mode: 'Discount given as',
+        flat: 'One percent',
+        steps: 'Steps',
+        hint: 'The highest step reached in one order applies. The cap and the approval read the highest step.',
+    },
     benefit: {
         additionalDiscount: 'Additional discount',
         finalDiscount: 'Final discount from the price list',
@@ -163,6 +170,7 @@ export default {
         number: 'Number',
         status: 'Status',
         discount: 'Discount',
+        topStep: 'Highest step',
         benefitType: 'Kind of benefit',
         fixedPrice: 'Price per unit',
         products: 'Products',

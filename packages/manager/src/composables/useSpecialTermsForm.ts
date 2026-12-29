@@ -19,6 +19,7 @@ import {
     TEMPLATE_KEYS,
 } from '../components/special-terms/specialTermsForm';
 import { fromMinorUnits } from '../components/special-terms/benefit';
+import { emptyLadder, ladderFromValue } from '../utils/ladderForm';
 import { focusField } from './specialTermsFocus';
 import { useSpecialTermsLimits } from './useSpecialTermsLimits';
 import { serverMessage } from '../utils/documentTemplateMessage';
@@ -109,7 +110,9 @@ export function useSpecialTermsForm() {
             priceTypeCode: entry.priceTypeCode ?? '',
             facetCode: entry.facetCode ?? '',
             facetValueCode: entry.facetValueCode ?? '',
-            percent: entry.percent === null ? '' : String(Math.abs(entry.percent)),
+            percent: entry.percent === null || entry.ladder ? '' : String(Math.abs(entry.percent)),
+            steps: !!entry.ladder,
+            ladder: entry.ladder ? ladderFromValue(entry.ladder) : emptyLadder(),
             benefitType: entry.benefitType,
             fixedPrice: entry.fixedPrice == null ? '' : fromMinorUnits(entry.fixedPrice),
             productIds: entry.productIds ?? [],
