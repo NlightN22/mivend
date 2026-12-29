@@ -82,7 +82,8 @@ test('a request filed in the approvals service is listed as pending @on:manager-
     page,
 }) => {
     await page.goto('/discounts?source=requests&view=pending');
-    await expect(page.locator(ROWS).first()).toBeVisible({
+    // The seeded pending request is the only one at 2%.
+    await expect(page.locator(ROWS, { hasText: /(^|\D)2%/ }).first()).toBeVisible({
         timeout: 15000,
     });
 });
