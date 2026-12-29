@@ -4,6 +4,7 @@ import { Order } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 
 import { OrderContractService } from '../../order-contract.service';
+import { OrderReadService } from '../../order-read.service';
 import { ReservationResolver } from '../../reservation.resolver';
 
 // What Vendure's CalculatedPropertySubscriber does on load: calculated getters (taxSummary needs
@@ -154,6 +155,7 @@ describe('setOrderContract through the resolver', () => {
             service,
             {} as never,
             {} as never,
+            {} as never,
         );
 
         const options = await resolver.setOrderContract(ctx, { orderId: 7, contractId: 'picked' });
@@ -164,9 +166,14 @@ describe('setOrderContract through the resolver', () => {
     });
 });
 
-describe('OrderContractService.list', () => {
+describe('OrderReadService.contracts', () => {
     it('marks the main and the selected contract', async () => {
-        const options = await service.list(ctx, 7);
+        const read = new OrderReadService(
+            { findVisibleOrder: vi.fn(async () => order) } as never,
+            service,
+            {} as never,
+        );
+        const options = await read.contracts(ctx, 7);
         expect(options.find(o => o.erpId === 'main')?.isMain).toBe(true);
         expect(options.find(o => o.erpId === 'picked')?.isSelected).toBe(true);
     });

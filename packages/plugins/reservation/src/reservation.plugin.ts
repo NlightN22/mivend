@@ -44,6 +44,7 @@ import { adminOrderChecksSchema } from './order-checks.schema';
 import { OrderChecksService } from './order-checks.service';
 import { OrderRecomputeHookRegistry } from './order-recompute-hook.registry';
 import { OrderContractService } from './order-contract.service';
+import { OrderReadService } from './order-read.service';
 import { addReservationCustomFields } from './reservation-custom-fields';
 import { adminApiSchema } from './reservation.schema';
 import { ReservationSettings } from './reservation-settings';
@@ -140,6 +141,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
     providers: [
         registerNotificationTypes(Object.values(RESERVATION_NOTIFICATION_TYPES)),
         OrderContractService,
+        OrderReadService,
         OrderWaitTermsService,
         HeldOrderWarningService,
         ReservationAccessService,

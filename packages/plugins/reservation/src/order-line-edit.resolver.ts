@@ -4,6 +4,7 @@ import { Allow, Ctx, Permission, RequestContext, Transaction } from '@vendure/co
 
 import { OrderLineAddService } from './order-line-add.service';
 import { OrderLineQuote, OrderLineQuoteService } from './order-line-quote.service';
+import { OrderReadService } from './order-read.service';
 import { OrderLineEditService } from './order-line-edit.service';
 import { OrderLineShortfallRow, OrderLineShortfallService } from './order-line-shortfall.service';
 import type { LineAvailability } from './order-line-availability.port';
@@ -11,6 +12,7 @@ import type { LineAvailability } from './order-line-availability.port';
 @Resolver()
 export class OrderLineEditResolver {
     constructor(
+        private orderRead: OrderReadService,
         private edits: OrderLineEditService,
         private adds: OrderLineAddService,
         private shortfalls: OrderLineShortfallService,
@@ -23,7 +25,7 @@ export class OrderLineEditResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID },
     ): Promise<(Omit<LineAvailability, 'lineId'> & { orderLineId: string })[]> {
-        const rows = await this.edits.availability(ctx, args.orderId);
+        const rows = await this.orderRead.availability(ctx, args.orderId);
         return rows.map(({ lineId, ...rest }) => ({ orderLineId: lineId, ...rest }));
     }
 

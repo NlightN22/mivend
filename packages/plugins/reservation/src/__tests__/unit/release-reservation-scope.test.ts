@@ -13,6 +13,7 @@ function build(findVisibleOrder: () => Promise<unknown>) {
         {} as never,
         { findVisibleOrder } as never,
         { release } as never,
+        {} as never,
     );
     return { resolver, release };
 }

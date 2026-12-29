@@ -6,6 +6,7 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 import { Reservation } from './entities/reservation.entity';
 import { ReservationReconciliationIssue } from './entities/reservation-reconciliation-issue.entity';
 import { OrderContractOption, OrderContractService } from './order-contract.service';
+import { OrderReadService } from './order-read.service';
 import { ReservationAccessService } from './reservation-access.service';
 import { ReservationAvailabilityService } from './reservation-availability.service';
 import {
@@ -24,6 +25,7 @@ export class ReservationResolver {
         private orderContractService: OrderContractService,
         private accessService: ReservationAccessService,
         private termRelease: ReservationTermReleaseService,
+        private orderRead: OrderReadService,
     ) {}
 
     @Query()
@@ -42,7 +44,7 @@ export class ReservationResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID },
     ): Promise<OrderContractOption[]> {
-        return this.orderContractService.list(ctx, args.orderId);
+        return this.orderRead.contracts(ctx, args.orderId);
     }
 
     @Query()
