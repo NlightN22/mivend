@@ -52,6 +52,11 @@ import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.s
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
 import { ExternalTerritoryTaskEpisode } from './entities/external-territory-task-episode.entity';
 import { ExternalCommitmentDecisionTask } from './entities/external-commitment-decision-task.entity';
+import { ExternalCommitmentNonFulfilmentRequest } from './entities/external-commitment-non-fulfilment-request.entity';
+import { NonFulfilmentFactsService } from './commitment-non-fulfilment/non-fulfilment-facts.service';
+import { NonFulfilmentPlannerService } from './commitment-non-fulfilment/non-fulfilment-planner.service';
+import { NonFulfilmentResultHandler } from './commitment-non-fulfilment/non-fulfilment-result.handler';
+import { NonFulfilmentSenderService } from './commitment-non-fulfilment/non-fulfilment-sender.service';
 import { ExternalPartnerEmptyTask } from './entities/external-partner-empty-task.entity';
 import { ExchangeStuckTaskService } from './exchange-stuck/exchange-stuck-task.service';
 import { PartnerEmptyCloseHandler } from './partner-empty/partner-empty-close.handler';
@@ -214,6 +219,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalTerritoryTaskEpisode,
         ExternalPlanReviewTask,
         ExternalCommitmentDecisionTask,
+        ExternalCommitmentNonFulfilmentRequest,
         ExternalPartnerFollowupTask,
         ExternalPartnerEmptyTask,
         ExternalContractTermTask,
@@ -333,6 +339,10 @@ import type { ExternalApprovalsOptions } from './types';
         CommitmentDecisionPlannerService,
         CommitmentDecisionSenderService,
         CommitmentDecisionCloseHandler,
+        NonFulfilmentFactsService,
+        NonFulfilmentPlannerService,
+        NonFulfilmentSenderService,
+        NonFulfilmentResultHandler,
         ContractTermFactsService,
         ContractTermTaskStore,
         ContractTermPlannerService,

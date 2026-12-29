@@ -1,0 +1,302 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DataSource } from 'typeorm';
+import { Contract, ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
+import { AutoIncrementIdStrategy } from '@vendure/core';
+import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testRequestContext,
+    testSchemaOptions,
+} from 'shared';
+
+import type { ApprovalsClient } from '../../approvals.client';
+import { NonFulfilmentFactsService } from '../../commitment-non-fulfilment/non-fulfilment-facts.service';
+import { NonFulfilmentPlannerService } from '../../commitment-non-fulfilment/non-fulfilment-planner.service';
+import { NonFulfilmentResultHandler } from '../../commitment-non-fulfilment/non-fulfilment-result.handler';
+import { NonFulfilmentSenderService } from '../../commitment-non-fulfilment/non-fulfilment-sender.service';
+import { ExternalApprovalResult } from '../../entities/external-approval-result.entity';
+import { ExternalCommitmentNonFulfilmentRequest } from '../../entities/external-commitment-non-fulfilment-request.entity';
+import { approvalEvent } from '../fixtures/approval-event';
+
+// Real Postgres: one request per commitment and period (run twice, run at once), retry without a duplicate, the recorded decision.
+const { schema, extra } = testSchemaOptions('external_non_fulfilment');
+const ctx = testRequestContext;
+const UUID = '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f';
+const APPROVAL = '0b0e6c2a-9a6e-4d57-8f0e-3d3f6a6f9b11';
+const AFTER_DEADLINE = new Date('2027-01-02T05:30:00Z');
+const ENTITIES = [
+    Contract,
+    ContractCommitment,
+    Counterparty,
+    Partner,
+    PartnerCounterparty,
+    ExternalCommitmentNonFulfilmentRequest,
+    ExternalApprovalResult,
+];
+const createApproval = vi.fn();
+let db: DataSource;
+let planner: NonFulfilmentPlannerService;
+let sender: NonFulfilmentSenderService;
+let results: NonFulfilmentResultHandler;
+
+const rows = (): Promise<Array<Record<string, unknown>>> =>
+    db.query(`SELECT * FROM external_commitment_non_fulfilment_request ORDER BY id`);
+
+const cutoff = (consumed: number, cutoffDate = '2026-12-31'): Promise<unknown> =>
+    db.query(
+        `INSERT INTO contract_commitment_cutoff ("commitmentId", month, "cutoffDate", consumed) VALUES (1, '2026-12-01', $1, $2)`,
+        [cutoffDate, consumed],
+    );
+
+const answer = (over: Record<string, unknown> = {}): string => {
+    return JSON.stringify(
+        approvalEvent({
+            entityId: UUID,
+            entityVersion: 1,
+            payload: { approvalId: APPROVAL },
+            ...over,
+        }),
+    );
+};
+
+beforeAll(async () => {
+    setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
+    await createTestSchema(schema);
+    db = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+        entities: ENTITIES,
+    });
+    await db.initialize();
+    await db.query('CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public');
+    await db.synchronize();
+    for (const table of [
+        `administrator (id serial primary key, "customFieldsErpid" varchar, "deletedAt" timestamp)`,
+        `contract_commitment_cutoff (id serial primary key, "commitmentId" int, month date, "cutoffDate" date, consumed numeric)`,
+    ]) {
+        await db.query(`CREATE TABLE ${table}`);
+    }
+    const connection = createTestConnection(db);
+    const requestContextService = { create: async () => ctx } as never;
+    planner = new NonFulfilmentPlannerService(
+        connection,
+        new NonFulfilmentFactsService(connection),
+        requestContextService,
+        {
+            instanceType: 'central',
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://manager.example.com',
+        },
+    );
+    sender = new NonFulfilmentSenderService(
+        connection,
+        { createApproval } as unknown as ApprovalsClient,
+        requestContextService,
+    );
+    results = new NonFulfilmentResultHandler(connection);
+});
+
+afterAll(async () => {
+    await db.destroy();
+    await dropTestSchema(schema);
+});
+
+beforeEach(async () => {
+    createApproval.mockReset();
+    createApproval.mockResolvedValue({
+        status: 201,
+        body: { approvalId: APPROVAL, state: 'in-progress' },
+    });
+    await db.query(
+        `TRUNCATE external_commitment_non_fulfilment_request, external_approval_result, contract_commitment, contract, partner_counterparty, partner, counterparty, administrator, contract_commitment_cutoff RESTART IDENTITY CASCADE`,
+    );
+    await db.query(`INSERT INTO administrator ("customFieldsErpid") VALUES ('manager-1')`);
+    await db.getRepository(Counterparty).save({
+        erpId: 'cp-1',
+        legalName: 'Customer 123 LLC',
+        shortName: 'Customer 123',
+        assignedManagerId: '1',
+    });
+    await db
+        .getRepository(Partner)
+        .save({ uuid: randomUUID(), number: '9000001', name: 'Partner A' } as never);
+    await db
+        .getRepository(PartnerCounterparty)
+        .insert({ partnerId: 1, counterpartyId: 1, validFrom: '2026-01-01' });
+    await db.getRepository(Contract).save({
+        uuid: randomUUID(),
+        number: '3',
+        counterpartyId: '1',
+        currency: 'RUB',
+        organizationId: 'org-1',
+        priceTypeId: 'pt-1',
+        contractKind: 'customer',
+        contractType: 'sale',
+        validFrom: '2026-01-01',
+        validTo: '2026-12-31',
+    } as never);
+    await db.getRepository(ContractCommitment).save({
+        uuid: UUID,
+        number: '700',
+        contractId: 1,
+        kind: 'amount',
+        target: '1000',
+        scope: 'all',
+        mode: 'total',
+    } as never);
+    await cutoff(400);
+});
+
+describe('commitment non-fulfilment request', () => {
+    it('queues one request for an unfulfilled commitment however often the planner runs', async () => {
+        await planner.planAll(AFTER_DEADLINE);
+        await planner.planAll(AFTER_DEADLINE);
+        const [row, ...rest] = await rows();
+        expect(rest).toEqual([]);
+        expect(row).toMatchObject({
+            documentUuid: UUID,
+            documentVersion: 1,
+            status: 'queued',
+        });
+        expect(row.requestBody).toMatchObject({
+            approvalType: 'commitment.non-fulfilment',
+            documentNumber: '700',
+            initiator: { system: 'erp', id: 'manager-1' },
+            commitmentNonFulfilment: { partnerName: 'Partner A' },
+        });
+    });
+
+    it('two planners at once leave one row', async () => {
+        await Promise.all([planner.planAll(AFTER_DEADLINE), planner.planAll(AFTER_DEADLINE)]);
+        expect(await rows()).toHaveLength(1);
+    });
+
+    it('files nothing before the deadline, for a fulfilled, closed or long past commitment', async () => {
+        await planner.planAll(new Date('2026-12-31T05:30:00Z'));
+        await planner.planAll(new Date('2027-02-15T05:30:00Z'));
+        expect(await rows()).toHaveLength(0);
+        await db.query(`UPDATE contract_commitment_cutoff SET consumed = 1000`);
+        await planner.planAll(AFTER_DEADLINE);
+        expect(await rows()).toHaveLength(0);
+        await db.query(`UPDATE contract_commitment_cutoff SET consumed = 10`);
+        await db.query(`UPDATE contract_commitment SET "closedOn" = '2026-11-01'`);
+        await planner.planAll(AFTER_DEADLINE);
+        expect(await rows()).toHaveLength(0);
+    });
+
+    it('files nothing when the last judgement of the period is missing', async () => {
+        await db.query(`UPDATE contract_commitment_cutoff SET "cutoffDate" = '2026-12-20'`);
+        await planner.planAll(AFTER_DEADLINE);
+        expect(await rows()).toHaveLength(0);
+    });
+
+    it('publishes once: a second planner and sender pass has no external effect', async () => {
+        await planner.planAll(AFTER_DEADLINE);
+        await sender.processDue();
+        await planner.planAll(AFTER_DEADLINE);
+        await sender.processDue();
+        expect(createApproval).toHaveBeenCalledTimes(1);
+        const [row] = await rows();
+        expect(createApproval.mock.calls[0][1]).toBe(row.idempotencyKey);
+        expect(row).toMatchObject({ status: 'accepted', approvalId: APPROVAL });
+    });
+
+    it('two senders at once publish the claimed row once', async () => {
+        await planner.planAll(AFTER_DEADLINE);
+        await Promise.all([sender.processDue(), sender.processDue()]);
+        expect(createApproval).toHaveBeenCalledTimes(1);
+    });
+
+    it('retries with the same key when Work is down and never files a second request', async () => {
+        createApproval.mockRejectedValueOnce(new Error('network'));
+        await planner.planAll(AFTER_DEADLINE);
+        await sender.processDue();
+        const [first] = await rows();
+        expect(first).toMatchObject({ status: 'queued', retryCount: 1 });
+        await db.query(
+            `UPDATE external_commitment_non_fulfilment_request SET "nextRetryAt" = now()`,
+        );
+        await sender.processDue();
+        await planner.planAll(AFTER_DEADLINE);
+        expect(createApproval).toHaveBeenCalledTimes(2);
+        expect(createApproval.mock.calls[1][1]).toBe(first.idempotencyKey);
+        const all = await rows();
+        expect(all).toHaveLength(1);
+        expect(all[0]).toMatchObject({ status: 'accepted', retryCount: 1 });
+    });
+
+    it('marks a body Work refuses as failed and does not file it again', async () => {
+        createApproval.mockResolvedValue({ status: 400, body: { detail: 'bad field' } });
+        await planner.planAll(AFTER_DEADLINE);
+        await sender.processDue();
+        await planner.planAll(AFTER_DEADLINE);
+        await sender.processDue();
+        expect(createApproval).toHaveBeenCalledTimes(1);
+        expect((await rows())[0]).toMatchObject({ status: 'failed', httpStatus: 400 });
+    });
+
+    it('records the decision on the request and nothing else, once', async () => {
+        await planner.planAll(AFTER_DEADLINE);
+        await sender.processDue();
+        const [row] = await rows();
+        const message = answer({
+            causationId: row.idempotencyKey,
+            payload: {
+                approvalId: APPROVAL,
+                outcome: 'rejected',
+                decisions: [
+                    {
+                        step: 's1',
+                        userId: 'u1',
+                        action: 'reject',
+                        decidedAt: '2026-01-02T10:00:00Z',
+                        comment: 'keep the discount',
+                    },
+                ],
+            },
+        });
+        expect(await results.tryHandle(ctx, message)).toBe('applied');
+        expect((await rows())[0]).toMatchObject({
+            status: 'completed',
+            outcome: 'rejected',
+            decisionComment: 'keep the discount',
+        });
+        expect(await results.tryHandle(ctx, message)).toBe('duplicate');
+        const again = answer({ causationId: row.idempotencyKey });
+        expect(await results.tryHandle(ctx, again)).toBe('rejected');
+        expect((await rows())[0]).toMatchObject({ outcome: 'rejected' });
+        const [{ n }] = await db.query(`SELECT count(*)::int AS n FROM contract_commitment_cutoff`);
+        expect(n).toBe(1);
+    });
+
+    it('stores an answer for another version as stale and leaves the request open', async () => {
+        await planner.planAll(AFTER_DEADLINE);
+        await sender.processDue();
+        const [row] = await rows();
+        const outcome = await results.tryHandle(
+            ctx,
+            answer({ entityVersion: 2, causationId: row.idempotencyKey }),
+        );
+        expect(outcome).toBe('stale');
+        expect((await rows())[0]).toMatchObject({ status: 'accepted', outcome: null });
+    });
+
+    it('leaves a message of another kind to the next handler', async () => {
+        await planner.planAll(AFTER_DEADLINE);
+        const foreign = JSON.stringify(
+            approvalEvent({
+                entityId: randomUUID(),
+                causationId: randomUUID(),
+                payload: { approvalId: randomUUID() },
+            }),
+        );
+        expect(await results.tryHandle(ctx, foreign)).toBeNull();
+    });
+});

@@ -21,6 +21,7 @@ import { GrantResultHandler } from './grant/grant-result.handler';
 import { ContractLimitResultHandler } from './contract-limit/contract-limit-result.handler';
 import { PartnerCreditResultHandler } from './partner-credit/partner-credit-result.handler';
 import { RebateAgreementResultHandler } from './rebate-agreement/rebate-agreement-result.handler';
+import { NonFulfilmentResultHandler } from './commitment-non-fulfilment/non-fulfilment-result.handler';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
 import { TradingPointResultHandler } from './trading-point/trading-point-result.handler';
 import { ReservationTermResultHandler } from './reservation-term/reservation-term-result.handler';
@@ -75,6 +76,7 @@ export class ApprovalResultService {
         private readonly followupCloses: PartnerFollowupCloseHandler,
         private readonly emptyCloses: PartnerEmptyCloseHandler,
         private readonly termCloses: ContractTermCloseHandler,
+        private readonly nonFulfilmentResults: NonFulfilmentResultHandler,
     ) {}
 
     async handle(message: ResultMessage, txCtx?: RequestContext): Promise<HandleOutcome> {
@@ -111,6 +113,8 @@ export class ApprovalResultService {
         if (partnerCredit) return partnerCredit;
         const rebate = await this.rebateResults.tryHandle(ctx, message.value);
         if (rebate) return rebate;
+        const nonFulfilment = await this.nonFulfilmentResults.tryHandle(ctx, message.value);
+        if (nonFulfilment) return nonFulfilment;
         const reservationTerm = await this.reservationTermResults.tryHandle(ctx, message.value);
         if (reservationTerm) return reservationTerm;
         return handleResultMessage(this.store, this.eventBus, ctx, message);

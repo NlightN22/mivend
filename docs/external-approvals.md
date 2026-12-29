@@ -630,6 +630,21 @@ the merged sender tick, result handler, port `ContractLimitRequestPort` register
   (`docs/contract-ownership.md`), anything else closes the request and changes nothing. Redelivery is idempotent (status guard under the
   request lock plus the stored result row keyed by event id).
 
+## Commitment non-fulfilment approvals (`commitment.non-fulfilment`, #539)
+
+Built against Work contract 8.3.0 (live on the Work dev contour). The approval decides; mivend never cancels or steps down a discount because of it.
+
+- Trigger: the planner task (every 5 minutes, central) files a request for a live commitment whose effective period ended within the last 14 days, whose last
+  cut-off (written on the final day of the period by the #538 daily judgement) shows `consumed` below the target. A period without that final cut-off files nothing.
+- Idempotency: one outbox row (`external_commitment_non_fulfilment_request`) per commitment uuid and period end, unique on both and written under the commitment lock;
+  a repeated or concurrent run adds nothing, a retry resends the same row with the same `Idempotency-Key`. `documentVersion` counts the commitment's earlier requests.
+- Body: `documentId` the commitment uuid, `documentNumber` the commitment number (digits only, at most 18; anything else files nothing and logs a warning),
+  `documentUrl` the contract page of the manager portal, `initiator` the counterparty's manager, `commitmentNonFulfilment` = `partnerName`, `commitments[]`
+  (number, goal text), `results[]` (metric, planned, actual, ratio, state `met|partial|missed`, the same https link) and a fixed English `consequenceNote`.
+  Money is in whole minor units; quantity and kilograms are plain numbers. Links are built from `MANAGER_PUBLIC_URL`, never from a fixed host.
+- Route: one step, the general director (route rows belong to Work; an initiator who is the director is approved at once).
+- Result: `approval.completed` is recorded on the request row (`outcome`, `decisionComment`); nothing else changes. Redelivery is a stored duplicate.
+
 ## Partner credit change approvals (`partner.credit-change`, #471)
 
 The partner amount and term (`Partner.creditLimitAmount`, `creditTermDays`) change only through this kind (`docs/architecture/spm/adr-008-credit.md`, design `docs/architecture/spm/partner-credit-change-design.md`). Same shape as the contract limit change: request record `partner_credit_change_request` (plugin-partners; uuid is the `documentId`, number from `mivend_number_seq_partner_credit_change`, one open request per partner by a partial unique index), outbox row `external_partner_credit_approval_request` (unique `documentUuid` + `documentVersion`), sender task the merged sender tick, result handler, port `PartnerCreditRequestPort` registered on central.

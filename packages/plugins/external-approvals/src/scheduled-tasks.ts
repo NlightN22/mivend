@@ -7,6 +7,7 @@ import { createTradingPointApprovalTask } from './trading-point/trading-point-ta
 import { OrderApprovalFlowService } from './order-approval-flow.service';
 import { ResultRetentionService } from './result-retention';
 import { CommitmentDecisionPlannerService } from './commitment-decision/commitment-decision-planner.service';
+import { NonFulfilmentPlannerService } from './commitment-non-fulfilment/non-fulfilment-planner.service';
 import { ContractTermPlannerService } from './contract-term/contract-term-planner.service';
 import { PartnerEmptyPlannerService } from './partner-empty/partner-empty-planner.service';
 import { PartnerFollowupPlannerService } from './partner-followup/partner-followup-planner.service';
@@ -84,6 +85,19 @@ export function createCommitmentDecisionPlanTask(options: ExternalApprovalsOptio
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             return injector.get(CommitmentDecisionPlannerService).planAll();
+        },
+    });
+}
+
+export function createNonFulfilmentPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-non-fulfilment-plan',
+        description:
+            'Queues one approval request per commitment whose period ended unfulfilled (central only).',
+        schedule: cronEveryMs(SWEEP_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(NonFulfilmentPlannerService).planAll();
         },
     });
 }
@@ -194,6 +208,7 @@ export function externalApprovalTasks(options: ExternalApprovalsOptions): Schedu
         createApprovedReleaseSweepTask(options),
         createPlanReviewPlanTask(options),
         createCommitmentDecisionPlanTask(options),
+        createNonFulfilmentPlanTask(options),
         createContractTermPlanTask(options),
         createPartnerFollowupPlanTask(options),
         createPartnerEmptyPlanTask(options),

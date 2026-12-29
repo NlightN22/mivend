@@ -16,6 +16,7 @@ export const DUE_SOURCES: ReadonlyArray<{ table: string; due: string }> = [
     { table: 'external_credit_term_approval_request', due: QUEUED },
     { table: 'external_contract_limit_approval_request', due: QUEUED },
     { table: 'external_partner_credit_approval_request', due: QUEUED },
+    { table: 'external_commitment_non_fulfilment_request', due: QUEUED },
     {
         table: 'external_rebate_agreement_approval_request',
         due: `(${QUEUED}) OR (${CANCEL_RETRY})`,

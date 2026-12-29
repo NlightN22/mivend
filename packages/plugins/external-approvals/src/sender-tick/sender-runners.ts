@@ -2,6 +2,7 @@ import type { Type } from '@nestjs/common';
 import type { Injector } from '@vendure/core';
 
 import { CommitmentDecisionSenderService } from '../commitment-decision/commitment-decision-sender.service';
+import { NonFulfilmentSenderService } from '../commitment-non-fulfilment/non-fulfilment-sender.service';
 import { ContractLimitRequestSenderService } from '../contract-limit/contract-limit-request-sender.service';
 import { ContractTermSenderService } from '../contract-term/contract-term-sender.service';
 import { CreditTermRequestSenderService } from '../credit-term/credit-term-request-sender.service';
@@ -48,6 +49,7 @@ export const SENDER_GROUPS: ReadonlyArray<{ id: string; senders: ProcessorClass[
     },
     { id: 'plan-review', senders: [PlanReviewSenderService] },
     { id: 'commitment-decision', senders: [CommitmentDecisionSenderService] },
+    { id: 'non-fulfilment', senders: [NonFulfilmentSenderService] },
     { id: 'contract-term', senders: [ContractTermSenderService] },
     { id: 'partner-followup', senders: [PartnerFollowupSenderService] },
     { id: 'partner-empty', senders: [PartnerEmptySenderService] },
