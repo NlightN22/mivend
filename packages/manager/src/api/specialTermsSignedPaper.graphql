@@ -1,0 +1,15 @@
+query SpecialTermsSignedPaper($entryId: ID!) {
+    specialTermsSignedPaper(entryId: $entryId) {
+        subjectUuid
+        contractId
+        contractNumber
+        required
+        missing
+        attached {
+            uuid
+            kind
+            fileName
+            downloadUrl
+        }
+    }
+}

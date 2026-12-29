@@ -1,23 +1,11 @@
-import type { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery } from 'shared';
+import { httpsLink } from '../request-links';
 
-import { contractUrlFor } from '../request-links';
-
-// The contract page of the commitment, which holds its signed paper; sent only for the customer-signed level.
-export async function signedCommitmentUrl(
-    connection: TransactionalConnection,
-    ctx: RequestContext,
+// The page of the special terms, where the signed paper of the commitment is shown; sent only for the customer-signed level.
+export function signedCommitmentUrl(
     managerPublicUrl: string | undefined,
-    row: { contractCommitmentId: number | null; payload: { commitmentLevel?: string | null } },
-): Promise<string | undefined> {
-    if (row.payload.commitmentLevel !== 'customer-signed' || !row.contractCommitmentId) {
-        return undefined;
-    }
-    const [contract] = await ctxQuery<Array<{ contractId: number }>>(
-        connection,
-        ctx,
-        `SELECT "contractId" FROM contract_commitment WHERE id = $1`,
-        [row.contractCommitmentId],
-    );
-    return contract && contractUrlFor(managerPublicUrl, contract.contractId);
+    documentPath: string | undefined,
+    row: { payload: { commitmentLevel?: string | null } },
+): string | undefined {
+    if (row.payload.commitmentLevel !== 'customer-signed' || !documentPath) return undefined;
+    return httpsLink(managerPublicUrl, documentPath);
 }

@@ -14,6 +14,7 @@ import { withAggregateLock } from 'shared';
 import { assertBenefit } from './discount-benefit';
 import { GrantBenefitService } from './grant-benefit.service';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
+import { SpecialTermsSignedPaperService } from './special-terms-signed-paper/special-terms-signed-paper.service';
 import { draftEntryFields, draftValues, submittedInput } from './discount-grant-draft-fields';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
 import type { DiscountGrantRequestResult } from './discount-grant.types';
@@ -49,6 +50,7 @@ export class DiscountGrantDraftService {
         private readonly benefits: GrantBenefitService,
         private readonly templates: DocumentTemplateService,
         private readonly caps: SpecialTermsCapService,
+        private readonly signedPaper: SpecialTermsSignedPaperService,
         private readonly scopes: DocumentScopePort = new DocumentScopePort(),
     ) {}
 
@@ -163,6 +165,13 @@ export class DiscountGrantDraftService {
             if (input.priceTypeCode) await assertAllowed(input.priceTypeCode, ids);
             const rules = await this.work.filingRules(tx, input, ids, false);
             const prepared = await this.work.prepare(tx, input, ids, rules);
+            if (input.commitmentLevel === 'customer-signed') {
+                await this.signedPaper.assertCanFile(
+                    tx,
+                    uuid,
+                    await this.accessScope.getActorIdentity(tx),
+                );
+            }
             await this.work.assertParties(tx, prepared.ids, input.partnerId, true);
             Object.assign(row, {
                 status: 'submitted',

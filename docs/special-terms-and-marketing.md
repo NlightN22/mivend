@@ -49,7 +49,7 @@ customer) or `customer-signed`. Marketing filings carry no level and no caps, ev
   commitment policy (link or exception reason). The level `none` is no bypass of that policy.
 - Errors are codes `specialTerms.PERCENT_ABOVE_CAP:<cap>`, `TERM_ABOVE_MAXIMUM:<months>`, `COMMITMENT_LEVEL_REQUIRED`,
   `COMMITMENT_LEVEL_NONE_WITH_LINK`, `COMMITMENT_LEVEL_SIGNED_NEEDS_LINK`, translated by the client.
-- Not built: fractional caps; the link of a `customer-signed` request is the contract page until the signed-paper page (#541).
+- Not built: fractional caps.
 
 ## Grant below the floor
 
@@ -231,4 +231,4 @@ benefit, the commitment goal and what happens if it is missed (the row's miss ac
   the private files bucket and served by `/special-terms-form/<uuid>` to a viewer who may see the terms; a stored form is
   never re-rendered. Printing needs the right to file special terms.
 - A blank form (the same template with fill-in lines, bound to no terms) is printed from the same card.
-- The signed paper and its https page for the approvals service come with the commitment level of #537.
+- Signed paper (#541): a `customer-signed` draft carries the paper the customer signed. It is a contract file of kind `signed-commitment` on the contract of the linked commitment, attached to the draft (`subjectType` `special-terms`, `subjectUuid` the request uuid) through the common signed-document rule (`required_signed_document`, seeded at start). Only a draft takes it. Sending the draft runs the control `manager.signed-document-required` at the stage `file-signed-commitment` (default `block`); a direct filing without a draft is refused for this level because it has no uuid to attach to. The approvals request carries the `signed-commitment` link to the page of the special terms, where the paper is listed and downloaded.

@@ -216,6 +216,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
             }),
         } as never,
         harness.caps,
+        { assertCanFile: async () => undefined } as never,
     );
     return harness;
 }

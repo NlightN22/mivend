@@ -20,7 +20,7 @@ export class SignedDocumentCheck implements OnModuleInit {
         this.registry.registerCheck<ManagerActionSubject<SignedDocumentParams>>({
             code: SIGNED_DOCUMENT_CHECK_CODE,
             subjectType: MANAGER_SUBJECT_TYPE,
-            stages: [MANAGER_STAGES.activateRebateAgreement],
+            stages: [MANAGER_STAGES.activateRebateAgreement, MANAGER_STAGES.fileSignedCommitment],
             description: 'A covered contract has no signed document attached',
             defaultConsequence: 'block',
             evaluate: subject => this.evaluate(subject),

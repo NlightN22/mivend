@@ -21,6 +21,7 @@ import { useSpecialTermsPublish } from '../../composables/useSpecialTermsPublish
 import SpecialTermsFacts from '../../components/special-terms/SpecialTermsFacts.vue';
 import SpecialTermsEconomics from '../../components/special-terms/SpecialTermsEconomics.vue';
 import SpecialTermsPaperForm from '../../components/special-terms/SpecialTermsPaperForm.vue';
+import SpecialTermsSignedPaper from '../../components/special-terms/SpecialTermsSignedPaper.vue';
 import { useAuthStore } from '../../stores/auth';
 
 const { t } = useI18n();
@@ -162,6 +163,11 @@ onMounted(load);
                     :terms-number="detail.entry.number"
                     :can-print="publish.allowed.value"
                     :can-open-templates="auth.hasPermission('ReadDocumentTemplate')"
+                />
+                <SpecialTermsSignedPaper
+                    v-if="detail.entry.commitmentLevel === 'customer-signed'"
+                    :entry-id="String(detail.entry.id)"
+                    :can-upload="false"
                 />
                 <MvPanel
                     v-if="['additional-discount', 'markup'].includes(detail.entry.benefitType)"

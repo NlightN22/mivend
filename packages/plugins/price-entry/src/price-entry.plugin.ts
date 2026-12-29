@@ -124,6 +124,7 @@ import { DocumentScopeOwnerService } from './document-scope-owner.service';
 import { DocumentScopePort } from './document-scope.port';
 import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
 import { SPECIAL_TERMS_FORM_PARTS } from './special-terms-form/special-terms-form.parts';
+import { SPECIAL_TERMS_SIGNED_PAPER_PARTS } from './special-terms-signed-paper/special-terms-signed-paper.parts';
 
 @VendurePlugin({
     imports: [
@@ -159,6 +160,7 @@ import { SPECIAL_TERMS_FORM_PARTS } from './special-terms-form/special-terms-for
             orderBenefitsAdminSchema,
             orderLineLadderTraceSchema,
             SPECIAL_TERMS_FORM_PARTS.schema,
+            SPECIAL_TERMS_SIGNED_PAPER_PARTS.schema,
             specialTermsLimitSchema,
         ]),
         resolvers: [
@@ -181,12 +183,14 @@ import { SPECIAL_TERMS_FORM_PARTS } from './special-terms-form/special-terms-for
             OrderBenefitsAdminResolver,
             OrderLineLadderTraceResolver,
             ...SPECIAL_TERMS_FORM_PARTS.resolvers,
+            ...SPECIAL_TERMS_SIGNED_PAPER_PARTS.resolvers,
             SpecialTermsLimitResolver,
         ],
     },
     providers: [
         SpecialTermsContractDependent,
         ...SPECIAL_TERMS_FORM_PARTS.providers,
+        ...SPECIAL_TERMS_SIGNED_PAPER_PARTS.providers,
         DiscountRegistrySearchProvider,
         MarketingActivityService,
         MarketingActivityRebateService,

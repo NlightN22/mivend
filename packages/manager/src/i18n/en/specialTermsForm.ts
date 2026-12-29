@@ -1,6 +1,6 @@
 export default {
     title: 'Paper form of the commitments',
-    hint: 'A form with the terms, the commitment and its consequence for the customer to sign. The signed paper is attached to the terms later.',
+    hint: 'A form with the terms, the commitment and its consequence for the customer to sign. The signed paper is attached in its own panel.',
     print: 'Print the form',
     printBlank: 'Print a blank form',
     needsRight: 'Printing needs the right to file special terms.',

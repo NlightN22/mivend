@@ -15081,6 +15081,11 @@ type Query {
   """
   specialTermsPriceType(counterpartyId: ID!): SpecialTermsPriceType
 
+  """
+  Null when the terms link no commitment or are not visible to the caller.
+  """
+  specialTermsSignedPaper(entryId: ID!): SpecialTermsSignedPaper
+
   """Positions of the caller's area, vacancies first (EditTerritories)."""
   staffPositions(options: StaffPositionListOptions): StaffPositionList!
   stockLocation(id: ID!): StockLocation
@@ -18456,6 +18461,25 @@ type SpecialTermsPayback {
 type SpecialTermsPriceType {
   code: String!
   name: String!
+}
+
+"""
+The signed paper of a customer-signed commitment on the contract of the linked commitment; the draft's uuid is the upload subject.
+"""
+type SpecialTermsSignedPaper {
+  attached: [SpecialTermsSignedPaperFile!]!
+  contractId: ID!
+  contractNumber: String!
+  missing: [String!]!
+  required: [String!]!
+  subjectUuid: String!
+}
+
+type SpecialTermsSignedPaperFile {
+  downloadUrl: String!
+  fileName: String!
+  kind: String!
+  uuid: String!
 }
 
 """

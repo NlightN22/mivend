@@ -72,10 +72,9 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 commitmentMissAction: row.payload.commitmentMissAction,
                 supersedesDiscountRuleId: row.payload.supersedesDiscountRuleId,
                 initiatorErpId: row.initiatorErpId,
-                signedCommitmentUrl: await signedCommitmentUrl(
-                    this.connection,
-                    ctx,
+                signedCommitmentUrl: signedCommitmentUrl(
                     this.options.managerPublicUrl,
+                    documentPath,
                     row,
                 ),
                 approverFacts: {

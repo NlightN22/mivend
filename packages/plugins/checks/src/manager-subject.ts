@@ -5,6 +5,7 @@ export const MANAGER_STAGES = {
     adjustPrice: 'adjust-price',
     addLine: 'add-line',
     fileSpecialTerms: 'file-special-terms',
+    fileSignedCommitment: 'file-signed-commitment',
     activateRebateAgreement: 'activate-rebate-agreement',
 } as const;
 

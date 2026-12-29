@@ -91,6 +91,11 @@ export class DiscountGrantWorkRequestService {
                 'Your account has no ERP id, so a discount grant cannot be sent for approval',
             );
         }
+        if (input.commitmentLevel === 'customer-signed') {
+            throw new UserInputError(
+                'A commitment signed by the customer is filed from a draft that holds the signed paper',
+            );
+        }
         const rules = await this.filingRules(ctx, input, counterpartyIds, commitmentFree);
         const created = await this.create(
             ctx,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildGrantRequestBody, type GrantFacts } from '../../grant/grant-request-body';
+import { signedCommitmentUrl } from '../../grant/signed-commitment-url';
 import { approvalBodyViolations } from '../../request-contract/request-contract';
 
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
@@ -72,5 +73,27 @@ describe('the commitment level of a discount.grant', () => {
             options,
         );
         expect(approvalBodyViolations(odd).join(';')).toContain('commitmentLevel');
+    });
+});
+
+describe('signedCommitmentUrl', () => {
+    const customerSigned = { payload: { commitmentLevel: 'customer-signed' } };
+    const page = '/commercial-terms/special-terms/7';
+
+    it('is the page of the special terms for the customer-signed level only', () => {
+        const base = 'https://manager.example.com';
+        expect(signedCommitmentUrl(base, page, customerSigned)).toBe(
+            'https://manager.example.com/commercial-terms/special-terms/7',
+        );
+        expect(signedCommitmentUrl(base, page, { payload: { commitmentLevel: 'own' } })).toBe(
+            undefined,
+        );
+        expect(signedCommitmentUrl(base, undefined, customerSigned)).toBe(undefined);
+    });
+
+    it('is left out when the portal address is not https', () => {
+        expect(signedCommitmentUrl('http://manager.example.com', page, customerSigned)).toBe(
+            undefined,
+        );
     });
 });

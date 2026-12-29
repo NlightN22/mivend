@@ -4,6 +4,7 @@ import FormDraftNotice from '../../components/commercial-terms/FormDraftNotice.v
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { fieldId, focusField } from '../../composables/specialTermsFocus';
+import SpecialTermsSignedPaper from '../../components/special-terms/SpecialTermsSignedPaper.vue';
 import { useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
 import SpecialTermsErrorSummary from '../../components/special-terms/SpecialTermsErrorSummary.vue';
 import SpecialTermsEconomics from '../../components/special-terms/SpecialTermsEconomics.vue';
@@ -113,6 +114,12 @@ function setCustomers(ids: string[]): void {
                             @partner="party.choose"
                             @all="party.selectAll"
                             @customers="setCustomers"
+                        />
+                        <SpecialTermsSignedPaper
+                            v-if="draftId && form.commitmentLevel === 'customer-signed'"
+                            :key="draftId + ':' + form.contractCommitmentId"
+                            :entry-id="draftId"
+                            :can-upload="true"
                         />
                         <DocumentScopeBlock
                             ref="scopeBlock"
