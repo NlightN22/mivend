@@ -153,6 +153,10 @@ export async function createCatalogTables(ds: DataSource): Promise<void> {
     await ds.query(
         `CREATE TABLE contract ("erpId" varchar, "isActive" boolean, "priceTypeId" varchar)`,
     );
+    await ds.query(`CREATE TABLE partner (id serial PRIMARY KEY, "priceTypeId" int)`);
+    await ds.query(
+        `CREATE TABLE partner_counterparty (id serial PRIMARY KEY, "partnerId" int, "counterpartyId" varchar, "validTo" date)`,
+    );
     await ds.query(`CREATE TABLE customer_price_type ("customerId" varchar, "priceTypeId" int)`);
     await ds.query(`CREATE TABLE product_variant_price_entry (id serial PRIMARY KEY,
         "createdAt" timestamp NOT NULL DEFAULT now(), "updatedAt" timestamp NOT NULL DEFAULT now(),
@@ -170,7 +174,7 @@ export async function createBudgetTables(ds: DataSource): Promise<void> {
 // Customer 1 (user 1): customer_price_type WHOLESALE. Customer 2 (user 2): main contract RETAIL. Customer 3 (user 3): no price type, falls back to the branch default RETAIL.
 export async function seedCatalog(ds: DataSource, count: number): Promise<string[]> {
     await ds.query(
-        `TRUNCATE price_type, customer, counterparty, contract, customer_price_type, product_variant_price_entry, discount_rule, product_variant_facet_values, product_variant, product_facet_values, product, facet_value_translation, facet_value, facet, manufacturer RESTART IDENTITY CASCADE`,
+        `TRUNCATE price_type, customer, counterparty, contract, partner, partner_counterparty, customer_price_type, product_variant_price_entry, discount_rule, product_variant_facet_values, product_variant, product_facet_values, product, facet_value_translation, facet_value, facet, manufacturer RESTART IDENTITY CASCADE`,
     );
     await resetSetupTables(ds);
     grants.length = 0;

@@ -81,7 +81,12 @@ async function seedMakerLadder(ruleMaker: string): Promise<void> {
     const type = 'region-ladder';
     await resetSetupTables(ds);
     await ds.query(`INSERT INTO price_type (code, "externalId") VALUES ('${type}', 'pt-region')`);
-    await ds.query(`UPDATE contract SET "priceTypeId" = 'pt-region' WHERE "erpId" = 'ct-2'`);
+    await ds.query(
+        `INSERT INTO partner ("priceTypeId") SELECT id FROM price_type WHERE code = '${type}'`,
+    );
+    await ds.query(
+        `INSERT INTO partner_counterparty ("partnerId", "counterpartyId") SELECT id, '2' FROM partner`,
+    );
     await ds.query(
         `INSERT INTO product_variant_price_entry ("productExternalId", "priceTypeCode", price)
          SELECT "customFieldsExternalid", '${type}', 279830 FROM product WHERE id = 1`,
@@ -229,7 +234,7 @@ describe('staff read of order benefits (real Postgres)', () => {
         });
     });
 
-    it('applies a manufacturer weight ladder of a price type that comes from the main contract', async () => {
+    it('applies a manufacturer weight ladder of a price type that comes from the partner', async () => {
         await seedMakerLadder(MAKER);
         current = orderOf('AddingItems', 2, [[1, 13]]);
 
