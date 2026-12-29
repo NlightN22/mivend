@@ -107,6 +107,7 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         'ManageCommercialSettings',
     ].map(permission => ({ release: '1.1.181', roleCode: 'general-director', permission })),
     { release: '1.1.181', roleCode: 'operator', permission: 'ReadPartners' },
+    { release: '1.1.232', roleCode: 'security-officer', permission: 'ReadPartners' },
     ...['general-director', 'security-officer'].map(roleCode => ({
         release: '1.1.181',
         roleCode,
@@ -163,4 +164,5 @@ export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [
         resource: 'partner',
     })),
     { release: '1.1.181', roleCode: 'operator', resource: 'partner' },
+    { release: '1.1.232', roleCode: 'security-officer', resource: 'partner' },
 ];

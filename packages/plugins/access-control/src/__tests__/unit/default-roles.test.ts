@@ -158,3 +158,25 @@ describe('default roles: the rebate agreement right', () => {
         expect(granted).toContain('operator');
     });
 });
+
+describe('default roles: the security officer reads all partners', () => {
+    it('holds the read right and the whole-company partner scope, and no partner write right', async () => {
+        const role = DEFAULT_ROLES.find(r => r.code === 'security-officer');
+        expect(role?.permissions).toContain('ReadPartners');
+        expect(role?.permissions).toContain('ReadCounterpartyCredit');
+        expect(role?.accessScopeConfig.partner).toBe('all');
+        expect(role?.permissions.filter(p => /^(Edit|Manage)Partner/.test(p))).toEqual([]);
+        const { PERMISSIONS_ADDED_BY_RELEASE, SCOPE_KEYS_ADDED_BY_RELEASE } =
+            await import('../../default-role-release-grants');
+        expect(
+            PERMISSIONS_ADDED_BY_RELEASE.some(
+                g => g.roleCode === 'security-officer' && g.permission === 'ReadPartners',
+            ),
+        ).toBe(true);
+        expect(
+            SCOPE_KEYS_ADDED_BY_RELEASE.some(
+                g => g.roleCode === 'security-officer' && g.resource === 'partner',
+            ),
+        ).toBe(true);
+    });
+});

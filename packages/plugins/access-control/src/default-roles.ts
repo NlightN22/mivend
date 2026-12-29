@@ -238,6 +238,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadCounterparty',
             'ReadCounterpartyRegistry',
             'ReadCounterpartyCredit',
+            'ReadPartners',
             'ReadConfidentialPriceTypes',
             'ReadAllCustomerPriceTypes',
             'ReadEntityHistory',
@@ -249,6 +250,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             order: 'all',
             teamVisibility: 'all',
             proformaInvoice: 'all',
+            partner: 'all',
         },
     },
     {
