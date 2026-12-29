@@ -60,7 +60,7 @@ A 409 stays terminal: a lock timeout (retryable) cannot be told from an idempote
 ## Body facts
 
 `currentDebt` = counterparty credit balance + Mivend's own unconfirmed credit orders (the sum the credit limit check
-uses). `overdueDays` = oldest overdue document age from the settlement overdue summary, 0 when none; `overdueAmount` and
+uses); when the partner limit decides the order, `credit.limit` is the partner limit and `currentDebt` the partner's summed exposure (open unconfirmed orders included). `overdueDays` = oldest overdue document age from the settlement overdue summary, 0 when none; `overdueAmount` and
 `overdueDocuments` come from the same adapter.
 The initiator and `participants.manager` are the counterparty's assigned manager. `documentUrl` is
 `<MANAGER_PUBLIC_URL>/orders/<order code>` and is omitted unless https. Amounts are decimals in the order currency.
