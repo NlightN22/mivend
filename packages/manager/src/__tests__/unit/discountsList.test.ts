@@ -147,6 +147,7 @@ describe('toDiscountRows', () => {
         facetCode: null,
         facetValueCode: null,
         percent: 10,
+        ladder: null,
         benefitType: 'additional-discount',
         fixedPrice: null,
         currencyCode: null,
