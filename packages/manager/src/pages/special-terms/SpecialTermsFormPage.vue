@@ -4,6 +4,7 @@ import FormDraftNotice from '../../components/commercial-terms/FormDraftNotice.v
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { fieldId, focusField } from '../../composables/specialTermsFocus';
+import { useAuthStore } from '../../stores/auth';
 import SpecialTermsSignedPaper from '../../components/special-terms/SpecialTermsSignedPaper.vue';
 import { useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
 import SpecialTermsErrorSummary from '../../components/special-terms/SpecialTermsErrorSummary.vue';
@@ -40,6 +41,7 @@ const {
     restored,
     discardDraft,
 } = useSpecialTermsForm();
+const auth = useAuthStore();
 const {
     priceTypes,
     priceTypeNames,
@@ -119,7 +121,7 @@ function setCustomers(ids: string[]): void {
                             v-if="draftId && form.commitmentLevel === 'customer-signed'"
                             :key="draftId + ':' + form.contractCommitmentId"
                             :entry-id="draftId"
-                            :can-upload="true"
+                            :can-upload="auth.hasPermission('ManageContractFiles')"
                         />
                         <DocumentScopeBlock
                             ref="scopeBlock"

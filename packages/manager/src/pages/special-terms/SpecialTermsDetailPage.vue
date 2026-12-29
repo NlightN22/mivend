@@ -168,6 +168,7 @@ onMounted(load);
                     v-if="detail.entry.commitmentLevel === 'customer-signed'"
                     :entry-id="String(detail.entry.id)"
                     :can-upload="false"
+                    filed
                 />
                 <MvPanel
                     v-if="['additional-discount', 'markup'].includes(detail.entry.benefitType)"

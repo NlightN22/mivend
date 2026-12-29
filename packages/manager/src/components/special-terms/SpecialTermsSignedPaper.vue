@@ -11,7 +11,7 @@ import {
 } from '@mivend/ui-kit';
 import { useSpecialTermsSignedPaper } from '../../composables/useSpecialTermsSignedPaper';
 
-const props = defineProps<{ entryId: string; canUpload: boolean }>();
+const props = defineProps<{ entryId: string; canUpload: boolean; filed?: boolean }>();
 const { t } = useI18n();
 const state = useSpecialTermsSignedPaper(toRef(props, 'entryId'));
 const input = ref<HTMLInputElement | null>(null);
@@ -79,7 +79,7 @@ function picked(event: Event): void {
                     }}</MvButton
                 >
             </template>
-            <p v-else-if="!complete" class="paper__hint">
+            <p v-else-if="!complete && !filed" class="paper__hint">
                 {{ t('specialTermsSignedPaper.needsRight') }}
             </p>
             <MvNotice v-if="state.uploadError.value" variant="error">{{

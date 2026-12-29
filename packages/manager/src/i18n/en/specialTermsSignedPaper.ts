@@ -7,7 +7,7 @@ export default {
     onContract: 'Contract {number}',
     attach: 'Attach the signed paper',
     replace: 'Attach another file',
-    needsRight: 'Attaching needs the right to file special terms.',
+    needsRight: 'Attaching needs the right to manage contract files.',
     loadFailed: 'Could not load the signed paper',
     loadFailedHint: 'Try again in a moment.',
 };
