@@ -47,9 +47,9 @@ beforeAll(async () => {
         getRepository: (_ctx: unknown, entity: unknown) =>
             dataSource.getRepository(entity as never),
     } as unknown as TransactionalConnection;
-    // Stands in for OrderVisibilityService.visibleIds, whose scope rules erp-order's int tests cover.
+    // Stands in for OrderVisibilityService.readableIds, whose scope rules erp-order's int tests cover.
     const visibility = {
-        visibleIds: async (_ctx: unknown, ids: string[]) =>
+        readableIds: async (_ctx: unknown, ids: string[]) =>
             new Set(
                 (
                     await dataSource.query(
