@@ -1,10 +1,5 @@
 import { SpecialTermsContractDependent } from './special-terms-contract-dependent';
-import {
-    LanguageCode,
-    PluginCommonModule,
-    RuntimeVendureConfig,
-    VendurePlugin,
-} from '@vendure/core';
+import { PluginCommonModule, RuntimeVendureConfig, VendurePlugin } from '@vendure/core';
 import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 import { DiscountRegistrySearchProvider } from './discount-registry-search.provider';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
@@ -18,6 +13,7 @@ import { documentTemplateSchema } from './document-template.schema';
 import { DocumentTemplateResolver } from './document-template.resolver';
 import { DocumentTemplateService } from './document-template.service';
 import { LINE_PRICE_CHECK, ReservationPlugin } from '@mivend/plugin-reservation';
+import { MANUAL_PRICE_CUSTOM_FIELDS } from './manual-price.custom-fields';
 import { VariantPriceCheck } from './variant-price-check';
 
 import { NotificationPlugin } from '@mivend/plugin-notification';
@@ -294,34 +290,7 @@ import { SPECIAL_TERMS_SIGNED_PAPER_PARTS } from './special-terms-signed-paper/s
         ];
         config.customFields.OrderLine = [
             ...(config.customFields.OrderLine ?? []),
-            {
-                name: 'manualUnitPrice',
-                type: 'int' as const,
-                nullable: true,
-                label: [{ languageCode: LanguageCode.en, value: 'Manual unit price override' }],
-                description: [
-                    {
-                        languageCode: LanguageCode.en,
-                        value: 'Set by PriceAdjustmentService when a manager-adjusted price is applied — see CustomerPriceCalculationStrategy.',
-                    },
-                ],
-            },
-            {
-                name: 'manualPriceReason',
-                type: 'string' as const,
-                public: false,
-                nullable: true,
-                label: [{ languageCode: LanguageCode.en, value: 'Manual price override reason' }],
-            },
-            {
-                name: 'manualPriceSetterErpId',
-                type: 'string' as const,
-                public: false,
-                nullable: true,
-                label: [
-                    { languageCode: LanguageCode.en, value: 'ERP id of the manual price setter' },
-                ],
-            },
+            ...MANUAL_PRICE_CUSTOM_FIELDS,
         ];
         return config;
     },
