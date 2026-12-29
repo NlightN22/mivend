@@ -71,6 +71,8 @@ const NO_LIMIT: DeferredCreditAssessment = {
     level: 'counterparty',
 };
 
+const PARTNER_RELINK_ATTEMPTS = 3;
+
 // Applies the credit policy to every payment form at placement; the exposure read and the
 // payment creation share one `credit-exposure:<counterparty>` lock (docs/concurrency.md).
 @Injectable()
@@ -144,7 +146,6 @@ export class CreditPlacementService {
             };
         };
         if (!counterparty) return this.connection.withTransaction(ctx, evaluate);
-        const partner = await this.partnerCredit.limitFor(ctx, counterparty.id);
         const underCounterpartyLock = (outer: RequestContext): Promise<PlacementResult> =>
             withAggregateLock(
                 this.connection,
@@ -152,13 +153,25 @@ export class CreditPlacementService {
                 `credit-exposure:${counterparty.id}`,
                 evaluate,
             );
-        if (!partner) return underCounterpartyLock(ctx);
-        // The partner lock is always taken before the counterparty lock (docs/concurrency.md).
-        return withAggregateLock(
-            this.connection,
-            ctx,
-            `credit-exposure-partner:${partner.partnerId}`,
-            underCounterpartyLock,
+        // The partner lock is always taken before the counterparty lock (docs/concurrency.md);
+        // the link is re-read under it and the lock retried when the counterparty moved.
+        for (let attempt = 0; attempt < PARTNER_RELINK_ATTEMPTS; attempt++) {
+            const partner = await this.partnerCredit.limitFor(ctx, counterparty.id);
+            if (!partner) return underCounterpartyLock(ctx);
+            const result = await withAggregateLock(
+                this.connection,
+                ctx,
+                `credit-exposure-partner:${partner.partnerId}`,
+                async txCtx => {
+                    const held = await this.partnerCredit.limitFor(txCtx, counterparty.id);
+                    if (held?.partnerId !== partner.partnerId) return null;
+                    return underCounterpartyLock(txCtx);
+                },
+            );
+            if (result) return result;
+        }
+        throw new Error(
+            `Counterparty ${counterparty.id} kept changing its partner during placement`,
         );
     }
 
