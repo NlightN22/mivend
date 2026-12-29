@@ -1,6 +1,7 @@
 import { adminApi } from './client';
 import { fetchTaxIdDefects } from './taxIdDefects';
 import { fetchNotReadyCounterparties } from './notReadyCounterparties';
+import { fetchCreditTermGaps } from './creditTermGaps';
 import { fetchSiteDefects } from './partnerSites';
 import {
     PortalUsersWithoutPartnerPageDocument,
@@ -31,7 +32,8 @@ export type DefectTab =
     | 'not-ready'
     | 'sites'
     | 'similar'
-    | 'hierarchy';
+    | 'hierarchy'
+    | 'credit-terms';
 
 export const DEFECT_TABS: readonly DefectTab[] = [
     'unmanaged',
@@ -41,6 +43,7 @@ export const DEFECT_TABS: readonly DefectTab[] = [
     'sites',
     'similar',
     'hierarchy',
+    'credit-terms',
 ];
 
 // Each tab needs the rights of the query behind it; ReadPartners is the entry right of the page.
@@ -48,6 +51,7 @@ export function visibleDefectTabs(has: (permission: string) => boolean): DefectT
     return DEFECT_TABS.filter(tab => {
         if (tab === 'portal-users') return has('ManageCounterpartyPortalAccess');
         if (tab === 'hierarchy') return has('ManageAccessControl');
+        if (tab === 'credit-terms') return has('ReadCounterpartyCredit');
         if (tab === 'tax-id' || tab === 'not-ready') return has('ReadCounterparty');
         return true;
     });
@@ -138,6 +142,7 @@ export async function fetchDefectCount(tab: DefectTab): Promise<number | null> {
                 )
             ).totalItems;
         if (tab === 'hierarchy') return (await fetchReportingGaps({}, 0, 0)).totalItems;
+        if (tab === 'credit-terms') return (await fetchCreditTermGaps({}, 0, 0)).totalItems;
         if (tab === 'sites') return (await fetchSiteDefects({}, 0, 0)).totalItems;
         return (await fetchTaxIdDefects({}, 0, 0)).totalItems;
     } catch (e) {

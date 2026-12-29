@@ -12,6 +12,7 @@ import SimilarNamePartnersTab from '../../components/partners/SimilarNamePartner
 import NotReadyCounterpartiesTab from '../../components/partners/NotReadyCounterpartiesTab.vue';
 import SiteDefectsTab from '../../components/partners/SiteDefectsTab.vue';
 import TaxIdDefectsTab from '../../components/partners/TaxIdDefectsTab.vue';
+import CreditTermGapsTab from '../../components/partners/CreditTermGapsTab.vue';
 import HierarchyGapsTab from '../../components/partners/HierarchyGapsTab.vue';
 
 const { t } = useI18n();
@@ -29,6 +30,7 @@ const KEYS: Record<DefectTab, string> = {
     sites: 'partners.defects.tabs.sites',
     similar: 'partners.defects.tabs.similar',
     hierarchy: 'partners.defects.tabs.hierarchy',
+    'credit-terms': 'partners.defects.tabs.creditTerms',
 };
 const HINTS: Record<DefectTab, string> = {
     unmanaged: 'partners.defects.unmanaged.hint',
@@ -38,6 +40,7 @@ const HINTS: Record<DefectTab, string> = {
     sites: 'partners.sites.defects.hint',
     similar: 'partners.defects.similar.hint',
     hierarchy: 'partners.defects.hierarchy.hint',
+    'credit-terms': 'partners.defects.creditTerms.hint',
 };
 </script>
 
@@ -82,6 +85,10 @@ const HINTS: Record<DefectTab, string> = {
             :administrator-id="administratorId"
         />
         <HierarchyGapsTab v-else-if="active === 'hierarchy'" :administrator-id="administratorId" />
+        <CreditTermGapsTab
+            v-else-if="active === 'credit-terms'"
+            :administrator-id="administratorId"
+        />
         <SiteDefectsTab v-else-if="active === 'sites'" :administrator-id="administratorId" />
         <TaxIdDefectsTab v-else :administrator-id="administratorId" />
     </div>

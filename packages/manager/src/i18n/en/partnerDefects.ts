@@ -11,6 +11,7 @@ export default {
         sites: 'Sites without an address or coordinates',
         notReady: 'Counterparties not ready for orders',
         similar: 'Partners with similar names',
+        creditTerms: 'Payment term gaps',
         hierarchy: 'Gaps in reporting',
     },
     unmanaged: {
@@ -63,6 +64,30 @@ export default {
             state: 'State',
             subordinates: 'People below',
             nextHead: 'Takes over',
+        },
+    },
+    creditTerms: {
+        hint: 'Partners with a credit limit whose payment terms (days) do not add up: an active credit contract without days, a main contract above the counterparty term, a contract above the partner term, or a partner whose limit and days are not spread over any contract. Fix the contracts in the ERP or raise a credit change request for the partner.',
+        empty: 'No payment term gaps in your scope.',
+        noManager: 'No manager',
+        export: 'Export CSV',
+        exportFile: 'payment-term-gaps.csv',
+        gap: {
+            'days-empty': 'Contract without days',
+            'main-over-counterparty': 'Main contract above the counterparty term',
+            'days-over-partner': 'Contract above the partner term',
+            'no-distribution': 'Limit not spread over contracts',
+        },
+        columns: {
+            partner: 'Partner',
+            number: 'Number',
+            gap: 'Gap',
+            counterparty: 'Counterparty',
+            contract: 'Contract',
+            contractDays: 'Contract days',
+            counterpartyDays: 'Counterparty days',
+            partnerDays: 'Partner days',
+            manager: 'Manager',
         },
     },
 };

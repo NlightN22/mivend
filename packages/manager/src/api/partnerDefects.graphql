@@ -64,3 +64,24 @@ query ReportingHierarchyGapsPage($search: String, $take: Int, $skip: Int) {
         totalItems
     }
 }
+
+query CreditTermGapsPage($filter: CreditTermGapFilterParameter, $take: Int, $skip: Int) {
+    creditTermGaps(filter: $filter, take: $take, skip: $skip) {
+        items {
+            id
+            gapCode
+            partnerId
+            partnerNumber
+            partnerName
+            counterpartyId
+            counterpartyName
+            contractId
+            contractNumber
+            contractDays
+            counterpartyDays
+            partnerDays
+            responsibleName
+        }
+        totalItems
+    }
+}

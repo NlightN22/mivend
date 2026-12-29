@@ -13,6 +13,7 @@ export function usePartnerDefectCounts(tabs: readonly DefectTab[]): Ref<DefectCo
         sites: null,
         similar: null,
         hierarchy: null,
+        'credit-terms': null,
     });
     onMounted(() => {
         for (const tab of tabs)

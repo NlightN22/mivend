@@ -18,7 +18,15 @@ describe('visibleDefectTabs', () => {
             'sites',
             'similar',
             'hierarchy',
+            'credit-terms',
         ]);
+    });
+
+    it('offers the payment term gaps only with the credit right', () => {
+        expect(visibleDefectTabs(p => p === 'ReadCounterpartyCredit')).toContain('credit-terms');
+        expect(visibleDefectTabs(p => p !== 'ReadCounterpartyCredit')).not.toContain(
+            'credit-terms',
+        );
     });
 
     it('offers the reporting gaps only with the access-control right', () => {
