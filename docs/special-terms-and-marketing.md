@@ -97,9 +97,8 @@ customer) or `customer-signed`. Marketing filings carry no level and no caps, ev
   repricing): a lost activity is given back, one that now applies is booked within its budget or taken off the order
   (the order may then get dearer). Lock order of the edit: proforma lock, order lock, budget lock, as in a repricing.
 - Discounts never add up: the largest one applies, and the card says so. There are no per-activity compatibility modes.
-- Threshold ladders are not offered. The engine can apply per-order weight or amount thresholds (one `DiscountRule` and
-  grant per step), but the approval request, the customer's terms and the catalog tier badges (which ignore grant scope)
-  do not carry them.
+- Threshold ladders: marketing activities only today. Special terms get a ladder by owner decision 2026-12-28 (#540); the
+  design is in "Ladder in special terms (design)" below and is built after the owner's review.
 
 ### Gift and bundle
 
@@ -233,3 +232,27 @@ benefit, the commitment goal and what happens if it is missed (the row's miss ac
   never re-rendered. Printing needs the right to file special terms.
 - A blank form (the same template with fill-in lines, bound to no terms) is printed from the same card.
 - Signed paper (#541): a `customer-signed` draft carries the paper the customer signed. It is a contract file of kind `signed-commitment` on the contract of the linked commitment, attached to the draft (`subjectType` `special-terms`, `subjectUuid` the request uuid) through the common signed-document rule (`required_signed_document`, seeded at start). Only a draft takes it. Sending the draft runs the control `manager.signed-document-required` at the stage `file-signed-commitment` (default `block`); a direct filing without a draft is refused for this level because it has no uuid to attach to. The approvals request carries the `signed-commitment` link to the page of the special terms, where the paper is listed and downloaded.
+
+## Ladder in special terms (design, #540)
+
+Owner decision 2026-12-28, go confirmed 2026-12-29. Narrow only: the terms name a partner and counterparties (#544); a
+ladder for everybody is a marketing activity.
+
+- **One mechanism.** The ladder is the one of [adr-010-mechanics](architecture/spm/adr-010-mechanics.md) ("The ladder"):
+  per-order thresholds by weight or amount, the highest reached step wins. Special terms reuse its calculation and its
+  storage (one `DiscountRule` per step, the top step keeping the request's rule id and the only `DiscountGrant`, lower steps
+  with `parentRuleId`). The rebate scale (a period, paid afterwards) is not reused and no third mechanism is added.
+- **Request.** The special terms request carries `steps` (threshold kind, threshold, percent) next to the flat benefit; a
+  request has either the flat benefit or the steps. Only the percent benefit types take steps; a fixed price does not.
+- **Caps.** The percent cap of the commitment level and the maximum term are checked against the highest step, with the
+  same refusals as for a flat percent (#537).
+- **Approval facts and the floor.** The approval request carries the highest step as the percent (as the marketing ladder
+  does); the floor decision and the rebate reserve read the highest step too, so a lower step never passes what the top
+  one would not.
+- **Portal.** The customer's terms and the order show the steps and the next step ("add N kg for P percent"), the same
+  component as the marketing ladder; the catalog tier badges ignore grant scope and stay as they are.
+- **Commitments.** Unchanged: a commitment counts the period (a month cut-off, #538), a step counts one order. Steps do not
+  count towards the commitment and the commitment does not unlock steps.
+- **Form.** The special terms form gets a "Steps" mode next to the flat percent, with the shared steps editor of the
+  marketing form (ui-kit), both languages.
+
