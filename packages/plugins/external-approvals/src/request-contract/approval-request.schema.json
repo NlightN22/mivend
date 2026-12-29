@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 8.2.0, commit e012e92)",
-        "sha256": "7c9dbed21fed8bc661520cabe44d98fe98b8b0483ccad852d6908cddc947ddab"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 8.3.0, commit afc610c)",
+        "sha256": "4255f69cfcabc1df11b55e51e4c1db12e8d6453a5babd26bd118542ac76c66e8"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -32,7 +32,8 @@
                 "rebate.program",
                 "rebate.settlement",
                 "rebate.overlap",
-                "rebate.participation"
+                "rebate.participation",
+                "commitment.non-fulfilment"
             ]
         },
         "documentId": { "$ref": "#/$defs/t128" },
@@ -81,6 +82,7 @@
         "discountGrant": { "$ref": "#/$defs/discountGrant" },
         "creditTermExtension": { "$ref": "#/$defs/creditTermExtension" },
         "contractCreditChange": { "$ref": "#/$defs/contractCreditChange" },
+        "commitmentNonFulfilment": { "$ref": "#/$defs/commitmentNonFulfilment" },
         "partnerCreditChange": { "$ref": "#/$defs/partnerCreditChange" },
         "rebateAgreement": { "$ref": "#/$defs/rebateAgreement" },
         "rebateProgram": { "$ref": "#/$defs/rebateProgram" },
@@ -262,6 +264,28 @@
                         "participants",
                         "contractCreditChange"
                     ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "commitment.non-fulfilment" } } },
+            "then": {
+                "required": ["documentNumber", "documentUrl", "commitmentNonFulfilment"],
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "documentUrl",
+                        "commitmentNonFulfilment"
+                    ]
+                },
+                "properties": {
+                    "documentId": { "$ref": "#/$defs/uuid" },
+                    "documentNumber": { "pattern": "^\\d{1,18}$" }
                 }
             }
         },
@@ -1685,6 +1709,47 @@
                         }
                     }
                 }
+            }
+        },
+        "commitmentNonFulfilment": {
+            "type": "object",
+            "required": ["partnerName", "commitments", "results", "consequenceNote"],
+            "additionalProperties": false,
+            "properties": {
+                "partnerName": { "$ref": "#/$defs/t200" },
+                "commitments": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                        "type": "object",
+                        "required": ["commitmentNumber", "goalText"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "commitmentNumber": { "$ref": "#/$defs/t100" },
+                            "goalText": { "type": "string", "maxLength": 2000, "pattern": "\\S" }
+                        }
+                    }
+                },
+                "results": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "items": {
+                        "type": "object",
+                        "required": ["metric", "planned", "actual", "ratio", "state", "url"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "metric": { "$ref": "#/$defs/t200" },
+                            "planned": { "type": "number" },
+                            "actual": { "type": "number" },
+                            "ratio": { "type": "number", "minimum": 0 },
+                            "state": { "enum": ["met", "partial", "missed"] },
+                            "url": { "$ref": "#/$defs/link" }
+                        }
+                    }
+                },
+                "consequenceNote": { "$ref": "#/$defs/t4000" }
             }
         },
         "contractCreditChange": {
