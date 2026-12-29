@@ -56,6 +56,7 @@ export async function loadFormSource(
         validTo: toDay(entry.validTo),
         benefitType: entry.benefitType,
         percent: entry.percent,
+        ladder: entry.ladder,
         fixedPrice: entry.fixedPrice,
         currencyCode: entry.currencyCode,
         goods: goodsOf(

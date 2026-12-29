@@ -21,7 +21,6 @@ export interface SpecialTermsFormState {
     facetCode: string;
     facetValueCode: string;
     percent: string;
-    // Threshold steps replace the flat percent of an additional discount.
     steps: boolean;
     ladder: LadderForm;
     benefitType: string;
@@ -276,7 +275,6 @@ export function toGrantInput(
     };
 }
 
-// Whatever is filled, nothing more: an empty field travels as null.
 export function toDraftInput(
     form: SpecialTermsFormState,
     supersedesDiscountRuleId: string | null,

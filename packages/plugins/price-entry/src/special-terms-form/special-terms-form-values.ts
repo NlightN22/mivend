@@ -1,4 +1,8 @@
-import { SPECIAL_TERMS_FORM_CODES, type RebateDocumentValue } from '@mivend/plugin-rebate';
+import {
+    SPECIAL_TERMS_FORM_CODES,
+    type LadderScale,
+    type RebateDocumentValue,
+} from '@mivend/plugin-rebate';
 
 export const BLANK_LINE = '______________________________';
 
@@ -18,6 +22,7 @@ export interface FormSource {
     validTo: string | null;
     benefitType: string;
     percent: number | null;
+    ladder?: LadderScale | null;
     fixedPrice: number | null;
     currencyCode: string | null;
     goods: { ru: string; en: string };
@@ -51,8 +56,27 @@ const number = (value: number | string): string =>
         Number(value),
     );
 
+function ladderText(ladder: LadderScale): Pair {
+    const unit: Pair = ladder.metric === 'weight' ? { ru: 'кг', en: 'kg' } : { ru: '', en: '' };
+    const from = (v: number): string => number(ladder.metric === 'amount' ? v / 100 : v);
+    const steps = (word: 'ru' | 'en'): string =>
+        ladder.steps
+            .map(st =>
+                `${word === 'ru' ? 'от' : 'from'} ${from(st.threshold)} ${unit[word]} ${number(st.percent)}%`.replace(
+                    / +/g,
+                    ' ',
+                ),
+            )
+            .join('; ');
+    return {
+        ru: `дополнительная скидка по ступеням в одном заказе: ${steps('ru')}`,
+        en: `an additional discount by steps within one order: ${steps('en')}`,
+    };
+}
+
 export function benefitText(s: FormSource): Pair {
     const p = s.percent === null ? '' : number(s.percent);
+    if (s.ladder && s.benefitType === 'additional-discount') return ladderText(s.ladder);
     switch (s.benefitType) {
         case 'additional-discount':
             return { ru: `дополнительная скидка ${p}%`, en: `an additional discount of ${p}%` };

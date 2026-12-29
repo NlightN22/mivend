@@ -49,6 +49,26 @@ describe('special terms form values', () => {
         expect(Object.keys(blankValues()).sort()).toEqual([...SPECIAL_TERMS_FORM_CODES].sort());
     });
 
+    it('words a ladder as conditional steps, not as one flat percent', () => {
+        const v = formValues({
+            ...SOURCE,
+            percent: 7,
+            ladder: {
+                metric: 'weight',
+                steps: [
+                    { threshold: 100, percent: 3 },
+                    { threshold: 1000, percent: 7 },
+                ],
+            },
+        });
+        expect(v.benefitTextEn).toBe(
+            'an additional discount by steps within one order: from 100 kg 3%; from 1000 kg 7%',
+        );
+        expect(v.benefitTextRu).toBe(
+            'дополнительная скидка по ступеням в одном заказе: от 100 кг 3%; от 1000 кг 7%',
+        );
+    });
+
     it('words the benefit, the goal and the consequence in both languages', () => {
         const v = formValues(SOURCE);
         expect(v.benefitTextRu).toBe('дополнительная скидка 5%');
