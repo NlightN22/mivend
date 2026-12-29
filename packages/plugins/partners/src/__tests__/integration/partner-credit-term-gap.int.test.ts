@@ -99,7 +99,10 @@ describe('credit term gaps', () => {
         );
         const a = await withFigures('Ignored', '1000', 30);
         await kit.contract(a.counterpartyId, { isActive: false, debtDaysLimit: null });
-        await kit.contract(a.counterpartyId, { finishedOn: new Date(), debtDaysLimit: null });
+        await kit.contract(a.counterpartyId, {
+            finishedOn: new Date().toISOString(),
+            debtDaysLimit: null,
+        });
         await kit.contract(a.counterpartyId, { contractType: 'cash', debtDaysLimit: null });
         await kit.contract(a.counterpartyId, { debtDaysLimit: 5 });
         expect(await codes()).toEqual([]);
