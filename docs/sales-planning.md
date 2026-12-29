@@ -82,7 +82,7 @@ the plan (the same rule as gross profit). A plan has one basis, so a brand plan 
   a read over a cap is `fact request too large` for the whole KPI, never a partial figure. Manager, head and department lines are the sum of the partners below.
 - Only territory plans have it (`unsupported for a plan without territory`), not company or distribution lines, and not a territory with product ranges.
 - Sale lines without a known weight are left out of the figure and counted (`linesWithoutWeight` of the outcome), never silently dropped.
-- Until the plan UI and the approval request carry a weight total, a plan that holds a weight KPI cannot be sent for approval. Liters are not planned.
+- A weight part goes for approval with a `weight-kg` total (see `docs/external-approvals.md`, Work contract 8.2.0). Liters are not planned.
 
 ## KPIs and slice sets (#432)
 

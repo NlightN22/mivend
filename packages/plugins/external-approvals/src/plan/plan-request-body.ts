@@ -64,6 +64,8 @@ export interface PlanRequestBody {
 }
 
 export const ACTIVE_CUSTOMERS_METRIC = 'active-customers';
+export const WEIGHT_METRIC = 'weight-kg';
+const WEIGHT_UNIT = 'weight_kg';
 const MAX_COUNT = 999_999_999;
 
 // A count is a non-negative whole number of at most nine digits; the currency does not apply to it.
@@ -79,6 +81,14 @@ export function minorToDecimal(minor: number): string {
     const sign = minor < 0 ? '-' : '';
     const abs = Math.abs(minor);
     return `${sign}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+}
+
+// Integer grams to an exact decimal string of kilograms with three decimals.
+export function gramsToKilograms(grams: number): string {
+    if (!Number.isSafeInteger(grams)) throw new Error(`Weight must be whole grams, got ${grams}`);
+    const sign = grams < 0 ? '-' : '';
+    const abs = Math.abs(grams);
+    return `${sign}${Math.trunc(abs / 1000)}.${String(abs % 1000).padStart(3, '0')}`;
 }
 
 export const PLAN_COMPANY_NO_TOTALS = 'PLAN_COMPANY_NO_TOTALS';
@@ -110,6 +120,15 @@ function companyTotalsOf(
     return totals;
 }
 
+// A weight part sends its own metric with no unit; the KPI code stays in the plan.
+function partTotal(facts: PartFacts): { metric: string; amount: string } {
+    if (facts.unit === 'count') return countTotal(facts.amountMinor);
+    if (facts.unit === WEIGHT_UNIT) {
+        return { metric: WEIGHT_METRIC, amount: gramsToKilograms(facts.amountMinor) };
+    }
+    return { metric: facts.metric, amount: minorToDecimal(facts.amountMinor) };
+}
+
 // The initiator is the person who submits the part; the service resolves the approver from them.
 export function buildPlanRequestBody(
     facts: PartFacts,
@@ -139,13 +158,7 @@ export function buildPlanRequestBody(
                 subjectName: (facts.subjectName?.trim() || departmentName).slice(0, 200),
             },
             department: { id: facts.departmentErpId, name: departmentName },
-            totals: facts.companyTotals
-                ? companyTotalsOf(facts.companyTotals)
-                : [
-                      facts.unit === 'count'
-                          ? countTotal(facts.amountMinor)
-                          : { metric: facts.metric, amount: minorToDecimal(facts.amountMinor) },
-                  ],
+            totals: facts.companyTotals ? companyTotalsOf(facts.companyTotals) : [partTotal(facts)],
             ...(facts.distribution && distributionBody(facts.distribution)),
         },
     };

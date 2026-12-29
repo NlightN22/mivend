@@ -74,10 +74,10 @@ describe('weight KPI in a plan', () => {
         expect(kinds(code).length).toBeGreaterThan(0);
     });
 
-    it('refuses to send a plan with a weight metric for approval, storing no part', async () => {
+    it('sends a plan with a weight metric for approval like a money plan', async () => {
         const versionId = await create();
-        await expect(f.submit(versionId)).rejects.toThrow('cannot be sent for approval yet');
-        expect(await f.dataSource.getRepository(SalesPlanPart).count()).toBe(0);
+        await f.submit(versionId);
+        expect(await f.dataSource.getRepository(SalesPlanPart).count()).toBe(1);
     });
 
     it('refuses to change the unit later', async () => {

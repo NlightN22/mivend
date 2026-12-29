@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     PLAN_APPROVAL_TYPE,
     buildPlanRequestBody,
+    gramsToKilograms,
     minorToDecimal,
     type PartFacts,
 } from '../../plan/plan-request-body';
@@ -42,7 +43,45 @@ describe('minorToDecimal', () => {
     });
 });
 
+describe('gramsToKilograms', () => {
+    it('writes exact kilograms with three decimals', () => {
+        expect(gramsToKilograms(1_234_567)).toBe('1234.567');
+        expect(gramsToKilograms(5)).toBe('0.005');
+        expect(gramsToKilograms(0)).toBe('0.000');
+        expect(gramsToKilograms(-2500)).toBe('-2.500');
+        expect(() => gramsToKilograms(1.5)).toThrow('whole grams');
+    });
+});
+
 describe('buildPlanRequestBody', () => {
+    it('sends a weight part as weight-kg in kilograms with no unit, valid for the contract', () => {
+        for (const amountMinor of [1_234_567, 0, -2500]) {
+            const body = buildPlanRequestBody(
+                { ...facts, metric: 'my-kg-kpi', unit: 'weight_kg', amountMinor },
+                options,
+            );
+            expect(body.salesPlan.totals).toEqual([
+                { metric: 'weight-kg', amount: gramsToKilograms(amountMinor) },
+            ]);
+            expect(approvalBodyViolations(body)).toEqual([]);
+        }
+    });
+
+    it('refuses a weight total with a fourth decimal or a second weight total', () => {
+        const body = buildPlanRequestBody(
+            { ...facts, metric: 'my-kg-kpi', unit: 'weight_kg', amountMinor: 1000 },
+            options,
+        );
+        const total = { metric: 'weight-kg', amount: '1.2345' };
+        expect(
+            approvalBodyViolations({ ...body, salesPlan: { ...body.salesPlan, totals: [total] } }),
+        ).not.toEqual([]);
+        const twice = [body.salesPlan.totals[0], body.salesPlan.totals[0]];
+        expect(
+            approvalBodyViolations({ ...body, salesPlan: { ...body.salesPlan, totals: twice } }),
+        ).not.toEqual([]);
+    });
+
     it('keys the approval by the part uuid and its revision, initiated by the submitter', () => {
         const body = buildPlanRequestBody(facts, options);
         expect(body).toMatchObject({

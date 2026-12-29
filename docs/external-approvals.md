@@ -311,7 +311,7 @@ Request body (the pinned request schema lists the kind): `approvalType` `sales-p
 `initiator` and `participants.manager` the ERP user id of the submitter, `currency` the default channel currency, optional https
 `documentUrl` (`<MANAGER_PUBLIC_URL>/sales-plans/<plan id>`), and `salesPlan`: `number` (the part number), `period.from`/`to`, `basis`,
 optional `justification`, `scope` `{kind, subjectName}` (kind `department`, `head`, `manager` or `company`; for a company `department` carries the company ERP id and legal name), `department.id`/`name`, and `totals`
-(`metric`, `amount` as an exact decimal string of the part's top line; a count KPI sends metric `active-customers` with an integer string of at most nine digits, one total per request).
+(`metric`, `amount` as an exact decimal string of the part's top line; a count KPI sends metric `active-customers` with an integer string of at most nine digits, one total per request; a weight KPI sends metric `weight-kg` with the kilograms as an exact decimal string of up to three decimals, a minus sign allowed, no unit field, one per request, Work contract 8.2.0; the KPI code stays in the plan).
 
 The health view (`externalApprovalHealth`) counts the plan part requests with the order ones in the request counts and the oldest waiting
 age; its problem list stays about orders (it carries an order id and code), so a failed part request is visible to its author as a returned part
