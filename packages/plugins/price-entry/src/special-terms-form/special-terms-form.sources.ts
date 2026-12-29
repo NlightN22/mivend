@@ -58,7 +58,7 @@ export async function loadFormSource(
         percent: entry.percent,
         ladder: entry.ladder,
         fixedPrice: entry.fixedPrice,
-        currencyCode: entry.currencyCode,
+        currencyCode: entry.currencyCode ?? (entry.ladder ? ctx.channel.defaultCurrencyCode : null),
         goods: goodsOf(
             entry,
             await facetValueName(connection, ctx, entry.facetCode, entry.facetValueCode),

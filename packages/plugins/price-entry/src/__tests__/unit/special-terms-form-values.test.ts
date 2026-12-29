@@ -69,6 +69,15 @@ describe('special terms form values', () => {
         );
     });
 
+    it('names the currency of an amount ladder', () => {
+        const v = formValues({
+            ...SOURCE,
+            currencyCode: 'RUB',
+            ladder: { metric: 'amount', steps: [{ threshold: 100000, percent: 5 }] },
+        });
+        expect(v.benefitTextEn).toContain('from 1000 RUB 5%');
+    });
+
     it('words the benefit, the goal and the consequence in both languages', () => {
         const v = formValues(SOURCE);
         expect(v.benefitTextRu).toBe('дополнительная скидка 5%');

@@ -56,8 +56,9 @@ const number = (value: number | string): string =>
         Number(value),
     );
 
-function ladderText(ladder: LadderScale): Pair {
-    const unit: Pair = ladder.metric === 'weight' ? { ru: 'кг', en: 'kg' } : { ru: '', en: '' };
+function ladderText(ladder: LadderScale, currency: string | null): Pair {
+    const code = currency ?? '';
+    const unit: Pair = ladder.metric === 'weight' ? { ru: 'кг', en: 'kg' } : { ru: code, en: code };
     const from = (v: number): string => number(ladder.metric === 'amount' ? v / 100 : v);
     const steps = (word: 'ru' | 'en'): string =>
         ladder.steps
@@ -76,7 +77,8 @@ function ladderText(ladder: LadderScale): Pair {
 
 export function benefitText(s: FormSource): Pair {
     const p = s.percent === null ? '' : number(s.percent);
-    if (s.ladder && s.benefitType === 'additional-discount') return ladderText(s.ladder);
+    if (s.ladder && s.benefitType === 'additional-discount')
+        return ladderText(s.ladder, s.currencyCode);
     switch (s.benefitType) {
         case 'additional-discount':
             return { ru: `дополнительная скидка ${p}%`, en: `an additional discount of ${p}%` };
