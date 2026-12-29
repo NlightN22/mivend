@@ -48,7 +48,6 @@ beforeAll(async () => {
     await createPartnerOwnerTables(dataSource);
     await dataSource.query(`
         CREATE TABLE counterparty_team_member ("counterpartyId" varchar, "administratorId" varchar);
-        CREATE TABLE partner (id serial PRIMARY KEY);
         INSERT INTO counterparty ("shortName", "assignedManagerId") VALUES
             ('assigned-to-7', '7'), ('owned-partner-7', NULL), ('other-partner-8', NULL),
             ('ended-link-7', NULL), ('unlinked', NULL);
