@@ -272,22 +272,18 @@ export const ERP_POA_UNKNOWN_CONTRACT = '9741';
 // Roles above manager: the actors holding ReadDeletedContractPowerOfAttorney.
 export const POA_DELETED_READERS: ActorKey[] = ['head-a', 'head-b', 'head-default', 'director'];
 
-// Portal clients whose main contract does not resolve to an active price type (#263 group 19), one per reason.
-export type GapReason =
-    | 'no-main-contract'
-    | 'contract-not-found'
-    | 'contract-inactive'
-    | 'price-type-not-synced';
+// Portal clients that resolve no price type (#530), one per reason: no open partner link, or a partner without a price type.
+export type GapReason = 'no-partner' | 'price-type-not-set';
 export interface GapClientPlan {
     erpId: string;
     branch: 'a' | 'b';
     reason: GapReason;
 }
 export const GAP_CLIENTS: GapClientPlan[] = [
-    { erpId: 'access-gap-no-main', branch: 'a', reason: 'no-main-contract' },
-    { erpId: 'access-gap-missing', branch: 'a', reason: 'contract-not-found' },
-    { erpId: 'access-gap-inactive', branch: 'b', reason: 'contract-inactive' },
-    { erpId: 'access-gap-unsynced', branch: 'b', reason: 'price-type-not-synced' },
+    { erpId: 'access-gap-no-partner-a', branch: 'a', reason: 'no-partner' },
+    { erpId: 'access-gap-no-type-a', branch: 'a', reason: 'price-type-not-set' },
+    { erpId: 'access-gap-no-partner-b', branch: 'b', reason: 'no-partner' },
+    { erpId: 'access-gap-no-type-b', branch: 'b', reason: 'price-type-not-set' },
 ];
 export const gapClientName = (erpId: string): string => `Access gap ${erpId}`;
 // Unassigned clients: only their branch's branch scope and scope 'all' see them.

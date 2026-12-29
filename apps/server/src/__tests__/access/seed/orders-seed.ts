@@ -11,6 +11,7 @@ import {
     type PaymentKey,
 } from './fixture-plan';
 import { seedCatalog } from './orders-catalog-seed';
+import { priceSeedPartner } from './partner-seed';
 
 export interface SeedProforma {
     id: string;
@@ -103,6 +104,7 @@ export async function seedOrders(
     const admin = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
         gqlOk<T>(target.baseUrl, 'admin-api', query, variables, superadmin);
     const variantId = await seedCatalog(target, superadmin);
+    await priceSeedPartner(target, superadmin);
     const sessions = new Map<OrderCustomerKey, Shop>();
     const shopOf = async (key: OrderCustomerKey): Promise<Shop> => {
         const known = sessions.get(key);

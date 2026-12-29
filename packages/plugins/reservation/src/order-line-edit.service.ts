@@ -58,7 +58,7 @@ export class OrderLineEditService {
         ctx: RequestContext,
         orderId: ID,
     ): Promise<Array<LineAvailability & { step: number }>> {
-        await this.visible(ctx, orderId);
+        await this.visible(ctx, orderId, true);
         const rows = await this.availabilityPorts.get().forOrder(ctx, String(orderId));
         const order = await this.orderService.findOne(ctx, orderId, [
             'lines',
@@ -307,8 +307,10 @@ export class OrderLineEditService {
         });
     }
 
-    private async visible(ctx: RequestContext, orderId: ID): Promise<void> {
-        const qb = await this.visibility.buildVisibleOrdersQuery(ctx);
+    private async visible(ctx: RequestContext, orderId: ID, withTeam = false): Promise<void> {
+        const qb = withTeam
+            ? await this.visibility.buildReadableOrdersQuery(ctx)
+            : await this.visibility.buildVisibleOrdersQuery(ctx);
         const order = await qb.andWhere(`${qb.alias}.id = :orderId`, { orderId }).getOne();
         if (!order) throw new UserInputError('Order not found');
     }

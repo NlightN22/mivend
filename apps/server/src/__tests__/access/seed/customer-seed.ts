@@ -19,6 +19,7 @@ export async function seedPortalCustomers(
     token: string,
     customers: PortalCustomer[],
     partnerMembers: string[] = [],
+    partnerName?: string,
 ): Promise<void> {
     const call = <T>(query: string, variables: Record<string, unknown>): Promise<T> =>
         gqlOk<T>(target.baseUrl, 'admin-api', query, variables, token);
@@ -32,6 +33,7 @@ export async function seedPortalCustomers(
             throw new Error(`Customer ${c.email}: ${result.createCustomer.message}`);
         created.push({ id: result.createCustomer.id, counterpartyErpId: c.counterpartyErpId });
     }
-    if (partnerMembers.length > 0) await addToSeedPartner(target, token, partnerMembers);
+    if (partnerMembers.length > 0)
+        await addToSeedPartner(target, token, partnerMembers, partnerName);
     for (const c of created) await call(ASSIGN, { c: c.id, e: c.counterpartyErpId });
 }

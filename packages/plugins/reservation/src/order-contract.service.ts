@@ -44,7 +44,7 @@ export class OrderContractService {
     ) {}
 
     async list(ctx: RequestContext, orderId: ID): Promise<OrderContractOption[]> {
-        const order = await this.findVisibleOrder(ctx, orderId);
+        const order = await this.findVisibleOrder(ctx, orderId, true);
         return this.options(ctx, order.customerId, order.customFields?.selectedContractId);
     }
 
@@ -153,9 +153,15 @@ export class OrderContractService {
         return counterparty;
     }
 
-    // Order scope (own / branch / all) comes from the same query the order list uses.
-    private async findVisibleOrder(ctx: RequestContext, orderId: ID): Promise<Order> {
-        const qb = await this.visibility.buildVisibleOrdersQuery(ctx);
+    // Order scope comes from the order list's query; a read also sees the reporting team's orders, a write lookup never does (#522).
+    private async findVisibleOrder(
+        ctx: RequestContext,
+        orderId: ID,
+        withTeam = false,
+    ): Promise<Order> {
+        const qb = withTeam
+            ? await this.visibility.buildReadableOrdersQuery(ctx)
+            : await this.visibility.buildVisibleOrdersQuery(ctx);
         const order = await qb.andWhere(`${qb.alias}.id = :orderId`, { orderId }).getOne();
         if (!order) throw new UserInputError('Order not found');
         return order;

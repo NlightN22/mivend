@@ -57,7 +57,7 @@ entity, and scope `all` must see exactly the superadmin's set.
 `access/global-search` compares the global search with every actor's own lists, kind by kind (found if and only if listed).
 `access/two-factor` is the exception to the shared server: it starts a second server with `TWO_FACTOR_REQUIRED=true`
 and a mail worker on the same database and proves that no route opens a session without the second step (docs/two-factor.md).
-Not part of `make test-int`.
+Not part of `make test-int`. It is not in CI either: anyone who touches access, scope, seed or order/partner pricing code runs `make test-access` before pushing.
 
 ### Component
 
