@@ -99,7 +99,6 @@ function cancelClear(): void {
         <CartLineGroup
             v-if="orderableLines.length > 0"
             :title="$t('cart.available')"
-            :note="$t('cart.availableNote')"
             :lines="orderableLines"
             :checked-ids="checkedIds"
             @update:checked="setChecked"

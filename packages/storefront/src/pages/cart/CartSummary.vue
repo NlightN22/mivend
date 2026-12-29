@@ -74,10 +74,6 @@ const unavailableCount = computed(
                     <span>{{ $t('cartSummary.discount') }}</span>
                     <strong>{{ discountLabel }}</strong>
                 </div>
-                <div class="cart-summary__line">
-                    <span>{{ $t('cartSummary.reserve') }}</span>
-                    <strong>{{ $t('cartSummary.reserveValue') }}</strong>
-                </div>
                 <div v-if="packagingLabel" class="cart-summary__line">
                     <span>{{ $t('cartSummary.weightVolume') }}</span>
                     <strong>{{ packagingLabel }}</strong>

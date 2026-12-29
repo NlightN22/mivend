@@ -4,7 +4,7 @@ import CartItem from './CartItem.vue';
 
 defineProps<{
     title: string;
-    note: string;
+    note?: string;
     lines: CartLine[];
     checkedIds: Set<string>;
     blocked?: boolean;
@@ -15,7 +15,11 @@ const emit = defineEmits<{ 'update:checked': [id: string, value: boolean] }>();
 <template>
     <div class="line-group__title" :class="{ 'line-group__title--blocked': blocked }">
         <span>{{ title }}</span>
-        <small>{{ $t('cart.groupCount', { items: $t('cart.items', lines.length), note }) }}</small>
+        <small>{{
+            note
+                ? $t('cart.groupCount', { items: $t('cart.items', lines.length), note })
+                : $t('cart.items', lines.length)
+        }}</small>
     </div>
 
     <div class="line-group__items">
