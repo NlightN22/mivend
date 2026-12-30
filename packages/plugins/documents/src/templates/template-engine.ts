@@ -60,7 +60,7 @@ function rowsHtml(rows: string[][]): string {
         .join('');
 }
 
-// A used placeholder without a value is an error, never an empty string; text is escaped, rows are built here.
+// A used placeholder without a value is an error, never an empty string, unless it is optional (a dash); text is escaped, rows are built here.
 export function renderTemplate(kind: string, html: string, values: TemplateValues): string {
     validateTemplateBody(kind, html);
     const definition = findTemplateKind(kind)!;
@@ -73,6 +73,8 @@ export function renderTemplate(kind: string, html: string, values: TemplateValue
                 return rowsHtml(value.rows);
         } else if (typeof value === 'string' && value.trim() !== '') {
             return escapeHtml(value);
+        } else if (definition.placeholders.find(p => p.code === name)?.optional) {
+            return '—';
         }
         if (!missing.includes(name)) missing.push(name);
         return '';

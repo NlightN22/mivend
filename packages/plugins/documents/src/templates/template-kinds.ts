@@ -28,6 +28,8 @@ export interface PlaceholderDefinition {
     label: string;
     source: PlaceholderSource;
     kind: PlaceholderKind;
+    // An empty optional value prints a dash instead of refusing the print.
+    optional?: boolean;
 }
 
 export interface TemplateKindDefinition {

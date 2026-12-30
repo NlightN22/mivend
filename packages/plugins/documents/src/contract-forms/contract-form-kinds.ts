@@ -19,6 +19,12 @@ const text = (
     source: PlaceholderDefinition['source'],
 ): PlaceholderDefinition => ({ code, label, source, kind: 'text' });
 
+const optionalText = (
+    code: string,
+    label: string,
+    source: PlaceholderDefinition['source'],
+): PlaceholderDefinition => ({ ...text(code, label, source), optional: true });
+
 const rows = (code: string, label: string): PlaceholderDefinition => ({
     code,
     label,
@@ -32,7 +38,11 @@ const COMMON: readonly PlaceholderDefinition[] = [
     text('organizationLegalName', 'Organization legal name', 'organization'),
     text('organizationTaxId', 'Organization tax id', 'organization'),
     text('organizationAddress', 'Organization legal address', 'organization'),
-    text('organizationEdoId', 'Organization electronic document exchange id', 'organization'),
+    optionalText(
+        'organizationEdoId',
+        'Organization electronic document exchange id',
+        'organization',
+    ),
     text('organizationKpp', 'Organization registration reason code', 'organization'),
     text('organizationEmail', 'Organization e-mail', 'organization'),
     text('organizationSignerName', 'Organization head, from the ERP', 'organization'),
@@ -45,8 +55,12 @@ const COMMON: readonly PlaceholderDefinition[] = [
     text('counterpartyName', 'Counterparty legal name', 'counterparty'),
     text('counterpartyTaxId', 'Counterparty tax id', 'counterparty'),
     text('counterpartyAddress', 'Counterparty legal address', 'counterparty'),
-    text('counterpartyEdoId', 'Counterparty electronic document exchange id', 'counterparty'),
-    text('counterpartyKpp', 'Counterparty registration reason code', 'counterparty'),
+    optionalText(
+        'counterpartyEdoId',
+        'Counterparty electronic document exchange id',
+        'counterparty',
+    ),
+    optionalText('counterpartyKpp', 'Counterparty registration reason code', 'counterparty'),
     text('counterpartyEmail', 'Counterparty e-mail', 'counterparty'),
     text('counterpartyBankName', 'Counterparty bank name', 'counterparty'),
     text('counterpartyBankAccount', 'Counterparty bank account', 'counterparty'),

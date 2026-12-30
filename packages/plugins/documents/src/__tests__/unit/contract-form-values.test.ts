@@ -152,6 +152,13 @@ describe('contract form values', () => {
         });
     });
 
+    it('marks only the two EDO ids and the counterparty KPP optional', () => {
+        const optional = CONTRACT_FORM_PLACEHOLDERS[CONTRACT_FRAMEWORK_KIND].filter(p => p.optional)
+            .map(p => p.code)
+            .sort();
+        expect(optional).toEqual(['counterpartyEdoId', 'counterpartyKpp', 'organizationEdoId']);
+    });
+
     it('carries the deferral days and never a credit limit', () => {
         const values = contractFormValues(CONTRACT_DEFERRED_PAYMENT_KIND, source());
         expect(values.paymentDelayDays).toBe('14');

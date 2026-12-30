@@ -445,10 +445,15 @@ remaining block, write-off by brand turnover, the printable form and the require
 
 ## Legal details of the contract (#497, slice S1)
 
-- Eleven mivend-only columns on the contract (`local` owner: neither the ERP stream writes them nor the ERP update carries
+- Ten mivend-only columns on the contract (`local` owner: neither the ERP stream writes them nor the ERP update carries
   them): `signerName`, `signerBasis` (authority basis: charter, power of attorney, ...), `signingChannel` (`paper` or
   `portal`), `signedOn`, `templateVersion`, `vatRatePercent` (0-100, two decimals), `deliveryTerms`, `noticeEmail`,
-  `noticeEdoId`, `terminatedOn`, `terminationReason`. All are optional; the print forms (S3) read them.
+  `terminatedOn`, `terminationReason`. All are optional; the print forms (S3) read them.
+- The EDO id is not a contract column: it lives on the organization and on the counterparty (`edoId`, optional, printed in the
+  requisites; the former `contract.noticeEdoId` was dropped with the owner's word). The organization also holds the portal-owned
+  `signerBasis` (authority basis of the head) and `email`; the head's name and position come from the ERP `signatories`, never typed.
+- Contract print placeholders are required by default (an empty value refuses the print by name); only `organizationEdoId`,
+  `counterpartyEdoId` and `counterpartyKpp` are optional and print a dash when empty.
 - Edited only through `updateContract` like the renewal flag: `ManageContracts`, write scope, `contract:<id>` lock, version
   bump, one `terms-change` amendment with the required reason, the change journal. A blank value clears a field; a field
   not sent is left as it is. Checks: channel one of the two, dates real, e-mail shaped, VAT in range, text length caps.

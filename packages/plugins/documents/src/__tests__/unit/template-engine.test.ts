@@ -155,6 +155,28 @@ describe('renderTemplate', () => {
         }
     });
 
+    it('prints a dash for an empty optional placeholder and still refuses an empty required one by name', () => {
+        const body =
+            '<p>{{organizationEdoId}} {{counterpartyEdoId}} {{counterpartyKpp}} {{counterpartyEmail}}</p>';
+        const values = {
+            organizationEdoId: '',
+            counterpartyEdoId: null,
+            counterpartyKpp: '  ',
+            counterpartyEmail: 'buyer@example.test',
+        };
+        expect(renderTemplate('contract-framework', body, values)).toBe(
+            '<p>— — — buyer@example.test</p>',
+        );
+        expect(
+            refusal(() =>
+                renderTemplate('contract-framework', body, { ...values, counterpartyEmail: '' }),
+            ).names,
+        ).toEqual(['counterpartyEmail']);
+        expect(
+            renderTemplate('contract-framework', body, { ...values, counterpartyKpp: '770101001' }),
+        ).toBe('<p>— — 770101001 buyer@example.test</p>');
+    });
+
     it('refuses an empty rows placeholder and names every missing value', () => {
         expect(
             refusal(() =>
