@@ -643,6 +643,29 @@ Return structured errors, not a generic "confirmation failed" message: error cod
 `ERP_SYNC_FAILED`, `CONCURRENT_RESERVATION_CONFLICT`) plus line/SKU/required-qty/available-
 qty/location context, so the manager-portal UI can show exactly what's wrong per line.
 
+## ERP cancel trace (#526, design, not built)
+
+Prod case 2026-12-22: the order showed Cancelled, then Shipping, with no reason. The root cause was on the Integration
+Service side (an unposted draft read as cancelled); this section is only the trace the portal should keep.
+
+What the streams carry today: `OrderRegistrationResult` and `OrderCancelResult` carry a refusal code and text (stored
+as `erpRejectionReasonCode/Text` and shown on the order card); `OrderState` carries only facts (`statusCode`,
+`isPosted`, `isDeleted`, per-line `cancelledQuantity`), never a reason. So a cancel that arrives as a state is a fact,
+not a stated reason, and the portal must not invent a reason text.
+
+Design:
+1. When a state derives `cancelled`, store the facts that produced it on the order (`erpCancelFacts`: posted, deleted,
+   cancelled lines, the ERP time) and write one history entry "Cancelled by the ERP" with them; no free text.
+2. When a later state derives an active status for an order that the ERP had cancelled, write one history entry
+   "Restored by the ERP" and set a note flag on the order card until a person dismisses it; the state follows the
+   ERP status again (today a cancelled order ignores later statuses, check `OrderErpStatusService.apply`).
+3. The order card shows both entries and the facts in ru and en; the refusal reason from a result event stays as it is.
+4. Tests on real Postgres: cancel by state stores the facts and one entry; the same state twice stays one entry;
+   restore writes one entry; a cancel result with a reason keeps its reason; concurrent state and cancel request.
+
+Open before building: whether the Integration Service will add a reason to `OrderState` (then item 1 stores it as a
+code); the contract owner decides, mivend adapts in the same window.
+
 ## Deferred (not stage 1)
 
 - Trusted-customer auto-confirm (skip manual confirmation for established, low-risk
