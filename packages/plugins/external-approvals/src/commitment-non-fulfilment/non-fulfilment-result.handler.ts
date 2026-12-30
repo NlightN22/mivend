@@ -19,9 +19,10 @@ interface RequestRow {
     documentUuid: string;
     documentVersion: number;
     status: string;
+    freezeState: string | null;
 }
 
-const COLUMNS = `id, uuid, "documentUuid", "documentVersion", status`;
+const COLUMNS = `id, uuid, "documentUuid", "documentVersion", status, "freezeState"`;
 const FIND = `SELECT ${COLUMNS} FROM external_commitment_non_fulfilment_request
     WHERE "approvalId" = $1 OR ($2::text IS NOT NULL AND "idempotencyKey"::text = $2)
     ORDER BY COALESCE("approvalId" = $1, false) DESC, "documentVersion" DESC LIMIT 1`;
@@ -76,7 +77,10 @@ export class NonFulfilmentResultHandler {
                     if (problem.status === 'stale') Logger.warn(problem.reason, loggerCtx);
                     return this.stored(txCtx, event, request, problem.status, problem.reason);
                 }
-                const state = freezeStateOf(event);
+                const state =
+                    freezeStateOf(event) === 'frozen' && request.freezeState !== 'frozen'
+                        ? null
+                        : freezeStateOf(event);
                 await ctxQuery(
                     this.connection,
                     txCtx,

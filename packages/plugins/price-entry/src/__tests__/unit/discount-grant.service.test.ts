@@ -245,6 +245,10 @@ describe('DiscountGrantService', () => {
                 customer: 'customer',
             });
             expect(qb.orderBy).toHaveBeenCalledWith('grant.validTo', 'ASC');
+            expect(qb.andWhere).toHaveBeenCalledWith(
+                expect.stringContaining('grant.frozenAt IS NULL'),
+                expect.anything(),
+            );
             expect(qb.take).toHaveBeenCalledWith(50);
             expect(qb.andWhere).toHaveBeenCalledWith(expect.stringContaining('discount_rule'), {
                 allowedPriceTypeCodes: ['retail'],

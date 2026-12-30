@@ -214,6 +214,16 @@ describe('freeze of the special terms of an unfulfilled commitment', () => {
         expect((await states())[0]).toMatchObject({ entryFrozen: false, ruleFrozen: false });
     });
 
+    it('a superseded cancel that arrives before our filing was accepted freezes nothing', async () => {
+        await db.query(`UPDATE external_commitment_non_fulfilment_request SET status = 'sent'`);
+        await results.tryHandle(
+            ctx,
+            answer('approval.cancelled', 'cancelled', { supersededBy: 'approval-2' }),
+        );
+        expect((await states())[0]).toMatchObject({ entryFrozen: false, ruleFrozen: false });
+        expect(await request()).toMatchObject({ freezeState: null });
+    });
+
     it('does not restore a discount a manager already stopped', async () => {
         await sender.processDue();
         await db.query(

@@ -168,7 +168,13 @@ export class DiscountGrantService {
             .createQueryBuilder('grant')
             .leftJoinAndSelect('grant.counterparties', 'counterparty')
             .where('grant.scopeType = :customer', { customer: 'customer' })
-            .andWhere('grant.validTo > :now AND grant.validTo <= :horizon', { now, horizon })
+            .andWhere(
+                'grant.validTo > :now AND grant.validTo <= :horizon AND grant.frozenAt IS NULL',
+                {
+                    now,
+                    horizon,
+                },
+            )
             .andWhere(RULE_PRICE_TYPE_ALLOWED_SQL, {
                 allowedPriceTypeCodes: allowedPriceTypeCodes.length ? allowedPriceTypeCodes : [''],
             })
