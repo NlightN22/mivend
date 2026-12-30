@@ -76,6 +76,8 @@ export function draftEntryFields(
         commitmentMissAction: input.commitmentMissAction ?? null,
         commitmentLevel: input.commitmentLevel ?? null,
         allowsBelowFloor: request.allowsBelowFloor,
+        fundingOwnPercent: input.fundingOwnPercent ?? null,
+        fundingSupplierPercent: input.fundingSupplierPercent ?? null,
         template: input.template ?? null,
         initiator: { administratorId: actor.administratorId, name: actor.name },
     };

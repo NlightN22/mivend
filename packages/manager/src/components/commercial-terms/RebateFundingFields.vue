@@ -2,13 +2,13 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvFormField, MvInput } from '@mivend/ui-kit';
-import { fundingToInput, type FundingForm } from '../../utils/rebateFunding';
+import { fundingSharesToInput, type FundingSharesForm } from '../../utils/rebateFunding';
 
 defineProps<{ idPrefix: string }>();
-const form = defineModel<FundingForm>({ required: true });
+const form = defineModel<FundingSharesForm>({ required: true });
 const { t } = useI18n();
 const invalid = computed(() =>
-    fundingToInput(form.value) ? '' : t('rebatePages.funding.invalid'),
+    fundingSharesToInput(form.value) ? '' : t('rebatePages.funding.invalid'),
 );
 const filled = computed(() => form.value.fundingOwn !== '' || form.value.fundingSupplier !== '');
 </script>

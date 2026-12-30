@@ -5,6 +5,7 @@ import { MvFormField, MvInput } from '@mivend/ui-kit';
 import type { MarketingFormState } from '../../composables/useMarketingForm';
 import { MAX_GOAL_LENGTH } from '../../utils/marketingBudget';
 import type { MarketingFormField } from '../../utils/marketingFormValidation';
+import RebateFundingFields from '../commercial-terms/RebateFundingFields.vue';
 import TemplateRangeHint from '../document-template/TemplateRangeHint.vue';
 
 const props = defineProps<{ state: MarketingFormState }>();
@@ -69,6 +70,9 @@ const err = (field: MarketingFormField): string =>
                 "
             />
         </MvFormField>
+        <div data-field="funding" class="marketing-goal__funding">
+            <RebateFundingFields v-model="form" id-prefix="marketing-funding" />
+        </div>
     </div>
 </template>
 
@@ -77,6 +81,10 @@ const err = (field: MarketingFormField): string =>
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 14px;
+}
+
+.marketing-goal__funding {
+    grid-column: 1 / -1;
 }
 
 @media (max-width: 640px) {

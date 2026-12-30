@@ -247,4 +247,21 @@ describe('Work 7.0.0 links (discount.grant)', () => {
             'document',
         ]);
     });
+
+    it('tells the approver who pays at the start of the justification, and only when stated', () => {
+        const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
+        const funded = buildGrantRequestBody(
+            { ...facts, fundingOwnPercent: 40, fundingSupplierPercent: 60 },
+            options,
+        );
+        expect(funded.discountGrant.justification.startsWith('ФИНАНСИРОВАНИЕ: ')).toBe(true);
+        expect(funded.discountGrant.justification).toContain('FUNDING: own 40%, supplier 60%');
+        expect(funded.discountGrant.justification.endsWith('Volume held steady')).toBe(true);
+        expect(approvalBodyViolations(funded)).toEqual([]);
+        const one = buildGrantRequestBody({ ...facts, fundingSupplierPercent: 25 }, options);
+        expect(one.discountGrant.justification).toContain('FUNDING: supplier 25%');
+        expect(buildGrantRequestBody(facts, options).discountGrant.justification).toBe(
+            'Volume held steady',
+        );
+    });
 });

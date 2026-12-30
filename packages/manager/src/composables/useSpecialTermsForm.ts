@@ -20,6 +20,7 @@ import {
 } from '../components/special-terms/specialTermsForm';
 import { fromMinorUnits } from '../components/special-terms/benefit';
 import { emptyLadder, ladderFromValue } from '../utils/ladderForm';
+import { fundingSharesFormFrom } from '../utils/rebateFunding';
 import { focusField } from './specialTermsFocus';
 import { useSpecialTermsLimits } from './useSpecialTermsLimits';
 import { serverMessage } from '../utils/documentTemplateMessage';
@@ -124,6 +125,7 @@ export function useSpecialTermsForm() {
             commitmentMissAction: entry.commitmentMissAction ?? '',
             commitmentLevel: entry.commitmentLevel ?? '',
             allowsBelowFloor: entry.allowsBelowFloor,
+            ...fundingSharesFormFrom(entry),
         });
     }
 

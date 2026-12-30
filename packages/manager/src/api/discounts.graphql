@@ -35,6 +35,8 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     commitmentMissAction
     commitmentLevel
     allowsBelowFloor
+    fundingOwnPercent
+    fundingSupplierPercent
     publishedToClient
     initiatorAdministratorId
     initiatorName

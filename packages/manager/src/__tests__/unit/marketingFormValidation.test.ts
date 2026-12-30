@@ -10,6 +10,8 @@ const valid: MarketingFormValues = {
     goal: '',
     budget: '',
     targetSales: '',
+    fundingOwn: '',
+    fundingSupplier: '',
     priceTypeCode: 'price-type-wholesale',
     priceTypeCodes: [],
     facetCode: 'group',
@@ -24,6 +26,20 @@ const valid: MarketingFormValues = {
 };
 
 describe('validateMarketingForm', () => {
+    it('refuses a cost split that is not 0 to 100 or does not make the whole, accepts none or one share', () => {
+        expect(validateMarketingForm({ ...valid, fundingOwn: '40' })).toEqual({});
+        expect(
+            validateMarketingForm({ ...valid, fundingOwn: '40', fundingSupplier: '60' }),
+        ).toEqual({});
+        for (const shares of [
+            { fundingOwn: '101' },
+            { fundingOwn: '40', fundingSupplier: '50' },
+            { fundingSupplier: 'x' },
+        ]) {
+            expect(validateMarketingForm({ ...valid, ...shares }).funding).toBe('fundingInvalid');
+        }
+    });
+
     it('accepts a complete form, goal and budget optional', () => {
         expect(validateMarketingForm(valid)).toEqual({});
         expect(validateMarketingForm({ ...valid, goal: 'growth', budget: '1000,50' })).toEqual({});

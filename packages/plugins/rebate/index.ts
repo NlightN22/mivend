@@ -1,4 +1,6 @@
 export { RebatePlugin } from './src/rebate.plugin';
+export { fundingIssues } from './src/rebate-funding';
+export { nullableMoney } from './src/entities/rebate-program.entity';
 export { RebateAgreement } from './src/entities/rebate-agreement.entity';
 export { MechanismTemplate } from './src/entities/mechanism-template.entity';
 export {

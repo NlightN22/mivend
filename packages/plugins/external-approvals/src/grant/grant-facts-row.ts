@@ -25,6 +25,8 @@ export interface FactsRow {
         justification: string;
         commitmentMissAction?: string | null;
         commitmentLevel?: string | null;
+        fundingOwnPercent?: number | null;
+        fundingSupplierPercent?: number | null;
         ladder?: GrantBenefitFacts['ladder'];
         gift?: QuantityPayload['gift'];
         bundle?: QuantityPayload['bundle'];

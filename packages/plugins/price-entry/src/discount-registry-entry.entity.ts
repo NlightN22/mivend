@@ -2,6 +2,7 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import type { CommitmentLevel } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
+import { nullableMoney } from '@mivend/plugin-rebate';
 import type { LadderScale } from '@mivend/plugin-rebate';
 
 import type { BenefitType } from './discount-benefit';
@@ -118,6 +119,13 @@ export class DiscountRegistryEntry extends UuidEntity {
     // The request ASKED to sell under the floor price (stored as asked). Not what was approved: the floor check reads only grant_floor_line of the grant, never this column.
     @Column({ type: 'boolean', default: false })
     allowsBelowFloor!: boolean;
+
+    // Who pays, in percent; information only, no price or accrual effect (#529).
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true, transformer: nullableMoney })
+    fundingOwnPercent!: number | null;
+
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true, transformer: nullableMoney })
+    fundingSupplierPercent!: number | null;
 
     // A manager shows the settled terms to the named customers; never set before the approval is settled.
     @Column({ type: 'boolean', default: false })

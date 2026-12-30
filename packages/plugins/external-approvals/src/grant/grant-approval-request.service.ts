@@ -70,6 +70,8 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 counterparties,
                 justification: row.payload.justification,
                 commitmentMissAction: row.payload.commitmentMissAction,
+                fundingOwnPercent: row.payload.fundingOwnPercent,
+                fundingSupplierPercent: row.payload.fundingSupplierPercent,
                 supersedesDiscountRuleId: row.payload.supersedesDiscountRuleId,
                 initiatorErpId: row.initiatorErpId,
                 signedCommitmentUrl: signedCommitmentUrl(

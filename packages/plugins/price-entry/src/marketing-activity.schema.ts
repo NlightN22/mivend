@@ -14,6 +14,9 @@ export const marketingActivitySchema = gql`
         budget: Float
         "Planned sales of the activity's goods in the period, minor units; null when none."
         targetSales: Float
+        "Who pays, in percent; information only."
+        fundingOwnPercent: Float
+        fundingSupplierPercent: Float
         kind: String!
         "active | expiring-soon | expired | stopped | pending | rejected | returned | cancelled"
         status: String!
@@ -187,6 +190,9 @@ export const marketingActivitySchema = gql`
         budget: Float
         "Planned sales in the period in minor units, a whole number not below 0."
         targetSales: Float
+        "Who pays, in percent; information only. Two stated shares make 100."
+        fundingOwnPercent: Float
+        fundingSupplierPercent: Float
         priceTypeCode: String!
         "All selling price types of the activity, the first one being priceTypeCode; omitted means that one only."
         priceTypeCodes: [String!]

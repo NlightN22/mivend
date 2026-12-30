@@ -1,4 +1,5 @@
 import { datePeriodError } from '@mivend/ui-kit';
+import { fundingSharesToInput } from './rebateFunding';
 import { MAX_GOAL_LENGTH, parseBudgetMinor } from './marketingBudget';
 import type { DocumentTemplate } from '../api/documentTemplates';
 import { templateErrors, type TemplateKeys } from './documentTemplate';
@@ -25,6 +26,7 @@ export const MARKETING_FORM_FIELDS = [
     'goal',
     'budget',
     'targetSales',
+    'funding',
     'priceTypeCode',
     'facetCode',
     'facetValueCode',
@@ -42,6 +44,8 @@ export interface MarketingFormValues {
     goal: string;
     budget: string;
     targetSales: string;
+    fundingOwn: string;
+    fundingSupplier: string;
     priceTypeCode: string;
     priceTypeCodes: string[];
     facetCode: string;
@@ -79,6 +83,7 @@ export function validateMarketingForm(
     if (v.goal.trim().length > MAX_GOAL_LENGTH) errors.goal = 'goalTooLong';
     if (parseBudgetMinor(v.budget) === 'invalid') errors.budget = 'budgetInvalid';
     if (parseBudgetMinor(v.targetSales) === 'invalid') errors.targetSales = 'targetSalesInvalid';
+    if (!fundingSharesToInput(v)) errors.funding = 'fundingInvalid';
     if (!v.priceTypeCode) errors.priceTypeCode = 'priceType';
     const quantityKind = v.benefitType === 'gift' || v.benefitType === 'bundle';
     const fixed = v.benefitType === 'fixed-price';

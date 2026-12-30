@@ -99,6 +99,9 @@ export interface DiscountGrantInput {
     partnerId?: string | null;
     title?: string | null;
     allowsBelowFloor?: boolean;
+    // Who pays, in percent; information only (#529).
+    fundingOwnPercent?: number | null;
+    fundingSupplierPercent?: number | null;
     contractCommitmentId?: string | null;
     commitmentExceptionReason?: string | null;
     commitmentMissAction?: CommitmentMissAction | null;

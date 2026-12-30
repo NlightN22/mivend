@@ -17,6 +17,7 @@ import { useMechanismTemplateLabels } from '../../composables/useMechanismTempla
 import MarketingRebateProgram from '../../components/marketing/MarketingRebateProgram.vue';
 import MarketingExtraEntries from '../../components/marketing/MarketingExtraEntries.vue';
 import MarketingQuantityMechanic from '../../components/marketing/MarketingQuantityMechanic.vue';
+import FundingShareRows from '../../components/commercial-terms/FundingShareRows.vue';
 import MarketingCardSection from '../../components/marketing/MarketingCardSection.vue';
 import MarketingParticipantsSection from '../../components/marketing/MarketingParticipantsSection.vue';
 import MarketingResultsSection from '../../components/marketing/MarketingResultsSection.vue';
@@ -167,6 +168,10 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
                                 : formatMinor(activity.targetSales)
                         }}
                     </dd>
+                    <FundingShareRows
+                        :own="activity.fundingOwnPercent"
+                        :supplier="activity.fundingSupplierPercent"
+                    />
                 </dl>
             </MarketingCardSection>
 

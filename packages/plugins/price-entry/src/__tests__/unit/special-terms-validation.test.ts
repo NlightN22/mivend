@@ -225,3 +225,27 @@ describe('special terms with threshold steps', () => {
         expect(() => validateDraft({ ladder: { metric: 'volume', steps: [] } })).toThrow(/METRIC/);
     });
 });
+
+describe('funding shares', () => {
+    it('accepts none, one share and two that make the whole', () => {
+        expect(() => validateSpecialTerms(input(), OPEN, NOW)).not.toThrow();
+        expect(() =>
+            validateSpecialTerms(input({ fundingOwnPercent: 40 }), OPEN, NOW),
+        ).not.toThrow();
+        const whole = input({ fundingOwnPercent: 40, fundingSupplierPercent: 60 });
+        expect(() => validateSpecialTerms(whole, OPEN, NOW)).not.toThrow();
+        expect(() => validateDraft(whole)).not.toThrow();
+    });
+
+    it.each([
+        { fundingOwnPercent: -1 },
+        { fundingSupplierPercent: 100.5 },
+        { fundingOwnPercent: 33.333 },
+        { fundingOwnPercent: 40, fundingSupplierPercent: 50 },
+    ])('refuses %j on a filing and on a draft', shares => {
+        expect(() => validateSpecialTerms(input(shares), OPEN, NOW)).toThrow(
+            'specialTerms.FUNDING_INVALID',
+        );
+        expect(() => validateDraft(shares)).toThrow('specialTerms.FUNDING_INVALID');
+    });
+});

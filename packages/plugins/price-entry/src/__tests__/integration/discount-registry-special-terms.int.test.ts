@@ -117,6 +117,37 @@ describe('the special terms fields of the registry (real Postgres)', () => {
         await dataSource.getRepository(TestRegistryEntry).delete({ number: entry.number });
     });
 
+    it('keeps the funding shares of a request and leaves them null when absent', async () => {
+        const base = {
+            priceTypeCode: WHOLESALE,
+            facetCode: null,
+            facetValueCode: null,
+            percent: 7,
+            validFrom: day(0),
+            validTo: day(30),
+            justification: 'why',
+            counterpartyIds: null,
+        };
+        const funded = await service.createFromRequest(ctx, {
+            ...base,
+            number: '1000000097',
+            fundingOwnPercent: 30,
+            fundingSupplierPercent: 70,
+        });
+        const plain = await service.createFromRequest(ctx, { ...base, number: '1000000098' });
+        const rows = await dataSource
+            .getRepository(TestRegistryEntry)
+            .find({ where: [{ number: funded.number }, { number: plain.number }] });
+        const byNumber = new Map(rows.map(r => [r.number, r]));
+        expect(Number(byNumber.get('1000000097')?.fundingOwnPercent)).toBe(30);
+        expect(Number(byNumber.get('1000000097')?.fundingSupplierPercent)).toBe(70);
+        expect(byNumber.get('1000000098')?.fundingOwnPercent).toBeNull();
+        expect(byNumber.get('1000000098')?.fundingSupplierPercent).toBeNull();
+        await dataSource
+            .getRepository(TestRegistryEntry)
+            .delete([{ number: '1000000097' }, { number: '1000000098' }]);
+    });
+
     it('filters by title text, contract and commitment number', async () => {
         expect(await numbers(where({ title: { contains: 'spring' } }))).toEqual(['1000000001']);
         expect(await numbers(where({ contract: { eq: '2000000005' } }))).toEqual(['1000000001']);

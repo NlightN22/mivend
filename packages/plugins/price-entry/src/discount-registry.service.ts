@@ -108,6 +108,8 @@ export class DiscountRegistryService {
             commitmentMissAction: input.commitmentMissAction ?? null,
             commitmentLevel: input.commitmentLevel ?? null,
             allowsBelowFloor: input.allowsBelowFloor ?? false,
+            fundingOwnPercent: input.fundingOwnPercent ?? null,
+            fundingSupplierPercent: input.fundingSupplierPercent ?? null,
             ...snapshot,
             partnerIds: snapshot.partnerIds ?? (input.partnerId ? [String(input.partnerId)] : null),
             initiatorAdministratorId: input.initiator?.administratorId ?? null,

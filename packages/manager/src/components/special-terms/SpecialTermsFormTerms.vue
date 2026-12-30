@@ -5,6 +5,7 @@ import { MvFormField, MvNotice, MvSelect, MvTextarea } from '@mivend/ui-kit';
 import type { SpecialTermsCaps } from 'shared/src/special-terms-caps';
 import { fieldId } from '../../composables/specialTermsFocus';
 import SpecialTermsCommitmentLevel from './SpecialTermsCommitmentLevel.vue';
+import RebateFundingFields from '../commercial-terms/RebateFundingFields.vue';
 import DiscountGrantBelowFloor from '../discounts/DiscountGrantBelowFloor.vue';
 import DiscountGrantCommitmentFields from '../discounts/DiscountGrantCommitmentFields.vue';
 import type { DocumentTemplate } from '../../api/documentTemplates';
@@ -93,6 +94,9 @@ const basisRule = computed(() => fieldState(props.template, 'basis'));
             :customers="form.counterpartyIds.length"
             :has-group-value="!!form.facetValueCode || !!form.productIds.length"
         />
+        <div :id="fieldId('funding')">
+            <RebateFundingFields v-model="form" :id-prefix="fieldId('funding') + '-shares'" />
+        </div>
     </div>
 </template>
 

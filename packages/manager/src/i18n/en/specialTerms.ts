@@ -94,6 +94,9 @@ export default {
             COMMITMENT_LEVEL_NONE_WITH_LINK: 'Level "none" cannot have a commitment link.',
             COMMITMENT_LEVEL_SIGNED_NEEDS_LINK:
                 'Level "signed by the customer" needs the commitment link.',
+            fundingInvalid: 'Each share is 0 to 100, and two shares make 100.',
+            FUNDING_INVALID:
+                'The cost split is wrong: each share is 0 to 100 and two shares make 100.',
             titleTooLong: 'At most 200 characters',
             renewalReason: 'Say why this is renewed, do not repeat the previous reason',
         },

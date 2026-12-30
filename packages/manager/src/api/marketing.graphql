@@ -7,6 +7,8 @@ fragment MarketingActivityFields on MarketingActivity {
     goal
     budget
     targetSales
+    fundingOwnPercent
+    fundingSupplierPercent
     kind
     status
     stoppedAt

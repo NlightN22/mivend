@@ -83,6 +83,8 @@ export interface DiscountGrantInput {
     partnerId?: string | null;
     title?: string | null;
     allowsBelowFloor?: boolean | null;
+    fundingOwnPercent?: number | null;
+    fundingSupplierPercent?: number | null;
     contractCommitmentId?: string | null;
     commitmentExceptionReason?: string | null;
     commitmentMissAction?: string | null;

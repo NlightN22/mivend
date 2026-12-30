@@ -1,18 +1,14 @@
 import { datePeriodError } from '@mivend/ui-kit';
-import { capProblems, type SpecialTermsCaps } from 'shared/src/special-terms-caps';
+import type { SpecialTermsCaps } from 'shared/src/special-terms-caps';
 import type { DocumentTemplate } from '../../api/documentTemplates';
 import { templateErrors, type TemplateKeys } from '../../utils/documentTemplate';
 import type { DiscountGrantInput } from '../../api/discounts';
 import type { DiscountGrantDraftInput } from '../../api/generated/graphql';
 import { toMinorUnits } from './benefit';
 import type { LadderForm } from '../../utils/ladderForm';
-import {
-    blankLadderFields,
-    ladderInput,
-    stepsError,
-    topStepPercent,
-    usesSteps,
-} from './specialTermsLadder';
+import { blankLadderFields, ladderInput, stepsError, usesSteps } from './specialTermsLadder';
+import { levelErrors } from './specialTermsLevelErrors';
+import { fundingSharesToInput } from '../../utils/rebateFunding';
 
 export interface SpecialTermsFormState {
     templateUuid: string;
@@ -40,6 +36,9 @@ export interface SpecialTermsFormState {
     commitmentExceptionReason: string;
     commitmentMissAction: string;
     allowsBelowFloor: boolean;
+    // Decimal text, empty when not stated.
+    fundingOwn: string;
+    fundingSupplier: string;
 }
 
 export type SpecialTermsField =
@@ -56,7 +55,8 @@ export type SpecialTermsField =
     | 'validTo'
     | 'partnerId'
     | 'counterpartyIds'
-    | 'justification';
+    | 'justification'
+    | 'funding';
 
 // Message keys under `specialTerms.form.errors`, by field.
 export type SpecialTermsErrors = Partial<Record<SpecialTermsField, string>>;
@@ -76,6 +76,7 @@ export const FIELD_ORDER: SpecialTermsField[] = [
     'commitmentLevel',
     'contractCommitmentId',
     'justification',
+    'funding',
 ];
 
 export const TEMPLATE_KEYS: TemplateKeys = {
@@ -118,6 +119,8 @@ export function blankSpecialTermsForm(): SpecialTermsFormState {
         commitmentExceptionReason: '',
         commitmentMissAction: '',
         allowsBelowFloor: false,
+        fundingOwn: '',
+        fundingSupplier: '',
     };
 }
 
@@ -169,6 +172,7 @@ export function validateSpecialTerms(
         else if (form.counterpartyIds.length === 0) errors.counterpartyIds = 'customersRequired';
     }
     if (submit && !form.justification.trim()) errors.justification = 'required';
+    if (!fundingSharesToInput(form)) errors.funding = 'fundingInvalid';
     Object.assign(errors, levelErrors(form, submit, caps));
     const broken = templateErrors(
         template.selected,
@@ -179,42 +183,6 @@ export function validateSpecialTerms(
     );
     return { ...broken, ...errors };
 }
-
-// The same rules the server enforces: the level matches the commitment link, and the caps of the level hold.
-function levelErrors(
-    form: SpecialTermsFormState,
-    submit: boolean,
-    caps: SpecialTermsCaps | null,
-): SpecialTermsErrors {
-    const errors: SpecialTermsErrors = {};
-    const level = form.commitmentLevel;
-    if (submit && !level) errors.commitmentLevel = 'levelRequired';
-    if (level === 'none' && form.contractCommitmentId) errors.commitmentLevel = 'levelNoneWithLink';
-    if (submit && level === 'customer-signed' && !form.contractCommitmentId) {
-        errors.commitmentLevel = 'levelSignedNeedsLink';
-    }
-    if (!caps) return errors;
-    const capped = form.benefitType !== 'markup' && form.benefitType !== 'fixed-price';
-    const found = capProblems(
-        {
-            commitmentLevel: level,
-            percent: capped ? flatOrTopPercent(form) : null,
-            validFrom: form.validFrom || null,
-            validTo: form.validTo || null,
-        },
-        caps,
-    );
-    if (found.some(p => p.kind === 'percent')) errors.percent = 'percentAboveCap';
-    if (found.some(p => p.kind === 'duration')) errors.validTo = 'termAboveMaximum';
-    return errors;
-}
-
-const flatOrTopPercent = (form: SpecialTermsFormState): number | null =>
-    usesSteps(form)
-        ? topStepPercent(form.ladder)
-        : form.percent.trim()
-          ? Number(form.percent)
-          : null;
 
 export function firstErrorField(errors: SpecialTermsErrors): SpecialTermsField | null {
     return FIELD_ORDER.find(field => errors[field]) ?? null;
@@ -272,6 +240,7 @@ export function toGrantInput(
         commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
         commitmentMissAction: form.commitmentMissAction || null,
         allowsBelowFloor: form.benefitType !== 'markup' && form.allowsBelowFloor,
+        ...fundingSharesToInput(form),
     };
 }
 
@@ -296,5 +265,6 @@ export function toDraftInput(
         commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
         commitmentMissAction: form.commitmentMissAction || null,
         allowsBelowFloor: form.benefitType !== 'markup' && form.allowsBelowFloor,
+        ...fundingSharesToInput(form),
     };
 }

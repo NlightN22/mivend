@@ -1,7 +1,7 @@
 import { UserInputError } from '@vendure/core';
 import { COMMITMENT_LEVELS } from 'shared';
 
-import { MAX_LADDER_STEPS } from '@mivend/plugin-rebate';
+import { fundingIssues, MAX_LADDER_STEPS } from '@mivend/plugin-rebate';
 
 import { assertBenefitPercent, benefitTypeOf, DEFAULT_BENEFIT } from './discount-benefit';
 import { validateMechanic } from './marketing-activity-validate';
@@ -100,6 +100,7 @@ function assertTexts(input: DiscountGrantDraftInput): void {
     if (action && !COMMITMENT_MISS_ACTIONS.includes(action)) {
         throw new UserInputError('Unknown action for a missed commitment');
     }
+    if (fundingIssues(input).length > 0) throw new UserInputError('specialTerms.FUNDING_INVALID');
     if (input.contractCommitmentId && reason) {
         throw new UserInputError('A commitment link and an exception reason exclude each other');
     }

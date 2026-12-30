@@ -70,6 +70,38 @@ describe('the approver facts of a grant request', () => {
         expect(approvalBodyViolations(rows[0].requestBody)).toEqual([]);
     });
 
+    it('files the funding shares into the registry row and tells the approver in the justification', async () => {
+        const filed = await fileGrant(
+            h,
+            ids,
+            { fundingOwnPercent: 30, fundingSupplierPercent: 70 },
+            ctx,
+        );
+        await h.requests.enqueue(ctx, filed.requestId);
+        const [row] = await bodies();
+        const grant = (row.requestBody as { discountGrant: { justification: string } })
+            .discountGrant;
+        expect(grant.justification).toContain('FUNDING: own 30%, supplier 70%');
+        expect(approvalBodyViolations(row.requestBody)).toEqual([]);
+        const [entry] = await h.dataSource.query(
+            `SELECT "fundingOwnPercent"::float8 AS own, "fundingSupplierPercent"::float8 AS supplier FROM discount_registry_entry`,
+        );
+        expect(entry).toEqual({ own: 30, supplier: 70 });
+    });
+
+    it('adds nothing and stores null when no share is stated', async () => {
+        const filed = await fileGrant(h, ids, {}, ctx);
+        await h.requests.enqueue(ctx, filed.requestId);
+        const [row] = await bodies();
+        const grant = (row.requestBody as { discountGrant: { justification: string } })
+            .discountGrant;
+        expect(grant.justification).not.toContain('FUNDING');
+        const [entry] = await h.dataSource.query(
+            `SELECT "fundingOwnPercent" AS own, "fundingSupplierPercent" AS supplier FROM discount_registry_entry`,
+        );
+        expect(entry).toEqual({ own: null, supplier: null });
+    });
+
     it('sends null, never zero, when the economics are unreadable', async () => {
         const filed = await fileGrant(h, ids, {}, ctx);
         await h.requests.enqueue(ctx, filed.requestId);

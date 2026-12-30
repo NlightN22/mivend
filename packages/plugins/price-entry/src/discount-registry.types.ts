@@ -65,6 +65,8 @@ export interface DiscountRegistryEntryInput {
     commitmentMissAction?: CommitmentMissAction | null;
     commitmentLevel?: CommitmentLevel | null;
     allowsBelowFloor?: boolean;
+    fundingOwnPercent?: number | null;
+    fundingSupplierPercent?: number | null;
     template?: DocumentTemplateRef | null;
     initiator?: { administratorId: string; name: string } | null;
 }

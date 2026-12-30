@@ -2766,6 +2766,10 @@ input CreateMarketingActivityInput {
   facetCode: String
   facetValueCode: String
   fixedPrice: Int
+
+  """Who pays, in percent; information only. Two stated shares make 100."""
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   gift: GiftMechanicInput
   goal: String
   justification: String!
@@ -4142,6 +4146,8 @@ input DiscountGrantDraftInput {
 
   """Minor units per unit, for a fixed price."""
   fixedPrice: Int
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   justification: String
 
   """
@@ -4226,6 +4232,8 @@ input DiscountGrantInput {
 
   """Minor units per unit, for a fixed price."""
   fixedPrice: Int
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   justification: String!
 
   """
@@ -4303,6 +4311,12 @@ type DiscountRegistryEntry {
 
   """Minor units per unit, for a fixed price."""
   fixedPrice: Int
+
+  """
+  Who pays, in percent; information only (own and supplier shares make 100 when both are given).
+  """
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
   id: ID!
 
   """Who filed the request, as it was when filed; null for ERP rules."""
@@ -7310,6 +7324,10 @@ type MarketingActivity {
 
   """The products a fixed price applies to; null for a product group."""
   fixedPriceProductIds: [ID!]
+
+  """Who pays, in percent; information only."""
+  fundingOwnPercent: Float
+  fundingSupplierPercent: Float
 
   """
   Buy the trigger goods, get free units of the gift goods; null for another mechanic.

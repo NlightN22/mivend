@@ -245,6 +245,8 @@ export class DiscountGrantWorkRequestService {
             commitmentMissAction: input.commitmentMissAction ?? null,
             commitmentLevel: input.commitmentLevel ?? null,
             allowsBelowFloor: request.allowsBelowFloor,
+            fundingOwnPercent: input.fundingOwnPercent ?? null,
+            fundingSupplierPercent: input.fundingSupplierPercent ?? null,
             template: input.template ?? null,
         });
         return { request, entry };

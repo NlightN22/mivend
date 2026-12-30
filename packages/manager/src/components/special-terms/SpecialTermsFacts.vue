@@ -167,6 +167,16 @@ const dateOrDash = (value: string | null): string => (value ? formatDate(value) 
                 }}
             </dd>
         </div>
+        <div v-if="detail.entry.fundingOwnPercent !== null">
+            <dt>{{ t('rebatePages.funding.own') }}</dt>
+            <dd data-testid="special-terms-funding-own">{{ detail.entry.fundingOwnPercent }}</dd>
+        </div>
+        <div v-if="detail.entry.fundingSupplierPercent !== null">
+            <dt>{{ t('rebatePages.funding.supplier') }}</dt>
+            <dd data-testid="special-terms-funding-supplier">
+                {{ detail.entry.fundingSupplierPercent }}
+            </dd>
+        </div>
         <div>
             <dt>{{ t('specialTerms.detail.approval') }}</dt>
             <dd data-testid="special-terms-approval">

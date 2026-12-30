@@ -163,6 +163,8 @@ describe('toDiscountRows', () => {
         commitmentMissAction: null,
         commitmentLevel: null,
         allowsBelowFloor: false,
+        fundingOwnPercent: null,
+        fundingSupplierPercent: null,
         publishedToClient: false,
         stoppedAt: null,
         stopReason: null,

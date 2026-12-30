@@ -159,6 +159,8 @@ export default {
             counterpartiesRequired: 'Choose counterparties of the partner',
             goalTooLong: 'The goal is at most 300 characters',
             budgetInvalid: 'The budget must be a number not below 0 with at most two decimals',
+            fundingInvalid:
+                'The cost split is wrong: each share is 0 to 100 and two shares make 100.',
             targetSalesInvalid:
                 'The sales target must be a number not below 0 with at most two decimals',
             priceType: 'Choose a price type',

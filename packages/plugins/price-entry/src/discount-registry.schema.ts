@@ -48,6 +48,9 @@ export const discountRegistrySchema = gql`
         stoppedByName: String
         "The request asked to sell under the floor price."
         allowsBelowFloor: Boolean!
+        "Who pays, in percent; information only (own and supplier shares make 100 when both are given)."
+        fundingOwnPercent: Float
+        fundingSupplierPercent: Float
         "Shown to the named customers in their portal."
         publishedToClient: Boolean!
         "Who filed the request, as it was when filed; null for ERP rules."

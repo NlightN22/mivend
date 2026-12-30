@@ -1,11 +1,12 @@
 import { customerUrlFor, documentNumberOf, httpsLink, linksField } from '../request-links';
 import { grantBenefitNote, type GrantBenefitFacts } from './grant-benefit-note';
+import { grantFundingNote, type GrantFundingFacts } from './grant-funding-note';
 import { grantFactsBlock, type GrantApproverFacts } from './grant-facts';
 import type { UserRef } from '../types';
 
 export const GRANT_APPROVAL_TYPE = 'discount.grant';
 
-export interface GrantFacts {
+export interface GrantFacts extends GrantFundingFacts {
     // The manager page of this grant; the list when unknown.
     documentPath?: string;
     grantRequestUuid: string;
@@ -44,7 +45,8 @@ type UnmetConsequence = (typeof UNMET_CONSEQUENCES)[keyof typeof UNMET_CONSEQUEN
 // The contract has no field for the price list or the products of a price, so the approver reads them first.
 function justificationOf(facts: GrantFacts): string {
     const benefit = facts.benefit ? grantBenefitNote(facts.benefit, facts.percent) : '';
-    const head = benefit ? `${benefit.slice(0, 1500)}\n\n` : '';
+    const notes = [benefit.slice(0, 1500), grantFundingNote(facts)].filter(Boolean);
+    const head = notes.length > 0 ? `${notes.join('\n')}\n\n` : '';
     return `${head}${facts.justification.trim().slice(0, 4000 - head.length)}`;
 }
 

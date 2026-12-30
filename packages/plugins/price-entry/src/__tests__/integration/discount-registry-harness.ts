@@ -34,6 +34,12 @@ export class TestRegistryEntry {
     @Column({ type: 'varchar', nullable: true }) commitmentNumber!: string | null;
     @Column({ type: 'varchar', nullable: true }) commitmentExceptionReason!: string | null;
     @Column({ type: 'boolean', default: false }) allowsBelowFloor!: boolean;
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true }) fundingOwnPercent!:
+        | string
+        | null;
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true }) fundingSupplierPercent!:
+        | string
+        | null;
     @Column({ type: 'varchar', nullable: true }) ruleErpId!: string | null;
     @Column({ type: 'boolean', default: false }) publishedToClient!: boolean;
     @Column({ type: 'timestamp', nullable: true }) stoppedAt!: Date | null;

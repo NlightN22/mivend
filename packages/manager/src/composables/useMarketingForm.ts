@@ -25,6 +25,7 @@ import {
     type DocumentScopeState,
 } from '../utils/documentScope';
 import { parseBudgetMinor } from '../utils/marketingBudget';
+import { fundingSharesToInput } from '../utils/rebateFunding';
 import {
     MARKETING_FORM_FIELDS,
     MARKETING_TEMPLATE_KEYS,
@@ -111,6 +112,8 @@ export function useMarketingForm(
         goal: '',
         budget: '',
         targetSales: '',
+        fundingOwn: '',
+        fundingSupplier: '',
         priceTypeCode: '',
         priceTypeCodes: [] as string[],
         facetCode: '',
@@ -290,6 +293,7 @@ export function useMarketingForm(
                 goal: form.goal.trim() || null,
                 budget: parseBudgetMinor(form.budget) as number | null,
                 targetSales: parseBudgetMinor(form.targetSales) as number | null,
+                ...fundingSharesToInput(form),
                 priceTypeCode: form.priceTypeCodes[0] ?? form.priceTypeCode,
                 priceTypeCodes: form.priceTypeCodes.length > 1 ? form.priceTypeCodes : null,
                 facetCode: quantityKind.value || byProducts.value ? null : form.facetCode,

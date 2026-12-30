@@ -195,6 +195,27 @@ describe('MarketingActivityService.create', () => {
         expect((await service.create(ctx, input({ budget: 0 }))).budget).toBe(0);
     });
 
+    it('keeps the funding shares of an activity on its stored request, refuses a bad split, and stays null when absent', async () => {
+        const view = await service.create(
+            ctx,
+            input({ fundingOwnPercent: 25, fundingSupplierPercent: 75 }),
+        );
+        expect(view).toMatchObject({ fundingOwnPercent: 25, fundingSupplierPercent: 75 });
+        expect(await service.findOne(ctx, view.id, ALL_TYPES)).toMatchObject({
+            fundingOwnPercent: 25,
+            fundingSupplierPercent: 75,
+        });
+        const [stored] = await dataSource.query(
+            `SELECT payload->>'fundingOwnPercent' AS own, payload->>'fundingSupplierPercent' AS supplier FROM discount_grant_request ORDER BY id DESC LIMIT 1`,
+        );
+        expect(stored).toEqual({ own: '25', supplier: '75' });
+        const bare = await service.create(ctx, input({ title: 'No funding' }));
+        expect(bare).toMatchObject({ fundingOwnPercent: null, fundingSupplierPercent: null });
+        await expect(
+            service.create(ctx, input({ fundingOwnPercent: 40, fundingSupplierPercent: 50 })),
+        ).rejects.toThrow('specialTerms.FUNDING_INVALID');
+    });
+
     it('no customers means all customers; no commitment is asked even when the policy blocks it', async () => {
         policy = { findings: [{}], strongestConsequence: 'block' };
         const view = await service.create(ctx, input());

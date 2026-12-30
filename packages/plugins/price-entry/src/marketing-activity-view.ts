@@ -60,6 +60,8 @@ export function toMarketingActivityView(
         goal: activity.goal,
         budget: activity.budget,
         targetSales: activity.targetSales,
+        fundingOwnPercent: entry?.fundingOwnPercent ?? null,
+        fundingSupplierPercent: entry?.fundingSupplierPercent ?? null,
         kind: activity.kind,
         status: viewStatus(activity, now),
         applied: entry?.status === 'materialized',

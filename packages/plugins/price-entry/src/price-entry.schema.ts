@@ -120,6 +120,8 @@ export const adminApiSchema: DocumentNode = gql`
         counterpartyIds: [ID!]
         title: String
         allowsBelowFloor: Boolean
+        fundingOwnPercent: Float
+        fundingSupplierPercent: Float
         contractCommitmentId: ID
         commitmentExceptionReason: String
         "do_not_renew | stop | recalculate | target_only; a note for people, nothing runs on it"
@@ -161,6 +163,8 @@ export const adminApiSchema: DocumentNode = gql`
         counterpartyIds: [ID!]
         title: String
         allowsBelowFloor: Boolean
+        fundingOwnPercent: Float
+        fundingSupplierPercent: Float
         # ContractCommitment.id; its contract must belong to one of the counterparties.
         contractCommitmentId: ID
         # Replaces the commitment link when the policy lets the terms go without one.

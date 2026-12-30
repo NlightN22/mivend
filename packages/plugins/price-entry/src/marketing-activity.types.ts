@@ -52,6 +52,9 @@ export interface CreateMarketingActivityInput extends MarketingMechanicInput {
     contractCommitmentId?: ID | null;
     commitmentExceptionReason?: string | null;
     templateUuid?: string | null;
+    // Who pays, in percent; information only (#529).
+    fundingOwnPercent?: number | null;
+    fundingSupplierPercent?: number | null;
     // The scope tree; declared in the schema by the applicability scope plugin.
     applicability?: unknown;
 }
@@ -87,6 +90,8 @@ export interface MarketingActivityView {
     goal: string | null;
     budget: number | null;
     targetSales: number | null;
+    fundingOwnPercent: number | null;
+    fundingSupplierPercent: number | null;
     kind: string;
     status: string;
     // The discount was actually granted; a registry 'expired' can also mean approved too late.

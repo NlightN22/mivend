@@ -91,5 +91,7 @@ export function grantInputOf(
             ? String(activity.contractCommitmentId)
             : null,
         commitmentExceptionReason: activity.commitmentExceptionReason ?? null,
+        fundingOwnPercent: activity.fundingOwnPercent ?? null,
+        fundingSupplierPercent: activity.fundingSupplierPercent ?? null,
     } as DiscountGrantInput;
 }
