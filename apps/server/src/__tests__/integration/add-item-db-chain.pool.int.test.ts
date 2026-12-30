@@ -38,6 +38,8 @@ beforeAll(async () => {
         CREATE TABLE contract ("erpId" varchar, "isActive" boolean, "priceTypeId" varchar);
         CREATE TABLE price_type (id int PRIMARY KEY, code varchar, "externalId" varchar,
             "isActive" boolean, "isPurchase" boolean);
+        CREATE TABLE partner (id int PRIMARY KEY, "priceTypeId" int);
+        CREATE TABLE partner_counterparty ("partnerId" int, "counterpartyId" int, "validTo" date);
         CREATE TABLE customer_price_type ("customerId" varchar, "priceTypeId" int);
         CREATE TABLE customer (id int PRIMARY KEY, "userId" int, "customFieldsCounterpartyid" varchar,
             "customFieldsPreferredtradingpointid" varchar);
@@ -48,6 +50,8 @@ beforeAll(async () => {
         INSERT INTO counterparty VALUES (1, 'branch-a', 'contract-1');
         INSERT INTO contract VALUES ('contract-1', true, 'pt-ext-1');
         INSERT INTO price_type VALUES (1, 'price-type-wholesale', 'pt-ext-1', true, false);
+        INSERT INTO partner VALUES (1, 1);
+        INSERT INTO partner_counterparty VALUES (1, 1, NULL);
         INSERT INTO customer VALUES (1, 7, '1', NULL);
     `);
     const connection = createTestConnection(dataSource);
