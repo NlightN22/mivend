@@ -472,7 +472,7 @@ with the largest total) are converted to minor units. Which metrics have a fact 
 names the analytics measure (`turnover`), null means none (gross profit). The period is counted in whole days of the
 business time zone. A figure is `null`, never zero, when the service does not answer, when the caller lacks
 `ReadAnalytics`, and when the answer is limited to the caller's analytics scope and does not contain the key. Only the
-caller's visible lines get a row. `gap` is fact minus plan. In a plan without a territory the portal's fact panel opens a line
+caller's visible lines get a row. `gap` is fact minus plan. The plan card adds the attainment (fact over plan, in percent) and, once the last day of the period is past, the word fulfilled (fact at least plan) or not fulfilled; both are read at view time, no verdict is stored (owner, 2026-12-30). In a plan without a territory the portal's fact panel opens a line
 down to its partners, a page of lines at a time (`salesPlanLineFacts`); a territory plan has the partners tab.
 
 **Fact by membership days (primary territory plans; owner, 2026-12-05).** A partner line counts only the days of the
