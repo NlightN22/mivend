@@ -107,8 +107,7 @@ Plans: territory plans 1000000009 (Dec, with revision 02), 1000000010 (Jan), 100
 | F1 | T2 | A part whose own line has a zero amount in every KPI could be sent for approval | refused with "The part has no total", branch `fix/plan-part-zero-total` (pending audit) |
 | F2 | T4 | The partner split is optional only when the remainder is kept as a reserve; without it the send is refused as not reconciled | by design, recorded |
 | F3 | T1 | A territory whose assignee started after the period start gets no manager and partner lines; Refresh composition retakes them | by design, documented in "Lines are created with the plan" |
-| F4 | T12 | The plan card shows the gap but no fulfilled or not fulfilled word and no percent | open, to be decided |
-| F4 | T12 | (superseded above) attainment percent and the fulfilled / not fulfilled word added on the plan card, read at view time | commit on the code branch |
+| F4 | T12 | The plan card showed the gap only; attainment percent and the fulfilled / not fulfilled word added on the plan card, read at view time | commit on the code branch |
 | F5 | role walk | A manager or a head could not send a part from the portal; the only button sent the whole plan | per-part Send button in the Approval block, ru/en |
 | F6 | role walk | A refused send showed a generic failure | refusals carry codes (`PART_*`), the reason is shown in words |
 | F7 | role walk | Work routed the manager part and the head and department parts of one plan to different people at step salesHead; a dev test user decided for them | observation for the Work team, no mivend change |
