@@ -83,6 +83,30 @@ describe('useTwoFactorSignIn', () => {
         expect(flow.step.value).toBe('done');
     });
 
+    it('stays busy from the submit until the page has left, also after the sign-in is done', async () => {
+        const flow = useTwoFactorSignIn(
+            makeApi({ start: vi.fn().mockResolvedValue({ kind: 'none' }) }),
+        );
+        expect(flow.busy.value).toBe(false);
+        const pending = flow.submitPassword('u', 'p', false);
+        expect(flow.busy.value).toBe(true);
+        await pending;
+        expect(flow.loading.value).toBe(false);
+        expect([flow.step.value, flow.busy.value]).toEqual(['done', true]);
+    });
+
+    it('is not busy again after a failed sign-in', async () => {
+        const flow = useTwoFactorSignIn(
+            makeApi({
+                start: vi
+                    .fn()
+                    .mockResolvedValue({ kind: 'failure', failure: 'INVALID_CREDENTIALS' }),
+            }),
+        );
+        await flow.submitPassword('u', 'p', false);
+        expect(flow.busy.value).toBe(false);
+    });
+
     it('wrong credentials stay on the password step', async () => {
         const api = makeApi({
             start: vi.fn().mockResolvedValue({ kind: 'failure', failure: 'INVALID_CREDENTIALS' }),

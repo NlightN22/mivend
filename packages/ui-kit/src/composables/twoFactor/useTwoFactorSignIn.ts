@@ -1,4 +1,4 @@
-import { reactive, Ref, toRefs } from 'vue';
+import { computed, reactive, Ref, toRefs } from 'vue';
 import {
     normalizeCode,
     type TwoFactorEnrolment,
@@ -17,6 +17,7 @@ export interface UseTwoFactorSignIn {
     step: Ref<SignInStep>;
     error: Ref<TwoFactorUiError | null>;
     loading: Ref<boolean>;
+    busy: Ref<boolean>;
     enrolment: Ref<{ otpauthUri: string; secret: string; expiresAt: string } | null>;
     username: Ref<string>;
     maskedEmail: Ref<string>;
@@ -122,8 +123,12 @@ export function useTwoFactorSignIn(api: TwoFactorSignInApi): UseTwoFactorSignIn 
         state.step = 'verify';
     }
 
+    // Stays true after a finished sign-in until the page has left, so the submit cannot be pressed twice.
+    const busy = computed(() => state.loading || state.step === 'done');
+
     return {
         ...toRefs(state),
+        busy,
         submitPassword,
         submitCode,
         requestRecovery,

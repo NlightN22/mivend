@@ -38,7 +38,7 @@ const signIn = useTwoFactorSignIn(
         onSession: authStore.completeSignIn,
     }),
 );
-const { step, error, loading, enrolment, maskedEmail } = signIn;
+const { step, error, loading, busy, enrolment, maskedEmail } = signIn;
 const recovered = route.query.notice === 'two-factor-recovered';
 
 const captcha = useSignInCaptcha(fetchCaptchaRequirement);
@@ -184,7 +184,7 @@ function handleSubmit(): Promise<void> {
                         <MvButton
                             variant="primary"
                             size="lg"
-                            :loading="loading"
+                            :loading="busy"
                             class="login-form__submit"
                             native-type="submit"
                         >

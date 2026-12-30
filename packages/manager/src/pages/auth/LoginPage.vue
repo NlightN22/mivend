@@ -38,7 +38,7 @@ const signIn = useTwoFactorSignIn(
         onSession: authStore.completeSignIn,
     }),
 );
-const { step, error, loading, enrolment, maskedEmail } = signIn;
+const { step, error, loading, busy, enrolment, maskedEmail } = signIn;
 const recovered = route.query.notice === 'two-factor-recovered';
 
 const captcha = useSignInCaptcha(fetchCaptchaRequirement);
@@ -150,7 +150,7 @@ function handleSubmit(): Promise<void> {
                             variant="primary"
                             size="lg"
                             native-type="submit"
-                            :loading="loading"
+                            :loading="busy"
                             class="login-form__submit"
                         >
                             {{ t('auth.login.submit') }}
