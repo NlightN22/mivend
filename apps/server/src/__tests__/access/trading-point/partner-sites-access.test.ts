@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { admin, customerToken, seed, shop, staffToken } from '../harness/actors';
+import { freeFromSeedPartner } from '../partner/free-seed-counterparty';
 import { CUSTOMERS, type CounterpartyKey } from '../seed/fixture-plan';
 import { SHOP_WRITES, pointOf, pointRow } from './trading-point-queries';
 
@@ -10,7 +11,7 @@ const PREFER = `mutation($id: ID!) { setPreferredTradingPoint(tradingPointId: $i
 const PREFERRED = `query($id: ID!) { customer(id: $id) { preferredTradingPoint { id } } }`;
 const EXCEPT_PREFER = SHOP_WRITES.filter(w => !w.includes('setPreferredTradingPoint'));
 
-// a-own and b-own belong to the seed partner; a-free belongs to none.
+// a-own and b-own belong to the seed partner; a-free is freed from it first, wherever an earlier spec merged it.
 const MINE: CounterpartyKey = 'a-own';
 const SIBLING: CounterpartyKey = 'b-own';
 const OUTSIDE: CounterpartyKey = 'a-free';
@@ -19,6 +20,10 @@ const customerA = CUSTOMERS.find(c => c.counterparty === MINE)!.key;
 type Sites = { own: boolean; point: { id: string } }[];
 
 describe('sites of the partner (#519)', () => {
+    beforeAll(async () => {
+        await freeFromSeedPartner(await staffToken('director'), [OUTSIDE]);
+    });
+
     it('gives a guest no site and a customer its own site first, then the sites of its partner only', async () => {
         const guest = await shop<{ myDeliverySites: Sites }>('', MY_SITES);
         expect(guest.data?.myDeliverySites ?? []).toEqual([]);

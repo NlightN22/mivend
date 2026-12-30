@@ -11,6 +11,7 @@ import {
     type ActorKey,
     type CustomerKey,
 } from '../seed/fixture-plan';
+import { freeFromSeedPartner } from '../partner/free-seed-counterparty';
 import { stateOf } from '../counterparty/counterparty-queries';
 import {
     ACTIVE,
@@ -286,6 +287,7 @@ describe.each(CUSTOMERS.map(c => c.key))('trading points of %s in the storefront
     });
 
     it('cannot edit, hide, restore, prefer or comment the point of a counterparty outside its partner; nothing changes', async () => {
+        await freeFromSeedPartner(await staffToken('director'), [OUTSIDE_PARTNER]);
         const token = await customerToken(key);
         const target = pointOf(OUTSIDE_PARTNER);
         const before = await pointRow(target);
