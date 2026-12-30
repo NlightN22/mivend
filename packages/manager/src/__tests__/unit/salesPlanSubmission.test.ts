@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SalesPlanPart } from '../../api/salesPlans';
-import { planSubmission } from '../../utils/salesPlanSubmission';
+import { lacksRight, planSubmission } from '../../utils/salesPlanSubmission';
 
 const part = (status: string, topLevel = true, revision = 1): SalesPlanPart =>
     ({ status, topLevel, revision }) as SalesPlanPart;
@@ -41,6 +41,24 @@ describe('planSubmission', () => {
             blockedReason: 'CHILDREN_NOT_APPROVED',
         } as SalesPlanPart;
         const foreign = { ...part('draft', false, 0), blockedReason: 'NOT_OWNER' } as SalesPlanPart;
-        expect(planSubmission([sendable, waiting, foreign]).shown).toEqual([sendable, waiting]);
+        expect(planSubmission([sendable, waiting, foreign]).shown).toEqual([
+            sendable,
+            waiting,
+            foreign,
+        ]);
+        expect(lacksRight(foreign)).toBe(true);
+    });
+
+    it('keeps a sent or approved part of somebody else as plain state, with no disabled button', () => {
+        const approved = {
+            ...part('approved', false, 1),
+            blockedReason: 'NOT_OWNER',
+        } as SalesPlanPart;
+        const notDraft = {
+            ...part('draft', false, 0),
+            blockedReason: 'NOT_DRAFT',
+        } as SalesPlanPart;
+        expect(lacksRight(approved)).toBe(false);
+        expect(lacksRight(notDraft)).toBe(false);
     });
 });

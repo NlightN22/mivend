@@ -7,7 +7,7 @@ import {
     type SalesPlanPart,
     type SalesPlanStatus,
 } from '../../api/salesPlans';
-import { PART_HINTS } from '../../utils/salesPlanSubmission';
+import { PART_HINTS, lacksRight } from '../../utils/salesPlanSubmission';
 
 defineProps<{ parts: SalesPlanPart[]; failed: boolean; busy: boolean }>();
 const emit = defineEmits<{ submit: [anchorLineId: string] }>();
@@ -40,6 +40,12 @@ const { t } = useI18n();
                     @click="emit('submit', part.anchorLineId)"
                     >{{ t('salesPlans.parts.send') }}</MvButton
                 >
+                <template v-else-if="lacksRight(part)">
+                    <MvButton size="sm" disabled>{{ t('salesPlans.parts.send') }}</MvButton>
+                    <p class="sales-plan-parts__comment">
+                        {{ t('salesPlans.parts.blocked.NOT_OWNER') }}
+                    </p>
+                </template>
                 <p
                     v-else-if="
                         part.status !== 'submitted' &&

@@ -10,8 +10,14 @@ export interface PlanSubmission {
 // Reasons the owner of a part can act on; other reasons are plain state and not told.
 export const PART_HINTS = ['CHILDREN_NOT_APPROVED', 'EMPTY', 'NO_TOTAL'];
 
+// A draft part of somebody else: shown with a disabled button, a forbidden action is not hidden.
+export const NO_RIGHT_REASONS = ['NOT_OWNER', 'NOT_ANCHOR'];
+
+export const lacksRight = (part: SalesPlanPart): boolean =>
+    part.status === 'draft' && NO_RIGHT_REASONS.includes(part.blockedReason ?? '');
+
 const actionable = (part: SalesPlanPart): boolean =>
-    part.canSubmit || PART_HINTS.includes(part.blockedReason ?? '');
+    part.canSubmit || PART_HINTS.includes(part.blockedReason ?? '') || lacksRight(part);
 
 export function planSubmission(parts: readonly SalesPlanPart[]): PlanSubmission {
     const sent = parts.some(part => part.revision > 0);

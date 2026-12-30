@@ -183,6 +183,7 @@ export default {
             CHILDREN_NOT_APPROVED: 'The parts below must be approved first.',
             EMPTY: 'This part has no lines below its line.',
             NO_TOTAL: 'Set the amount of this line first.',
+            NOT_OWNER: 'You cannot send this part: it belongs to another person.',
         },
     },
     editor: {
