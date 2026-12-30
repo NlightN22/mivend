@@ -469,7 +469,8 @@ remaining block, write-off by brand turnover, the printable form and the require
   `contractDocuments(contractId)` lists (`ReadCounterparty`, newest first, at most 200) with `downloadUrl`
   `/contract-document/<uuid>`; any refusal on download is the same 404. Each print is a new row of `contract_document` with a
   digits-only number from `mivend_number_seq_contract_document`, and the PDF kept in the files bucket under
-  `contract-documents/<uuid>.pdf`; it is never re-rendered with a newer text.
+  `contract-documents/<uuid>.pdf`; it is never re-rendered with a newer text. The number is taken before the render, so a failed render or save skips it
+  (numbers are never reused).
 - **Refusals with codes** (`CONTRACT_FORM_*`): unknown form, contract not visible, supplementary agreement without a change or
   with a change of another contract, a change that moved no term, an annex with no active commitments.
 - Manager card: the panel "Printed contract forms" prints each form (disabled with a note naming `ManageContracts` without it),
