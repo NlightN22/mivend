@@ -18,11 +18,7 @@ export class OrderReadService {
 
     async contracts(ctx: RequestContext, orderId: ID): Promise<OrderContractOption[]> {
         const order = await this.access.findVisibleOrder(ctx, orderId, true);
-        return this.contractService.options(
-            ctx,
-            order.customerId,
-            order.customFields?.selectedContractId,
-        );
+        return this.contractService.options(ctx, order);
     }
 
     async availability(

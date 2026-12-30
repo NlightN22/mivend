@@ -323,6 +323,16 @@ export class CounterpartyService {
         if (rows.length === 0) throw new ForbiddenError();
     }
 
+    async getById(ctx: RequestContext, counterpartyId: ID): Promise<Counterparty | null> {
+        const result = await ctxQuery<Counterparty[]>(
+            this.connection,
+            ctx,
+            `SELECT c.* FROM counterparty c WHERE c.id::text = $1`,
+            [String(counterpartyId)],
+        );
+        return result[0] ?? null;
+    }
+
     async getForCustomer(ctx: RequestContext, customerId: ID): Promise<Counterparty | null> {
         const result = await ctxQuery<Counterparty[]>(
             this.connection,

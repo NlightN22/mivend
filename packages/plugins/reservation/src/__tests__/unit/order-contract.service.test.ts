@@ -55,6 +55,7 @@ let contractService: {
     takesOrders: ReturnType<typeof vi.fn>;
 };
 let history: { createHistoryEntryForOrder: ReturnType<typeof vi.fn> };
+let counterparties: { getForCustomer: ReturnType<typeof vi.fn>; getById: ReturnType<typeof vi.fn> };
 let service: OrderContractService;
 
 beforeEach(() => {
@@ -88,9 +89,13 @@ beforeEach(() => {
             return qb;
         }),
     };
+    counterparties = {
+        getForCustomer: vi.fn(async () => counterparty),
+        getById: vi.fn(async () => counterparty),
+    };
     service = new OrderContractService(
         connection as never,
-        { getForCustomer: vi.fn(async () => counterparty) } as never,
+        counterparties as never,
         contractService as never,
         visibility as never,
         { findForOrder: vi.fn(async () => reservations) } as never,
@@ -176,5 +181,38 @@ describe('OrderReadService.contracts', () => {
         const options = await read.contracts(ctx, 7);
         expect(options.find(o => o.erpId === 'main')?.isMain).toBe(true);
         expect(options.find(o => o.erpId === 'picked')?.isSelected).toBe(true);
+    });
+
+    it('resolves an ERP-originated order through its own counterparty and ERP contract', async () => {
+        const erpOrder = new Order({ id: 8 } as never);
+        (erpOrder as unknown as { customFields: unknown }).customFields = {
+            counterpartyId: '5',
+            erpContractId: 'picked',
+        };
+        const read = new OrderReadService(
+            { findVisibleOrder: vi.fn(async () => erpOrder) } as never,
+            service,
+            {} as never,
+        );
+        const options = await read.contracts(ctx, 8);
+        expect(options.map(o => o.erpId)).toEqual(['main', 'picked']);
+        expect(counterparties.getById).toHaveBeenCalledWith(ctx, '5');
+        expect(counterparties.getForCustomer).not.toHaveBeenCalled();
+        expect(contractService.resolveOrderContract).toHaveBeenCalledWith(
+            ctx,
+            counterparty,
+            'picked',
+        );
+    });
+
+    it('is empty for an order with neither a customer nor a counterparty', async () => {
+        const bare = new Order({ id: 9 } as never);
+        (bare as unknown as { customFields: unknown }).customFields = {};
+        const read = new OrderReadService(
+            { findVisibleOrder: vi.fn(async () => bare) } as never,
+            service,
+            {} as never,
+        );
+        expect(await read.contracts(ctx, 9)).toEqual([]);
     });
 });

@@ -94,18 +94,17 @@ export class OrderContractService {
             }
             // Never copy the Order entity: spreading it evaluates Vendure's calculated getters
             // (taxSummary needs relations this query does not load).
-            return this.options(txCtx, order.customerId, contract.erpId);
+            return this.options(txCtx, order, contract.erpId);
         });
     }
 
     async options(
         ctx: RequestContext,
-        customerId: ID | undefined,
-        selectedContractId: string | null | undefined,
+        order: Order,
+        selectedContractId: string | null | undefined = order.customFields?.selectedContractId ??
+            order.customFields?.erpContractId,
     ): Promise<OrderContractOption[]> {
-        const counterparty = customerId
-            ? await this.counterpartyService.getForCustomer(ctx, customerId)
-            : null;
+        const counterparty = await this.findCounterparty(ctx, order);
         if (!counterparty) return [];
         const [contracts, current] = await Promise.all([
             this.contractService.findActiveForCounterparty(ctx, counterparty.id),
@@ -140,10 +139,20 @@ export class OrderContractService {
         return new Map(rows.map(row => [row.erpId, row.legalName]));
     }
 
-    private async counterpartyOf(ctx: RequestContext, order: Order): Promise<Counterparty> {
-        const counterparty = order.customerId
-            ? await this.counterpartyService.getForCustomer(ctx, order.customerId)
+    // An ERP-originated order has no portal customer; its own counterparty id is the link.
+    private async findCounterparty(
+        ctx: RequestContext,
+        order: Order,
+    ): Promise<Counterparty | null> {
+        const ownId = order.customFields?.counterpartyId;
+        if (ownId) return this.counterpartyService.getById(ctx, ownId);
+        return order.customerId
+            ? this.counterpartyService.getForCustomer(ctx, order.customerId)
             : null;
+    }
+
+    private async counterpartyOf(ctx: RequestContext, order: Order): Promise<Counterparty> {
+        const counterparty = await this.findCounterparty(ctx, order);
         if (!counterparty) throw new UserInputError('The order customer has no counterparty');
         return counterparty;
     }
