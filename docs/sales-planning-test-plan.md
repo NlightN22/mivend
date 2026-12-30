@@ -73,7 +73,38 @@ Results of each run are appended to the table at the end, one row per step.
 | X3 | Russian and English, light and dark, 390 px on the changed pages | no overflow, no raw keys |
 | X4 | Approvals service unreachable | delay, never an error to the user |
 
-## Result table (appended per run)
+## Result table (run 1, integration contour, 2026-12-30)
 
-| Run date | Step | Result (pass / fail / limit) | Where to look (plan number, part number) | Note |
-| --- | --- | --- | --- | --- |
+Plans: territory plans 1000000009 (Dec, with revision 02), 1000000010 (Jan), 1000000011 (Mar, partner split); product plan
+1000000012 (Feb, kilograms). Approval ids are on the approvals service dev instance. Screenshots: ru/en, light/dark.
+
+| Step | Result | Where to look | Note |
+| --- | --- | --- | --- |
+| T1 | pass | plans 9, 10, 11 | composition lists dept, head, manager, 3 partners |
+| T2 | fail, fixed (F1) | plan 10 part 01 | a zero part was sent; now refused |
+| T3, T4 | pass | plan 10 | total typed, remainder kept as reserve, no split (F2) |
+| T5 | pass | plan 11 part 01 | split 1/3 each, number `<plan>-01-01` |
+| T6 | pass | other-department manager | plan and lines not found for them |
+| T7 | pass | plan 10 | edit refused: line belongs to a submitted part |
+| T8 | pass | plans 9, 10, 12 | all three parts approved, version approved |
+| T9 | pass | plan 9 card | plan 30 000.00, fact 12 323.00, gap -17 677.00 |
+| T10 | pass | plan 10 rev 2; plan 11 head part | rejected then resent and approved; head part of 11 returned with comment |
+| T11, T13 | not run | | cancel and mid-period move not exercised |
+| T12 | limit (F3, F4) | plan 9 rev 02: plan 10 000.00, fact 12 323.00, gap +2 323.00 | period ends 2026-12-31; fulfilled read from the gap sign only |
+| P1 | limit | KPI Weight probe kg | has no brand filter; a brand-filtered KPI not run |
+| P2, P4, P5 | pass | plan 12 | grams stored, request total in kilograms, approved |
+| P3 | partial | plan 12 | kilograms typed through the API as grams; the locale input was checked earlier |
+| P6 | limit | plan 12 card | fact 0: the dev analytics has no shipment with weight |
+| P7, P8 | not run | | |
+| X1 | partial | | other-department manager denied; marketer not run |
+| X3 | pass | out-planning-run | list and cards, ru/en, light/dark, desktop |
+| X2, X4 | not run | | |
+
+## Findings
+
+| # | Step | Finding | Fix |
+| --- | --- | --- | --- |
+| F1 | T2 | A part whose own line has a zero amount in every KPI could be sent for approval | refused with "The part has no total", branch `fix/plan-part-zero-total` (pending audit) |
+| F2 | T4 | The partner split is optional only when the remainder is kept as a reserve; without it the send is refused as not reconciled | by design, recorded |
+| F3 | T1 | A territory whose assignee started after the period start gets no manager and partner lines; Refresh composition retakes them | by design, documented in "Lines are created with the plan" |
+| F4 | T12 | The plan card shows the gap but no fulfilled or not fulfilled word and no percent | open, to be decided |
