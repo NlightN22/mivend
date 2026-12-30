@@ -209,6 +209,7 @@ of a manager) with the allocation dialog of the plan tree; additive measures of 
   the line remainder is amount less children less reserve. A reserve exists only when the plan's planning model has `reserveAllowed` (owner
   rule; the system model has it, a new model does not; `setPlanningModelReserveAllowed`). A revision copies the rows onto the new lines. A full
   resave of the lines and a composition refresh keep the row of every line that is still there (same chain of kind, subject and metric).
+- **Total required (session decision, open to the owner's correction).** A part is refused (`The part has no total`) while its own line has no amount above zero in any KPI; the partner split stays optional, the remainder is kept as a reserve.
 - **Approval block.** Submitting a part (and so the whole-plan submit) is refused with `PLAN_UNRECONCILED` while a line of the part has children and
   amount differs from children plus reserve, over or under, or has a reserve the model does not allow. Counts and non-additive measures are exempt.
   Whoever submits is the line owner; nobody approves their own part here, the approval itself stays with the external approval service.
@@ -257,7 +258,7 @@ then the head, then the manager (the assignee), then partners (the members); eve
 members: a partner line reads its own figure, the manager line is the sum of its partner lines, the head line the sum of its managers, the department the sum
 of its heads; the assignee's turnover outside the members is shown separately (`SalesPlanFactRow.outsideFact`). The fact is split by membership days and product range, see "Fact and plan against fact".
 
-- **Lines are created with the plan**, per frozen KPI, all at zero: the department line, the head line (the ERP user id of the territory head), the manager line of the assignee on the **period start**
+- **Lines are created with the plan**, per frozen KPI, all at zero: the department line, the head line (the ERP user id of the territory head), the manager line of the assignee on the **period start**, or on today when the period has already started (the rule a revision uses)
   (`subjectId` = the assignee's ERP user id), and one partner line per member on that date (`subjectId` = the partner uuid).
 - **Snapshot** (`territory {id, name, channel}`, `head {administratorId, erpId}`, `assignee {administratorId, erpId} | null`, `members` as partner uuids, `composedOn`) is stored with the KPIs; the
   members count against the 50,000-id limit of the snapshot together with the slice sets, and members times KPIs may not exceed the line ceiling. The composition is
