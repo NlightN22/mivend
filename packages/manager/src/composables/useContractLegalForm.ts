@@ -40,8 +40,12 @@ export function useContractLegalForm(contract: ContractView): ContractLegalForm 
     const saving = ref(false);
     const failure = ref('');
     const submitted = ref(false);
+    const norm = (k: LegalKey, v: string): string =>
+        k === 'vatRatePercent' && v.trim() !== ''
+            ? Number(v.trim().replace(',', '.')).toFixed(2)
+            : v.trim();
     const changed = computed(() =>
-        LEGAL_KEYS.filter(k => fields.value[k].trim() !== original[k].trim()),
+        LEGAL_KEYS.filter(k => norm(k, fields.value[k]) !== norm(k, original[k])),
     );
 
     const errors = computed(() => {

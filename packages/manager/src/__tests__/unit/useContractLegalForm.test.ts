@@ -47,6 +47,14 @@ describe('useContractLegalForm', () => {
         expect(updateContract).not.toHaveBeenCalled();
     });
 
+    it('treats 20 and 20.00 as the same rate', async () => {
+        const form = useContractLegalForm(contract);
+        form.fields.value.vatRatePercent = '20';
+        form.reason.value = 'x';
+        expect(await form.submit()).toBeNull();
+        expect(updateContract).not.toHaveBeenCalled();
+    });
+
     it('does not call the server when nothing changed', async () => {
         const form = useContractLegalForm(contract);
         form.reason.value = 'x';

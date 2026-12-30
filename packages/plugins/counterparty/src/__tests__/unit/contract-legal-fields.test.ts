@@ -14,6 +14,13 @@ describe('normalizeLegal', () => {
     });
 });
 
+describe('normalizeLegal VAT', () => {
+    it('writes the rate with two decimals so it equals what the column returns', () => {
+        expect(normalizeLegal({ vatRatePercent: '20' }).vatRatePercent).toBe('20.00');
+        expect(normalizeLegal({ vatRatePercent: '7.5' }).vatRatePercent).toBe('7.50');
+    });
+});
+
 describe('assertValidLegal', () => {
     it('accepts a complete valid set', () => {
         expect(() =>

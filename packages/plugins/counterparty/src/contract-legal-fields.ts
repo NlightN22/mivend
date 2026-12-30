@@ -40,6 +40,8 @@ export function normalizeLegal(input: ContractLegalInput): ContractLegalInput {
         if (value === undefined) continue;
         const text = value === null ? '' : String(value).trim();
         out[key] = text === '' ? null : text;
+        if (key === 'vatRatePercent' && out[key] && /^\d{1,3}(\.\d{1,2})?$/.test(text))
+            out[key] = Number(text).toFixed(2);
     }
     return out;
 }

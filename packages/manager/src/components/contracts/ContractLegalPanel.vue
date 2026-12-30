@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvPanel } from '@mivend/ui-kit';
 import type { ContractView } from '../../api/contracts';
+import { permissionReason } from '../../utils/permissionReason';
 import { formatDay } from './contractFormat';
 
 const props = defineProps<{ contract: ContractView; canManage: boolean }>();
@@ -10,6 +11,7 @@ const emit = defineEmits<{ edit: [] }>();
 const { t, te } = useI18n();
 
 const label = (key: string): string => t(`contracts.legal.${key}`);
+const noRight = computed(() => permissionReason({ t, te }, ['ManageContracts']));
 const rows = computed(() => {
     const c = props.contract;
     const channel = c.signingChannel;
@@ -37,10 +39,19 @@ const rows = computed(() => {
 
 <template>
     <MvPanel :title="label('title')">
-        <template v-if="canManage" #header-actions>
-            <MvButton variant="secondary" data-testid="contract-legal-edit" @click="emit('edit')">{{
-                label('edit')
-            }}</MvButton>
+        <template #header-actions>
+            <span :title="canManage ? undefined : noRight">
+                <MvButton
+                    variant="secondary"
+                    :disabled="!canManage"
+                    data-testid="contract-legal-edit"
+                    @click="emit('edit')"
+                    >{{ label('edit') }}</MvButton
+                >
+            </span>
+            <p v-if="!canManage" class="legal__note" data-testid="contract-legal-no-right">
+                {{ noRight }}
+            </p>
         </template>
         <dl class="legal">
             <div
@@ -62,6 +73,12 @@ const rows = computed(() => {
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 14px 28px;
     margin: 0;
+}
+
+.legal__note {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
 }
 
 .legal__row dt {
