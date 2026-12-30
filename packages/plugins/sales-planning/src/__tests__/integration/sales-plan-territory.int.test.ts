@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import type { TerritoryCompositionDto } from '@mivend/plugin-territories';
+import { todayIso, type TerritoryCompositionDto } from '@mivend/plugin-territories';
 import {
     createTestConnection,
     createTestSchema,
@@ -159,7 +159,7 @@ describe('territory plan creation', () => {
             head: { administratorId: '2', erpId: 'head-2' },
             assignee: { administratorId: '3', erpId: 'mgr-3' },
             members: ['c1', 'c2'],
-            composedOn: '2026-12-01',
+            composedOn: todayIso() > '2026-12-01' ? todayIso() : '2026-12-01',
             composition: { policy: 'FIXED' },
         });
     });

@@ -171,3 +171,19 @@ describe('days nobody held the customer', () => {
         expect(await days(target)).toEqual([{ from: gap, to: null }]);
     });
 });
+
+describe('an assignee who started after the period start', () => {
+    it('has a manager line in a plan created inside the running period', async () => {
+        const territory = await targetTerritory();
+        await f.dataSource.query(
+            `UPDATE "territory_assignee" SET "validFrom" = $2 WHERE "territoryId" = $1`,
+            [territory, today],
+        );
+        const { versionId } = await create(territory);
+        const kinds = await f.dataSource.query(
+            `SELECT DISTINCT "kind" FROM "sales_plan_line" WHERE "versionId" = $1`,
+            [versionId],
+        );
+        expect(kinds.map((row: { kind: string }) => row.kind)).toContain('manager');
+    });
+});

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
+import { todayIso } from '@mivend/plugin-territories';
 import { findBounded, withAggregateLock } from 'shared';
 
 import { plansAwaitingCancellation, reviseCancellationPending } from './cancellation-rules';
@@ -26,6 +27,8 @@ import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
 import { SalesPlanTerritoryService } from './sales-plan-territory.service';
 import { claimTerritoryPeriod } from './territory-plan-period';
 import { OPEN_VERSION_STATUSES, type PlanBasis, type PlanSnapshot } from './types';
+
+const laterOf = (a: string, b: string): string => (a > b ? a : b);
 
 export interface CreatePlanInput {
     periodStart: string;
@@ -91,9 +94,10 @@ export class SalesPlanService {
                     : await this.territories.compose(
                           txCtx,
                           territoryId,
-                          input.periodStart,
+                          laterOf(todayIso(), input.periodStart),
                           frozen.kpis,
                           frozen.sets,
+                          input.periodStart,
                       );
             const number = await this.numbering.next(txCtx, 'sales-plan');
             const plan = await this.connection.getRepository(txCtx, SalesPlan).save(
