@@ -50,6 +50,7 @@ export const CONTRACT_FIELD_OWNERS = {
     vatRatePercent: 'local',
     deliveryTerms: 'local',
     noticeEmail: 'local',
+    noticeEdoId: 'local',
 } as const satisfies Record<ContractColumn, FieldOwner>;
 
 export const CONTRACT_PORTAL_COLUMNS = (
