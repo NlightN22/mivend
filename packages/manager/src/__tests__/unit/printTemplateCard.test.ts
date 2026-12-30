@@ -16,6 +16,7 @@ vi.mock('../../api/printTemplates', () => api);
 
 const template = (over: Partial<PrintTemplate> = {}): PrintTemplate => ({
     kind: 'rebate-agreement-supplement',
+    language: 'ru',
     label: 'Rebate agreement supplement',
     uploaded: true,
     approved: false,
@@ -76,6 +77,7 @@ describe('print template card', () => {
         await flushPromises();
         expect(api.approvePrintTemplate).toHaveBeenCalledWith(
             'rebate-agreement-supplement',
+            'ru',
             'b'.repeat(64),
         );
         expect(wrapper.emitted('changed')).toHaveLength(1);
@@ -136,5 +138,41 @@ describe('print template card', () => {
         await flushPromises();
         expect(wrapper.text()).toContain('Утверждён');
         expect(wrapper.text()).toContain('Название партнёра'.length ? 'Номер соглашения' : '');
+    });
+
+    it('names its language and reads and approves the body of that language only', async () => {
+        api.fetchPrintTemplateBody.mockResolvedValue({
+            html: '<p>x</p>',
+            bodySha256: 'e'.repeat(64),
+        });
+        api.approvePrintTemplate.mockResolvedValue(undefined);
+        const wrapper = await mountCard({
+            canUpload: false,
+            canApprove: true,
+            t: template({ language: 'en' }),
+        });
+        expect(wrapper.text()).toContain('English');
+        await wrapper
+            .findAll('button')
+            .find(b => b.text() === 'Read the blank')!
+            .trigger('click');
+        await flushPromises();
+        expect(api.fetchPrintTemplateBody).toHaveBeenCalledWith(
+            'rebate-agreement-supplement',
+            'en',
+        );
+        await wrapper
+            .findAll('button')
+            .find(b => b.text() === 'Approve this text')!
+            .trigger('click');
+        await flushPromises();
+        expect(api.approvePrintTemplate).toHaveBeenCalledWith(
+            'rebate-agreement-supplement',
+            'en',
+            'e'.repeat(64),
+        );
+        await setLocale('ru');
+        await flushPromises();
+        expect(wrapper.text()).toContain('Английский');
     });
 });

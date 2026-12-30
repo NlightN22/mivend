@@ -29,7 +29,7 @@ const { items, loading, failed, reload } = useSettingsCatalog(fetchPrintTemplate
         <div v-else class="print-templates">
             <PrintTemplateCard
                 v-for="template in items"
-                :key="template.kind"
+                :key="`${template.kind}:${template.language}`"
                 :template="template"
                 :can-upload="auth.hasPermission('ManageDocumentTemplates')"
                 :can-approve="auth.hasPermission('ApproveDocumentTemplate')"

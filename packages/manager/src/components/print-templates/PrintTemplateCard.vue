@@ -14,14 +14,17 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ changed: [] }>();
 const { t, te } = useI18n();
-const card = usePrintTemplateCard(props.template.kind, () => emit('changed'));
+const card = usePrintTemplateCard(props.template.kind, props.template.language, () =>
+    emit('changed'),
+);
 const fileInput = ref<HTMLInputElement | null>(null);
 
-const title = computed(() =>
-    te(`printTemplates.kinds.${props.template.kind}`)
+const title = computed(() => {
+    const kind = te(`printTemplates.kinds.${props.template.kind}`)
         ? t(`printTemplates.kinds.${props.template.kind}`)
-        : props.template.label,
-);
+        : props.template.label;
+    return `${kind} · ${t(`printTemplates.languages.${props.template.language}`)}`;
+});
 const state = computed(() => {
     if (!props.template.uploaded) return { key: 'notUploaded', variant: 'neutral' } as const;
     return props.template.approved

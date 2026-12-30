@@ -1,6 +1,7 @@
 query PrintTemplates {
     documentTemplates {
         kind
+        language
         label
         uploaded
         approved
@@ -20,23 +21,26 @@ query PrintTemplates {
     }
 }
 
-query PrintTemplateBody($kind: String!) {
-    documentTemplateBody(kind: $kind) {
+query PrintTemplateBody($kind: String!, $language: String) {
+    documentTemplateBody(kind: $kind, language: $language) {
         kind
+        language
         html
         bodySha256
     }
 }
 
-mutation UploadPrintTemplate($kind: String!, $file: Upload!) {
-    uploadDocumentTemplate(kind: $kind, file: $file) {
+mutation UploadPrintTemplate($kind: String!, $file: Upload!, $language: String) {
+    uploadDocumentTemplate(kind: $kind, file: $file, language: $language) {
         kind
+        language
     }
 }
 
-mutation ApprovePrintTemplate($kind: String!, $bodySha256: String!) {
-    approveDocumentTemplate(kind: $kind, bodySha256: $bodySha256) {
+mutation ApprovePrintTemplate($kind: String!, $bodySha256: String!, $language: String) {
+    approveDocumentTemplate(kind: $kind, bodySha256: $bodySha256, language: $language) {
         kind
+        language
         approved
     }
 }

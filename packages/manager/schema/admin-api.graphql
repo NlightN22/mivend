@@ -7792,7 +7792,7 @@ type Mutation {
   """
   Approves the stored body; bodySha256 pins the body the approver read (TEMPLATE_CHANGED when it moved).
   """
-  approveDocumentTemplate(bodySha256: String!, kind: String!): PrintTemplate!
+  approveDocumentTemplate(bodySha256: String!, kind: String!, language: String): PrintTemplate!
 
   """Assign assets to channel"""
   assignAssetsToChannel(input: AssignAssetsToChannelInput!): [Asset!]!
@@ -8268,7 +8268,7 @@ type Mutation {
   """
   Prints a contract form (contract-framework, contract-deferred-payment, contract-commitment-annex, contract-supplementary-agreement) from the approved template and keeps the PDF; refusals carry TEMPLATE_* codes or a plain reason.
   """
-  printContractDocument(amendmentId: ID, contractId: ID!, kind: String!): ContractDocument!
+  printContractDocument(amendmentId: ID, contractId: ID!, kind: String!, language: String): ContractDocument!
 
   """
   Prints the accrual report of an ended month (YYYY-MM); refusals carry TEMPLATE_* or REBATE_REPORT_*.
@@ -8920,9 +8920,9 @@ type Mutation {
   uploadContractFile(amendmentId: ID, contractId: ID!, file: Upload!, kind: String!, subjectType: String, subjectUuid: String): ContractFile!
 
   """
-  Replaces the body of the kind and resets its approval; refusals carry TEMPLATE_* codes.
+  Replaces the body of the kind and language and resets its approval; refusals carry TEMPLATE_* codes.
   """
-  uploadDocumentTemplate(file: Upload!, kind: String!): PrintTemplate!
+  uploadDocumentTemplate(file: Upload!, kind: String!, language: String): PrintTemplate!
   upsertCounterparty(creditBalance: Int!, creditLimit: Int!, departmentId: String, erpGroupLabel: String, erpId: String!, inn: String, isActive: Boolean!, legalName: String!, paymentDelayDays: Int!, priceType: String!, shortName: String!): Counterparty!
   upsertDiscountRule(input: DiscountRuleInput!): DiscountRule!
 
@@ -13196,7 +13196,7 @@ type PrintForm {
 }
 
 """
-State of the print template of one kind; uploaded is false until a body exists.
+State of the print template of one kind and language (ru or en); uploaded is false until a body exists.
 """
 type PrintTemplate {
   approved: Boolean!
@@ -13206,6 +13206,7 @@ type PrintTemplate {
   fileName: String
   kind: String!
   label: String!
+  language: String!
   maxBytes: Int!
   placeholders: [PrintTemplatePlaceholder!]!
   uploaded: Boolean!
@@ -13217,6 +13218,7 @@ type PrintTemplateBody {
   bodySha256: String!
   html: String!
   kind: String!
+  language: String!
 }
 
 """
@@ -14506,14 +14508,14 @@ type Query {
   discountSetups(options: DiscountSetupListOptions): DiscountSetupList!
 
   """
-  The uploaded body for the editor and preview; TEMPLATE_NOT_FOUND when none.
+  The uploaded body for the editor and preview; language defaults to ru; TEMPLATE_NOT_FOUND when none.
   """
-  documentTemplateBody(kind: String!): PrintTemplateBody!
+  documentTemplateBody(kind: String!, language: String): PrintTemplateBody!
 
   """documentKind: special-terms | marketing-activity"""
   documentTemplateOptions(documentKind: String!): DocumentTemplateOptions!
 
-  """One entry per template kind of the code list."""
+  """One entry per template kind and language (ru, en) of the code list."""
   documentTemplates: [PrintTemplate!]!
   documentTypes(counterpartyId: ID): [String!]!
   documents(counterpartyId: ID, options: DocumentListOptions, orderId: ID): DocumentList!

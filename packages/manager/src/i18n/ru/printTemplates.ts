@@ -13,6 +13,10 @@ export default {
         'contract-commitment-annex': 'Приложение к договору: обязательства по закупкам',
         'contract-supplementary-agreement': 'Дополнительное соглашение к договору',
     },
+    languages: {
+        ru: 'Русский',
+        en: 'Английский',
+    },
     state: {
         notUploaded: 'Бланк не загружен',
         pending: 'Загружен, не утверждён',
@@ -135,6 +139,7 @@ export default {
     done: { uploaded: 'Бланк загружен и ждёт утверждения', approved: 'Бланк утверждён' },
     errors: {
         unknownKind: 'Для этого документа нет шаблона',
+        unknownLanguage: 'Такой язык шаблона не поддерживается',
         notReceived: 'Файл не дошёл. Выберите его ещё раз.',
         empty: 'Файл пустой',
         tooLarge: 'Файл слишком большой (до {limitKb} КБ)',

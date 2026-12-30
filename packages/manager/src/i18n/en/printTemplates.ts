@@ -12,6 +12,10 @@ export default {
         'contract-commitment-annex': 'Contract annex: purchase commitments',
         'contract-supplementary-agreement': 'Supplementary agreement to the contract',
     },
+    languages: {
+        ru: 'Russian',
+        en: 'English',
+    },
     state: {
         notUploaded: 'No blank uploaded',
         pending: 'Uploaded, not approved',
@@ -136,6 +140,7 @@ export default {
     },
     errors: {
         unknownKind: 'This kind of document has no template',
+        unknownLanguage: 'This template language is not supported',
         notReceived: 'The file did not arrive. Choose it again.',
         empty: 'The file is empty',
         tooLarge: 'The file is too large (up to {limitKb} KB)',

@@ -2,6 +2,7 @@ import { AdminApiError } from './client';
 
 const KEYS: Record<string, string> = {
     TEMPLATE_UNKNOWN_KIND: 'printTemplates.errors.unknownKind',
+    TEMPLATE_UNKNOWN_LANGUAGE: 'printTemplates.errors.unknownLanguage',
     TEMPLATE_NOT_RECEIVED: 'printTemplates.errors.notReceived',
     TEMPLATE_EMPTY: 'printTemplates.errors.empty',
     TEMPLATE_TOO_LARGE: 'printTemplates.errors.tooLarge',

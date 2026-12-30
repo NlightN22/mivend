@@ -8,8 +8,8 @@ import {
 } from '../api/printTemplates';
 import { printTemplateErrorMessage } from '../api/printTemplateErrors';
 
-// One template kind: upload, read the stored body, approve exactly the body that was read.
-export function usePrintTemplateCard(kind: string, onChanged: () => void) {
+// One template kind and language: upload, read the stored body, approve exactly the body that was read.
+export function usePrintTemplateCard(kind: string, language: string, onChanged: () => void) {
     const { t } = useI18n();
     const busy = ref(false);
     const error = ref('');
@@ -31,12 +31,12 @@ export function usePrintTemplateCard(kind: string, onChanged: () => void) {
 
     const read = (): Promise<void> =>
         run(async () => {
-            body.value = await fetchPrintTemplateBody(kind);
+            body.value = await fetchPrintTemplateBody(kind, language);
         });
 
     const upload = (file: File): Promise<void> =>
         run(async () => {
-            await uploadPrintTemplate(kind, file);
+            await uploadPrintTemplate(kind, language, file);
             body.value = null;
             done.value = t('printTemplates.done.uploaded');
             onChanged();
@@ -46,7 +46,7 @@ export function usePrintTemplateCard(kind: string, onChanged: () => void) {
         run(async () => {
             if (!body.value) return;
             try {
-                await approvePrintTemplate(kind, body.value.bodySha256);
+                await approvePrintTemplate(kind, language, body.value.bodySha256);
             } catch (e) {
                 body.value = null;
                 throw e;
