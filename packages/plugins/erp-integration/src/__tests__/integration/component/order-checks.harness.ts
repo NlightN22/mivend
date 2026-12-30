@@ -327,14 +327,16 @@ export async function createOrderChecksWorld(fileTag: string): Promise<OrderChec
     } as unknown as TransactionalConnection;
 
     const visibleBranch = { value: null as string | null };
+    const buildOrdersQuery = async () => {
+        const qb = dataSource.getRepository(OrderM).createQueryBuilder('o');
+        if (visibleBranch.value !== null) {
+            qb.where('o."customFieldsBranchid" = :b', { b: visibleBranch.value });
+        }
+        return qb;
+    };
     const visibility = {
-        buildVisibleOrdersQuery: async () => {
-            const qb = dataSource.getRepository(OrderM).createQueryBuilder('o');
-            if (visibleBranch.value !== null) {
-                qb.where('o."customFieldsBranchid" = :b', { b: visibleBranch.value });
-            }
-            return qb;
-        },
+        buildVisibleOrdersQuery: buildOrdersQuery,
+        buildReadableOrdersQuery: buildOrdersQuery,
     };
     const counterparties = {
         getForCustomer: async () => ({ id: BUYER_COUNTERPARTY }),
