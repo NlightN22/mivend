@@ -122,3 +122,19 @@ Plans: territory plans 1000000009 (Dec, with revision 02), 1000000010 (Jan), 100
 | Head sends the part, then department | pass | each after the lower part was approved in Work |
 | Approvals on Work dev | pass | steps decided by the dev test user in place of the routed approvers |
 
+## Run 3 (kilogram plan against real shipments, December 2026)
+
+| Step | Result | Note |
+| --- | --- | --- |
+| Six posted shipments with line weight created in the ERP dev base (1800 kg) | pass | reached the integration service and analytics, cost pass run once on analytics dev |
+| Plan of the territory for the month on the sales basis, turnover and a kilogram KPI | pass | the kilogram fact exists on the sales basis only, so the earlier orders-basis plan of the month was cancelled through the approvals service first |
+| Territory total set, evenly allocated to head, manager and partners | pass | every part has a total |
+| Six parts sent bottom-up through the portal and approved in the approvals service | pass | manager, head, department, one part per KPI |
+| Plan against fact in kilograms | pass | plan 1500 kg, fact 1800.78 kg (1800 kg of the six shipments plus 0.78 kg of other lines), attainment 120% |
+| Plan against fact in money, same plan | pass | plan 30,000.00, fact 104,191.00, attainment 347% |
+| Company plan against departments | pass | the department of a sales-basis plan against an orders-basis company plan shows as not counted for another basis |
+
+| ID | Step | Finding | Fix |
+| --- | --- | --- | --- |
+| F8 | kilogram plan | A kilogram plan needs the sales basis, so it cannot share a period with an orders-basis plan of the same territory | by design (one plan per territory and period); the creator chooses the sales basis for kilogram plans |
+
