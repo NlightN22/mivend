@@ -10,12 +10,14 @@ const connection = {
 };
 const tradingPoints = { findById: vi.fn(), getPreferredForCustomer: vi.fn() };
 const counterparties = { getForCustomer: vi.fn() };
+const partnerSites = { find: vi.fn() };
 const injector = {
     get: (token: { name: string }) =>
         ({
             TransactionalConnection: connection,
             TradingPointService: tradingPoints,
             CounterpartyService: counterparties,
+            PartnerSiteService: partnerSites,
         })[token.name],
 };
 
@@ -34,6 +36,7 @@ describe('freightPointGuard', () => {
         freightPointGuard.init?.(injector as never);
         shippingRepo.find.mockResolvedValue([{ shippingMethod: { code: 'freight-delivery' } }]);
         counterparties.getForCustomer.mockResolvedValue({ id: 5 });
+        partnerSites.find.mockResolvedValue(null);
     });
 
     it('lets a courier order through when its point belongs to the order client', async () => {
@@ -51,7 +54,16 @@ describe('freightPointGuard', () => {
         expect(await run('Draft')).toBeUndefined();
     });
 
-    it('refuses a point of another counterparty at placement and again on payment', async () => {
+    it('lets a courier order through when its point is a site of another counterparty of the same partner', async () => {
+        orderRepo.findOne.mockResolvedValue({ customFields: { tradingPointId: '9' } });
+        tradingPoints.findById.mockResolvedValue({ ...activePoint, counterpartyId: '6' });
+        partnerSites.find.mockResolvedValue({ own: false });
+        expect(await run('Draft')).toBeUndefined();
+        expect(await run('ArrangingPayment', 'PaymentAuthorized')).toBeUndefined();
+        expect(partnerSites.find).toHaveBeenCalledWith(ctx, 5, 9);
+    });
+
+    it('refuses a point of another partner at placement and again on payment', async () => {
         orderRepo.findOne.mockResolvedValue({ customFields: { tradingPointId: '9' } });
         tradingPoints.findById.mockResolvedValue({ ...activePoint, counterpartyId: '6' });
         expect(await run('Draft')).toBe(FOREIGN_POINT_MESSAGE);
