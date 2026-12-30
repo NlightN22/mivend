@@ -659,7 +659,10 @@ Design:
 2. When a later state derives an active status for an order that the ERP had cancelled, write one history entry
    "Restored by the ERP" and set a note flag on the order card until a person dismisses it; the state follows the
    ERP status again (today a cancelled order ignores later statuses, check `OrderErpStatusService.apply`).
-3. The order card shows both entries and the facts in ru and en; the refusal reason from a result event stays as it is.
+   Cancelled is terminal today, so this is a state-machine change: decide what the local cancel already released
+   (reservations, stock, discount grants and limits, the ERP cancel event already published) before building it.
+   Dismissing the note needs a named right and an audit entry; without the right the control is disabled with a note.
+3. The order card shows both entries and the facts in ru and en (i18n keys on both portals); the refusal reason from a result event stays as it is.
 4. Tests on real Postgres: cancel by state stores the facts and one entry; the same state twice stays one entry;
    restore writes one entry; a cancel result with a reason keeps its reason; concurrent state and cancel request.
 
