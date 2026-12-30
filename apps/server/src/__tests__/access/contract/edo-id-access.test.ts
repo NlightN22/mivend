@@ -6,7 +6,7 @@ import { gqlOk, login } from '../harness/graphql';
 const SET_COUNTERPARTY = `mutation($c: ID!, $e: String) { setCounterpartyEdoId(counterpartyId: $c, edoId: $e) { id edoId } }`;
 const SET_ORGANIZATION = `mutation($o: String!, $e: String) { setOrganizationEdoId(erpId: $o, edoId: $e) { erpId edoId } }`;
 
-describe('EDO id writes', () => {
+describe('EDO id writes and the default price type', () => {
     const base = (): string => inject('accessBaseUrl');
     const password = 'edo-id-access-pass-1';
     const suffix = Math.random().toString(36).slice(2, 10);
@@ -119,5 +119,26 @@ describe('EDO id writes', () => {
         );
         expect(cleared.data!.setOrganizationEdoId.edoId).toBeNull();
         await admin(contractsOnly, SET_COUNTERPARTY, { c: counterparty, e: null });
+    });
+
+    const DEFAULT_TYPE = `query($c: ID!) { contractDefaultPriceType(counterpartyId: $c) }`;
+
+    it('names the default price type to who may see it and gives null to who may not', async () => {
+        const director = await admin<{ contractDefaultPriceType: string | null }>(
+            await staffToken('director'),
+            DEFAULT_TYPE,
+            { c: counterparty },
+        );
+        expect(director.errors).toEqual([]);
+        expect(director.data!.contractDefaultPriceType).toEqual(expect.any(String));
+        const blind = await admin<{ contractDefaultPriceType: string | null }>(
+            contractsOnly,
+            DEFAULT_TYPE,
+            { c: counterparty },
+        );
+        expect(blind.errors).toEqual([]);
+        expect(blind.data!.contractDefaultPriceType).toBeNull();
+        const nobody = await staffWith('nobody-default', ['ReadCatalog']);
+        expect((await admin(nobody, DEFAULT_TYPE, { c: counterparty })).errors[0]).toMatch(DENIED);
     });
 });

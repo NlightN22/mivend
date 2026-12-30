@@ -67,7 +67,10 @@ const rows = computed(() => {
                 <dt>{{ label(row.key) }}</dt>
                 <dd>
                     {{ row.value || '—' }}
-                    <span v-if="row.key === 'counterpartyEdoId'" :title="canManage ? undefined : noRight">
+                    <span
+                        v-if="row.key === 'counterpartyEdoId'"
+                        :title="canManage ? undefined : noRight"
+                    >
                         <MvButton
                             variant="secondary"
                             :disabled="!canManage"
