@@ -92,7 +92,7 @@ function commonValues(s: ContractFormSource): Values {
         counterpartyCorrespondentAccount: clean(p.correspondentAccount),
         contractNumber: c.number,
         contractDate: clean(c.contractDate),
-        validFrom: clean(c.validFrom),
+        validFrom: clean(c.validFrom) ?? clean(c.contractDate),
         validTo: clean(c.validTo),
         currency: clean(c.currency),
         priceTypeName: clean(s.priceTypeName),

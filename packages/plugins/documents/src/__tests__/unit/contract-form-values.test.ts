@@ -69,6 +69,17 @@ describe('contract form values', () => {
         expect(values.autoRenewalRu).toBe('Да');
     });
 
+    it('starts the period at the contract date when the ERP sent no start, and refuses only when both are empty', () => {
+        const values = (over: Record<string, unknown>) =>
+            contractFormValues(
+                CONTRACT_FRAMEWORK_KIND,
+                source({ contract: { ...contract, ...over } as Contract }),
+            ).validFrom;
+        expect(values({ validFrom: '2026-02-01' })).toBe('2026-02-01');
+        expect(values({ validFrom: null })).toBe('2026-01-10');
+        expect(values({ validFrom: '', contractDate: null })).toBeNull();
+    });
+
     it('prints a dash for the notice days when the contract does not renew', () => {
         const off = { ...contract, autoRenewal: false } as Contract;
         const values = contractFormValues(CONTRACT_FRAMEWORK_KIND, source({ contract: off }));
