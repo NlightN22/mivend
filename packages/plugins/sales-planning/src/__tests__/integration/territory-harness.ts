@@ -37,6 +37,7 @@ import { SalesPlanReadService } from '../../sales-plan-read.service';
 import type { PlanScope } from '../../sales-plan-scope.service';
 import { SalesPlanTerritoryService } from '../../sales-plan-territory.service';
 import { SalesPlanService } from '../../sales-plan.service';
+import { giveTotals } from './composition-totals';
 import { SalesPlanningResolver } from '../../sales-planning.resolver';
 
 const ENTITIES = [
@@ -208,7 +209,13 @@ export async function territoryHarness(name: string) {
         },
         submit: async (who: string, ref: string): Promise<number> => {
             as(who);
-            return parts.submit(ctx, await lineId(ref));
+            const id = await lineId(ref);
+            const [{ versionId }] = await dataSource.query(
+                'SELECT "versionId" FROM sales_plan_line WHERE id = $1',
+                [id],
+            );
+            await giveTotals(dataSource, versionId);
+            return parts.submit(ctx, id);
         },
         approve: async (ref: string): Promise<void> => {
             const [part] = await dataSource.query(

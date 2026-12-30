@@ -1,4 +1,5 @@
 import { AllocationReserveService } from '../../allocation-reserve.service';
+import { giveTotals } from './composition-totals';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
@@ -208,6 +209,7 @@ export async function createCompositionFixture(tag: string): Promise<Composition
             return { planId: plan.id as number, versionId: version.id as number };
         },
         submit: async (versionId, kind = 'manager', at = ctx) => {
+            await giveTotals(dataSource, versionId);
             const line = await connection
                 .getRepository(at, SalesPlanLine)
                 .findOneByOrFail({ versionId, kind });
