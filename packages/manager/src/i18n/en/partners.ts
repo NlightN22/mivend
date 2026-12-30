@@ -137,6 +137,8 @@ export default {
         },
     },
     credit: {
+        gaps: '{n} payment term gaps in the contracts of this partner.',
+        gapsOpen: 'Open the gaps worklist',
         title: 'Credit',
         limit: 'Credit limit of the partner',
         term: 'Payment term of the partner',

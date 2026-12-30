@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 import {
     MvButton,
     MvErrorState,
@@ -14,6 +14,7 @@ import {
 import { contractFromQuery, prefillFromQuery } from '../../api/partnerCreditRules';
 import { hasNoCreditFigures } from '../../api/partnerCreditView';
 import { useCurrency } from '../../composables/useCurrency';
+import { usePartnerCreditGapCount } from '../../composables/usePartnerCreditGapCount';
 import { usePartnerCredit } from '../../composables/usePartnerCredit';
 import { usePartnerCreditRequests } from '../../composables/usePartnerCreditRequests';
 import { useAuthStore } from '../../stores/auth';
@@ -31,6 +32,10 @@ const canChange = computed(
     () =>
         authStore.hasPermission('EditPartners') &&
         authStore.hasPermission('ReadCounterpartyCredit'),
+);
+const gapCount = usePartnerCreditGapCount(
+    () => props.partnerId,
+    () => authStore.hasPermission('ReadCounterpartyCredit'),
 );
 // No router in component tests and stories.
 const prefill = ref(prefillFromQuery(useRoute()?.query ?? {}));
@@ -118,6 +123,12 @@ const marked = ['percent', 'basis'] as const;
                 >
                 <MvInDevelopment :badge="t('common.inDevelopment')" placeholder="" />
             </div>
+            <MvNotice v-if="gapCount > 0" variant="warning" data-testid="partner-credit-gaps">
+                {{ t('partners.credit.gaps', { n: gapCount }) }}
+                <RouterLink to="/partners/defects?tab=credit-terms">{{
+                    t('partners.credit.gapsOpen')
+                }}</RouterLink>
+            </MvNotice>
             <MvNotice variant="info">{{ t('partners.credit.hint') }}</MvNotice>
             <PartnerCreditChangeModal
                 v-if="modalOpen"

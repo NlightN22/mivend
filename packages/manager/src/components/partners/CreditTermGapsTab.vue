@@ -27,7 +27,9 @@ const days = (value: number | null): string | number => value ?? '—';
 const rows = computed(() =>
     list.items.value.map(item => ({
         id: item.id,
-        href: `/partners/${item.partnerId}`,
+        href: item.contractId
+            ? `/partners/${item.partnerId}?tab=finance&creditContract=${item.contractId}`
+            : `/partners/${item.partnerId}?tab=finance`,
         partner: item.partnerName,
         number: item.partnerNumber,
         gap: t(creditTermGapKey(item.gapCode)),
