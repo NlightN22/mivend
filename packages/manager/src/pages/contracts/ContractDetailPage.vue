@@ -8,6 +8,7 @@ import { useAuthStore } from '../../stores/auth';
 import { fetchCounterpartyContractTerms, type ContractView } from '../../api/contracts';
 import { fetchManagerOptions, type ManagerOption } from '../../api/orders';
 import { useContractAmendments } from '../../composables/useContractAmendments';
+import { useContractScanFlag } from '../../composables/useContractScanFlag';
 import { useContractBrandName } from '../../composables/useContractBrandName';
 import { useContractCard } from '../../composables/useContractCard';
 import { useContractCommitments } from '../../composables/useContractCommitments';
@@ -42,6 +43,7 @@ const amendments = useContractAmendments(id);
 const commitments = useContractCommitments(id);
 const limitRequests = useContractLimitRequests(id, () => canManage.value);
 const lookups = useContractLookups();
+const scanMissing = useContractScanFlag(() => card.contract.value);
 const brandName = useContractBrandName(() => card.contract.value?.brandManufacturerId ?? null);
 
 const dialog = ref<'edit' | 'renew' | 'legal' | null>(null);
@@ -97,6 +99,9 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 @limit="openLimit"
             />
             <MvNotice v-if="notice" variant="success">{{ notice }}</MvNotice>
+            <MvNotice v-if="scanMissing" variant="warning" data-testid="contract-no-scan">{{
+                t('contracts.card.noScan')
+            }}</MvNotice>
             <ContractTermsPanel
                 :contract="card.contract.value"
                 :lookups="lookups"

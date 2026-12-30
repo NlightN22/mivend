@@ -34,6 +34,7 @@ export default {
         noTerm: 'No term',
     },
     card: {
+        noScan: "No signed scan is attached to this contract. Upload it on the customer's Contracts tab; orders are not blocked.",
         notFound: 'The contract was not found or is outside your scope.',
         loadFailed: 'Could not load the contract',
         close: 'Close',
