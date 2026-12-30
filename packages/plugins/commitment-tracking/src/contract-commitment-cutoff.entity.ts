@@ -4,12 +4,12 @@ import { Column, Entity, Index } from 'typeorm';
 
 // The last judgement of a commitment in a calendar month; a past month is never rewritten.
 @Entity('contract_commitment_cutoff')
+@Index('IDX_contract_commitment_cutoff_month', ['commitmentId', 'month'], { unique: true })
 export class ContractCommitmentCutoff extends UuidEntity {
     constructor(input?: DeepPartial<ContractCommitmentCutoff>) {
         super(input);
     }
 
-    @Index('IDX_contract_commitment_cutoff_month', ['commitmentId', 'month'], { unique: true })
     @Column({ type: 'int' })
     commitmentId!: number;
 
