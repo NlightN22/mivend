@@ -5,14 +5,30 @@ import { ctxQueryBounded } from 'shared';
 
 import type { NonFulfilmentFacts } from './non-fulfilment-body';
 
+export interface NonFulfilmentCandidate extends NonFulfilmentFacts {
+    commitmentId: number;
+    brandManufacturerId: string | null;
+    productCategoryId: string | null;
+    commitmentFrom: string | null;
+    commitmentTo: string | null;
+    contractErpId: string | null;
+    organizationId: string;
+    contractFrom: string | null;
+    contractTo: string | null;
+    counterpartyErpId: string | null;
+}
+
 const MAX_CANDIDATES = 5_000;
 export const LOOKBACK_DAYS = 14;
 
 const DAY = (column: string): string => `to_char(${column}, 'YYYY-MM-DD')`;
 const END = 'COALESCE(cc."validTo", c."validTo")';
 
-// The last judgement of the period is the cut-off written on its final day; without it nothing is filed.
-const SELECT = `SELECT cc.uuid::text AS "commitmentUuid", cc.number AS "commitmentNumber", cc.kind, cc.scope,
+// The final-day cut-off is only a pre-filter: the planner judges on the full period recomputed.
+const SELECT = `SELECT cc.id AS "commitmentId", cc."brandManufacturerId", cc."productCategoryId",
+        ${DAY('cc."validFrom"')} AS "commitmentFrom", ${DAY('cc."validTo"')} AS "commitmentTo",
+        c."erpId" AS "contractErpId", c."organizationId", ${DAY('c."validFrom"')} AS "contractFrom",
+        ${DAY('c."validTo"')} AS "contractTo", p."erpId" AS "counterpartyErpId", cc.uuid::text AS "commitmentUuid", cc.number AS "commitmentNumber", cc.kind, cc.scope,
         cc.target::text AS target, k.consumed::text AS consumed, c.currency, c.id AS "contractId",
         COALESCE(pa.name, NULLIF(p."shortName", ''), p."legalName") AS "partnerName",
         ${DAY('COALESCE(cc."validFrom", c."validFrom")')} AS "periodStart", ${DAY(END)} AS "periodEnd",
@@ -35,8 +51,8 @@ const SELECT = `SELECT cc.uuid::text AS "commitmentUuid", cc.number AS "commitme
 export class NonFulfilmentFactsService {
     constructor(private readonly connection: TransactionalConnection) {}
 
-    unfiled(ctx: RequestContext, today: string): Promise<NonFulfilmentFacts[]> {
-        return ctxQueryBounded<NonFulfilmentFacts>(
+    unfiled(ctx: RequestContext, today: string): Promise<NonFulfilmentCandidate[]> {
+        return ctxQueryBounded<NonFulfilmentCandidate>(
             this.connection,
             ctx,
             `${SELECT} ORDER BY cc.id`,
@@ -49,8 +65,8 @@ export class NonFulfilmentFactsService {
         ctx: RequestContext,
         today: string,
         commitmentUuid: string,
-    ): Promise<NonFulfilmentFacts | null> {
-        const [row] = await ctxQueryBounded<NonFulfilmentFacts>(
+    ): Promise<NonFulfilmentCandidate | null> {
+        const [row] = await ctxQueryBounded<NonFulfilmentCandidate>(
             this.connection,
             ctx,
             `${SELECT} AND cc.uuid = $2`,

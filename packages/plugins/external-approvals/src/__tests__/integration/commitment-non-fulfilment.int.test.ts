@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataSource } from 'typeorm';
-import { Contract, ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
+import {
+    Contract,
+    ContractCommitment,
+    ContractCommitmentConsumptionService,
+    Counterparty,
+    type ContractConsumptionPort,
+} from '@mivend/plugin-counterparty';
 import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
@@ -39,6 +45,7 @@ const ENTITIES = [
     ExternalApprovalResult,
 ];
 const createApproval = vi.fn();
+const fetchConsumption = vi.fn();
 let db: DataSource;
 let planner: NonFulfilmentPlannerService;
 let sender: NonFulfilmentSenderService;
@@ -51,6 +58,11 @@ const cutoff = (consumed: number, cutoffDate = '2026-12-31'): Promise<unknown> =
     db.query(
         `INSERT INTO contract_commitment_cutoff ("commitmentId", month, "cutoffDate", consumed) VALUES (1, '2026-12-01', $1, $2)`,
         [cutoffDate, consumed],
+    );
+
+const consumed = (amount: number, requests: Array<{ key: string }>): Map<string, unknown[]> =>
+    new Map(
+        requests.map(r => [r.key, [{ currency: 'RUB', quantity: '0', amount: String(amount) }]]),
     );
 
 const answer = (over: Record<string, unknown> = {}): string => {
@@ -88,6 +100,9 @@ beforeAll(async () => {
     planner = new NonFulfilmentPlannerService(
         connection,
         new NonFulfilmentFactsService(connection),
+        new ContractCommitmentConsumptionService({
+            fetch: fetchConsumption,
+        } as unknown as ContractConsumptionPort),
         requestContextService,
         {
             instanceType: 'central',
@@ -110,6 +125,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
     createApproval.mockReset();
+    fetchConsumption.mockReset();
+    fetchConsumption.mockImplementation(async (_ctx, requests) => consumed(400, requests));
     createApproval.mockResolvedValue({
         status: 201,
         body: { approvalId: APPROVAL, state: 'in-progress' },
@@ -133,6 +150,7 @@ beforeEach(async () => {
     await db.getRepository(Contract).save({
         uuid: randomUUID(),
         number: '3',
+        erpId: 'ct-1',
         counterpartyId: '1',
         currency: 'RUB',
         organizationId: 'org-1',
@@ -155,6 +173,36 @@ beforeEach(async () => {
 });
 
 describe('commitment non-fulfilment request', () => {
+    it('files nothing when the full period recomputed reaches the target despite a stale final-day row', async () => {
+        fetchConsumption.mockImplementation(async (_ctx, requests) => consumed(1000, requests));
+        await planner.planAll(AFTER_DEADLINE);
+        expect(await rows()).toHaveLength(0);
+        expect(fetchConsumption.mock.calls[0][1][0]).toMatchObject({
+            from: '2026-01-01',
+            to: '2026-12-31',
+        });
+    });
+
+    it('files once with the recomputed figure when the full period is still below the target', async () => {
+        fetchConsumption.mockImplementation(async (_ctx, requests) => consumed(900, requests));
+        await planner.planAll(AFTER_DEADLINE);
+        await planner.planAll(AFTER_DEADLINE);
+        const all = await rows();
+        expect(all).toHaveLength(1);
+        const body = all[0].requestBody as {
+            commitmentNonFulfilment: { results: Array<{ actual: number }> };
+        };
+        expect(body.commitmentNonFulfilment.results[0].actual).toBe(90000);
+    });
+
+    it('files nothing while the consumption source cannot answer, then files', async () => {
+        fetchConsumption.mockRejectedValueOnce(new Error('source down'));
+        await expect(planner.planAll(AFTER_DEADLINE)).rejects.toThrow();
+        expect(await rows()).toHaveLength(0);
+        await planner.planAll(AFTER_DEADLINE);
+        expect(await rows()).toHaveLength(1);
+    });
+
     it('queues one request for an unfulfilled commitment however often the planner runs', async () => {
         await planner.planAll(AFTER_DEADLINE);
         await planner.planAll(AFTER_DEADLINE);
