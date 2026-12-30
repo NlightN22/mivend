@@ -168,12 +168,13 @@ export default {
         denied: "You don't have permission to view organizations.",
         panel: 'Organizations',
         description:
-            "Read-only view of the business's own organizations as reported by the ERP, and whether full legal requisites have arrived yet for each one.",
+            "The business's own organizations as reported by the ERP, whether full legal requisites have arrived yet for each one, and the electronic document exchange id kept here.",
         loadFailed: 'Could not load organizations',
         columns: {
             organization: 'Organization',
             created: 'Created',
             erpId: 'ERP id',
+            edoId: 'EDO id',
             status: 'Status',
             requisites: 'Requisites',
         },

@@ -6,8 +6,12 @@ import type { ContractView } from '../../api/contracts';
 import { permissionReason } from '../../utils/permissionReason';
 import { formatDay } from './contractFormat';
 
-const props = defineProps<{ contract: ContractView; canManage: boolean }>();
-const emit = defineEmits<{ edit: [] }>();
+const props = defineProps<{
+    contract: ContractView;
+    canManage: boolean;
+    counterpartyEdoId: string | null;
+}>();
+const emit = defineEmits<{ edit: []; 'edit-edo': [] }>();
 const { t, te } = useI18n();
 
 const label = (key: string): string => t(`contracts.legal.${key}`);
@@ -30,6 +34,7 @@ const rows = computed(() => {
         { key: 'vatRatePercent', value: c.vatRatePercent },
         { key: 'deliveryTerms', value: c.deliveryTerms },
         { key: 'noticeEmail', value: c.noticeEmail },
+        { key: 'counterpartyEdoId', value: props.counterpartyEdoId },
         { key: 'terminatedOn', value: c.terminatedOn ? formatDay(c.terminatedOn) : null },
         { key: 'terminationReason', value: c.terminationReason },
     ];
@@ -60,7 +65,18 @@ const rows = computed(() => {
                 :data-testid="`legal-${row.key}`"
             >
                 <dt>{{ label(row.key) }}</dt>
-                <dd>{{ row.value || '—' }}</dd>
+                <dd>
+                    {{ row.value || '—' }}
+                    <span v-if="row.key === 'counterpartyEdoId'" :title="canManage ? undefined : noRight">
+                        <MvButton
+                            variant="secondary"
+                            :disabled="!canManage"
+                            data-testid="contract-edo-edit"
+                            @click="emit('edit-edo')"
+                            >{{ label('edo.edit') }}</MvButton
+                        >
+                    </span>
+                </dd>
             </div>
         </dl>
     </MvPanel>

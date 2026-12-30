@@ -1,0 +1,20 @@
+query CounterpartyEdoId($id: ID!) {
+    counterparty(id: $id) {
+        id
+        edoId
+    }
+}
+
+mutation SetCounterpartyEdoId($counterpartyId: ID!, $edoId: String) {
+    setCounterpartyEdoId(counterpartyId: $counterpartyId, edoId: $edoId) {
+        id
+        edoId
+    }
+}
+
+mutation SetOrganizationEdoId($erpId: String!, $edoId: String) {
+    setOrganizationEdoId(erpId: $erpId, edoId: $edoId) {
+        id
+        edoId
+    }
+}

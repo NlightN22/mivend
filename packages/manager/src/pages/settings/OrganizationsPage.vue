@@ -2,6 +2,8 @@
 import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import EdoIdModal from '../../components/EdoIdModal.vue';
+import { saveOrganizationEdoId } from '../../api/edoId';
 import { MvNotice, MvPanel } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import { useUrlSyncedState } from '../../composables/useUrlSyncedState';
@@ -12,6 +14,16 @@ const { t } = useI18n();
 const authStore = useAuthStore();
 
 const organizations = ref<OrganizationRequisites[]>([]);
+const editing = ref<OrganizationRequisites | null>(null);
+const canEdit = computed(() => authStore.hasPermission('UpdateCustomer'));
+
+async function saveEdo(edoId: string): Promise<string | null> {
+    return saveOrganizationEdoId(editing.value!.erpId, edoId);
+}
+function edoSaved(edoId: string | null): void {
+    if (editing.value) editing.value.edoId = edoId;
+    editing.value = null;
+}
 const loadError = ref('');
 const loading = ref(true);
 
@@ -106,9 +118,19 @@ onMounted(loadAll);
                 :page-size="pageSize"
                 :search-filter="search"
                 :administrator-id="authStore.administrator?.id ?? 'anonymous'"
+                :can-edit="canEdit"
                 @update:filters="onFilters"
                 @update:page="page = $event"
                 @update:page-size="pageSize = $event"
+                @edit-edo="editing = $event"
+            />
+            <EdoIdModal
+                v-if="editing"
+                :title="t('contracts.legal.edo.organizationTitle')"
+                :initial="editing.edoId ?? null"
+                :save="saveEdo"
+                @close="editing = null"
+                @saved="edoSaved"
             />
         </MvPanel>
     </div>

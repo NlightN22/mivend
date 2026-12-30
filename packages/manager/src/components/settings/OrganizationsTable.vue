@@ -4,15 +4,20 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
+    MvButton,
     MvStatusBadge,
     useDataTableState,
     type AdvancedDataTableColumn,
     type StatusBadgeVariant,
 } from '@mivend/ui-kit';
+import { permissionReason } from '../../utils/permissionReason';
 import type { OrganizationRequisites } from '../../api/organizations';
 
 // Bounded reference list, so the search over `legalName` is client-side; read-only, no row actions.
-const { t } = useI18n();
+const { t, te } = useI18n();
+const noRight = computed(() => permissionReason({ t, te }, ['UpdateCustomer']));
+const byId = (id: string): OrganizationRequisites =>
+    props.organizations.find(o => o.id === id) as OrganizationRequisites;
 const props = defineProps<{
     organizations: OrganizationRequisites[];
     loading: boolean;
@@ -21,19 +26,21 @@ const props = defineProps<{
     pageSize: number;
     searchFilter: string;
     administratorId: string;
+    canEdit: boolean;
 }>();
 
 const emit = defineEmits<{
     'update:filters': [filters: { search: string }];
     'update:page': [page: number];
     'update:page-size': [size: number];
+    'edit-edo': [organization: OrganizationRequisites];
 }>();
 
 const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
     {
         field: 'legalName',
         header: t('settingsAccess.organizations.columns.organization'),
-        width: 260,
+        width: 200,
         required: true,
         filterConfig: { type: 'text', placeholder: t('settingsAccess.organizations.filters.name') },
         mobile: { primary: true },
@@ -51,6 +58,12 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         width: 220,
         filterConfig: { type: 'none' },
         mobile: { hidden: true },
+    },
+    {
+        field: 'edoId',
+        header: t('settingsAccess.organizations.columns.edoId'),
+        width: 260,
+        filterConfig: { type: 'none' },
     },
     {
         field: 'isActive',
@@ -78,7 +91,7 @@ const { state: tableState } = useDataTableState<OrganizationFilterState>(
     {
         columnOrder: ALL_COLUMNS.value.map(c => c.field),
         columnWidths: Object.fromEntries(ALL_COLUMNS.value.map(c => [c.field, c.width])),
-        hiddenColumns: [],
+        hiddenColumns: ['erpId', 'createdAt'],
         sort: [],
         filters: { legalName: props.searchFilter },
         pageSize: props.pageSize,
@@ -122,6 +135,7 @@ interface OrganizationRow {
     legalName: string;
     createdAt: string;
     erpId: string;
+    edoId: string | null;
     isActive: boolean;
     isActiveVariant: StatusBadgeVariant;
     hasCompleteRequisites: boolean;
@@ -133,6 +147,7 @@ const rows = computed<OrganizationRow[]>(() =>
         legalName: o.legalName,
         createdAt: o.createdAt,
         erpId: o.erpId,
+        edoId: o.edoId ?? null,
         isActive: o.isActive,
         isActiveVariant: o.isActive ? 'success' : 'neutral',
         hasCompleteRequisites: o.hasCompleteRequisites,
@@ -161,6 +176,18 @@ const rows = computed<OrganizationRow[]>(() =>
         <template #cell-createdAt="{ data }">
             {{ formatDate((data as OrganizationRow).createdAt) }}
         </template>
+        <template #cell-edoId="{ data }">
+            <span class="edo-cell" :title="canEdit ? undefined : noRight">
+                <span>{{ (data as OrganizationRow).edoId || '—' }}</span>
+                <MvButton
+                    variant="secondary"
+                    :disabled="!canEdit"
+                    :data-testid="`organization-edo-edit-${(data as OrganizationRow).erpId}`"
+                    @click="emit('edit-edo', byId((data as OrganizationRow).id))"
+                    >{{ t('contracts.legal.edo.edit') }}</MvButton
+                >
+            </span>
+        </template>
         <template #cell-isActive="{ data }">
             <MvStatusBadge :variant="(data as OrganizationRow).isActiveVariant">
                 {{
@@ -181,3 +208,14 @@ const rows = computed<OrganizationRow[]>(() =>
         </template>
     </MvAdvancedDataTable>
 </template>
+
+<style scoped>
+.edo-cell {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+</style>

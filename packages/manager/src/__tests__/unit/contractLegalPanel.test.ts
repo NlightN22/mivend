@@ -8,7 +8,7 @@ import ContractLegalPanel from '../../components/contracts/ContractLegalPanel.vu
 const contract = { signerName: 'A. Signer', signingChannel: 'paper' } as unknown as ContractView;
 const mountPanel = (canManage: boolean): ReturnType<typeof mount> =>
     mount(ContractLegalPanel, {
-        props: { contract, canManage },
+        props: { contract, canManage, counterpartyEdoId: 'edo-7' },
         global: { plugins: [i18n] },
     });
 
@@ -33,5 +33,17 @@ describe('contract legal panel', () => {
         ).toBeUndefined();
         expect(panel.find('[data-testid="contract-legal-no-right"]').exists()).toBe(false);
         expect(panel.get('[data-testid="legal-signingChannel"]').text()).toContain('Paper');
+    });
+
+    it('shows the counterparty EDO id and opens its edit only with the right', async () => {
+        await setLocale('en');
+        const open = mountPanel(true);
+        expect(open.get('[data-testid="legal-counterpartyEdoId"]').text()).toContain('edo-7');
+        await open.get('[data-testid="contract-edo-edit"]').trigger('click');
+        expect(open.emitted('edit-edo')).toHaveLength(1);
+        const closed = mountPanel(false);
+        expect(
+            closed.get('[data-testid="contract-edo-edit"]').attributes('disabled'),
+        ).toBeDefined();
     });
 });

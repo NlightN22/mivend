@@ -1,0 +1,123 @@
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
+import { DENIED, admin, seed, staffToken } from '../harness/actors';
+import { gqlOk, login } from '../harness/graphql';
+
+const SET_COUNTERPARTY = `mutation($c: ID!, $e: String) { setCounterpartyEdoId(counterpartyId: $c, edoId: $e) { id edoId } }`;
+const SET_ORGANIZATION = `mutation($o: String!, $e: String) { setOrganizationEdoId(erpId: $o, edoId: $e) { erpId edoId } }`;
+
+describe('EDO id writes', () => {
+    const base = (): string => inject('accessBaseUrl');
+    const password = 'edo-id-access-pass-1';
+    const suffix = Math.random().toString(36).slice(2, 10);
+    const created: { admins: string[]; roles: string[] } = { admins: [], roles: [] };
+    let root: string;
+    let updateCustomerOnly: string;
+    let contractsOnly: string;
+    let counterparty: string;
+
+    const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
+        gqlOk<T>(base(), 'admin-api', query, variables, root);
+
+    async function staffWith(label: string, permissions: string[]): Promise<string> {
+        const code = `probe-edo-${label}-${suffix}`;
+        const role = await call<{ createRole: { id: string } }>(
+            `mutation($i: CreateRoleInput!) { createRole(input: $i) { id } }`,
+            { i: { code, description: code, permissions } },
+        );
+        created.roles.push(role.createRole.id);
+        await call(
+            `mutation($r: String!, $c: String!) { setRoleAccessScopeConfig(roleCode: $r, accessScopeConfig: $c) }`,
+            { r: code, c: JSON.stringify({ counterparty: 'all' }) },
+        );
+        const email = `${code}@access.test`;
+        const account = await call<{ createAdministrator: { id: string } }>(
+            `mutation($i: CreateAdministratorInput!) { createAdministrator(input: $i) { id } }`,
+            {
+                i: {
+                    firstName: 'Edo',
+                    lastName: label,
+                    emailAddress: email,
+                    password,
+                    roleIds: [role.createRole.id],
+                },
+            },
+        );
+        created.admins.push(account.createAdministrator.id);
+        return login(base(), 'admin-api', email, password);
+    }
+
+    beforeAll(async () => {
+        root = await staffToken('superadmin');
+        counterparty = seed().counterparties['a-own'];
+        updateCustomerOnly = await staffWith('customer', ['ReadCounterparty', 'UpdateCustomer']);
+        contractsOnly = await staffWith('contracts', ['ReadCounterparty', 'ManageContracts']);
+    });
+
+    afterAll(async () => {
+        for (const id of created.admins)
+            await call(`mutation($id: ID!) { deleteAdministrator(id: $id) { result } }`, { id });
+        for (const id of created.roles)
+            await call(`mutation($id: ID!) { deleteRole(id: $id) { result } }`, { id });
+    });
+
+    it('refuses an actor with no right at all on both writes', async () => {
+        const nobody = await staffWith('nobody', ['ReadCatalog']);
+        expect(
+            (await admin(nobody, SET_COUNTERPARTY, { c: counterparty, e: 'x' })).errors[0],
+        ).toMatch(DENIED);
+        expect(
+            (await admin(nobody, SET_ORGANIZATION, { o: 'access-org', e: 'x' })).errors[0],
+        ).toMatch(DENIED);
+    });
+
+    it('refuses UpdateCustomer without ManageContracts for the counterparty write', async () => {
+        const result = await admin(updateCustomerOnly, SET_COUNTERPARTY, {
+            c: counterparty,
+            e: 'x',
+        });
+        expect(result.errors[0]).toMatch(DENIED);
+    });
+
+    it('refuses ManageContracts without UpdateCustomer for the organization write', async () => {
+        const result = await admin(contractsOnly, SET_ORGANIZATION, { o: 'access-org', e: 'x' });
+        expect(result.errors[0]).toMatch(DENIED);
+    });
+
+    it('refuses a counterparty outside the write scope and leaves its value alone', async () => {
+        const outsider = await staffToken('manager-b');
+        const result = await admin(outsider, SET_COUNTERPARTY, { c: counterparty, e: 'outsider' });
+        expect(result.errors.length).toBeGreaterThan(0);
+        const set = await admin<{ setCounterpartyEdoId: { edoId: string | null } }>(
+            await staffToken('director'),
+            SET_COUNTERPARTY,
+            { c: counterparty, e: null },
+        );
+        expect(set.errors).toEqual([]);
+        expect(set.data!.setCounterpartyEdoId.edoId).toBeNull();
+    });
+
+    it('writes and clears the id for the holders of the right', async () => {
+        const set = await admin<{ setCounterpartyEdoId: { edoId: string } }>(
+            contractsOnly,
+            SET_COUNTERPARTY,
+            { c: counterparty, e: '  edo-1  ' },
+        );
+        expect(set.errors).toEqual([]);
+        expect(set.data!.setCounterpartyEdoId.edoId).toBe('edo-1');
+        const org = await admin<{ setOrganizationEdoId: { edoId: string | null } }>(
+            updateCustomerOnly,
+            SET_ORGANIZATION,
+            { o: 'access-org', e: 'edo-org' },
+        );
+        expect(org.errors).toEqual([]);
+        expect(org.data!.setOrganizationEdoId.edoId).toBe('edo-org');
+        const cleared = await admin<{ setOrganizationEdoId: { edoId: string | null } }>(
+            updateCustomerOnly,
+            SET_ORGANIZATION,
+            { o: 'access-org', e: '' },
+        );
+        expect(cleared.data!.setOrganizationEdoId.edoId).toBeNull();
+        await admin(contractsOnly, SET_COUNTERPARTY, { c: counterparty, e: null });
+    });
+});

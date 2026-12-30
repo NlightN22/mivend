@@ -4,6 +4,7 @@ fragment OrganizationRequisitesFields on OrganizationRequisites {
     legalName
     isActive
     createdAt
+    edoId
     hasCompleteRequisites
 }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { creditChangeLocation } from '../../utils/creditChangeLocation';
 import { useI18n } from 'vue-i18n';
@@ -25,6 +25,8 @@ import ContractFormsPanel from '../../components/contracts/ContractFormsPanel.vu
 import ContractLegalPanel from '../../components/contracts/ContractLegalPanel.vue';
 import ContractLimitRequestsPanel from '../../components/contracts/limit/ContractLimitRequestsPanel.vue';
 import ContractTermsPanel from '../../components/contracts/ContractTermsPanel.vue';
+import EdoIdModal from '../../components/EdoIdModal.vue';
+import { fetchCounterpartyEdoId, saveCounterpartyEdoId } from '../../api/edoId';
 import EntityChangeJournalTable from '../../components/change-journal/EntityChangeJournalTable.vue';
 
 const { t } = useI18n();
@@ -48,7 +50,17 @@ const lookups = useContractLookups();
 const scanMissing = useContractScanFlag(() => card.contract.value);
 const brandName = useContractBrandName(() => card.contract.value?.brandManufacturerId ?? null);
 
-const dialog = ref<'edit' | 'renew' | 'legal' | null>(null);
+const dialog = ref<'edit' | 'renew' | 'legal' | 'edo' | null>(null);
+const counterpartyEdoId = ref<string | null>(null);
+watch(
+    () => card.contract.value?.counterpartyId,
+    async counterpartyId => {
+        counterpartyEdoId.value = counterpartyId
+            ? await fetchCounterpartyEdoId(counterpartyId).catch(() => null)
+            : null;
+    },
+    { immediate: true },
+);
 const siblings = ref<ContractView[]>([]);
 const managers = ref<ManagerOption[]>([]);
 const notice = ref('');
@@ -112,7 +124,9 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
             <ContractLegalPanel
                 :contract="card.contract.value"
                 :can-manage="canManage"
+                :counterparty-edo-id="counterpartyEdoId"
                 @edit="dialog = 'legal'"
+                @edit-edo="dialog = 'edo'"
             />
             <ContractLimitRequestsPanel v-if="canManage" :state="limitRequests" />
             <ContractCommitmentsPanel
@@ -155,6 +169,17 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :contract="card.contract.value"
                 @close="dialog = null"
                 @saved="changed($event)"
+            />
+            <EdoIdModal
+                v-if="dialog === 'edo'"
+                :title="t('contracts.legal.edo.title')"
+                :initial="counterpartyEdoId"
+                :save="edoId => saveCounterpartyEdoId(card.contract.value!.counterpartyId, edoId)"
+                @close="dialog = null"
+                @saved="
+                    counterpartyEdoId = $event;
+                    dialog = null;
+                "
             />
             <ContractRenewModal
                 v-if="dialog === 'renew'"
