@@ -76,6 +76,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ConsistencySourceState: 'consistency sweep cursor',
     ExternalApprovalResult:
         'inbox bookkeeping of the result consumer; the decision is journaled on ExternalApprovalRequest',
+    ExternalCommitmentNonFulfilmentRequest:
+        'outbox of the non-fulfilment approval; the planner writes it and the Work answer closes it',
     TerritoryProductRange: 'derived from the product rules, rebuilt on every rule change',
     TerritoryProductControlRange: 'derived from the control rules, rebuilt on every rule change',
     TerritoryProductControlRefresh:

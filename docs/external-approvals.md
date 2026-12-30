@@ -635,7 +635,8 @@ the merged sender tick, result handler, port `ContractLimitRequestPort` register
 Built against Work contract 8.3.0 (live on the Work dev contour). The approval decides; mivend never cancels or steps down a discount because of it.
 
 - Trigger: the planner task (every 5 minutes, central) files a request for a live commitment whose effective period ended within the last 14 days, whose last
-  cut-off (written on the final day of the period by the #538 daily judgement) shows `consumed` below the target. A period without that final cut-off files nothing.
+  cut-off (written on the final day of the period by the #538 daily judgement) shows `consumed` below the target, and whose consumption recomputed over the whole period
+  (the commitment tracking's own calculation) is still below the target. A period without that final cut-off files nothing.
 - Idempotency: one outbox row (`external_commitment_non_fulfilment_request`) per commitment uuid and period end, unique on both and written under the commitment lock;
   a repeated or concurrent run adds nothing, a retry resends the same row with the same `Idempotency-Key`. `documentVersion` counts the commitment's earlier requests.
 - Body: `documentId` the commitment uuid, `documentNumber` the commitment number (digits only, at most 18; anything else files nothing and logs a warning),
