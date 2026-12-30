@@ -13,9 +13,10 @@ import { SalesSliceSet } from './entities/sales-slice-set.entity';
 import { assertSetsApproved } from './slice-set-state';
 import { MAX_KPI_FILTERS, assertWindow, resolveCode } from './kpi-rules';
 import { measureOf } from './kpi-measure';
+import { kpiSemantics, type KpiSemanticsInput } from './kpi-semantics';
 import type { KpiCountParams, SliceDimension } from './types';
 
-export interface SalesPlanKpiInput {
+export interface SalesPlanKpiInput extends KpiSemanticsInput {
     code?: string | null;
     name: string;
     unit?: string | null;
@@ -43,6 +44,9 @@ export interface SalesPlanKpiDto {
     count: KpiCountParams | null;
     active: boolean;
     definitionVersion: number;
+    timeSemantics: string;
+    attributionPolicy: string;
+    supportedDimensions: string[];
 }
 
 const KPI_CEILING = 1_000;
@@ -92,6 +96,7 @@ export class SalesPlanKpiService {
                 new SalesPlanMetric({
                     code,
                     ...fields,
+                    ...kpiSemantics(input),
                     active: true,
                     definitionVersion: 1,
                 }),
@@ -113,7 +118,7 @@ export class SalesPlanKpiService {
             if (fields.unit !== row.unit) {
                 throw new UserInputError('The unit of a KPI does not change');
             }
-            Object.assign(row, fields);
+            Object.assign(row, fields, kpiSemantics(input, row));
             row.definitionVersion += 1;
             return (await this.toDtos(txCtx, [await repo.save(row)]))[0];
         });
@@ -216,6 +221,9 @@ export class SalesPlanKpiService {
             validTo: asDate(row.validTo),
             active: row.active,
             definitionVersion: row.definitionVersion,
+            timeSemantics: row.timeSemantics,
+            attributionPolicy: row.attributionPolicy,
+            supportedDimensions: row.supportedDimensions,
         }));
     }
 }

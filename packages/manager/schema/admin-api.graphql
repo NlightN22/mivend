@@ -17330,6 +17330,9 @@ A plannable measure; data, defined by the owner in settings. Every edit bumps de
 type SalesPlanKpi {
   active: Boolean!
   additive: Boolean!
+
+  """Who a fact is credited to: primary_owner_by_date."""
+  attributionPolicy: String!
   code: String!
 
   """Count KPIs only."""
@@ -17345,6 +17348,12 @@ type SalesPlanKpi {
   factSource: String
   filters: [SalesPlanKpiFilter!]!
   name: String!
+
+  """partner, territory, manager"""
+  supportedDimensions: [String!]!
+
+  """What date the fact is counted on: business_date."""
+  timeSemantics: String!
 
   """money, or count (a number of active units; never summed)."""
   unit: String!
@@ -17378,6 +17387,7 @@ input SalesPlanKpiFilterInput {
 
 input SalesPlanKpiInput {
   additive: Boolean!
+  attributionPolicy: String
 
   """Optional on create (generated from the name); ignored on update."""
   code: String
@@ -17396,6 +17406,10 @@ input SalesPlanKpiInput {
   """At most one set per dimension."""
   filters: [SalesPlanKpiFilterInput!]
   name: String!
+  supportedDimensions: [String!]
+
+  """Optional; an edit keeps the current value, a create takes the default."""
+  timeSemantics: String
   unit: String
   validFrom: DateTime
   validTo: DateTime

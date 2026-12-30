@@ -636,3 +636,10 @@ stage 3.
 - Planning periods, approval deadlines and the rule for closing a period.
 - Approval routes are configured in the approvals service.
 - Whether the customer dimension is mandatory or each department head decides the detail of his or her plan.
+
+## KPI definition fields (performance stage)
+
+A KPI definition also holds `timeSemantics` (`business_date`), `attributionPolicy` (`primary_owner_by_date`) and
+`supportedDimensions` (`partner`, `territory`, `manager`). They name how the fact is read today; an edit without them
+keeps the current values, an unknown value is refused, and every edit bumps `definitionVersion`. Design note:
+`docs/sales-planning-performance.md`.

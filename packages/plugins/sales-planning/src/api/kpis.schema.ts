@@ -114,6 +114,12 @@ export const kpisSdl = `
         validTo: DateTime
         active: Boolean!
         definitionVersion: Int!
+        "What date the fact is counted on: business_date."
+        timeSemantics: String!
+        "Who a fact is credited to: primary_owner_by_date."
+        attributionPolicy: String!
+        "partner, territory, manager"
+        supportedDimensions: [String!]!
         "Count KPIs only."
         count: SalesPlanKpiCount
     }
@@ -147,6 +153,10 @@ export const kpisSdl = `
         countThresholdAmount: Money
         "Count KPIs only: counterparty (default) or delivery-point; a territory can plan both."
         countingUnit: String
+        "Optional; an edit keeps the current value, a create takes the default."
+        timeSemantics: String
+        attributionPolicy: String
+        supportedDimensions: [String!]
     }
 
     type SalesPlanVersionKpiFilter {

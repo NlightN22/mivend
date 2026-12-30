@@ -23,26 +23,25 @@ auxiliary roles and share weights is out of scope (the epic says "share attribut
 
 1. **P5.1 Metric definition fields** (needs one migration stamp from release): `timeSemantics` (`business_date`),
    `attributionPolicy` (`primary_owner_by_date`), `supportedDimensions` (list of `partner`, `territory`, `manager`),
-   all data with defaults, edited with the metric, bumping `definitionVersion`. Shown on the plan card KPI source line.
-2. **P5.3 Reconciliation of plan against fact** (no migration): for a plan version the control row set
-   `total fact of the plan scope` = `sum of the partner facts` + `outside the members` + `unheld days`. A difference
-   is shown as "not attributed" with its amount and is never hidden; a fact counted twice (partner in two lines)
-   is reported. Read-only query `salesPlanFactReconciliation(planId)`, right `ReadSalesPlans` plus `ReadAnalytics`,
-   scope as the plan card. Call limits: one analytics call per KPI for the total and the existing paged partner read
-   for the parts; checked at partner scale with the bounded-read ceilings, no new unbounded read.
+   all data with defaults, edited with the metric, bumping `definitionVersion`. Exposed on `salesPlanKpis`; no portal form yet.
+2. **P5.3 Reconciliation of plan against fact** is already covered, so nothing new is built: the territory plan line
+   shows the members' fact and `outsideFact` (the assignee's turnover outside the members, `outsideOfLines`), the unheld
+   days go to the former holder, a figure is `null` and never zero when analytics does not answer, and the call count
+   is bounded (`MAX_FACT_CALLS`, the sales-window budget, the partner-scale test `sales-plan-coverage-scale`). A second
+   "reconciliation read" would repeat these figures from the same source, so it is not added.
 
 Out of scope: As Was / As Is / As Planned switch (needs the analytics service to answer by the historical structure,
-an analytics contract change; a question for the owner, not decided here), auxiliary roles, share weights.
+an analytics contract change; kept as an open item on #471, not decided here), auxiliary roles, share weights.
 
 ## Test plan
 
-- Changed behavior: metric fields and a reconciliation read.
-- Invariants: fact is attributed exactly once; the unattributed remainder equals total minus attributed; a figure is
-  `null`, never zero, when analytics does not answer; a metric edit bumps the version and a plan keeps its frozen one.
-- Scope: reconciliation only for callers who may read the plan and analytics; a head sees only own lines and below.
-- Failure modes: analytics unreachable, answer limited to the caller's analytics scope, partner in two lines.
-- Placement: unit for the pure reconciliation rule (sums, double count, null); integration on real Postgres for the
-  scope refusals (manager of another line, no `ReadAnalytics`) and the metric edit version bump; manager unit for the
-  panel; screenshots ru/en light/dark.
-- Reused: the fact reader and its analytics stub from the existing plan-fact integration tests.
-- Omitted: no e2e (covered by the contour run recorded in `docs/sales-planning-test-plan.md`).
+- Changed behavior: metric fields (API only, no portal form in this slice).
+- Invariants: a metric edit bumps the definition version; an edit without the fields keeps them; unknown values are
+  refused.
+- Scope: the KPI settings are managed by holders of the KPI right (unchanged, existing negative cases).
+- Failure modes: unknown time semantics, attribution policy or dimension; empty dimension list.
+- Placement: unit for `kpiSemantics`; integration (real Postgres) extends the KPI edit test: defaults, narrowing,
+  refusal, version bump.
+- Reused: `kpi-freeze.int.test.ts`.
+- Omitted: no e2e, no portal form (values are fixed by the registry today), no snapshot of the fields into the plan
+  version (they describe how the fact is read, the fact reader is not switched by them yet).

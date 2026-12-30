@@ -286,8 +286,27 @@ describe('KPI definitions', () => {
             name: 'Focus turnover renamed',
             definitionVersion: 2,
             factAvailable: true,
+            timeSemantics: 'business_date',
+            attributionPolicy: 'primary_owner_by_date',
+            supportedDimensions: ['partner', 'territory', 'manager'],
         });
-        expect((await kpis.setActive(ctx, 'focus-turnover', false)).definitionVersion).toBe(3);
+        const narrowed = await kpis.update(ctx, 'focus-turnover', {
+            code: 'focus-turnover',
+            name: 'Focus turnover renamed',
+            additive: true,
+            factSource: 'turnover',
+            filters: [{ setCode: 'focus' }],
+            supportedDimensions: ['partner'],
+        });
+        expect(narrowed).toMatchObject({ definitionVersion: 3, supportedDimensions: ['partner'] });
+        await expect(
+            kpis.update(ctx, 'focus-turnover', {
+                name: 'x',
+                additive: true,
+                supportedDimensions: ['brand'],
+            }),
+        ).rejects.toThrow(/Unknown KPI dimension/);
+        expect((await kpis.setActive(ctx, 'focus-turnover', false)).definitionVersion).toBe(4);
         expect((await kpis.list(ctx, {})).map(k => k.code)).not.toContain('focus-turnover');
         expect((await kpis.list(ctx, { includeInactive: true })).map(k => k.code)).toContain(
             'focus-turnover',
