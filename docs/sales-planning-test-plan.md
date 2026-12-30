@@ -108,3 +108,18 @@ Plans: territory plans 1000000009 (Dec, with revision 02), 1000000010 (Jan), 100
 | F2 | T4 | The partner split is optional only when the remainder is kept as a reserve; without it the send is refused as not reconciled | by design, recorded |
 | F3 | T1 | A territory whose assignee started after the period start gets no manager and partner lines; Refresh composition retakes them | by design, documented in "Lines are created with the plan" |
 | F4 | T12 | The plan card shows the gap but no fulfilled or not fulfilled word and no percent | open, to be decided |
+| F4 | T12 | (superseded above) attainment percent and the fulfilled / not fulfilled word added on the plan card, read at view time | commit on the code branch |
+| F5 | role walk | A manager or a head could not send a part from the portal; the only button sent the whole plan | per-part Send button in the Approval block, ru/en |
+| F6 | role walk | A refused send showed a generic failure | refusals carry codes (`PART_*`), the reason is shown in words |
+| F7 | role walk | Work routed the manager part and the head and department parts of one plan to different people at step salesHead; a dev test user decided for them | observation for the Work team, no mivend change |
+
+## Run 2 (role walk through the portal, plan 1000000013, January 2027)
+
+| Step | Result | Note |
+| --- | --- | --- |
+| Manager opens the plan | pass | sees only the own line and partners, split typed, Send button in the Approval block |
+| Manager sends the part | pass | status On approval, button gone |
+| Head and department see the wait | pass | hint "The parts below must be approved first", whole-plan send refused with that reason |
+| Head sends the part, then department | pass | each after the lower part was approved in Work |
+| Approvals on Work dev | pass | steps decided by the dev test user in place of the routed approvers |
+
