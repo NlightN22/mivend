@@ -13,6 +13,7 @@ import {
     type SalesPlanLine,
 } from '../../api/salesPlans';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
+import { planAttainment } from '../../utils/salesPlanAttainment';
 
 export interface FactFigures {
     fact: number | null;
@@ -33,6 +34,7 @@ const props = defineProps<{
     count: boolean;
     weight?: boolean;
     points?: boolean;
+    ended?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -124,9 +126,26 @@ const rows = computed(() => [
                 />
             </td>
             <td class="sales-plan-fact__num">{{ money(row.figures.gap) }}</td>
+            <td class="sales-plan-fact__num">
+                <template
+                    v-for="a in [
+                        planAttainment(row.figures.plan, row.figures.fact, ended ?? false),
+                    ]"
+                    :key="row.line.id"
+                >
+                    <template v-if="a">
+                        {{ a.percent }}%
+                        <MvStatusBadge
+                            v-if="a.verdict"
+                            :variant="a.verdict === 'fulfilled' ? 'success' : 'warning'"
+                            >{{ t(`salesPlans.fact.${a.verdict}`) }}</MvStatusBadge
+                        >
+                    </template>
+                </template>
+            </td>
         </tr>
         <tr v-else :key="`state:${row.parentId}`">
-            <td colspan="4" class="sales-plan-fact__subject" :style="{ '--depth': row.depth }">
+            <td colspan="5" class="sales-plan-fact__subject" :style="{ '--depth': row.depth }">
                 <div class="sales-plan-fact__name">
                     <MvSkeleton v-if="row.node.loading" />
                     <template v-else-if="row.node.failed">

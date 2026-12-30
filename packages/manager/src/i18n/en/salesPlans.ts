@@ -246,6 +246,9 @@ export default {
         plan: 'Plan',
         fact: 'Fact',
         gap: 'Gap',
+        attainment: 'Attainment',
+        fulfilled: 'Fulfilled',
+        notFulfilled: 'Not fulfilled',
         unavailable: 'Unavailable',
         metricUnavailable:
             'The fact of "{metric}" is not available yet, so only the plan is shown.',

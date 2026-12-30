@@ -258,6 +258,7 @@ const part = computed(() => {
                 :metric="activeMetric"
                 :lines="topLines"
                 :expandable="!composition"
+                :period-end="state.card.value.plan.periodEnd"
             />
 
             <SalesPlanDiffPanel

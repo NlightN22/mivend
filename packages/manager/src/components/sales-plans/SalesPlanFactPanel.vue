@@ -18,6 +18,7 @@ import type { VersionKpi } from '../../api/salesPlanKpis';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { isCountKpi, isPointsKpi } from '../../utils/salesPlanCount';
 import { isWeightKpi } from '../../utils/salesPlanWeight';
+import { periodEnded } from '../../utils/salesPlanAttainment';
 
 const props = defineProps<{
     planId: string;
@@ -27,6 +28,7 @@ const props = defineProps<{
     lines: SalesPlanLine[];
     // Lines open down to the partners; a territory plan has the partners tab instead.
     expandable: boolean;
+    periodEnd: string;
 }>();
 
 const { t } = useI18n();
@@ -54,6 +56,7 @@ const linesWithoutVat = computed(
         rows.value.some(r => r.linesWithoutVat) ||
         [...drill.nodes.values()].some(n => n.children.some(c => c.fact?.linesWithoutVat)),
 );
+const ended = computed(() => periodEnded(props.periodEnd));
 const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
 </script>
 
@@ -95,6 +98,9 @@ const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
                                     {{ t('salesPlans.fact.fact') }}
                                 </th>
                                 <th class="sales-plan-fact__num">{{ t('salesPlans.fact.gap') }}</th>
+                                <th class="sales-plan-fact__num">
+                                    {{ t('salesPlans.fact.attainment') }}
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -108,6 +114,7 @@ const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
                                 :count="isCountKpi(metric)"
                                 :weight="isWeightKpi(metric)"
                                 :points="isPointsKpi(metric)"
+                                :ended="ended"
                             />
                         </tbody>
                     </table>
