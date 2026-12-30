@@ -32,7 +32,7 @@ export class PartnerSiteService {
         const ids = await ctxQuery<Array<{ id: number }>>(
             this.connection,
             ctx,
-            `SELECT tp.id AS id FROM trading_point tp WHERE tp."counterpartyId" = $1
+            `SELECT tp.id AS id FROM trading_point tp WHERE tp."counterpartyId"::text = $1::text
              UNION ${PARTNER_SITE_IDS_SQL('$1')}`,
             [own],
         );

@@ -34,7 +34,7 @@ class TestCustomer {
 @Entity('trading_point')
 class PointRow {
     @PrimaryGeneratedColumn('increment') id!: number;
-    @Column({ type: 'varchar' }) counterpartyId!: string;
+    @Column({ type: 'int' }) counterpartyId!: number;
     @Column({ type: 'varchar' }) name!: string;
     @Column({ type: 'varchar' }) address!: string;
     @Column({ type: 'float', nullable: true }) latitude!: number | null;
@@ -43,6 +43,29 @@ class PointRow {
     @Column({ type: 'varchar', default: 'active' }) customerStatus!: string;
     @OneToMany(() => ContactRow, c => c.tradingPoint, { eager: true })
     contacts!: ContactRow[];
+}
+
+// Stand-ins for what the partner site query reads.
+@Entity('counterparty')
+class CpRow {
+    @PrimaryGeneratedColumn('increment') id!: number;
+    @Column({ type: 'boolean', default: true }) isActive!: boolean;
+}
+
+@Entity('partner_counterparty')
+class LinkRow {
+    @PrimaryGeneratedColumn('increment') id!: number;
+    @Column({ type: 'int' }) partnerId!: number;
+    @Column({ type: 'int' }) counterpartyId!: number;
+    @Column({ type: 'date', nullable: true }) validTo!: string | null;
+}
+
+@Entity('partner_site')
+class SiteLinkRow {
+    @PrimaryGeneratedColumn('increment') id!: number;
+    @Column({ type: 'int' }) partnerId!: number;
+    @Column({ type: 'int' }) siteId!: number;
+    @Column({ type: 'date', nullable: true }) validTo!: string | null;
 }
 
 @Entity('contact_person')
@@ -82,7 +105,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestCustomer, PointRow, ContactRow],
+        entities: [TestCustomer, PointRow, ContactRow, CpRow, LinkRow, SiteLinkRow],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -104,7 +127,7 @@ afterAll(async () => {
 
 async function seedPoint(name: string, patch: Partial<PointRow> = {}): Promise<number> {
     const row = await dataSource.getRepository(PointRow).save({
-        counterpartyId: '1',
+        counterpartyId: 1,
         name,
         address: `${name} street`,
         latitude: 10,

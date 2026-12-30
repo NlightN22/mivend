@@ -2,7 +2,7 @@
 // active counterparties and directly linked sites; mirrors the partners plugin's site list.
 export const PARTNER_SITE_IDS_SQL = (ownExpr: string): string => `
     SELECT tp2.id FROM trading_point tp2
-      JOIN partner_counterparty pc2 ON pc2."counterpartyId"::text = tp2."counterpartyId" AND pc2."validTo" IS NULL
+      JOIN partner_counterparty pc2 ON pc2."counterpartyId" = tp2."counterpartyId"::int AND pc2."validTo" IS NULL
       JOIN counterparty sib ON sib.id = pc2."counterpartyId" AND sib."isActive"
      WHERE pc2."partnerId" IN (SELECT pc1."partnerId" FROM partner_counterparty pc1
                                 WHERE pc1."counterpartyId"::text = ${ownExpr} AND pc1."validTo" IS NULL)

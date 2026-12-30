@@ -49,7 +49,7 @@ class SiteLinkRow {
 @Entity('trading_point')
 class PointRow {
     @PrimaryGeneratedColumn('increment') id!: number;
-    @Column({ type: 'varchar' }) counterpartyId!: string;
+    @Column({ type: 'int' }) counterpartyId!: number;
     @Column({ type: 'varchar' }) name!: string;
     @Column({ type: 'varchar' }) address!: string;
     @Column({ type: 'boolean', default: true }) isActive!: boolean;
@@ -119,9 +119,12 @@ const link = (
 const site = async (counterpartyId: string, name: string, over: Partial<PointRow> = {}) =>
     String(
         (
-            await db
-                .getRepository(PointRow)
-                .save({ counterpartyId, name, address: `${name} street`, ...over })
+            await db.getRepository(PointRow).save({
+                counterpartyId: Number(counterpartyId),
+                name,
+                address: `${name} street`,
+                ...over,
+            })
         ).id,
     );
 

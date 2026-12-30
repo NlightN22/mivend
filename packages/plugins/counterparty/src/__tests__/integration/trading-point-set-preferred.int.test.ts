@@ -43,7 +43,7 @@ class TestSiteLink {
 @Entity('trading_point')
 class TestTradingPoint {
     @PrimaryGeneratedColumn('increment') id!: number;
-    @Column({ type: 'varchar' }) counterpartyId!: string;
+    @Column({ type: 'int' }) counterpartyId!: number;
     @Column({ type: 'varchar', default: 'Address 1' }) address!: string;
     @Column({ type: 'boolean', default: true }) isActive!: boolean;
     @Column({ type: 'varchar', default: 'active' }) customerStatus!: string;
@@ -107,7 +107,7 @@ beforeEach(async () => {
 async function point(patch: Partial<TestTradingPoint> = {}): Promise<number> {
     const tp = await dataSource
         .getRepository(TestTradingPoint)
-        .save({ counterpartyId: '1', ...patch });
+        .save({ counterpartyId: 1, ...patch });
     return tp.id;
 }
 
@@ -118,7 +118,7 @@ describe('TradingPointService.setPreferred (real Postgres)', () => {
     });
 
     it('accepts a site of another counterparty of the same partner', async () => {
-        await service.setPreferred(ctx, customerId, await point({ counterpartyId: '2' }));
+        await service.setPreferred(ctx, customerId, await point({ counterpartyId: 2 }));
         expect(update).toHaveBeenCalledTimes(1);
     });
 
@@ -127,12 +127,12 @@ describe('TradingPointService.setPreferred (real Postgres)', () => {
             .getRepository(TestLink)
             .update({ counterpartyId: 2 }, { validTo: '2021-01-01' });
         await expect(
-            service.setPreferred(ctx, customerId, await point({ counterpartyId: '2' })),
+            service.setPreferred(ctx, customerId, await point({ counterpartyId: 2 })),
         ).rejects.toThrow('TradingPoint not found or access denied');
     });
 
     it.each([
-        ['another partner', { counterpartyId: '3' }],
+        ['another partner', { counterpartyId: 3 }],
         ['inactive', { isActive: false }],
         ['hidden by the customer', { customerStatus: 'hidden' }],
     ])('rejects a point of %s', async (_label, patch) => {
