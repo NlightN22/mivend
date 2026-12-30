@@ -8,6 +8,7 @@ import {
     cancelSalesPlanDraft,
     fetchSalesPlanCard,
     reviseSalesPlan,
+    submitSalesPlanPart,
     submitSalesPlanVersion,
     type SalesPlanCard,
     type SalesPlanVersion,
@@ -31,6 +32,7 @@ export interface SalesPlanCardState {
     actionOverlap: Ref<SalesPlanOverlap | null>;
     revise: (justification: string) => Promise<void>;
     submit: (acknowledgedRangeChanges?: string[]) => Promise<void>;
+    submitPart: (anchorLineId: string, acknowledgedRangeChanges?: string[]) => Promise<void>;
     withdraw: () => Promise<void>;
     refreshComposition: (confirmDrop?: string) => Promise<void>;
     pendingDrop: Ref<PendingDrop | null>;
@@ -154,6 +156,8 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
             }),
         submit: (acknowledged = []) =>
             act(() => submitSalesPlanVersion(version.value?.id ?? '', acknowledged)),
+        submitPart: (anchorLineId, acknowledged = []) =>
+            act(() => submitSalesPlanPart(anchorLineId, acknowledged)),
         withdraw: () => act(() => cancelSalesPlanDraft(version.value?.id ?? '')),
         refreshComposition: confirmDrop =>
             act(() => composition.refresh(version.value?.id ?? '', confirmDrop)),

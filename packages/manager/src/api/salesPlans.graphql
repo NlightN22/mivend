@@ -194,6 +194,18 @@ query SalesPlanParts($versionId: ID!) {
         submittedAt
         decidedAt
         returnComment
+        canSubmit
+        blockedReason
+    }
+}
+
+mutation SubmitSalesPlanPart($anchorLineId: ID!, $acknowledgedRangeChanges: [String!]) {
+    submitSalesPlanPart(
+        anchorLineId: $anchorLineId
+        acknowledgedRangeChanges: $acknowledgedRangeChanges
+    ) {
+        anchorLineId
+        status
     }
 }
 

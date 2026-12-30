@@ -246,7 +246,12 @@ const part = computed(() => {
                 />
             </MvPanel>
 
-            <SalesPlanParts :parts="parts.shown.value" :failed="parts.failed.value" />
+            <SalesPlanParts
+                :parts="parts.shown.value"
+                :failed="parts.failed.value"
+                :busy="state.busy.value"
+                @submit="id => state.submitPart(id, rangeChanges.ticked.value)"
+            />
 
             <SalesPlanKpiInfo v-if="activeMetric" :kpi="activeMetric" />
 

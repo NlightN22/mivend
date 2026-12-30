@@ -178,6 +178,12 @@ export default {
         sentAt: 'Sent {date}',
         decidedAt: 'Decided {date}',
         loadFailed: 'Could not load the approval state.',
+        send: 'Send for approval',
+        blocked: {
+            CHILDREN_NOT_APPROVED: 'The parts below must be approved first.',
+            EMPTY: 'This part has no lines below its line.',
+            NO_TOTAL: 'Set the amount of this line first.',
+        },
     },
     editor: {
         title: { partner: 'Partners of {name}' },

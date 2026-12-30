@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { MvNotice, MvPanel, MvStatusBadge } from '@mivend/ui-kit';
+import { MvButton, MvNotice, MvPanel, MvStatusBadge } from '@mivend/ui-kit';
 import { formatDateTime } from '../../i18n/format';
 import {
     SALES_PLAN_STATUS_VARIANT,
     type SalesPlanPart,
     type SalesPlanStatus,
 } from '../../api/salesPlans';
+import { PART_HINTS } from '../../utils/salesPlanSubmission';
 
-defineProps<{ parts: SalesPlanPart[]; failed: boolean }>();
+defineProps<{ parts: SalesPlanPart[]; failed: boolean; busy: boolean }>();
+const emit = defineEmits<{ submit: [anchorLineId: string] }>();
 const { t } = useI18n();
 </script>
 
@@ -31,6 +33,23 @@ const { t } = useI18n();
                 <span v-else-if="part.submittedAt" class="sales-plan-parts__date">{{
                     t('salesPlans.parts.sentAt', { date: formatDateTime(part.submittedAt) })
                 }}</span>
+                <MvButton
+                    v-if="part.canSubmit && part.status !== 'submitted'"
+                    size="sm"
+                    :disabled="busy"
+                    @click="emit('submit', part.anchorLineId)"
+                    >{{ t('salesPlans.parts.send') }}</MvButton
+                >
+                <p
+                    v-else-if="
+                        part.status !== 'submitted' &&
+                        part.blockedReason &&
+                        PART_HINTS.includes(part.blockedReason)
+                    "
+                    class="sales-plan-parts__comment"
+                >
+                    {{ t(`salesPlans.parts.blocked.${part.blockedReason}`) }}
+                </p>
                 <p v-if="part.returnComment" class="sales-plan-parts__comment">
                     {{ part.returnComment }}
                 </p>

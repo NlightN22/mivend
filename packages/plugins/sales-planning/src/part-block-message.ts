@@ -9,7 +9,10 @@ export function blockMessage(block: SubmitBlock): string {
         SUBMITTED: 'The part is already submitted',
         APPROVED: 'The part is already approved',
         EMPTY: 'The part has no lines below its line',
+        NO_TOTAL: 'The part has no total: set the amount of its line first',
         CHILDREN_NOT_APPROVED: 'The parts below must be approved first',
     };
     return messages[block];
 }
+
+export const partBlockCode = (block: SubmitBlock): string => `PART_${block}`;

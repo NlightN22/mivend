@@ -179,6 +179,12 @@ export default {
         sentAt: 'Отправлено {date}',
         decidedAt: 'Решение {date}',
         loadFailed: 'Не удалось загрузить состояние согласования.',
+        send: 'Отправить на согласование',
+        blocked: {
+            CHILDREN_NOT_APPROVED: 'Сначала должны быть утверждены части ниже.',
+            EMPTY: 'Под этой линией нет строк.',
+            NO_TOTAL: 'Сначала укажите сумму этой линии.',
+        },
     },
     editor: {
         title: { partner: 'Партнёры: {name}' },

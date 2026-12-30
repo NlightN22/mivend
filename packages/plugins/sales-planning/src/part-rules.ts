@@ -26,6 +26,7 @@ export type SubmitBlock =
     | 'SUBMITTED'
     | 'APPROVED'
     | 'EMPTY'
+    | 'NO_TOTAL'
     | 'CHILDREN_NOT_APPROVED';
 
 export const partKindOf = (kind: PlanLineKind): PlanPartKind | null =>

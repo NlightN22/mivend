@@ -16,7 +16,8 @@ import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { isCompanyPlan } from './company-plan-rules';
 import { lineAccess } from './line-scope';
-import { blockMessage } from './part-block-message';
+import { allocationRefusal } from './allocation-errors';
+import { blockMessage, partBlockCode } from './part-block-message';
 import { partDto } from './part-dto';
 import { partHasTotal } from './part-total';
 import { sharedAnchors, lockedLines, partKindOf, submitBlock, toPartLine } from './part-rules';
@@ -117,7 +118,7 @@ export class SalesPlanPartService {
                 line,
                 row,
                 versionId,
-                block,
+                block: block ?? (partHasTotal(all, line) ? null : 'NO_TOTAL'),
                 anchorName:
                     line.kind === 'distribution'
                         ? null
@@ -260,10 +261,10 @@ export class SalesPlanPartService {
         const existing = byAnchor.get(anchorLineId);
         if (block === 'SUBMITTED') return existing?.id as number;
         if (block === 'NOT_OWNER') throw new ForbiddenError();
-        if (block) throw new UserInputError(blockMessage(block));
+        if (block) throw allocationRefusal(partBlockCode(block), blockMessage(block));
         const anchor = lines.find(line => line.id === anchorLineId) as SalesPlanLine;
         if (!partHasTotal(lines, anchor))
-            throw new UserInputError('The part has no total: set the amount of its line first');
+            throw allocationRefusal(partBlockCode('NO_TOTAL'), blockMessage('NO_TOTAL'));
         await this.reserves.assertReconciled(ctx, version, plan, lines, anchorLineId);
         if (rows.length === 0) await this.territories.assertUnchanged(ctx, plan, version);
         if (anchor.parentLineId === null)

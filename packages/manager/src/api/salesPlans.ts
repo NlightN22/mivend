@@ -12,6 +12,7 @@ import {
     SalesPlanRangeSuggestionsDocument,
     SalesPlanLinesDocument,
     SalesPlanVersionDiffDocument,
+    SubmitSalesPlanPartDocument,
     SubmitSalesPlanVersionDocument,
     SalesPlanPartsDocument,
     type SalesPlanPartsQuery,
@@ -155,6 +156,13 @@ export type SalesPlanPart = SalesPlanPartsQuery['salesPlanParts'][number];
 
 export async function fetchSalesPlanParts(versionId: string): Promise<SalesPlanPart[]> {
     return (await adminApi(SalesPlanPartsDocument, { versionId })).salesPlanParts;
+}
+
+export async function submitSalesPlanPart(
+    anchorLineId: string,
+    acknowledgedRangeChanges: string[] = [],
+): Promise<void> {
+    await adminApi(SubmitSalesPlanPartDocument, { anchorLineId, acknowledgedRangeChanges });
 }
 
 export async function submitSalesPlanVersion(

@@ -40,7 +40,7 @@ export const partsSdl = `
         "The approver's comment of a returned or rejected part."
         returnComment: String
         canSubmit: Boolean!
-        "Why canSubmit is false: NOT_ANCHOR, NOT_OWNER, NOT_DRAFT, APPROVED, EMPTY or CHILDREN_NOT_APPROVED."
+        "Why canSubmit is false: NOT_ANCHOR, NOT_OWNER, NOT_DRAFT, APPROVED, EMPTY, NO_TOTAL or CHILDREN_NOT_APPROVED."
         blockedReason: String
     }
 `;

@@ -33,4 +33,14 @@ describe('planSubmission', () => {
     it('leaves the choice to the server when no top part is visible', () => {
         expect(planSubmission([]).nothingToSubmit).toBe(false);
     });
+
+    it('shows the parts the caller can send, or is told to wait for, before anything went up', () => {
+        const sendable = { ...part('draft', false, 0), canSubmit: true } as SalesPlanPart;
+        const waiting = {
+            ...part('draft', false, 0),
+            blockedReason: 'CHILDREN_NOT_APPROVED',
+        } as SalesPlanPart;
+        const foreign = { ...part('draft', false, 0), blockedReason: 'NOT_OWNER' } as SalesPlanPart;
+        expect(planSubmission([sendable, waiting, foreign]).shown).toEqual([sendable, waiting]);
+    });
 });

@@ -84,6 +84,9 @@ const ACTION_ERRORS: Record<string, string> = {
     DISTRIBUTION_PLAN_SINGLE_KPI: 'salesKpis.distributionSingleKpi',
     DISTRIBUTION_PLAN_TOTAL_TOO_LARGE: 'salesKpis.distributionTooLarge',
     PLAN_REVISE_CANCELLATION_PENDING: 'salesPlans.cancellation.reviseBlocked',
+    PART_CHILDREN_NOT_APPROVED: 'salesPlans.parts.blocked.CHILDREN_NOT_APPROVED',
+    PART_EMPTY: 'salesPlans.parts.blocked.EMPTY',
+    PART_NO_TOTAL: 'salesPlans.parts.blocked.NO_TOTAL',
 };
 const actionErrorKey = computed(
     () => ACTION_ERRORS[props.actionErrorCode ?? ''] ?? 'salesPlans.card.actionFailed',
