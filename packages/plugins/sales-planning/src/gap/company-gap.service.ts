@@ -7,12 +7,14 @@ import {
 } from '@vendure/core';
 import { ctxQueryBounded } from 'shared';
 
+import { COMPANY_MODEL_KIND as COMPANY_KIND } from '../company-plan-rules';
 import { additiveKpis } from '../plan-kpi-lines';
 import { SalesPlanScopeService } from '../sales-plan-scope.service';
 import type { PlanBasis, PlanSnapshot } from '../types';
 import {
     companyGapKpi,
     departmentState,
+    sumByMetric,
     type CompanyGapKpi,
     type GapDepartmentRow,
 } from './company-gap-rules';
@@ -72,12 +74,12 @@ export class CompanyGapService {
             `SELECT p."number", v."basis", v."snapshot", l."metric", SUM(l."amount")::text AS "amount"
                FROM "sales_plan" p
                JOIN "planning_model" m ON m."id" = p."modelId"
-               JOIN "planning_model_kind" k ON k."id" = m."kindId" AND k."code" = 'financial'
+               JOIN "planning_model_kind" k ON k."id" = m."kindId" AND k."code" = $3
                JOIN "sales_plan_version" v ON v."id" = p."effectiveVersionId" AND v."status" = 'approved'
                JOIN "sales_plan_line" l ON l."versionId" = v."id" AND l."kind" = 'company'
               WHERE p."periodStart" = $1 AND p."periodEnd" = $2
               GROUP BY p."number", v."basis", v."snapshot", l."metric"`,
-            [from, to],
+            [from, to, COMPANY_KIND],
             COMPANY_CEILING,
         );
         const departments = await ctxQueryBounded<DepartmentPlanRow>(
@@ -107,7 +109,7 @@ export class CompanyGapService {
     ): CompanyGapDto {
         const basis = company[0]?.basis ?? null;
         const additive = additiveKpis(company[0]?.snapshot ?? null);
-        const kpis = company
+        const kpis = sumByMetric(company)
             .filter(row => additive.has(row.metric))
             .map(row => {
                 const rows: GapDepartmentRow[] = plans

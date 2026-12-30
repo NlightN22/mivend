@@ -55,3 +55,16 @@ export function departmentState(input: {
     if (!input.samePeriod) return 'otherPeriod';
     return input.sameBasis ? 'counted' : 'otherBasis';
 }
+
+// Two approved company plans of one month (two financial models) give one block per KPI.
+export function sumByMetric<T extends { metric: string; amount: string }>(rows: readonly T[]): T[] {
+    const merged = new Map<string, T>();
+    for (const row of rows) {
+        const seen = merged.get(row.metric);
+        merged.set(
+            row.metric,
+            seen ? { ...seen, amount: String(Number(seen.amount) + Number(row.amount)) } : row,
+        );
+    }
+    return [...merged.values()];
+}

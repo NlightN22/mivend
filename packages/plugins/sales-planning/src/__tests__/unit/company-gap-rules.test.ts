@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { companyGapKpi, departmentState, type GapDepartmentRow } from '../../gap/company-gap-rules';
+import {
+    companyGapKpi,
+    departmentState,
+    sumByMetric,
+    type GapDepartmentRow,
+} from '../../gap/company-gap-rules';
 
 const row = (
     number: string,
@@ -54,5 +59,17 @@ describe('company plan against the departments', () => {
         expect(departmentState({ approved: true, samePeriod: true, sameBasis: false })).toBe(
             'otherBasis',
         );
+    });
+
+    it('merges the company rows of one KPI from two company plans of the month', () => {
+        const rows = [
+            { metric: 'turnover', amount: '600' },
+            { metric: 'weight', amount: '5' },
+            { metric: 'turnover', amount: '400' },
+        ];
+        expect(sumByMetric(rows)).toEqual([
+            { metric: 'turnover', amount: '1000' },
+            { metric: 'weight', amount: '5' },
+        ]);
     });
 });
