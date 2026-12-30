@@ -40,6 +40,17 @@ export const CONTRACT_FIELD_OWNERS = {
     searchKey: 'local',
     finishedOn: 'local',
     closeBlockers: 'local',
+    signerName: 'local',
+    signerBasis: 'local',
+    signingChannel: 'local',
+    signedOn: 'local',
+    templateVersion: 'local',
+    terminationReason: 'local',
+    terminatedOn: 'local',
+    vatRatePercent: 'local',
+    deliveryTerms: 'local',
+    noticeEmail: 'local',
+    noticeEdoId: 'local',
 } as const satisfies Record<ContractColumn, FieldOwner>;
 
 export const CONTRACT_PORTAL_COLUMNS = (

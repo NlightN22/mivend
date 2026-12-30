@@ -93,3 +93,34 @@ describe('an update writes one amendment atomically with the version bump', () =
         expect((await row(Number(created.id))).version).toBe(6);
     });
 });
+
+describe('legal facts of the printed contract (#497)', () => {
+    it('stores them, journals the change as one terms-change amendment and clears a blank', async () => {
+        const created = await h.edits.create(testRequestContext, baseInput);
+        const saved = await h.edits.update(testRequestContext, {
+            id: String(created.id),
+            signerName: ' A. Signer ',
+            signingChannel: 'paper',
+            signedOn: '2026-01-10',
+            vatRatePercent: '20',
+            reason: 'legal facts',
+        });
+        expect(saved).toMatchObject({
+            signerName: 'A. Signer',
+            signingChannel: 'paper',
+            signedOn: '2026-01-10',
+            version: 2,
+        });
+        const row = await h.dataSource
+            .getRepository(TestContract)
+            .findOneByOrFail({ id: Number(created.id) });
+        expect(row.vatRatePercent).toBe('20.00');
+        const cleared = await h.edits.update(testRequestContext, {
+            id: String(created.id),
+            signerName: ' ',
+            reason: 'cleared',
+        });
+        expect(cleared.signerName).toBeNull();
+        expect(cleared.signingChannel).toBe('paper');
+    });
+});

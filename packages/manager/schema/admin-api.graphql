@@ -1556,12 +1556,15 @@ type Contract {
   creditLimit: String
   currency: String
   debtDaysLimit: Int
+  deliveryTerms: String
   effectiveCreditLimit: String
   erpId: String
   id: ID!
   isActive: Boolean!
   isCustomerContract: Boolean
   name: String
+  noticeEdoId: String
+  noticeEmail: String
   number: String!
   organizationId: String!
   paymentDelayDays: Int
@@ -1569,10 +1572,24 @@ type Contract {
   priceTypeId: String!
   renewalNoticeDays: Int
   settlementMode: String
+  signedOn: String
+
+  """Authority basis of the signer (charter, power of attorney, ...)"""
+  signerBasis: String
+  signerName: String
+
+  """paper or portal"""
+  signingChannel: String
   status: String!
+  templateVersion: String
+  terminatedOn: String
+  terminationReason: String
   uuid: String!
   validFrom: String
   validTo: String
+
+  """Percent, up to two decimals"""
+  vatRatePercent: String
   version: Int!
 }
 
@@ -20504,10 +20521,13 @@ input UpdateContractInput {
   contractKind: String
   counterpartyId: ID
   currency: String
+  deliveryTerms: String
   expectedVersion: Int
   id: ID!
   isActive: Boolean
   name: String
+  noticeEdoId: String
+  noticeEmail: String
   organizationId: String
   paymentDelayDays: Int
   paymentKind: String
@@ -20521,8 +20541,22 @@ input UpdateContractInput {
   """
   renewalNoticeDays: Int
   settlementMode: String
+  signedOn: String
+
+  """Authority basis of the signer (charter, power of attorney, ...)"""
+  signerBasis: String
+  signerName: String
+
+  """paper or portal"""
+  signingChannel: String
+  templateVersion: String
+  terminatedOn: String
+  terminationReason: String
   validFrom: String
   validTo: String
+
+  """Percent, up to two decimals"""
+  vatRatePercent: String
 }
 
 input UpdateCountryInput {

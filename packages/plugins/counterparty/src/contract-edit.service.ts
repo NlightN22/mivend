@@ -21,6 +21,12 @@ import {
     type ContractUpdateInput,
 } from './contract-edit-validation';
 import { buildAmendmentDiff } from './contract-amendment';
+import {
+    LEGAL_FIELDS,
+    assertValidLegal,
+    normalizeLegal,
+    type ContractLegalInput,
+} from './contract-legal-fields';
 import { ContractAmendmentService } from './contract-amendment.service';
 import { assertValidTerm, localIsoDay } from './contract-term';
 import { ContractVersionedEvent } from './contract-versioned.event';
@@ -154,6 +160,9 @@ export class ContractEditService {
             await this.assertPriceTypeAllowed(tx, changed(input.priceTypeId, contract.priceTypeId));
             await this.assertImmutableUnchanged(tx, contract, input);
             const before = { ...contract } as unknown as Record<string, unknown>;
+            const legal = normalizeLegal(input);
+            assertValidLegal({ ...contract, ...legal } as ContractLegalInput);
+            Object.assign(contract, legal);
             for (const key of [...PLAIN_FIELDS, ...IMMUTABLE_WITH_MOVEMENTS]) {
                 const value = input[key];
                 if (value !== undefined && value !== null) {
@@ -176,7 +185,7 @@ export class ContractEditService {
             const diff = buildAmendmentDiff(
                 before,
                 contract as unknown as Record<string, unknown>,
-                [...PLAIN_FIELDS, ...IMMUTABLE_WITH_MOVEMENTS],
+                [...PLAIN_FIELDS, ...IMMUTABLE_WITH_MOVEMENTS, ...LEGAL_FIELDS],
             );
             contract.version += 1;
             const saved = await repo.save(contract);

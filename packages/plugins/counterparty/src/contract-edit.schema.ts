@@ -31,6 +31,20 @@ export const contractEditSchema = gql`
         isCustomerContract: Boolean
         autoRenewal: Boolean!
         renewalNoticeDays: Int
+        signerName: String
+        "Authority basis of the signer (charter, power of attorney, ...)"
+        signerBasis: String
+        "paper or portal"
+        signingChannel: String
+        signedOn: String
+        templateVersion: String
+        terminationReason: String
+        terminatedOn: String
+        "Percent, up to two decimals"
+        vatRatePercent: String
+        deliveryTerms: String
+        noticeEmail: String
+        noticeEdoId: String
     }
 
     input CreateContractInput {
@@ -71,6 +85,20 @@ export const contractEditSchema = gql`
         autoRenewal: Boolean
         "Notice period in days to refuse the automatic renewal; required with it, cleared without"
         renewalNoticeDays: Int
+        signerName: String
+        "Authority basis of the signer (charter, power of attorney, ...)"
+        signerBasis: String
+        "paper or portal"
+        signingChannel: String
+        signedOn: String
+        templateVersion: String
+        terminationReason: String
+        terminatedOn: String
+        "Percent, up to two decimals"
+        vatRatePercent: String
+        deliveryTerms: String
+        noticeEmail: String
+        noticeEdoId: String
         "Required when any term changes; stored on the amendment"
         reason: String
     }

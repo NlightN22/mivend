@@ -1,4 +1,5 @@
 import { UserInputError } from '@vendure/core';
+import type { ContractLegalInput } from './contract-legal-fields';
 
 // A fixed two-value ERP enum, not business data.
 export const SETTLEMENT_MODES = ['by-orders', 'by-contract'] as const;
@@ -27,7 +28,7 @@ export interface ContractCreateInput {
     isActive?: boolean | null;
 }
 
-export interface ContractUpdateInput {
+export interface ContractUpdateInput extends ContractLegalInput {
     id: string;
     expectedVersion?: number | null;
     counterpartyId?: string | null;
@@ -70,9 +71,11 @@ function blank(value: unknown): boolean {
 
 export function assertValidDate(value: string): void {
     const parsed = new Date(`${value}T00:00:00Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || parsed.toISOString().slice(0, 10) !== value) {
-        throw new UserInputError('The contract date must be a valid date (YYYY-MM-DD)');
-    }
+    const valid =
+        /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === value;
+    if (!valid) throw new UserInputError('The contract date must be a valid date (YYYY-MM-DD)');
 }
 
 export function assertValidValues(values: {

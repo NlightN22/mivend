@@ -427,7 +427,6 @@ remaining block, write-off by brand turnover, the printable form and the require
   counted as `held` and left alone; a renewing contract whose term already ended is left to staff (it stays in the
   expiring worklist); one longer than the maximum term of one term fails and is logged.
 
-
 ## Contract blank model (#497 item 4, owner decisions 2026-12-30)
 
 - **One framework supply contract** with fixed text, signed once. Order channels (site, manager, operator, phone, visit) are
@@ -443,6 +442,17 @@ remaining block, write-off by brand turnover, the printable form and the require
   termination reason and date, VAT rate, delivery terms, notice e-mail or EDO id; (2) real renewal; (3) annex print forms as
   separate numbered documents (`docs/identifiers.md`), ru and en; (4) the signed scan of the main contract is required by
   default (a contract without one is flagged on the manager card and never blocks orders; owner confirmation pending).
+
+## Legal details of the contract (#497, slice S1)
+
+- Eleven mivend-only columns on the contract (`local` owner: neither the ERP stream writes them nor the ERP update carries
+  them): `signerName`, `signerBasis` (authority basis: charter, power of attorney, ...), `signingChannel` (`paper` or
+  `portal`), `signedOn`, `templateVersion`, `vatRatePercent` (0-100, two decimals), `deliveryTerms`, `noticeEmail`,
+  `noticeEdoId`, `terminatedOn`, `terminationReason`. All are optional; the print forms (S3) read them.
+- Edited only through `updateContract` like the renewal flag: `ManageContracts`, write scope, `contract:<id>` lock, version
+  bump, one `terms-change` amendment with the required reason, the change journal. A blank value clears a field; a field
+  not sent is left as it is. Checks: channel one of the two, dates real, e-mail shaped, VAT in range, text length caps.
+- Shown on the manager contract card in its own panel "Legal details" with an edit dialog (same reason rule).
 
 ## Closing an ended contract (#497)
 

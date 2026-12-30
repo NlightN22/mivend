@@ -40,6 +40,19 @@ class TestContract {
     @Column({ type: 'boolean', nullable: true }) isCustomerContract!: boolean | null;
     @Column({ type: 'boolean', default: false }) autoRenewal!: boolean;
     @Column({ type: 'int', nullable: true }) renewalNoticeDays!: number | null;
+    @Column({ type: 'text', nullable: true }) signerName!: string | null;
+    @Column({ type: 'text', nullable: true }) signerBasis!: string | null;
+    @Column({ type: 'varchar', nullable: true }) signingChannel!: string | null;
+    @Column({ type: 'date', nullable: true }) signedOn!: string | null;
+    @Column({ type: 'varchar', nullable: true }) templateVersion!: string | null;
+    @Column({ type: 'text', nullable: true }) terminationReason!: string | null;
+    @Column({ type: 'date', nullable: true }) terminatedOn!: string | null;
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true }) vatRatePercent!:
+        | string
+        | null;
+    @Column({ type: 'text', nullable: true }) deliveryTerms!: string | null;
+    @Column({ type: 'varchar', nullable: true }) noticeEmail!: string | null;
+    @Column({ type: 'varchar', nullable: true }) noticeEdoId!: string | null;
     @Column({ type: 'varchar', nullable: true }) brandManufacturerId!: string | null;
     @Column({ type: 'date', nullable: true }) finishedOn!: string | null;
     @Column({ type: 'text', array: true, nullable: true }) closeBlockers!: string[] | null;

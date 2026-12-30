@@ -116,6 +116,40 @@ export class Contract extends UuidEntity {
     @Column({ type: 'int', nullable: true })
     renewalNoticeDays!: number | null;
 
+    // Legal facts of the printed contract; portal-owned, never written by the ERP stream (#497).
+    @Column({ type: 'text', nullable: true })
+    signerName!: string | null;
+
+    @Column({ type: 'text', nullable: true })
+    signerBasis!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    signingChannel!: string | null;
+
+    @Column({ type: 'date', nullable: true })
+    signedOn!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    templateVersion!: string | null;
+
+    @Column({ type: 'text', nullable: true })
+    terminationReason!: string | null;
+
+    @Column({ type: 'date', nullable: true })
+    terminatedOn!: string | null;
+
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true })
+    vatRatePercent!: string | null;
+
+    @Column({ type: 'text', nullable: true })
+    deliveryTerms!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    noticeEmail!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    noticeEdoId!: string | null;
+
     // Set by the closer to the term's end; local, so the ERP stream cannot reopen a finished contract.
     @Column({ type: 'date', nullable: true })
     finishedOn!: string | null;
