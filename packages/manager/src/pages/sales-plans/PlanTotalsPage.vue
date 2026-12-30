@@ -3,16 +3,19 @@ import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvSkeleton } from '@mivend/ui-kit';
+import PlanTotalsCompanyGap from '../../components/plan-totals/PlanTotalsCompanyGap.vue';
 import PlanTotalsCards from '../../components/plan-totals/PlanTotalsCards.vue';
 import PlanTotalsPartnersTable from '../../components/plan-totals/PlanTotalsPartnersTable.vue';
 import PlanTotalsTeamTable from '../../components/plan-totals/PlanTotalsTeamTable.vue';
 import PlanTotalsToolbar from '../../components/plan-totals/PlanTotalsToolbar.vue';
+import { useCompanyGap } from '../../composables/useCompanyGap';
 import { usePartnerTotalsPage } from '../../composables/usePartnerTotalsPage';
 import { useAuthStore } from '../../stores/auth';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
 const state = usePartnerTotalsPage();
+const companyGap = useCompanyGap(() => (state.kind.value === 'month' ? state.value.value : null));
 const administratorId = authStore.administrator?.id ?? 'anonymous';
 const trail = computed(() => state.level.value?.path ?? []);
 </script>
@@ -55,6 +58,7 @@ const trail = computed(() => state.level.value?.path ?? []);
                     </button>
                 </template>
             </nav>
+            <PlanTotalsCompanyGap v-if="companyGap.gap.value" :gap="companyGap.gap.value" />
             <MvSkeleton v-if="!state.level.value" />
             <PlanTotalsCards v-else :level="state.level.value" />
             <template v-if="state.level.value?.childCount">

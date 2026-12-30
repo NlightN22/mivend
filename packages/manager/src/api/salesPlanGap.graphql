@@ -1,0 +1,22 @@
+query SalesPlanCompanyGap($month: String!) {
+    salesPlanCompanyGap(month: $month) {
+        month
+        companyPlanNumber
+        kpis {
+            metric
+            metricName
+            unit
+            companyAmount
+            departmentsAmount
+            gap
+            departments {
+                departmentErpId
+                departmentName
+                planId
+                number
+                amount
+                state
+            }
+        }
+    }
+}

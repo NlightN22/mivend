@@ -15091,6 +15091,11 @@ type Query {
   salesPlanCapabilities: SalesPlanCapabilities!
 
   """
+  Information only. Needs ReadSalesPlans and the company-wide plan scope; anyone else is refused.
+  """
+  salesPlanCompanyGap(month: String!): SalesPlanCompanyGap!
+
+  """
   Active customers of a count KPI in one month per value of a dimension. A customer can sit in several values, so the rows are never added up; there are no plans per value.
   """
   salesPlanCountSplit(by: SalesPlanCountSplitBy!, kpiCode: String!, lineId: ID!, month: String!, planId: ID!): SalesPlanCountSplit!
@@ -16978,6 +16983,46 @@ enum SalesPlanChangeKind {
   transferOut
 }
 
+type SalesPlanCompanyGap {
+  """Null when no approved company plan covers the month."""
+  companyPlanNumber: String
+  kpis: [SalesPlanCompanyGapKpi!]!
+  month: String!
+}
+
+"""
+One department plan next to the company plan; only counted is added to the departments' sum.
+"""
+type SalesPlanCompanyGapDepartment {
+  """
+  Null unless counted: only approved amounts of a plan of the whole month on the company plan basis are shown.
+  """
+  amount: Money
+  departmentErpId: String!
+  departmentName: String!
+  number: String!
+  planId: ID!
+
+  """counted, notApproved, otherPeriod or otherBasis."""
+  state: String!
+}
+
+type SalesPlanCompanyGapKpi {
+  companyAmount: Money!
+  departments: [SalesPlanCompanyGapDepartment!]!
+  departmentsAmount: Money!
+
+  """
+  Company minus departments: positive is not distributed yet, negative is a surplus.
+  """
+  gap: Money!
+  metric: String!
+  metricName: String!
+
+  """money (minor units) or weight_kg (grams)."""
+  unit: String!
+}
+
 """
 A company (organization ERP id from salesPlanSubjectOptions kind company), a frozen KPI and the amount in minor units; the target equals the amount.
 """
@@ -17487,7 +17532,7 @@ type SalesPlanPart {
   anchorSubjectId: String!
 
   """
-  Why canSubmit is false: NOT_ANCHOR, NOT_OWNER, NOT_DRAFT, APPROVED, EMPTY or CHILDREN_NOT_APPROVED.
+  Why canSubmit is false: NOT_ANCHOR, NOT_OWNER, NOT_DRAFT, APPROVED, EMPTY, NO_TOTAL or CHILDREN_NOT_APPROVED.
   """
   blockedReason: String
   canSubmit: Boolean!

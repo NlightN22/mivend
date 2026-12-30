@@ -68,5 +68,21 @@ export default {
         uncovered: 'Months without a plan: {months}',
         noPlan: 'No plan in the period',
     },
+    gap: {
+        title: 'Company plan against the departments',
+        hint: 'For information: the approved company plan of the month and the approved plans of the departments. Nothing is blocked; the levels are agreed by people.',
+        noCompanyPlan: 'There is no approved company plan for this month.',
+        noDepartments: 'No department plan covers this month.',
+        company: 'Company plan',
+        departments: 'Departments, approved',
+        left: 'Not distributed',
+        surplus: 'Departments plan more',
+        state: {
+            counted: 'Counted',
+            notApproved: 'Not approved yet',
+            otherPeriod: 'Other period, not counted',
+            otherBasis: 'Other basis, not counted',
+        },
+    },
     tabFailed: 'The partner totals could not load.',
 };
