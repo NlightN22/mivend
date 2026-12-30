@@ -19,6 +19,7 @@ const body = buildNonFulfilmentBody(
         partnerName: 'Partner 1',
         periodStart: '2026-10-01',
         periodEnd: '2026-12-31',
+        managerErpId: 'mgr-1',
         initiatorErpId: 'mgr-1',
     },
     1,

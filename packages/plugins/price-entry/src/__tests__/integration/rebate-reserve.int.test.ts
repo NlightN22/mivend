@@ -79,7 +79,7 @@ beforeAll(async () => {
         CREATE TABLE partner (id serial PRIMARY KEY, uuid uuid);
         CREATE TABLE partner_counterparty (id serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date);
         CREATE TABLE product_variant (id serial PRIMARY KEY, "productId" int);
-        CREATE TABLE discount_grant (id serial PRIMARY KEY, "allowsBelowFloor" boolean, "validTo" timestamp, "sourceApprovalRequestId" varchar);
+        CREATE TABLE discount_grant (id serial PRIMARY KEY, "frozenAt" timestamp, "allowsBelowFloor" boolean, "validTo" timestamp, "sourceApprovalRequestId" varchar);
         CREATE TABLE discount_grant_counterparty ("discountGrantId" int, "counterpartyId" int);
         CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, "commitmentTerms" jsonb, metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', id serial PRIMARY KEY, number varchar, uuid uuid, "partnerUuid" uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
         CREATE TABLE rebate_program ("belowFloorAllowed" boolean not null default false, growth jsonb, metric varchar default 'turnover', id serial PRIMARY KEY, number varchar, uuid uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);

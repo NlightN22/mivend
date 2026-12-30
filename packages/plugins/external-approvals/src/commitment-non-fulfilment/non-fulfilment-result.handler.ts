@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
+import { SpecialTermsFreezeService } from '@mivend/plugin-price-entry';
 import { randomUUID } from 'crypto';
 import { ctxQuery, withAggregateLock } from 'shared';
 
@@ -27,10 +28,25 @@ const FIND = `SELECT ${COLUMNS} FROM external_commitment_non_fulfilment_request
 
 export type NonFulfilmentResultOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';
 
-// Records the answer of the approval on the request row; the commitment and its discounts are never touched.
+type FreezeState = 'frozen' | 'restored' | 'ended';
+const FREEZE_METHOD = { frozen: 'freeze', restored: 'restore', ended: 'end' } as const;
+
+// Forgiven or cancelled restores the frozen discount, rejected ends it, a cancel superseded by a newer approval keeps it frozen.
+function freezeStateOf(event: ApprovalEvent): FreezeState | null {
+    if (event.eventType === 'approval.cancelled') {
+        return event.payload.supersededBy ? 'frozen' : 'restored';
+    }
+    if (event.eventType !== 'approval.completed') return null;
+    return event.payload.outcome === 'approved' ? 'restored' : 'ended';
+}
+
+// Records the answer of the approval on the request row and moves only the special terms given against that commitment.
 @Injectable()
 export class NonFulfilmentResultHandler {
-    constructor(private readonly connection: TransactionalConnection) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly freezes: SpecialTermsFreezeService,
+    ) {}
 
     async tryHandle(
         ctx: RequestContext,
@@ -60,19 +76,22 @@ export class NonFulfilmentResultHandler {
                     if (problem.status === 'stale') Logger.warn(problem.reason, loggerCtx);
                     return this.stored(txCtx, event, request, problem.status, problem.reason);
                 }
+                const state = freezeStateOf(event);
                 await ctxQuery(
                     this.connection,
                     txCtx,
                     `UPDATE external_commitment_non_fulfilment_request
                         SET "approvalId" = $2, status = 'completed', outcome = $3, "decisionComment" = $4,
-                            "completedAt" = now(), "updatedAt" = now() WHERE id = $1`,
+                            "freezeState" = COALESCE($5, "freezeState"), "completedAt" = now(), "updatedAt" = now() WHERE id = $1`,
                     [
                         request.id,
                         event.payload.approvalId,
                         event.payload.outcome,
                         lastDecisionComment(event.payload.decisions),
+                        state,
                     ],
                 );
+                if (state) await this.freezes[FREEZE_METHOD[state]](txCtx, request.documentUuid);
                 return (await this.insert(txCtx, event, request, 'applied', null))
                     ? 'applied'
                     : 'duplicate';

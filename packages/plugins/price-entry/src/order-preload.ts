@@ -134,7 +134,9 @@ export async function preloadOrderLookups(
                     },
                 )
                 // NULL validTo (open-ended promo) never matches: such a rule is not applied
-                .andWhere('dr.validFrom <= :now AND dr.validTo >= :now', { now })
+                .andWhere('dr.validFrom <= :now AND dr.validTo >= :now AND dr.frozenAt IS NULL', {
+                    now,
+                })
                 .andWhere('dr.benefitType NOT IN (:...quantityTypes)', {
                     quantityTypes: QUANTITY_BENEFITS,
                 }),

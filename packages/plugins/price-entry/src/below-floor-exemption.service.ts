@@ -23,7 +23,7 @@ export class BelowFloorExemptionService {
             `SELECT gc."counterpartyId", g."sourceApprovalRequestId" AS request
                FROM discount_grant g
                JOIN discount_grant_counterparty gc ON gc."discountGrantId" = g.id
-              WHERE g."allowsBelowFloor" AND g."validTo" >= now() AND gc."counterpartyId" = ANY($1::int[])`,
+              WHERE g."allowsBelowFloor" AND g."validTo" >= now() AND g."frozenAt" IS NULL AND gc."counterpartyId" = ANY($1::int[])`,
             [counterpartyIds],
             KEYSET_CEILING,
         );

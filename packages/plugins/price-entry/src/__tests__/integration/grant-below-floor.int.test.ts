@@ -55,10 +55,10 @@ beforeAll(async () => {
         `CREATE TABLE product_variant_facet_values_facet_value ("productVariantId" int, "facetValueId" int)`,
     );
     await q(
-        `CREATE TABLE discount_rule (id serial PRIMARY KEY, "priceTypeCode" varchar, "facetCode" varchar, "facetValueCode" varchar, percent int, "validFrom" timestamp)`,
+        `CREATE TABLE discount_rule (id serial PRIMARY KEY, "priceTypeCode" varchar, "facetCode" varchar, "facetValueCode" varchar, percent int, "validFrom" timestamp, "frozenAt" timestamp)`,
     );
     await q(
-        `CREATE TABLE discount_grant (id serial PRIMARY KEY, "sourceApprovalRequestId" varchar DEFAULT 'req-1', "discountRuleId" varchar, "validTo" timestamp, "allowsBelowFloor" boolean DEFAULT false)`,
+        `CREATE TABLE discount_grant (id serial PRIMARY KEY, "frozenAt" timestamp, "sourceApprovalRequestId" varchar DEFAULT 'req-1', "discountRuleId" varchar, "validTo" timestamp, "allowsBelowFloor" boolean DEFAULT false)`,
     );
     await q(
         `CREATE TABLE grant_floor_line (id serial PRIMARY KEY, "discountGrantId" int, "variantId" int, "approvedPrice" int)`,

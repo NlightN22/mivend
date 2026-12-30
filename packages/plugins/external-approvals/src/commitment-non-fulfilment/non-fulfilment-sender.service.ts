@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
+import { SpecialTermsFreezeService } from '@mivend/plugin-price-entry';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { ApprovalsClient } from '../approvals.client';
@@ -32,6 +33,7 @@ export class NonFulfilmentSenderService {
         private readonly connection: TransactionalConnection,
         private readonly client: ApprovalsClient,
         private readonly requestContextService: RequestContextService,
+        private readonly freezes: SpecialTermsFreezeService,
     ) {}
 
     async processDue(): Promise<{ claimed: number }> {
@@ -87,17 +89,18 @@ export class NonFulfilmentSenderService {
             ctx,
             nonFulfilmentLockKey(row.documentUuid),
             async txCtx => {
-                await ctxQuery(
+                const updated = await ctxQuery<Array<{ id: number }>>(
                     this.connection,
                     txCtx,
-                    `UPDATE external_commitment_non_fulfilment_request
+                    `WITH u AS (UPDATE external_commitment_non_fulfilment_request
                         SET status = $2, "approvalId" = COALESCE($3, "approvalId"), "httpStatus" = $4,
                             "lastError" = $5, "retryCount" = $6, "nextRetryAt" = $7, "firstFailedAt" = $8,
                             "sentAt" = CASE WHEN $9 THEN now() ELSE "sentAt" END,
                             outcome = CASE WHEN $10::text IS NULL THEN outcome ELSE $10 END,
                             "completedAt" = CASE WHEN $10::text IS NULL THEN "completedAt" ELSE now() END,
                             "updatedAt" = now()
-                      WHERE id = $1 AND status = 'sent'`,
+                      WHERE id = $1 AND status = 'sent' RETURNING id)
+                     SELECT id FROM u`,
                     [
                         row.id,
                         plan.status,
@@ -111,6 +114,15 @@ export class NonFulfilmentSenderService {
                         plan.status === 'completed' ? plan.decision : null,
                     ],
                 );
+                if (updated.length > 0 && plan.status === 'accepted' && plan.approvalId) {
+                    await this.freezes.freeze(txCtx, row.documentUuid);
+                    await ctxQuery(
+                        this.connection,
+                        txCtx,
+                        `UPDATE external_commitment_non_fulfilment_request SET "freezeState" = 'frozen' WHERE id = $1`,
+                        [row.id],
+                    );
+                }
                 if (plan.status === 'failed') {
                     Logger.warn(
                         `Non-fulfilment request of ${row.documentUuid} failed: ${plan.lastError}`,

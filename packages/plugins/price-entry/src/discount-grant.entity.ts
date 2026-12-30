@@ -28,6 +28,9 @@ export class DiscountGrant extends UuidEntity {
     @Column({ type: 'timestamp' })
     validTo!: Date;
 
+    @Column({ type: 'timestamp', nullable: true })
+    frozenAt!: Date | null;
+
     @Column({ type: 'varchar' })
     sourceApprovalRequestId!: string;
 

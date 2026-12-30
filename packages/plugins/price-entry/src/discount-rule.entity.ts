@@ -54,6 +54,10 @@ export class DiscountRule extends VendureEntity {
     @Column({ type: 'timestamp', nullable: true })
     validTo!: Date | null;
 
+    // Suspended while the commitment it was given against is judged unfulfilled; never read by price calculation (#546).
+    @Column({ type: 'timestamp', nullable: true })
+    frozenAt!: Date | null;
+
     @Column({ type: 'float', nullable: true })
     minWeightKg!: number | null;
 

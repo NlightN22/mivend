@@ -32,6 +32,7 @@ class TestGrant {
     @Column({ type: 'varchar' }) discountRuleId!: string;
     @Column({ type: 'varchar' }) scopeType!: string;
     @Column({ type: 'timestamp' }) validTo!: Date;
+    @Column({ type: 'timestamp', nullable: true }) frozenAt!: Date | null;
     @Column({ type: 'varchar', default: 'req' }) sourceApprovalRequestId!: string;
     @Column({ type: 'timestamp', default: () => 'now()' }) createdAt!: Date;
     @ManyToMany(() => TestCounterparty)

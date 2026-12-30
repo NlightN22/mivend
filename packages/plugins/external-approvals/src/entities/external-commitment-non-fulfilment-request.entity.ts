@@ -60,9 +60,13 @@ export class ExternalCommitmentNonFulfilmentRequest extends UuidEntity {
     @Column({ type: 'timestamptz', nullable: true })
     sentAt!: Date | null;
 
-    // The recorded answer of the approval; nothing is applied to the commitment or its discounts.
+    // The recorded answer of the approval.
     @Column({ type: 'varchar', nullable: true })
     outcome!: string | null;
+
+    // What the answer did to the linked special terms: frozen when filed, restored or ended by the result (#546).
+    @Column({ type: 'varchar', nullable: true })
+    freezeState!: 'frozen' | 'restored' | 'ended' | null;
 
     @Column({ type: 'text', nullable: true })
     decisionComment!: string | null;

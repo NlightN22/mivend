@@ -135,7 +135,10 @@ export class DiscountRuleService {
                             '(dr.priceTypeCode = :priceTypeCode OR dr.benefitType IN (:...priced))',
                             { priceTypeCode, priced: PRICE_BENEFITS },
                         )
-                        .andWhere('dr.validFrom <= :now AND dr.validTo >= :now', { now })
+                        .andWhere(
+                            'dr.validFrom <= :now AND dr.validTo >= :now AND dr.frozenAt IS NULL',
+                            { now },
+                        )
                         .andWhere('dr.id > :lastId', { lastId: afterId ?? 0 })
                         .orderBy('dr.id', 'ASC')
                         .take(take)

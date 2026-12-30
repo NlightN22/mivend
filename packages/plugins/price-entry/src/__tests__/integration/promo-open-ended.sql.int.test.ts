@@ -18,6 +18,7 @@ class TestRule {
     @Column({ type: 'varchar' }) erpId!: string;
     @Column({ type: 'timestamp' }) validFrom!: Date;
     @Column({ type: 'timestamp', nullable: true }) validTo!: Date | null;
+    @Column({ type: 'timestamp', nullable: true }) frozenAt!: Date | null;
     @Column({ type: 'int' }) percent!: number;
     @Column({ type: 'varchar', nullable: true }) triggerProductErpId!: string | null;
     @Column({ type: 'double precision', nullable: true }) triggerQuantity!: number | null;

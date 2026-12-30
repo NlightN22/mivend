@@ -33,6 +33,7 @@ export interface ApprovalEvent {
         decisions: ApprovalDecision[];
         reason?: string;
         auto?: boolean;
+        supersededBy?: string;
     };
 }
 

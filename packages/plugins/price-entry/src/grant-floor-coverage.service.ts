@@ -28,7 +28,7 @@ export class GrantFloorCoverageService {
                FROM grant_floor_line l
                JOIN discount_grant g ON g.id = l."discountGrantId"
                JOIN discount_grant_counterparty gc ON gc."discountGrantId" = g.id AND gc."counterpartyId" = $1
-              WHERE g."allowsBelowFloor" AND g."validTo" >= now() AND l."variantId" = ANY($2::int[])
+              WHERE g."allowsBelowFloor" AND g."validTo" >= now() AND g."frozenAt" IS NULL AND l."variantId" = ANY($2::int[])
               GROUP BY l."variantId", g."sourceApprovalRequestId"`,
             [counterpartyId, variantIds.map(Number)],
         );

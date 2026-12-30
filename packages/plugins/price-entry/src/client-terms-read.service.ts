@@ -30,7 +30,7 @@ export interface CustomerTermRow {
 
 export const OWN_COUNTERPARTY = `e."counterpartyIds" IS NOT NULL AND CAST(e."counterpartyIds" AS jsonb) @> jsonb_build_array(CAST($1 AS text))`;
 export const COMMERCIAL_TERMS_KINDS = ['special-terms', 'marketing', 'all'] as const;
-export const SHOWN = `e."publishedToClient" AND e."status" = 'materialized' AND e."benefitType" <> 'markup'`;
+export const SHOWN = `e."publishedToClient" AND e."status" = 'materialized' AND e."benefitType" <> 'markup' AND e."frozenAt" IS NULL`;
 
 // A marketing activity keeps its own published flag; its registry row is never listed as special terms, and an all-customers activity shows only to its own price type (none known: hidden).
 const TERMS_CTE = `terms AS (
@@ -43,7 +43,7 @@ const TERMS_CTE = `terms AS (
     SELECT m."uuid", 'marketing', m."number", m."title", e."percent", m."periodFrom", m."periodTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode", e."grantRequestId", m."mechanics"
       FROM marketing_activity m
       JOIN discount_registry_entry e ON e."id" = m."registryEntryId"
-     WHERE m."publishedToClient" AND e."status" = 'materialized'
+     WHERE m."publishedToClient" AND e."status" = 'materialized' AND e."frozenAt" IS NULL
        AND ((m."scope" = 'all' AND e."priceTypeCode" = $3) OR (${OWN_COUNTERPARTY}))
 )`;
 

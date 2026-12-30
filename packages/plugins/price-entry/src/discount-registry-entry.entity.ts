@@ -127,6 +127,10 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Column({ type: 'timestamp', nullable: true })
     stoppedAt!: Date | null;
 
+    // Suspended while its commitment is judged unfulfilled; validTo stays as approved (#546).
+    @Column({ type: 'timestamp', nullable: true })
+    frozenAt!: Date | null;
+
     @Column({ type: 'varchar', length: 500, nullable: true })
     stopReason!: string | null;
 

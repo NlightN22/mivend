@@ -81,6 +81,7 @@ import { PriceAdjustmentResolver } from './price-adjustment.resolver';
 import { DiscountGrantResolver } from './discount-grant.resolver';
 import { SpecialTermsPriceTypeService } from './special-terms-price-type.service';
 import { DiscountGrantStopService } from './discount-grant-stop.service';
+import { SpecialTermsFreezeService } from './special-terms-freeze.service';
 import { GrantClientNamesResolver, RegistryClientNamesResolver } from './client-names.resolver';
 import { DiscountRegistryResolver } from './discount-registry.resolver';
 import { PriceEntryService } from './price-entry.service';
@@ -193,6 +194,7 @@ import { SPECIAL_TERMS_SIGNED_PAPER_PARTS } from './special-terms-signed-paper/s
         ...marketingBudgetProviders,
         DocumentTemplateService,
         DiscountGrantStopService,
+        SpecialTermsFreezeService,
         PartnerCounterpartyScopeService,
         VariantPriceCheck,
         { provide: LINE_PRICE_CHECK, useExisting: VariantPriceCheck },
@@ -264,6 +266,7 @@ import { SPECIAL_TERMS_SIGNED_PAPER_PARTS } from './special-terms-signed-paper/s
         PriceResolutionService,
         CatalogPricingService,
         DiscountGrantApplyService,
+        SpecialTermsFreezeService,
         DiscountGrantSeedService,
         GrantRequestPort,
         DocumentScopePort,

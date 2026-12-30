@@ -18,6 +18,7 @@ export interface NonFulfilmentFacts {
     partnerName: string;
     periodStart: string;
     periodEnd: string;
+    managerErpId: string | null;
     initiatorErpId: string;
 }
 
@@ -30,6 +31,7 @@ export interface NonFulfilmentBody {
     documentVersion: number;
     documentNumber: string;
     initiator: UserRef;
+    participants?: { manager: UserRef };
     documentUrl: string;
     commitmentNonFulfilment: {
         partnerName: string;
@@ -71,6 +73,7 @@ export function nonFulfilmentState(planned: number, actual: number): NonFulfilme
     return actual > 0 ? 'partial' : 'missed';
 }
 
+// Without the counterparty's manager the initiator is the partner owner and no participant is sent, so Work starts at the sales head.
 // Null when a field the service requires cannot be filled truthfully: the caller logs it and files nothing.
 export function buildNonFulfilmentBody(
     facts: NonFulfilmentFacts,
@@ -92,6 +95,9 @@ export function buildNonFulfilmentBody(
         documentVersion: version,
         documentNumber: number,
         initiator: { system: 'erp', id: facts.initiatorErpId },
+        ...(facts.managerErpId
+            ? { participants: { manager: { system: 'erp' as const, id: facts.managerErpId } } }
+            : {}),
         documentUrl: url,
         commitmentNonFulfilment: {
             partnerName,

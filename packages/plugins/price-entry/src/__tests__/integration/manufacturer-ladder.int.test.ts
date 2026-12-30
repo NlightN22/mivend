@@ -30,6 +30,7 @@ class TestRule {
     @Column({ type: 'int' }) percent!: number;
     @Column({ type: 'timestamp' }) validFrom!: Date;
     @Column({ type: 'timestamp', nullable: true }) validTo!: Date | null;
+    @Column({ type: 'timestamp', nullable: true }) frozenAt!: Date | null;
     @Column({ type: 'float', nullable: true }) minWeightKg!: number | null;
     @Column({ type: 'bigint', nullable: true, transformer: bigintToNumber })
     minAmount!: number | null;

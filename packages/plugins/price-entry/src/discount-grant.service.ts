@@ -87,7 +87,8 @@ export class DiscountGrantService {
                         { counterpartyId },
                     );
                 }),
-            );
+            )
+            .andWhere('grant.frozenAt IS NULL');
 
         if (options.allowedPriceTypeCodes) {
             qb.andWhere(RULE_PRICE_TYPE_ALLOWED_SQL, {

@@ -46,6 +46,7 @@ export { DiscountGrantRequest } from './src/discount-grant-request.entity';
 export { DiscountGrantApplyService } from './src/discount-grant-apply.service';
 export type { GrantDecision, GrantDecisionResult } from './src/discount-grant-apply.service';
 export { SpecialTermsEconomicsService } from './src/special-terms-economics.service';
+export { SpecialTermsFreezeService } from './src/special-terms-freeze.service';
 export { GrantRequestPort } from './src/grant-request.port';
 export { DiscountGrantWorkRequestService } from './src/discount-grant-work-request.service';
 export { DiscountGrantDraftService } from './src/discount-grant-draft.service';

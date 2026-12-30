@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { ctxQueryBounded } from 'shared';
+import { ctxQueryBounded, partnerOwnerSql } from 'shared';
 
 import type { NonFulfilmentFacts } from './non-fulfilment-body';
 
@@ -32,7 +32,9 @@ const SELECT = `SELECT cc.id AS "commitmentId", cc."brandManufacturerId", cc."pr
         cc.target::text AS target, k.consumed::text AS consumed, c.currency, c.id AS "contractId",
         COALESCE(pa.name, NULLIF(p."shortName", ''), p."legalName") AS "partnerName",
         ${DAY('COALESCE(cc."validFrom", c."validFrom")')} AS "periodStart", ${DAY(END)} AS "periodEnd",
-        COALESCE(a."customFieldsErpid", p."managerErpId") AS "initiatorErpId"
+        COALESCE(a."customFieldsErpid", p."managerErpId") AS "managerErpId",
+        COALESCE(a."customFieldsErpid", p."managerErpId", (SELECT o."customFieldsErpid" FROM administrator o
+            WHERE o.id::text = ${partnerOwnerSql('pa.id')}::text AND o."deletedAt" IS NULL)) AS "initiatorErpId"
     FROM contract_commitment cc
     JOIN contract c ON c.id = cc."contractId"
     JOIN counterparty p ON p.id::text = c."counterpartyId"

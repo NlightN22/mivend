@@ -50,6 +50,7 @@ let db: DataSource;
 let planner: NonFulfilmentPlannerService;
 let sender: NonFulfilmentSenderService;
 let results: NonFulfilmentResultHandler;
+const freezes = { freeze: vi.fn(), restore: vi.fn(), end: vi.fn() };
 
 const rows = (): Promise<Array<Record<string, unknown>>> =>
     db.query(`SELECT * FROM external_commitment_non_fulfilment_request ORDER BY id`);
@@ -92,6 +93,11 @@ beforeAll(async () => {
     for (const table of [
         `administrator (id serial primary key, "customFieldsErpid" varchar, "deletedAt" timestamp)`,
         `contract_commitment_cutoff (id serial primary key, "commitmentId" int, month date, "cutoffDate" date, consumed numeric)`,
+        `partner_owner_assignment (id serial primary key, "partnerId" int, "positionId" int, "validFrom" date, "validTo" date)`,
+        `staff_position (id serial primary key, "administratorId" varchar)`,
+        `partner_territory_member (id serial primary key, "partnerId" int, "territoryId" int, kind varchar, "channelId" int, "validFrom" date, "validTo" date)`,
+        `territory (id serial primary key, "headAdministratorId" varchar)`,
+        `territory_assignee (id serial primary key, "territoryId" int, "administratorId" varchar, "validFrom" date, "validTo" date)`,
     ]) {
         await db.query(`CREATE TABLE ${table}`);
     }
@@ -114,8 +120,9 @@ beforeAll(async () => {
         connection,
         { createApproval } as unknown as ApprovalsClient,
         requestContextService,
+        freezes as never,
     );
-    results = new NonFulfilmentResultHandler(connection);
+    results = new NonFulfilmentResultHandler(connection, freezes as never);
 });
 
 afterAll(async () => {
@@ -132,7 +139,7 @@ beforeEach(async () => {
         body: { approvalId: APPROVAL, state: 'in-progress' },
     });
     await db.query(
-        `TRUNCATE external_commitment_non_fulfilment_request, external_approval_result, contract_commitment, contract, partner_counterparty, partner, counterparty, administrator, contract_commitment_cutoff RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_commitment_non_fulfilment_request, external_approval_result, contract_commitment, contract, partner_counterparty, partner, counterparty, administrator, contract_commitment_cutoff, partner_owner_assignment, staff_position RESTART IDENTITY CASCADE`,
     );
     await db.query(`INSERT INTO administrator ("customFieldsErpid") VALUES ('manager-1')`);
     await db.getRepository(Counterparty).save({
@@ -219,6 +226,33 @@ describe('commitment non-fulfilment request', () => {
             initiator: { system: 'erp', id: 'manager-1' },
             commitmentNonFulfilment: { partnerName: 'Partner A' },
         });
+    });
+
+    it('names the counterparty manager as participant and initiator', async () => {
+        await planner.planAll(AFTER_DEADLINE);
+        expect((await rows())[0].requestBody).toMatchObject({
+            initiator: { system: 'erp', id: 'manager-1' },
+            participants: { manager: { system: 'erp', id: 'manager-1' } },
+        });
+    });
+
+    it('files with the partner owner as initiator and no participant when the counterparty has no manager', async () => {
+        await db.query(`UPDATE counterparty SET "assignedManagerId" = NULL, "managerErpId" = NULL`);
+        await db.query(`INSERT INTO administrator ("customFieldsErpid") VALUES ('owner-1')`);
+        await db.query(`INSERT INTO staff_position ("administratorId") VALUES ('2')`);
+        await db.query(
+            `INSERT INTO partner_owner_assignment ("partnerId", "positionId", "validFrom") VALUES (1, 1, '2026-01-01')`,
+        );
+        await planner.planAll(AFTER_DEADLINE);
+        const [row] = await rows();
+        expect(row.requestBody).toMatchObject({ initiator: { system: 'erp', id: 'owner-1' } });
+        expect(row.requestBody).not.toHaveProperty('participants');
+    });
+
+    it('files nothing when neither a manager nor a partner owner exists', async () => {
+        await db.query(`UPDATE counterparty SET "assignedManagerId" = NULL, "managerErpId" = NULL`);
+        await planner.planAll(AFTER_DEADLINE);
+        expect(await rows()).toHaveLength(0);
     });
 
     it('two planners at once leave one row', async () => {

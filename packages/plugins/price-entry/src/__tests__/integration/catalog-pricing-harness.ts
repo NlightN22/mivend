@@ -76,6 +76,7 @@ export class CatalogRule {
     @Column({ type: 'int' }) percent!: number;
     @Column({ type: 'timestamp' }) validFrom!: Date;
     @Column({ type: 'timestamp', nullable: true }) validTo!: Date | null;
+    @Column({ type: 'timestamp', nullable: true }) frozenAt!: Date | null;
     @Column({ type: 'float', nullable: true }) minWeightKg!: number | null;
     @Column({ type: 'bigint', nullable: true }) minAmount!: number | null;
     @Column({ type: 'varchar', nullable: true }) erpId!: string | null;
@@ -165,7 +166,7 @@ export async function createCatalogTables(ds: DataSource): Promise<void> {
 
 // Read by the activity budget rule for portal rules; empty, so no activity has a budget.
 export async function createBudgetTables(ds: DataSource): Promise<void> {
-    await ds.query(`CREATE TABLE discount_registry_entry (id int, "ruleErpId" varchar);
+    await ds.query(`CREATE TABLE discount_registry_entry (id int, "ruleErpId" varchar, "frozenAt" timestamp);
         CREATE TABLE marketing_activity (id int, "registryEntryId" int, budget bigint);
         CREATE VIEW marketing_activity_mechanic AS SELECT id AS "activityId", "registryEntryId", 0 AS position FROM marketing_activity;
         CREATE TABLE marketing_budget_consumption ("activityId" int, "orderId" int, amount bigint, status varchar)`);

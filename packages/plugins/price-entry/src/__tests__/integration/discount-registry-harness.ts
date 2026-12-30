@@ -24,6 +24,7 @@ export class TestRegistryEntry {
     @Column({ type: 'int' }) percent!: number;
     @Column({ type: 'timestamp' }) validFrom!: Date;
     @Column({ type: 'timestamp' }) validTo!: Date;
+    @Column({ type: 'timestamp', nullable: true }) frozenAt!: Date | null;
     @Column({ type: 'varchar', nullable: true }) justification!: string | null;
     @Column({ type: 'simple-json', nullable: true }) counterpartyIds!: string[] | null;
     @Column({ type: 'varchar', nullable: true }) customerNamesForSearch!: string | null;

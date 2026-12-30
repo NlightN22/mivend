@@ -21,6 +21,7 @@ const facts: NonFulfilmentFacts = {
     partnerName: 'Partner 1',
     periodStart: '2026-10-01',
     periodEnd: '2026-12-31',
+    managerErpId: 'mgr-1',
     initiatorErpId: 'mgr-1',
 };
 const build = (over: Partial<NonFulfilmentFacts> = {}, version = 1): NonFulfilmentBody | null =>
@@ -80,6 +81,14 @@ describe('commitment non-fulfilment body', () => {
         const base = { ...options, managerPublicUrl: 'http://manager.example.com' };
         expect(buildNonFulfilmentBody(facts, 1, base)).toBeNull();
         expect(buildNonFulfilmentBody(facts, 1, { sourceId: 'mivend' })).toBeNull();
+    });
+
+    it('names the counterparty manager as the participant and omits it when there is none', () => {
+        expect(build()?.participants).toEqual({ manager: { system: 'erp', id: 'mgr-1' } });
+        const fallback = build({ managerErpId: null, initiatorErpId: 'owner-1' });
+        expect(fallback?.initiator).toEqual({ system: 'erp', id: 'owner-1' });
+        expect(fallback).not.toHaveProperty('participants');
+        expect(approvalBodyViolations(fallback)).toEqual([]);
     });
 
     it('builds its links from the configured public URL, never a fixed host', () => {

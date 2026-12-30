@@ -279,6 +279,7 @@
                         "documentVersion",
                         "documentNumber",
                         "initiator",
+                        "participants",
                         "documentUrl",
                         "commitmentNonFulfilment"
                     ]
