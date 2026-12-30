@@ -2,6 +2,7 @@ import type { RebateDocumentValue } from '@mivend/plugin-rebate';
 import type { Contract, ContractAmendment, ContractCommitment } from '@mivend/plugin-counterparty';
 
 import type { OrganizationSignatory } from '../entities/organization-requisites.entity';
+import { formatDocumentDate, type DocumentLanguage } from './contract-date-format';
 import { headSigner } from './organization-signer';
 import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
@@ -57,8 +58,10 @@ type Values = Record<string, RebateDocumentValue>;
 const clean = (v: string | number | null | undefined): string | null =>
     v === null || v === undefined || v === '' ? null : String(v);
 
-function commonValues(s: ContractFormSource): Values {
+function commonValues(s: ContractFormSource, lang: DocumentLanguage): Values {
     const { contract: c, organization: o, counterparty: p } = s;
+    const date = (v: string | null | undefined): string | null =>
+        formatDocumentDate(clean(v), lang);
     const head = headSigner({
         signatories: o?.signatories ?? null,
         signatoryName: o?.signatoryName ?? null,
@@ -66,7 +69,7 @@ function commonValues(s: ContractFormSource): Values {
     });
     return {
         documentNumber: s.number,
-        issueDate: s.issueDate,
+        issueDate: date(s.issueDate),
         organizationLegalName: clean(o?.legalName),
         organizationTaxId: clean(o?.inn),
         organizationAddress: clean(o?.legalAddress),
@@ -91,9 +94,9 @@ function commonValues(s: ContractFormSource): Values {
         counterpartyBankBik: clean(p.bankBik),
         counterpartyCorrespondentAccount: clean(p.correspondentAccount),
         contractNumber: c.number,
-        contractDate: clean(c.contractDate),
-        validFrom: clean(c.validFrom) ?? clean(c.contractDate),
-        validTo: clean(c.validTo),
+        contractDate: date(c.contractDate),
+        validFrom: date(c.validFrom) ?? date(c.contractDate),
+        validTo: date(c.validTo),
         currency: clean(c.currency),
         priceTypeName: clean(s.priceTypeName),
     };
@@ -104,11 +107,11 @@ const SIGNING_MODE: Record<string, { ru: string; en: string }> = {
     portal: { ru: 'в личном кабинете', en: 'in the client portal' },
 };
 
-function frameworkValues(c: Contract, p: FormParty): Values {
+function frameworkValues(c: Contract, p: FormParty, lang: DocumentLanguage): Values {
     return {
         signerName: clean(c.signerName),
         signerBasis: clean(c.signerBasis),
-        signedOn: clean(c.signedOn),
+        signedOn: formatDocumentDate(clean(c.signedOn), lang),
         templateVersion: clean(c.templateVersion),
         vatRatePercent: clean(c.vatRatePercent),
         deliveryTerms: clean(c.deliveryTerms),
@@ -123,7 +126,7 @@ function frameworkValues(c: Contract, p: FormParty): Values {
 
 const MEASURE: Record<string, string> = { volume: 'volume', amount: 'amount', weight: 'weight' };
 
-function commitmentRows(items: FormCommitment[]): string[][] {
+function commitmentRows(items: FormCommitment[], lang: DocumentLanguage): string[][] {
     return items.map(({ row, scopeName }) => [
         row.number,
         MEASURE[row.kind] ?? row.kind,
@@ -131,37 +134,45 @@ function commitmentRows(items: FormCommitment[]): string[][] {
             ? '-'
             : (scopeName ?? row.brandManufacturerId ?? row.productCategoryId ?? ''),
         row.target,
-        [row.validFrom, row.validTo].filter(Boolean).join(' - ') || '-',
+        [row.validFrom, row.validTo]
+            .map(d => formatDocumentDate(d, lang))
+            .filter(Boolean)
+            .join(' - ') || '-',
     ]);
 }
 
-const show = (v: unknown): string => (v === null || v === undefined ? '-' : String(v));
+const show = (v: unknown, lang: DocumentLanguage): string =>
+    v === null || v === undefined ? '-' : (formatDocumentDate(String(v), lang) ?? '-');
 
-export function changeRows(a: ContractAmendment): string[][] {
+export function changeRows(a: ContractAmendment, lang: DocumentLanguage = 'ru'): string[][] {
     const keys = new Set([...Object.keys(a.beforeValues), ...Object.keys(a.afterValues)]);
     return [...keys]
         .filter(k => JSON.stringify(a.beforeValues[k]) !== JSON.stringify(a.afterValues[k]))
         .sort()
-        .map(k => [k, show(a.beforeValues[k]), show(a.afterValues[k])]);
+        .map(k => [k, show(a.beforeValues[k], lang), show(a.afterValues[k], lang)]);
 }
 
-export function contractFormValues(kind: ContractFormKind, s: ContractFormSource): Values {
-    const values = commonValues(s);
+export function contractFormValues(
+    kind: ContractFormKind,
+    s: ContractFormSource,
+    lang: DocumentLanguage = 'ru',
+): Values {
+    const values = commonValues(s, lang);
     switch (kind) {
         case CONTRACT_FRAMEWORK_KIND:
-            return { ...values, ...frameworkValues(s.contract, s.counterparty) };
+            return { ...values, ...frameworkValues(s.contract, s.counterparty, lang) };
         case CONTRACT_DEFERRED_PAYMENT_KIND:
             return { ...values, paymentDelayDays: clean(s.contract.paymentDelayDays) };
         case CONTRACT_COMMITMENT_ANNEX_KIND:
-            return { ...values, commitmentRows: { rows: commitmentRows(s.commitments) } };
+            return { ...values, commitmentRows: { rows: commitmentRows(s.commitments, lang) } };
         case CONTRACT_SUPPLEMENTARY_KIND: {
             const a = s.amendment;
             return {
                 ...values,
                 amendmentNumber: clean(a?.number),
-                effectiveFrom: clean(a?.effectiveFrom),
+                effectiveFrom: formatDocumentDate(clean(a?.effectiveFrom), lang),
                 reason: clean(a?.reason),
-                changeRows: { rows: a ? changeRows(a) : [] },
+                changeRows: { rows: a ? changeRows(a, lang) : [] },
             };
         }
     }

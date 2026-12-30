@@ -75,9 +75,23 @@ describe('contract form values', () => {
                 CONTRACT_FRAMEWORK_KIND,
                 source({ contract: { ...contract, ...over } as Contract }),
             ).validFrom;
-        expect(values({ validFrom: '2026-02-01' })).toBe('2026-02-01');
-        expect(values({ validFrom: null })).toBe('2026-01-10');
+        expect(values({ validFrom: '2026-02-01' })).toBe('01.02.2026');
+        expect(values({ validFrom: null })).toBe('10.01.2026');
         expect(values({ validFrom: '', contractDate: null })).toBeNull();
+    });
+
+    it('prints dates as DD.MM.YYYY in the Russian body and keeps ISO in English', () => {
+        const ru = contractFormValues(CONTRACT_FRAMEWORK_KIND, source());
+        expect(ru).toMatchObject({
+            issueDate: '30.12.2026',
+            contractDate: '10.01.2026',
+            validTo: '31.12.2026',
+            signedOn: '09.01.2026',
+        });
+        const en = contractFormValues(CONTRACT_FRAMEWORK_KIND, source(), 'en');
+        expect(en).toMatchObject({ issueDate: '2026-12-30', validTo: '2026-12-31' });
+        const sup = contractFormValues(CONTRACT_SUPPLEMENTARY_KIND, source({ amendment }));
+        expect(sup.effectiveFrom).toBe('01.03.2026');
     });
 
     it('prints a dash for the notice days when the contract does not renew', () => {
@@ -205,8 +219,8 @@ describe('contract form values', () => {
         );
         expect(values.commitmentRows).toEqual({
             rows: [
-                ['C-1', 'amount', 'Brand One', '1000.00', '2026-01-01'],
-                ['C-2', 'amount', '-', '1000.00', '2026-01-01'],
+                ['C-1', 'amount', 'Brand One', '1000.00', '01.01.2026'],
+                ['C-2', 'amount', '-', '1000.00', '01.01.2026'],
             ],
         });
     });
