@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #539: the outbox of the approval request filed for an unfulfilled commitment; additive.
-export class CommitmentNonFulfilmentRequest1791872000000 implements MigrationInterface {
-    name = 'CommitmentNonFulfilmentRequest1791872000000';
+export class CommitmentNonFulfilmentRequest1791873000000 implements MigrationInterface {
+    name = 'CommitmentNonFulfilmentRequest1791873000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
