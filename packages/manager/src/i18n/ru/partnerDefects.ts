@@ -71,6 +71,8 @@ export default {
         empty: 'В вашей области нет разрывов сроков оплаты.',
         noManager: 'Нет менеджера',
         export: 'Выгрузить CSV',
+        exportTruncated:
+            'В файл попали только первые строки: разрывов больше, чем помещается в один файл. Сузьте фильтр и выгрузите снова.',
         exportFile: 'razryvy-srokov-oplaty.csv',
         gap: {
             'days-empty': 'Договор без дней',

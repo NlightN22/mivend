@@ -71,6 +71,8 @@ export default {
         empty: 'No payment term gaps in your scope.',
         noManager: 'No manager',
         export: 'Export CSV',
+        exportTruncated:
+            'The file holds only the first rows: there are more gaps than one file takes. Narrow the filter and export again.',
         exportFile: 'payment-term-gaps.csv',
         gap: {
             'days-empty': 'Contract without days',

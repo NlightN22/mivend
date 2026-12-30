@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton } from '@mivend/ui-kit';
+import { MvButton, MvNotice } from '@mivend/ui-kit';
 import { withEntityOptions } from '../../api/entityFilters';
 import {
     creditTermGapKey,
@@ -21,6 +21,7 @@ const list = usePagedWorklist(fetchCreditTermGaps, 'the payment term gaps', {
     columns: baseColumns,
     urlPrefix: 'ct',
 });
+const exportTruncated = ref(false);
 const days = (value: number | null): string | number => value ?? '—';
 
 const rows = computed(() =>
@@ -40,9 +41,10 @@ const rows = computed(() =>
 );
 
 async function exportCsv(): Promise<void> {
-    const { items } = await fetchAllCreditTermGaps(
+    const { items, truncated } = await fetchAllCreditTermGaps(
         worklistFilter(list.conditions.value, baseColumns),
     );
+    exportTruncated.value = truncated;
     downloadCsv(
         t('partners.defects.creditTerms.exportFile'),
         [
@@ -72,26 +74,31 @@ async function exportCsv(): Promise<void> {
 </script>
 
 <template>
-    <DefectWorklistTable
-        :list="list"
-        :columns="columns"
-        :rows="rows"
-        link-field="partner"
-        :storage-key="`partner-credit-term-gaps-v1:${props.administratorId}`"
-        :empty-text="t('partners.defects.creditTerms.empty')"
-        :no-match-text="t('partners.defects.noMatch')"
-        :failed-title="t('partners.defects.loadFailedTitle')"
-        :failed-message="t('partners.defects.loadFailedMessage')"
-    >
-        <template #toolbar-end>
-            <MvButton
-                size="sm"
-                variant="secondary"
-                data-testid="credit-term-gaps-export"
-                @click="exportCsv"
-            >
-                {{ t('partners.defects.creditTerms.export') }}
-            </MvButton>
-        </template>
-    </DefectWorklistTable>
+    <div>
+        <MvNotice v-if="exportTruncated" variant="warning" data-testid="credit-term-gaps-truncated">
+            {{ t('partners.defects.creditTerms.exportTruncated') }}
+        </MvNotice>
+        <DefectWorklistTable
+            :list="list"
+            :columns="columns"
+            :rows="rows"
+            link-field="partner"
+            :storage-key="`partner-credit-term-gaps-v1:${props.administratorId}`"
+            :empty-text="t('partners.defects.creditTerms.empty')"
+            :no-match-text="t('partners.defects.noMatch')"
+            :failed-title="t('partners.defects.loadFailedTitle')"
+            :failed-message="t('partners.defects.loadFailedMessage')"
+        >
+            <template #toolbar-end>
+                <MvButton
+                    size="sm"
+                    variant="secondary"
+                    data-testid="credit-term-gaps-export"
+                    @click="exportCsv"
+                >
+                    {{ t('partners.defects.creditTerms.export') }}
+                </MvButton>
+            </template>
+        </DefectWorklistTable>
+    </div>
 </template>
