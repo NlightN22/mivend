@@ -16,7 +16,7 @@ const guardFor = (): void => {
                 : h.connection.getRepository(ctx as never, entity as never),
     };
     const sites = new PartnerSiteService(h.connection, {
-        findOneVisible: async () => ({}),
+        findOneVisible: async () => null,
     } as never);
     const byName: Record<string, unknown> = {
         TransactionalConnection: connection,
