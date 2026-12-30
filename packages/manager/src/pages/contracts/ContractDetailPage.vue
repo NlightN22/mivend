@@ -19,6 +19,8 @@ import ContractFormModal from '../../components/contracts/ContractFormModal.vue'
 import ContractHeader from '../../components/contracts/ContractHeader.vue';
 import ContractRenewModal from '../../components/contracts/ContractRenewModal.vue';
 import { formatDay } from '../../components/contracts/contractFormat';
+import ContractLegalModal from '../../components/contracts/ContractLegalModal.vue';
+import ContractLegalPanel from '../../components/contracts/ContractLegalPanel.vue';
 import ContractLimitRequestsPanel from '../../components/contracts/limit/ContractLimitRequestsPanel.vue';
 import ContractTermsPanel from '../../components/contracts/ContractTermsPanel.vue';
 import EntityChangeJournalTable from '../../components/change-journal/EntityChangeJournalTable.vue';
@@ -42,7 +44,7 @@ const limitRequests = useContractLimitRequests(id, () => canManage.value);
 const lookups = useContractLookups();
 const brandName = useContractBrandName(() => card.contract.value?.brandManufacturerId ?? null);
 
-const dialog = ref<'edit' | 'renew' | null>(null);
+const dialog = ref<'edit' | 'renew' | 'legal' | null>(null);
 const siblings = ref<ContractView[]>([]);
 const managers = ref<ManagerOption[]>([]);
 const notice = ref('');
@@ -100,6 +102,11 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :lookups="lookups"
                 :brand-name="brandName"
             />
+            <ContractLegalPanel
+                :contract="card.contract.value"
+                :can-manage="canManage"
+                @edit="dialog = 'legal'"
+            />
             <ContractLimitRequestsPanel v-if="canManage" :state="limitRequests" />
             <ContractCommitmentsPanel
                 :contract="card.contract.value"
@@ -127,6 +134,12 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :siblings="siblings"
                 :settings="card.settings.value"
                 :lookups="lookups"
+                @close="dialog = null"
+                @saved="changed($event)"
+            />
+            <ContractLegalModal
+                v-if="dialog === 'legal'"
+                :contract="card.contract.value"
                 @close="dialog = null"
                 @saved="changed($event)"
             />

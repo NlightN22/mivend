@@ -28,6 +28,17 @@ fragment ContractFields on Contract {
     isCustomerContract
     autoRenewal
     renewalNoticeDays
+    signerName
+    signerBasis
+    signingChannel
+    signedOn
+    templateVersion
+    terminationReason
+    terminatedOn
+    vatRatePercent
+    deliveryTerms
+    noticeEmail
+    noticeEdoId
 }
 
 query CounterpartyContractTerms($counterpartyId: ID!) {

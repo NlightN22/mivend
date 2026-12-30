@@ -1,6 +1,8 @@
+import legal from './contractLegal';
 import limit from './contractLimit';
 
 export default {
+    legal,
     limit,
     title: 'Contract {number}',
     untitled: 'Untitled contract',

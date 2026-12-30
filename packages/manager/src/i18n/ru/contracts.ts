@@ -1,7 +1,9 @@
 import type en from '../en/contracts';
+import legal from './contractLegal';
 import limit from './contractLimit';
 
 const contracts: typeof en = {
+    legal,
     limit,
     title: 'Договор {number}',
     untitled: 'Договор без названия',
