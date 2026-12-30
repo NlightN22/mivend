@@ -23,6 +23,11 @@ export const contractDocumentSchema: DocumentNode = gql`
 
     extend type Mutation {
         "Prints a contract form (contract-framework, contract-deferred-payment, contract-commitment-annex, contract-supplementary-agreement) from the approved template and keeps the PDF; refusals carry TEMPLATE_* codes or a plain reason."
-        printContractDocument(contractId: ID!, kind: String!, amendmentId: ID): ContractDocument!
+        printContractDocument(
+            contractId: ID!
+            kind: String!
+            amendmentId: ID
+            language: String
+        ): ContractDocument!
     }
 `;

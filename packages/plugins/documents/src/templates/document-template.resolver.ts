@@ -6,11 +6,17 @@ import type { DocumentTemplate } from '../entities/document-template.entity';
 import { DocumentTemplateService, type UploadedTemplateFile } from './document-template.service';
 import { MAX_TEMPLATE_BYTES } from './template-engine';
 import { findTemplateKind } from './template-kinds';
+import { parseTemplateLanguage } from './template-language';
 
-function view(kind: string, row: DocumentTemplate | null): Record<string, unknown> {
+function view(
+    kind: string,
+    language: string,
+    row: DocumentTemplate | null,
+): Record<string, unknown> {
     const definition = findTemplateKind(kind)!;
     return {
         kind,
+        language: row?.language ?? language,
         label: definition.label,
         uploaded: row !== null,
         approved: row?.approved ?? false,
@@ -32,34 +38,43 @@ export class DocumentTemplateAdminResolver {
     @Query()
     @Allow(CustomPermission.ReadDocumentTemplate.Permission)
     async documentTemplates(@Ctx() ctx: RequestContext): Promise<Array<Record<string, unknown>>> {
-        return (await this.templates.list(ctx)).map(e => view(e.kind, e.row));
+        return (await this.templates.list(ctx)).map(e => view(e.kind, e.language, e.row));
     }
 
     @Query()
     @Allow(CustomPermission.ReadDocumentTemplate.Permission)
     async documentTemplateBody(
         @Ctx() ctx: RequestContext,
-        @Args() args: { kind: string },
+        @Args() args: { kind: string; language?: string | null },
     ): Promise<Record<string, unknown>> {
-        const { row, html } = await this.templates.body(ctx, args.kind);
-        return { kind: row.kind, html, bodySha256: row.bodySha256 };
+        const { row, html } = await this.templates.body(
+            ctx,
+            args.kind,
+            parseTemplateLanguage(args.language),
+        );
+        return { kind: row.kind, language: row.language, html, bodySha256: row.bodySha256 };
     }
 
     @Mutation()
     @Allow(CustomPermission.ManageDocumentTemplates.Permission)
     async uploadDocumentTemplate(
         @Ctx() ctx: RequestContext,
-        @Args() args: { kind: string; file: Promise<UploadedTemplateFile> },
+        @Args()
+        args: { kind: string; file: Promise<UploadedTemplateFile>; language?: string | null },
     ): Promise<Record<string, unknown>> {
-        return view(args.kind, await this.templates.upload(ctx, args.kind, args.file));
+        const language = parseTemplateLanguage(args.language);
+        const row = await this.templates.upload(ctx, args.kind, args.file, language);
+        return view(args.kind, language, row);
     }
 
     @Mutation()
     @Allow(CustomPermission.ApproveDocumentTemplate.Permission)
     async approveDocumentTemplate(
         @Ctx() ctx: RequestContext,
-        @Args() args: { kind: string; bodySha256: string },
+        @Args() args: { kind: string; bodySha256: string; language?: string | null },
     ): Promise<Record<string, unknown>> {
-        return view(args.kind, await this.templates.approve(ctx, args.kind, args.bodySha256));
+        const language = parseTemplateLanguage(args.language);
+        const row = await this.templates.approve(ctx, args.kind, args.bodySha256, language);
+        return view(args.kind, language, row);
     }
 }

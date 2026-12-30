@@ -11,6 +11,11 @@ import {
     DOCUMENT_TEMPLATE_KEY_PREFIX,
     DocumentTemplateStorageService,
 } from './document-template-storage.service';
+import {
+    FALLBACK_TEMPLATE_LANGUAGE,
+    TEMPLATE_LANGUAGES,
+    type TemplateLanguage,
+} from './template-language';
 import { findTemplateKind, TEMPLATE_KINDS } from './template-kinds';
 
 export interface UploadedTemplateFile {
@@ -48,27 +53,50 @@ export class DocumentTemplateService {
 
     async list(
         ctx: RequestContext,
-    ): Promise<Array<{ kind: string; row: DocumentTemplate | null }>> {
-        const rows = await this.connection.getRepository(ctx, DocumentTemplate).find({ take: 100 });
-        return TEMPLATE_KINDS.map(k => ({
-            kind: k.kind,
-            row: rows.find(r => r.kind === k.kind) ?? null,
-        }));
+    ): Promise<Array<{ kind: string; language: TemplateLanguage; row: DocumentTemplate | null }>> {
+        const rows = await this.connection.getRepository(ctx, DocumentTemplate).find({ take: 200 });
+        return TEMPLATE_KINDS.flatMap(k =>
+            TEMPLATE_LANGUAGES.map(language => ({
+                kind: k.kind,
+                language,
+                row: rows.find(r => r.kind === k.kind && r.language === language) ?? null,
+            })),
+        );
     }
 
     async body(
         ctx: RequestContext,
         kind: string,
+        language: TemplateLanguage = FALLBACK_TEMPLATE_LANGUAGE,
     ): Promise<{ row: DocumentTemplate; html: string }> {
         this.assertKind(kind);
-        const row = await this.find(ctx, kind);
+        const row = await this.find(ctx, kind, language);
         if (!row) throw new TemplateError('notFound', [kind]);
         return { row, html: await this.readHtml(row) };
     }
 
+    // The language of the body a print will use: the requested one when approved, else the Russian fallback.
+    async printLanguage(
+        ctx: RequestContext,
+        kind: string,
+        requested: TemplateLanguage,
+    ): Promise<TemplateLanguage> {
+        this.assertKind(kind);
+        if (requested !== FALLBACK_TEMPLATE_LANGUAGE) {
+            const row = await this.find(ctx, kind, requested);
+            if (row?.approved) return requested;
+        }
+        return FALLBACK_TEMPLATE_LANGUAGE;
+    }
+
     // The one door for printing: only an approved body is returned.
-    async approvedBody(ctx: RequestContext, kind: string): Promise<string> {
-        const { row, html } = await this.body(ctx, kind);
+    async approvedBody(
+        ctx: RequestContext,
+        kind: string,
+        requested: TemplateLanguage = FALLBACK_TEMPLATE_LANGUAGE,
+    ): Promise<string> {
+        const language = await this.printLanguage(ctx, kind, requested);
+        const { row, html } = await this.body(ctx, kind, language);
         if (!row.approved) throw new TemplateError('notApproved', [kind]);
         return html;
     }
@@ -78,6 +106,7 @@ export class DocumentTemplateService {
         ctx: RequestContext,
         kind: string,
         file: Promise<UploadedTemplateFile>,
+        language: TemplateLanguage = FALLBACK_TEMPLATE_LANGUAGE,
     ): Promise<DocumentTemplate> {
         this.assertKind(kind);
         const upload = await file;
@@ -92,10 +121,10 @@ export class DocumentTemplateService {
             result = await withAggregateLock(
                 this.connection,
                 ctx,
-                `document-template:${kind}`,
+                `document-template:${kind}:${language}`,
                 async tx => {
                     const repo = this.connection.getRepository(tx, DocumentTemplate);
-                    const current = await repo.findOne({ where: { kind } });
+                    const current = await repo.findOne({ where: { kind, language } });
                     const previousKey = current?.fileKey ?? null;
                     const fields = {
                         fileKey,
@@ -108,7 +137,9 @@ export class DocumentTemplateService {
                         uploadedAt: new Date(),
                     };
                     const saved = await repo.save(
-                        current ? Object.assign(current, fields) : repo.create({ kind, ...fields }),
+                        current
+                            ? Object.assign(current, fields)
+                            : repo.create({ kind, language, ...fields }),
                     );
                     return {
                         saved,
@@ -129,25 +160,37 @@ export class DocumentTemplateService {
         ctx: RequestContext,
         kind: string,
         bodySha256: string,
+        language: TemplateLanguage = FALLBACK_TEMPLATE_LANGUAGE,
     ): Promise<DocumentTemplate> {
         this.assertKind(kind);
         if (!bodySha256) throw new TemplateError('hashRequired');
         const approverName = await administratorName(this.connection, ctx);
-        return withAggregateLock(this.connection, ctx, `document-template:${kind}`, async tx => {
-            const repo = this.connection.getRepository(tx, DocumentTemplate);
-            const row = await repo.findOne({ where: { kind } });
-            if (!row) throw new TemplateError('notFound', [kind]);
-            if (bodySha256 !== row.bodySha256) throw new TemplateError('changed', [kind]);
-            if (row.approved) return row;
-            row.approved = true;
-            row.approvedByName = approverName;
-            row.approvedAt = new Date();
-            return repo.save(row);
-        });
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            `document-template:${kind}:${language}`,
+            async tx => {
+                const repo = this.connection.getRepository(tx, DocumentTemplate);
+                const row = await repo.findOne({ where: { kind, language } });
+                if (!row) throw new TemplateError('notFound', [kind]);
+                if (bodySha256 !== row.bodySha256) throw new TemplateError('changed', [kind]);
+                if (row.approved) return row;
+                row.approved = true;
+                row.approvedByName = approverName;
+                row.approvedAt = new Date();
+                return repo.save(row);
+            },
+        );
     }
 
-    private find(ctx: RequestContext, kind: string): Promise<DocumentTemplate | null> {
-        return this.connection.getRepository(ctx, DocumentTemplate).findOne({ where: { kind } });
+    private find(
+        ctx: RequestContext,
+        kind: string,
+        language: TemplateLanguage,
+    ): Promise<DocumentTemplate | null> {
+        return this.connection
+            .getRepository(ctx, DocumentTemplate)
+            .findOne({ where: { kind, language } });
     }
 
     private async readHtml(row: DocumentTemplate): Promise<string> {

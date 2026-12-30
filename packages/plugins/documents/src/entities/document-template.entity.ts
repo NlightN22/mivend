@@ -2,9 +2,9 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
-// One active template body per kind; a new body replaces the file and resets the approval.
+// One active template body per kind and language; a new body replaces the file and resets the approval.
 @Entity('document_template')
-@Index('IDX_document_template_kind', ['kind'], { unique: true })
+@Index('IDX_document_template_kind_language', ['kind', 'language'], { unique: true })
 export class DocumentTemplate extends UuidEntity {
     constructor(input?: DeepPartial<DocumentTemplate>) {
         super(input);
@@ -12,6 +12,9 @@ export class DocumentTemplate extends UuidEntity {
 
     @Column({ type: 'varchar' })
     kind!: string;
+
+    @Column({ type: 'varchar', length: 8, default: 'ru' })
+    language!: string;
 
     // Key of the body in the private files bucket.
     @Column({ type: 'varchar' })

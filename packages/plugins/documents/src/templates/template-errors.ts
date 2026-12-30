@@ -3,6 +3,7 @@ import { I18nError } from '@vendure/core';
 // Stable codes; the manager translates them, the English text is the fallback.
 export const TEMPLATE_ERRORS = {
     unknownKind: ['TEMPLATE_UNKNOWN_KIND', 'Unknown template kind'],
+    unknownLanguage: ['TEMPLATE_UNKNOWN_LANGUAGE', 'Unknown template language'],
     notReceived: ['TEMPLATE_NOT_RECEIVED', 'No file received'],
     empty: ['TEMPLATE_EMPTY', 'The template body is empty'],
     tooLarge: ['TEMPLATE_TOO_LARGE', 'The template body is too large'],

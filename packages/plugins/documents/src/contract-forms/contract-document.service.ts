@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { administratorName, findBounded, OBJECT_STORE, type ObjectStore } from 'shared';
 
 import { DocumentTemplatePdfService } from '../templates/document-template-pdf.service';
+import type { TemplateLanguage } from '../templates/template-language';
 import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
@@ -50,6 +51,7 @@ export class ContractDocumentService {
         contractId: string,
         kind: string,
         amendmentId: string | null,
+        requestedLanguage: TemplateLanguage = 'ru',
     ): Promise<ContractDocument> {
         if (!isContractFormKind(kind)) throw new ContractFormError('unknownKind');
         const contract = await this.edits.findVisible(ctx, contractId);
@@ -72,18 +74,23 @@ export class ContractDocumentService {
         if (amendment && changeRows(amendment).length === 0) {
             throw new ContractFormError('noChange');
         }
+        const language = await this.renderer.printLanguage(ctx, kind, requestedLanguage);
         const number = await this.numbering.next(ctx, 'contract-document');
-        const values = contractFormValues(kind, {
-            contract,
-            counterparty: await loadCounterparty(this.connection, ctx, contract),
-            organization: await loadOrganization(this.connection, ctx, contract),
-            commitments,
-            amendment,
-            priceTypeName: await loadPriceTypeName(this.connection, ctx, contract),
-            number,
-            issueDate: new Date().toISOString().slice(0, 10),
-        });
-        const pdf = await this.renderer.renderPdf(ctx, kind, values);
+        const values = contractFormValues(
+            kind,
+            {
+                contract,
+                counterparty: await loadCounterparty(this.connection, ctx, contract),
+                organization: await loadOrganization(this.connection, ctx, contract),
+                commitments,
+                amendment,
+                priceTypeName: await loadPriceTypeName(this.connection, ctx, contract),
+                number,
+                issueDate: new Date().toISOString().slice(0, 10),
+            },
+            language,
+        );
+        const pdf = await this.renderer.renderPdf(ctx, kind, values, language);
         return this.keep(
             ctx,
             {
