@@ -52,6 +52,17 @@ customer) or `customer-signed`. Marketing filings carry no level and no caps, ev
   `COMMITMENT_LEVEL_NONE_WITH_LINK`, `COMMITMENT_LEVEL_SIGNED_NEEDS_LINK`, translated by the client.
 - Not built: fractional caps.
 
+## Funding shares (#529)
+
+- A special terms request and a marketing activity (both are a discount grant request) carry two information fields,
+  `fundingOwnPercent` and `fundingSupplierPercent` (0..100, at most two decimals, `numeric(5,2)`, nullable). Two stated
+  shares make 100 (`FUNDING_INVALID`, the rebate rule `fundingIssues` reused). One share alone is allowed; none is null.
+- They are stored on the request (and its draft) and copied to the registry row, shown on the card and in the approver's
+  text. They change no price, no budget and no accrual; booking a supplier's share stays unbuilt (ADR-010).
+- The pinned approvals contract has no funding field in `discountGrant.facts`, so the approver reads them in the first
+  lines of `justification` (a bilingual note), not in `approverFacts`.
+- The form shows them next to the below-the-floor attribute, as the rebate form does; absent shares stay null.
+
 ## Grant below the floor
 
 - A grant may ask for a price below the floor for one product group or facet value and 1 to 200 named customers, one floor approval for the whole document

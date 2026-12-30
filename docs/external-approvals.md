@@ -556,6 +556,10 @@ grant (the request number, `scopeType` `customer`) and marks the registry entry 
 mark the entry with that status. Because the approval can finish after `validTo`, an approved result whose `validTo` already passed creates no grant: the request
 and the entry become `expired` with the reason stored.
 
+### Funding shares on a grant (#529)
+
+`discountGrant.facts` of the pinned contract has no funding field, so a request that states `fundingOwnPercent` and/or `fundingSupplierPercent` gets a bilingual funding line at the start of `justification` (after the benefit note). Absent shares add nothing. They are information only and the route never reads them.
+
 ### Below the floor price (#487)
 
 A grant may ask to sell under the purchase floor (`allowsBelowFloor`): only for a named list of 1 to 200 counterparties (the most one Work approval lists) and one value of a product group (a company-wide
