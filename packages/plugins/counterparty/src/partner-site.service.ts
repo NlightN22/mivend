@@ -77,6 +77,25 @@ export class PartnerSiteService {
         return all.find(s => String(s.point.id) === String(tradingPointId)) ?? null;
     }
 
+    // Membership only, no staff visibility filter: for the integrity guard of an order, whoever runs the transition.
+    async isSiteOfPartner(
+        ctx: RequestContext,
+        counterpartyId: string | number,
+        tradingPointId: string | number,
+    ): Promise<boolean> {
+        const rows = await ctxQuery<Array<{ id: number }>>(
+            this.connection,
+            ctx,
+            `SELECT tp.id FROM trading_point tp
+              WHERE tp.id::text = $2::text AND tp."isActive" AND tp.address <> ''
+                AND tp."customerStatus" = 'active'
+                AND (tp."counterpartyId"::text = $1::text
+                     OR tp.id IN (${PARTNER_SITE_IDS_SQL('$1')}))`,
+            [String(counterpartyId), String(tradingPointId)],
+        );
+        return rows.length > 0;
+    }
+
     private async owners(ctx: RequestContext, ids: string[]): Promise<Map<string, string>> {
         if (ids.length === 0) return new Map();
         const rows = await ctxQuery<Array<{ id: string; name: string | null }>>(

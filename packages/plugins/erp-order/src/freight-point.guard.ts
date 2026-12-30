@@ -49,7 +49,7 @@ export const freightPointGuard: OrderProcess<OrderState> = {
         if (!counterparty) return FOREIGN_POINT_MESSAGE;
         if (String(counterparty.id) === String(point.counterpartyId)) return;
         // ADR-001 (#519): any site of the order's partner is allowed, another partner's is not.
-        if (!(await partnerSites.find(ctx, counterparty.id, point.id)))
+        if (!(await partnerSites.isSiteOfPartner(ctx, counterparty.id, point.id)))
             return FOREIGN_POINT_MESSAGE;
     },
 };

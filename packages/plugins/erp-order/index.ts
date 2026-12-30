@@ -78,3 +78,4 @@ export type {
     ProductPurchases,
     PurchasePeriod,
 } from './src/erp-documents/client-product-purchases.service';
+export { freightPointGuard, FOREIGN_POINT_MESSAGE } from './src/freight-point.guard';
