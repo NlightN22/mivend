@@ -412,6 +412,22 @@ remaining block, write-off by brand turnover, the printable form and the require
   change journal. A created contract starts without renewal. Shown on the manager contract card and edited in the contract dialog.
 - Still missing: blanks, e-signature. The flag itself renews nothing. Reminders: "Term tasks" below.
 
+## Contract blank model (#497 item 4, owner decisions 2026-12-30)
+
+- **One framework supply contract** with fixed text, signed once. Order channels (site, manager, operator, phone, visit) are
+  listed in it; an order is accepted when we confirm it (proforma invoice or order confirmation), with no separate paper
+  per order. The price is the price list and price type in force at confirmation. The default payment is prepayment.
+- **Every other term** (deferred payment, commitments, rebates, special terms) is a separate optional annex, signed, never
+  enumerated in the contract text (one general clause only). The credit limit is set by the supplier and changed by notice
+  through an approval; it is not written as an amount in an annex. The contract has no penalty for a commitment shortfall
+  (the approval decides). Periods are fixed (delivery, payment, claims, order confirmation, term).
+- **Auto-renewal stays**, so the platform must really renew (today the flag is only stored and the closer ignores renewing
+  contracts). The blank text itself is drafted outside the repo and reviewed by the owner; no party names in the repo.
+- **Work list**: (1) data gaps: signer and authority basis, signing channel (paper or portal) and date, template version,
+  termination reason and date, VAT rate, delivery terms, notice e-mail or EDO id; (2) real renewal; (3) annex print forms as
+  separate numbered documents (`docs/identifiers.md`), ru and en; (4) the signed scan of the main contract is required by
+  default (a contract without one is flagged on the manager card and never blocks orders; owner confirmation pending).
+
 ## Closing an ended contract (#497)
 
 - **Finished** is the local column `finishedOn` (the term's end date). It is not `isActive = false`: that is sent to the ERP
