@@ -55,6 +55,8 @@ import {
     createContractCloserTask,
     type CounterpartyPluginOptions,
 } from './contract-closer.scheduled-task';
+import { ContractAutoRenewService } from './contract-auto-renew.service';
+import { createContractAutoRenewTask } from './contract-auto-renew.scheduled-task';
 import { ContractCloserService } from './contract-closer.service';
 import { ContractDependentRegistry } from './contract-dependent.registry';
 import { ContractEditResolver } from './contract-edit.resolver';
@@ -371,6 +373,7 @@ const adminResolvers = [
         ContractMovementsPort,
         ContractDependentRegistry,
         ContractCloserService,
+        ContractAutoRenewService,
         { provide: OBJECT_STORE, useFactory: () => createObjectStore() },
         ContractFileStorageService,
         SignedDocumentService,
@@ -433,6 +436,7 @@ const adminResolvers = [
     configuration: (config: RuntimeVendureConfig) => {
         config.schedulerOptions.tasks = [
             ...(config.schedulerOptions.tasks ?? []),
+            createContractAutoRenewTask(CounterpartyPlugin.options),
             createContractCloserTask(CounterpartyPlugin.options),
         ];
         const subscribers = config.dbConnectionOptions.subscribers;

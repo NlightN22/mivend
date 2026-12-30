@@ -410,7 +410,23 @@ remaining block, write-off by brand turnover, the printable form and the require
 - Edited through `updateContract` (`autoRenewal`, `renewalNoticeDays`), so it keeps the `ManageContracts` right, the
   write scope, the `contract:<id>` lock, the version bump, the `terms-change` amendment with its required reason and the
   change journal. A created contract starts without renewal. Shown on the manager contract card and edited in the contract dialog.
-- Still missing: blanks, e-signature. The flag itself renews nothing. Reminders: "Term tasks" below.
+- Still missing: blanks, e-signature. Reminders: "Term tasks" below. Renewal itself: "Automatic renewal" below.
+
+## Automatic renewal (#497, slice S2)
+
+- **What happens**: the central-only task `contract-auto-renew` (daily 04:30, before the closer) extends `validTo` by one
+  term of 12 months for a contract that is active, not finished, with `autoRenewal` on and `renewalNoticeDays` set, whose last
+  refusal day (`validTo` minus `renewalNoticeDays`) is over and whose term has not ended. The new term starts the day after
+  the old end (a term ending 2026-12-31 now ends 2027-12-31). The rule is `isDueForAutoRenewal`.
+- **Trace**: under `contract:<id>` it bumps the version (the ERP contract update follows as for any edit), writes one
+  `extension` amendment (reason "Automatic renewal: the refusal notice date passed", no actor) and the change journal keeps
+  the old and new `validTo`. A second pass changes nothing: the new end puts the next refusal day a year ahead.
+- **Refusal** is switching `autoRenewal` off through `updateContract` before the last refusal day; after it, the same
+  switch stops the renewal after the new term. The expiry reminder (Term tasks) names that day.
+- **Held, never renewed**: a contract of a blocked counterparty or of a counterparty whose open partner is not active is
+  counted as `held` and left alone; a renewing contract whose term already ended is left to staff (it stays in the
+  expiring worklist); one longer than the maximum term of one term fails and is logged.
+
 
 ## Contract blank model (#497 item 4, owner decisions 2026-12-30)
 

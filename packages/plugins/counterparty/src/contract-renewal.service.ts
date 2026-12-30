@@ -54,26 +54,48 @@ export class ContractRenewalService {
                     RENEWAL_REFUSAL_MESSAGES.already_renewed,
                 );
             }
-            const term = renewalTerm(
-                contract.validTo,
-                request,
-                await this.settings.maxTermMonths(tx),
-            );
-            const previous = contract.validTo;
-            contract.validTo = term.validTo;
-            contract.version += 1;
-            const saved = await repo.save(contract);
-            this.eventBus.publish(new ContractVersionedEvent(tx, saved.uuid, saved.version));
-            const amendment = await this.amendments.append(tx, {
-                contractId: Number(contract.id),
-                type: 'extension',
-                effectiveFrom: term.effectiveFrom,
-                beforeValues: { validTo: previous },
-                afterValues: { validTo: term.validTo },
-                batchUuid,
-            });
-            return { contract: saved, amendment };
+            return this.extend(tx, contract, request, batchUuid, null);
         });
+    }
+
+    // The daily auto-renewal pass: no actor and no visibility scope; the caller holds the contract lock.
+    extendByTerm(
+        tx: RequestContext,
+        contract: Contract,
+        termMonths: number,
+        reason: string,
+    ): Promise<RenewalResult> {
+        return this.extend(tx, contract, { termMonths }, null, reason);
+    }
+
+    private async extend(
+        tx: RequestContext,
+        contract: Contract,
+        request: RenewalRequest,
+        batchUuid: string | null,
+        reason: string | null,
+    ): Promise<RenewalResult> {
+        const repo = this.connection.getRepository(tx, Contract);
+        const term = renewalTerm(
+            contract.validTo as string,
+            request,
+            await this.settings.maxTermMonths(tx),
+        );
+        const previous = contract.validTo;
+        contract.validTo = term.validTo;
+        contract.version += 1;
+        const saved = await repo.save(contract);
+        this.eventBus.publish(new ContractVersionedEvent(tx, saved.uuid, saved.version));
+        const amendment = await this.amendments.append(tx, {
+            contractId: Number(contract.id),
+            type: 'extension',
+            effectiveFrom: term.effectiveFrom,
+            beforeValues: { validTo: previous },
+            afterValues: { validTo: term.validTo },
+            reason,
+            batchUuid,
+        });
+        return { contract: saved, amendment };
     }
 
     private async alreadyRenewedBy(
