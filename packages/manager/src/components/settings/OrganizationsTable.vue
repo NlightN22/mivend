@@ -203,7 +203,7 @@ const rows = computed<OrganizationRow[]>(() =>
             <span class="edo-cell" :title="canEdit ? undefined : noRight">
                 <span class="facts-text">
                     <span>{{ (data as OrganizationRow).signerBasis || '—' }}</span>
-                    <span v-if="(data as OrganizationRow).email">{{
+                    <span v-if="(data as OrganizationRow).email" class="facts-email">{{
                         (data as OrganizationRow).email
                     }}</span>
                     <MvStatusBadge
@@ -217,7 +217,7 @@ const rows = computed<OrganizationRow[]>(() =>
                     :disabled="!canEdit"
                     :data-testid="`organization-facts-edit-${(data as OrganizationRow).erpId}`"
                     @click="emit('edit-facts', byId((data as OrganizationRow).id))"
-                    >{{ t('contracts.legal.edo.edit') }}</MvButton
+                    >{{ t('settingsAccess.organizations.facts.edit') }}</MvButton
                 >
             </span>
         </template>
@@ -245,11 +245,11 @@ const rows = computed<OrganizationRow[]>(() =>
 <style scoped>
 .edo-cell {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .facts-text {
@@ -258,5 +258,9 @@ const rows = computed<OrganizationRow[]>(() =>
     align-items: flex-start;
     gap: 4px;
     min-width: 0;
+}
+
+.facts-email {
+    overflow-wrap: anywhere;
 }
 </style>
