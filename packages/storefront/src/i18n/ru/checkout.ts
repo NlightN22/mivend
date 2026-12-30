@@ -49,6 +49,8 @@ const ru: typeof en = {
         notSelected: 'Не выбрана',
         change: 'Изменить',
         selectPoint: 'Выбор торговой точки',
+        otherCounterpartySite:
+            'Эта площадка принадлежит другому юрлицу вашей компании ({name}). Заказ всё равно принимается.',
         noPoints: 'Торговые точки не найдены.',
     },
     payment: {

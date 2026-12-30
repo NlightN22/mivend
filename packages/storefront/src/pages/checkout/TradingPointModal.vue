@@ -7,17 +7,14 @@ import { shopApi } from '../../api/client';
 import {
     MyTradingPointsForDeliverySelectorDocument,
     SetPreferredTradingPointForDeliverySelectorDocument,
-    type MyTradingPointsForDeliverySelectorQuery,
 } from '../../api/generated/graphql';
-import { selectableTradingPoints } from './selectableTradingPoints';
+import { selectableTradingPoints, type DeliverySiteOption } from './selectableTradingPoints';
 
 defineProps<{ addPointLink: { path: string; query: Record<string, string> } }>();
 const emit = defineEmits<{ close: [] }>();
 
-type PointOption = MyTradingPointsForDeliverySelectorQuery['myTradingPoints'][number];
-
 const authStore = useAuthStore();
-const points = ref<PointOption[]>([]);
+const points = ref<DeliverySiteOption[]>([]);
 const loadingPoints = ref(true);
 const savingId = ref<string | null>(null);
 const currentId = computed(() => authStore.customer?.customFields?.preferredTradingPointId ?? null);
@@ -25,7 +22,7 @@ const currentId = computed(() => authStore.customer?.customFields?.preferredTrad
 onMounted(async () => {
     try {
         const result = await shopApi(MyTradingPointsForDeliverySelectorDocument);
-        points.value = selectableTradingPoints(result.myTradingPoints ?? []);
+        points.value = selectableTradingPoints(result.myDeliverySites ?? []);
     } finally {
         loadingPoints.value = false;
     }
@@ -73,6 +70,9 @@ async function selectPoint(id: string): Promise<void> {
                 <div>
                     <div class="ds-point-item__name">{{ pt.name }}</div>
                     <div class="ds-point-item__addr">{{ pt.address }}</div>
+                    <div v-if="pt.otherCounterparty" class="ds-point-item__addr">
+                        {{ $t('delivery.otherCounterpartySite', { name: pt.otherCounterparty }) }}
+                    </div>
                 </div>
             </li>
         </ul>

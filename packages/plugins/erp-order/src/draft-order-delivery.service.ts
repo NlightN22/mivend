@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ID } from '@vendure/common/lib/shared-types';
 import { Order, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
-import { CounterpartyService, TradingPointService } from '@mivend/plugin-counterparty';
+import { CounterpartyService, PartnerSiteService } from '@mivend/plugin-counterparty';
 import { withAggregateLock } from 'shared';
 
 import { OrderVisibilityService } from './order-visibility.service';
@@ -13,7 +13,7 @@ export class DraftOrderDeliveryService {
     constructor(
         private connection: TransactionalConnection,
         private visibility: OrderVisibilityService,
-        private tradingPoints: TradingPointService,
+        private sites: PartnerSiteService,
         private counterparties: CounterpartyService,
     ) {}
 
@@ -44,12 +44,11 @@ export class DraftOrderDeliveryService {
                 return;
             }
             const counterpartyId = await this.counterpartyIdOf(txCtx, order);
-            const point = (
-                await this.tradingPoints.findVisibleForCounterparty(txCtx, counterpartyId)
-            ).find(p => String(p.id) === String(tradingPointId));
-            if (!point) {
-                throw new UserInputError("The trading point is not one of the order's client");
+            const site = await this.sites.find(txCtx, counterpartyId, tradingPointId);
+            if (!site) {
+                throw new UserInputError("The trading point is not a site of the order's partner");
             }
+            const point = site.point;
             await repo.update(order.id, {
                 customFields: {
                     tradingPointId: String(point.id),

@@ -88,7 +88,7 @@ describe('a reason is shown to every viewer, only the action depends on the righ
                 shippingCodes: [],
                 tradingPointId: null,
                 deliveryAddress: null,
-                points: [],
+                counterpartyId: null,
                 canEdit: true,
             },
             global,

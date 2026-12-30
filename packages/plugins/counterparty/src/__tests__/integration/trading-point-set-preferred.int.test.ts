@@ -16,6 +16,30 @@ class TestCustomer {
     @Column({ type: 'varchar', nullable: true }) customFieldsCounterpartyid!: string | null;
 }
 
+@Entity('counterparty')
+class TestCounterparty {
+    @PrimaryGeneratedColumn('increment') id!: number;
+    @Column({ type: 'boolean', default: true }) isActive!: boolean;
+}
+
+@Entity('partner_counterparty')
+class TestLink {
+    @PrimaryGeneratedColumn('increment') id!: number;
+    @Column({ type: 'int' }) partnerId!: number;
+    @Column({ type: 'int' }) counterpartyId!: number;
+    @Column({ type: 'date' }) validFrom!: string;
+    @Column({ type: 'date', nullable: true }) validTo!: string | null;
+}
+
+@Entity('partner_site')
+class TestSiteLink {
+    @PrimaryGeneratedColumn('increment') id!: number;
+    @Column({ type: 'int' }) partnerId!: number;
+    @Column({ type: 'int' }) siteId!: number;
+    @Column({ type: 'date' }) validFrom!: string;
+    @Column({ type: 'date', nullable: true }) validTo!: string | null;
+}
+
 @Entity('trading_point')
 class TestTradingPoint {
     @PrimaryGeneratedColumn('increment') id!: number;
@@ -39,7 +63,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestCustomer, TestTradingPoint],
+        entities: [TestCustomer, TestTradingPoint, TestCounterparty, TestLink, TestSiteLink],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -62,6 +86,19 @@ beforeEach(async () => {
     update.mockReset();
     await dataSource.getRepository(TestTradingPoint).clear();
     await dataSource.getRepository(TestCustomer).clear();
+    await dataSource.query(
+        'TRUNCATE partner_counterparty, partner_site, counterparty RESTART IDENTITY CASCADE',
+    );
+    for (const [id, partner] of [
+        [1, 10],
+        [2, 10],
+        [3, 20],
+    ] as const) {
+        await dataSource.getRepository(TestCounterparty).save({ id });
+        await dataSource
+            .getRepository(TestLink)
+            .save({ partnerId: partner, counterpartyId: id, validFrom: '2020-01-01' });
+    }
     customerId = (
         await dataSource.getRepository(TestCustomer).save({ customFieldsCounterpartyid: '1' })
     ).id;
@@ -80,8 +117,22 @@ describe('TradingPointService.setPreferred (real Postgres)', () => {
         expect(update).toHaveBeenCalledTimes(1);
     });
 
+    it('accepts a site of another counterparty of the same partner', async () => {
+        await service.setPreferred(ctx, customerId, await point({ counterpartyId: '2' }));
+        expect(update).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a site of a counterparty that has left the partner', async () => {
+        await dataSource
+            .getRepository(TestLink)
+            .update({ counterpartyId: 2 }, { validTo: '2021-01-01' });
+        await expect(
+            service.setPreferred(ctx, customerId, await point({ counterpartyId: '2' })),
+        ).rejects.toThrow('TradingPoint not found or access denied');
+    });
+
     it.each([
-        ['another counterparty', { counterpartyId: '2' }],
+        ['another partner', { counterpartyId: '3' }],
         ['inactive', { isActive: false }],
         ['hidden by the customer', { customerStatus: 'hidden' }],
     ])('rejects a point of %s', async (_label, patch) => {

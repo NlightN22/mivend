@@ -32,7 +32,7 @@ const visibleQb = { alias: 'order', andWhere: vi.fn(), getOne: vi.fn() };
 const visibility = { buildVisibleOrdersQuery: vi.fn() };
 const guard = { assertEditable: vi.fn(async () => async () => undefined) };
 const history = { createHistoryEntryForOrder: vi.fn() };
-const tradingPoints = { findVisibleForCounterparty: vi.fn() };
+const sites = { find: vi.fn() };
 const counterparties = { getForCustomer: vi.fn() };
 const eventBus = { publish: vi.fn() };
 const orderChecks = { run: vi.fn() };
@@ -58,7 +58,11 @@ describe('OrderDeliveryEditService.setDelivery', () => {
         lockedQb.where.mockReturnValue(lockedQb);
         lockedQb.getOne.mockResolvedValue({ id: 1, customerId: 'cust-1' });
         counterparties.getForCustomer.mockResolvedValue({ id: 5 });
-        tradingPoints.findVisibleForCounterparty.mockResolvedValue([point]);
+        sites.find.mockImplementation(async (_c: unknown, _cp: unknown, id: unknown) =>
+            String(id) === '9'
+                ? { point, counterpartyId: '5', counterpartyName: 'Own', own: true }
+                : null,
+        );
         methodRepo.findOne.mockResolvedValue({ id: 70 });
         lineRepo.find.mockResolvedValue([{ id: 3 }]);
         service = new OrderDeliveryEditService(
@@ -66,7 +70,7 @@ describe('OrderDeliveryEditService.setDelivery', () => {
             visibility as never,
             guard as never,
             history as never,
-            tradingPoints as never,
+            sites as never,
             counterparties as never,
             eventBus as never,
             orderChecks as never,
@@ -83,6 +87,21 @@ describe('OrderDeliveryEditService.setDelivery', () => {
         expect(guard.assertEditable).toHaveBeenCalledTimes(1);
         expect(orderChecks.run).toHaveBeenCalledWith(ctx, '1', 'on-edit');
         expect(eventBus.publish).toHaveBeenCalledTimes(1);
+    });
+
+    it('accepts a site of another counterparty of the partner and says so in the history note', async () => {
+        sites.find.mockResolvedValue({
+            point,
+            counterpartyId: '6',
+            counterpartyName: 'Sibling LLC',
+            own: false,
+        });
+        await service.setDelivery(ctx, 1, 'COURIER', '9');
+        expect(orderRepo.update).toHaveBeenCalledWith(1, {
+            customFields: { tradingPointId: '9', deliveryAddress: 'North Ave 42' },
+        });
+        const note = history.createHistoryEntryForOrder.mock.calls[0][0].data.note as string;
+        expect(note).toContain('another counterparty of the partner: Sibling LLC');
     });
 
     it('switches to self-pickup: clears the point and address together with the shipping line', async () => {
@@ -102,7 +121,9 @@ describe('OrderDeliveryEditService.setDelivery', () => {
     });
 
     it('refuses a point that is not one of the order client points', async () => {
-        await expect(service.setDelivery(ctx, 1, 'COURIER', '77')).rejects.toThrow(/not one of/);
+        await expect(service.setDelivery(ctx, 1, 'COURIER', '77')).rejects.toThrow(
+            /not a site of the order's partner/,
+        );
         expect(orderRepo.update).not.toHaveBeenCalled();
         expect(lineRepo.update).not.toHaveBeenCalled();
     });

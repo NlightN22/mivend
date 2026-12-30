@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvSelect } from '@mivend/ui-kit';
 import { DELIVERY_METHOD_OPTIONS, type DeliveryMethod } from '../../api/deliveryMethods';
 import { setOrderDelivery } from '../../api/orderDelivery';
+import { useDeliverySites } from '../../composables/useDeliverySites';
 import { useAuthStore } from '../../stores/auth';
 
 const { t } = useI18n();
@@ -13,13 +14,7 @@ const props = defineProps<{
     shippingCodes: string[];
     tradingPointId: string | null;
     deliveryAddress: string | null;
-    points: {
-        id: string;
-        name: string;
-        address: string;
-        isActive: boolean;
-        customerStatus: string;
-    }[];
+    counterpartyId: string | null;
     canEdit: boolean;
 }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -32,8 +27,15 @@ const pointId = ref(props.tradingPointId ?? '');
 const saving = ref(false);
 const error = ref('');
 
+const sites = useDeliverySites(
+    () => props.counterpartyId,
+    () => props.canEdit,
+);
 const usablePoints = computed(() =>
-    props.points.filter(p => p.isActive && p.customerStatus === 'active'),
+    sites.value.filter(s => s.point.isActive && s.point.customerStatus === 'active'),
+);
+const chosenForeign = computed(() =>
+    usablePoints.value.find(s => s.point.id === pointId.value && !s.own),
 );
 const dirty = computed(
     () =>
@@ -60,7 +62,7 @@ watch(
 function chooseMethod(value: string): void {
     method.value = value === 'courier' ? 'courier' : 'pickup';
     if (method.value === 'courier' && !pointId.value)
-        pointId.value = usablePoints.value[0]?.id ?? '';
+        pointId.value = usablePoints.value[0]?.point.id ?? '';
 }
 
 async function save(): Promise<void> {
@@ -98,11 +100,24 @@ async function save(): Promise<void> {
                 v-if="method === 'courier'"
                 :model-value="pointId"
                 :options="
-                    usablePoints.map(p => ({ value: p.id, label: `${p.name} — ${p.address}` }))
+                    usablePoints.map(s => ({
+                        value: s.point.id,
+                        label: s.own
+                            ? `${s.point.name} — ${s.point.address}`
+                            : t('orderDetail.delivery.siteOf', {
+                                  site: `${s.point.name} — ${s.point.address}`,
+                                  counterparty: s.counterpartyName,
+                              }),
+                    }))
                 "
                 :disabled="saving || !hasRight"
                 @update:model-value="pointId = $event"
             />
+            <MvNotice v-if="chosenForeign" variant="warning" data-testid="delivery-foreign-site">{{
+                t('orderDetail.delivery.foreignSite', {
+                    counterparty: chosenForeign.counterpartyName,
+                })
+            }}</MvNotice>
             <MvButton :disabled="!canSave" @click="save">{{
                 t('orderDetail.delivery.save')
             }}</MvButton>

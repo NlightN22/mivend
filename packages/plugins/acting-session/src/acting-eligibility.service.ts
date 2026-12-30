@@ -7,11 +7,7 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import {
-    Counterparty,
-    CounterpartyService,
-    TradingPointService,
-} from '@mivend/plugin-counterparty';
+import { Counterparty, CounterpartyService, PartnerSiteService } from '@mivend/plugin-counterparty';
 
 import { ActingProfileService } from './acting-profile.service';
 
@@ -31,7 +27,7 @@ export class ActingEligibilityService {
         private connection: TransactionalConnection,
         private customerService: CustomerService,
         private counterpartyService: CounterpartyService,
-        private tradingPoints: TradingPointService,
+        private sites: PartnerSiteService,
         private profiles: ActingProfileService,
     ) {}
 
@@ -90,14 +86,10 @@ export class ActingEligibilityService {
         counterpartyId: string,
         tradingPointId: string,
     ): Promise<void> {
-        const point = await this.tradingPoints.findById(ctx, tradingPointId);
-        if (
-            !point ||
-            String(point.counterpartyId) !== String(counterpartyId) ||
-            !point.isActive ||
-            point.customerStatus !== 'active'
-        ) {
-            throw new UserInputError("The trading point is not one of the counterparty's points");
+        if (!(await this.sites.find(ctx, counterpartyId, tradingPointId))) {
+            throw new UserInputError(
+                "The trading point is not a site of the counterparty's partner",
+            );
         }
     }
 

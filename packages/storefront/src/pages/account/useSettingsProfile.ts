@@ -7,13 +7,15 @@ import {
     SetPreferredTradingPointForDeliverySelectorDocument,
     SettingsProfileDocument,
     UpdateCustomerForSettingsDocument,
-    type MyTradingPointsForDeliverySelectorQuery,
 } from '../../api/generated/graphql';
 import { useAuthStore } from '../../stores/auth';
 import { profileUpdateInput, type ProfileForm } from './settingsForms';
-import { selectableTradingPoints } from '../checkout/selectableTradingPoints';
+import {
+    selectableTradingPoints,
+    type DeliverySiteOption,
+} from '../checkout/selectableTradingPoints';
 
-type PointOption = MyTradingPointsForDeliverySelectorQuery['myTradingPoints'][number];
+type PointOption = DeliverySiteOption;
 
 export function useSettingsProfile(): {
     form: Ref<ProfileForm>;
@@ -46,7 +48,7 @@ export function useSettingsProfile(): {
                 phoneNumber: c?.phoneNumber ?? '',
             };
             email.value = c?.emailAddress ?? '';
-            points.value = selectableTradingPoints(tp.myTradingPoints ?? []);
+            points.value = selectableTradingPoints(tp.myDeliverySites ?? []);
             const preferred = authStore.customer?.customFields?.preferredTradingPointId ?? '';
             pointId.value = points.value.some(p => p.id === preferred) ? preferred : '';
         } catch {

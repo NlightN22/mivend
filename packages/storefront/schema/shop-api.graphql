@@ -1529,6 +1529,16 @@ enum DeletionResult {
   NOT_DELETED
 }
 
+"""
+A site an order may be delivered to: own sites first, then those of the partner's other counterparties (shown with a warning, never refused).
+"""
+type DeliverySite {
+  counterpartyId: ID!
+  counterpartyName: String!
+  own: Boolean!
+  point: TradingPoint!
+}
+
 type Discount {
   adjustmentSource: String!
   amount: Money!
@@ -4884,6 +4894,7 @@ type Query {
   The figures the order check uses for the signed-in buyer's counterparty.
   """
   myCreditSummary: CreditSummary
+  myDeliverySites: [DeliverySite!]!
   myDocuments(options: DocumentListOptions): DocumentList!
   myHiddenTradingPoints: [TradingPoint!]!
   myOrders(options: OrderListOptions, search: String): OrderList!

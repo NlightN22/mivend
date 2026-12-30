@@ -14,8 +14,8 @@ import {
 } from '@vendure/core';
 import {
     CounterpartyService,
-    TradingPoint,
-    TradingPointService,
+    PartnerSiteService,
+    type PartnerSite,
 } from '@mivend/plugin-counterparty';
 import { OrderVisibilityService } from '@mivend/plugin-erp-order';
 import {
@@ -39,7 +39,7 @@ export class OrderDeliveryEditService {
         private visibility: OrderVisibilityService,
         private guard: OrderLineEditGuard,
         private history: HistoryService,
-        private tradingPoints: TradingPointService,
+        private sites: PartnerSiteService,
         private counterparties: CounterpartyService,
         private eventBus: EventBus,
         private orderChecks: OrderChecksService,
@@ -67,8 +67,9 @@ export class OrderDeliveryEditService {
                 .getOne();
             if (!order) throw new UserInputError('Order not found');
             const restoreHold = await this.guard.assertEditable(txCtx, order);
-            const point =
-                method === 'COURIER' ? await this.ownPoint(txCtx, order, tradingPointId) : null;
+            const site =
+                method === 'COURIER' ? await this.partnerSite(txCtx, order, tradingPointId) : null;
+            const point = site?.point ?? null;
             await this.switchShippingMethod(txCtx, order, method);
             await repo.update(order.id, {
                 customFields: {
@@ -83,7 +84,7 @@ export class OrderDeliveryEditService {
                     type: HistoryEntryType.ORDER_NOTE,
                     data: {
                         note: point
-                            ? `Delivery changed by staff: courier to ${point.name}`
+                            ? `Delivery changed by staff: courier to ${point.name}${site?.own ? '' : ` (a site of another counterparty of the partner: ${site?.counterpartyName})`}`
                             : 'Delivery changed by staff: self-pickup',
                     },
                 },
@@ -95,20 +96,20 @@ export class OrderDeliveryEditService {
         });
     }
 
-    private async ownPoint(
+    private async partnerSite(
         ctx: RequestContext,
         order: Order,
         tradingPointId: ID | null,
-    ): Promise<TradingPoint> {
+    ): Promise<PartnerSite> {
         const counterparty = order.customerId
             ? await this.counterparties.getForCustomer(ctx, order.customerId)
             : null;
-        const points = counterparty
-            ? await this.tradingPoints.findVisibleForCounterparty(ctx, counterparty.id)
-            : [];
-        const point = points.find(p => String(p.id) === String(tradingPointId));
-        if (!point) throw new UserInputError("The trading point is not one of the order's client");
-        return point;
+        const site = counterparty
+            ? await this.sites.find(ctx, counterparty.id, tradingPointId ?? '')
+            : null;
+        if (!site)
+            throw new UserInputError("The trading point is not a site of the order's partner");
+        return site;
     }
 
     private async switchShippingMethod(

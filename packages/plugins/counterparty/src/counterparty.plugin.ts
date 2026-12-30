@@ -131,6 +131,9 @@ import { CreditTermResolver } from './credit-term.resolver';
 import { CounterpartyService } from './counterparty.service';
 import { CounterpartySuggestService } from './counterparty-suggest.service';
 import { TradingPointSuggestService } from './trading-point-suggest.service';
+import { deliverySiteAdminSchema, deliverySiteShopSchema } from './delivery-site.schema';
+import { DeliverySitesAdminResolver, MyDeliverySitesResolver } from './delivery-site.resolver';
+import { PartnerSiteService } from './partner-site.service';
 import { TradingPointService } from './trading-point.service';
 import { TradingPointContactFactsService } from './trading-point-contact-facts.service';
 import { TradingPointChangeAdminResolver } from './trading-point-change.resolver';
@@ -284,16 +287,18 @@ const adminResolvers = [
     shopApiExtensions: {
         schema: gql`
             ${shopApiSchema}
+            ${deliverySiteShopSchema}
             ${myContractsSchema}
             ${contractFileShopSchema}
             ${geoSchema}
             ${creditWarningShopSchema}
         `,
-        resolvers: [...shopResolvers, CreditWarningShopResolver],
+        resolvers: [...shopResolvers, MyDeliverySitesResolver, CreditWarningShopResolver],
     },
     adminApiExtensions: {
         schema: gql`
             ${adminApiSchema}
+            ${deliverySiteAdminSchema}
             ${visibilitySchema}
             ${powerOfAttorneyListSchema}
             ${contractFileAdminSchema}
@@ -303,7 +308,7 @@ const adminResolvers = [
             ${geoSchema}
             ${creditWarningAdminSchema}
         `,
-        resolvers: [...adminResolvers, CreditWarningAdminResolver],
+        resolvers: [...adminResolvers, DeliverySitesAdminResolver, CreditWarningAdminResolver],
     },
     providers: [
         CreditWarningService,
@@ -327,6 +332,7 @@ const adminResolvers = [
         ErpContactPersonService,
         CounterpartyConsumer,
         TradingPointService,
+        PartnerSiteService,
         TradingPointContactFactsService,
         TradingPointChangeService,
         TradingPointDecisionService,
@@ -412,6 +418,7 @@ const adminResolvers = [
         ErpContactPersonService,
         ErpIdLookupService,
         TradingPointService,
+        PartnerSiteService,
         TradingPointContactFactsService,
         TradingPointChangeService,
         TradingPointDecisionService,

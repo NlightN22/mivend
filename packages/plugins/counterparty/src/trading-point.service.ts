@@ -28,6 +28,7 @@ import {
 } from './trading-point-location';
 import { assertActivatable } from './trading-point-usability';
 import { ctxQuery, findBounded } from 'shared';
+import { PARTNER_SITE_IDS_SQL } from './partner-site-sql';
 
 export interface TradingPointDetailsPatch {
     name?: string;
@@ -492,7 +493,8 @@ export class TradingPointService {
             this.connection,
             ctx,
             `SELECT tp.id FROM trading_point tp
-             JOIN customer cu ON tp."counterpartyId"::text = cu."customFieldsCounterpartyid"::text
+             JOIN customer cu ON (tp."counterpartyId"::text = cu."customFieldsCounterpartyid"::text
+                OR tp.id IN (${PARTNER_SITE_IDS_SQL('cu."customFieldsCounterpartyid"::text')}))
              WHERE cu.id = $1 AND tp.id::text = $2 AND tp."isActive" AND tp.address <> '' AND tp."customerStatus" = 'active'`,
             [customerId, String(tradingPointId)],
         );

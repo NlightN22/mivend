@@ -69,3 +69,10 @@ another counterparty of the partner shows a warning and never blocks. No separat
 is required to enable it. The ERP accepts a site of another counterparty on an order (confirmed 2026-12-18 by the
 Integration Service from the ERP code, not tried live).
 Tracked in #519.
+
+Built (#519): `PartnerSiteService` (counterparty plugin) is the one rule: a site is selectable when it is the counterparty's
+own, belongs to an active counterparty with an open link to the same partner, or is directly linked to that partner (the
+partner site list). Staff see a sibling's site only when the counterparty is in their scope. Draft-order delivery, the
+staff delivery edit, acting mode and the preferred site use it; queries `deliverySites` (manager) and `myDeliverySites`
+(storefront) list own sites first and flag the others, which show a note and never block. A site of another partner stays
+refused.

@@ -14,7 +14,7 @@ const lockedQb = { setLock: vi.fn(), where: vi.fn(), getOne: vi.fn() };
 const visibleQb = { alias: 'order', andWhere: vi.fn(), getOne: vi.fn() };
 const connection = { getRepository: vi.fn(() => orderRepo) };
 const visibility = { buildVisibleOrdersQuery: vi.fn() };
-const tradingPoints = { findVisibleForCounterparty: vi.fn() };
+const sites = { find: vi.fn() };
 const counterparties = { getForCustomer: vi.fn() };
 
 const draft = {
@@ -38,25 +38,37 @@ describe('DraftOrderDeliveryService.setTradingPoint', () => {
         lockedQb.setLock.mockReturnValue(lockedQb);
         lockedQb.where.mockReturnValue(lockedQb);
         lockedQb.getOne.mockResolvedValue(draft);
-        tradingPoints.findVisibleForCounterparty.mockResolvedValue([own]);
+        sites.find.mockImplementation(async (_c: unknown, _cp: unknown, id: unknown) =>
+            String(id) === '9' ? { point: own, own: true } : null,
+        );
         service = new DraftOrderDeliveryService(
             connection as never,
             visibility as never,
-            tradingPoints as never,
+            sites as never,
             counterparties as never,
         );
     });
 
     it("stores the id and the address of one of the order's own points, writing only those keys", async () => {
         await service.setTradingPoint(ctx, 1, '9');
-        expect(tradingPoints.findVisibleForCounterparty).toHaveBeenCalledWith(ctx, '5');
+        expect(sites.find).toHaveBeenCalledWith(ctx, '5', '9');
         expect(orderRepo.update).toHaveBeenCalledWith(1, {
             customFields: { tradingPointId: '9', deliveryAddress: 'Chosen 2' },
         });
     });
 
-    it('rejects a point of another counterparty and writes nothing', async () => {
-        await expect(service.setTradingPoint(ctx, 1, '77')).rejects.toThrow(/not one of/);
+    it('accepts a site of another counterparty of the same partner', async () => {
+        sites.find.mockResolvedValue({ point: { id: 12, address: 'Sibling 3' }, own: false });
+        await service.setTradingPoint(ctx, 1, '12');
+        expect(orderRepo.update).toHaveBeenCalledWith(1, {
+            customFields: { tradingPointId: '12', deliveryAddress: 'Sibling 3' },
+        });
+    });
+
+    it('rejects a point of another partner and writes nothing', async () => {
+        await expect(service.setTradingPoint(ctx, 1, '77')).rejects.toThrow(
+            /not a site of the order's partner/,
+        );
         expect(orderRepo.update).not.toHaveBeenCalled();
     });
 
@@ -64,7 +76,7 @@ describe('DraftOrderDeliveryService.setTradingPoint', () => {
         lockedQb.getOne.mockResolvedValue({ ...draft, customFields: {} });
         counterparties.getForCustomer.mockResolvedValue({ id: 6 });
         await service.setTradingPoint(ctx, 1, '9');
-        expect(tradingPoints.findVisibleForCounterparty).toHaveBeenCalledWith(ctx, '6');
+        expect(sites.find).toHaveBeenCalledWith(ctx, '6', '9');
     });
 
     it('clears the point and address when null is passed (self-pickup)', async () => {

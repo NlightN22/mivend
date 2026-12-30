@@ -59,7 +59,7 @@ const erpContractName = useErpContractName(
                     :shipping-codes="order.shippingLines.map(l => l.shippingMethod?.code ?? '')"
                     :trading-point-id="order.customFields.tradingPointId"
                     :delivery-address="order.customFields.deliveryAddress"
-                    :points="order.counterparty?.tradingPoints ?? []"
+                    :counterparty-id="order.counterparty?.id ?? null"
                     :can-edit="canEditDelivery"
                     @changed="$emit('changed')"
                 />

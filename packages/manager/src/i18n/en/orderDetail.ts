@@ -183,6 +183,9 @@ export default {
         days: '{n} d',
     },
     delivery: {
+        siteOf: '{site} (a site of {counterparty})',
+        foreignSite:
+            'This site belongs to another counterparty of the same partner ({counterparty}). The order is still accepted.',
         pickup: 'Self-pickup',
         courier: 'Courier delivery',
         save: 'Save delivery',

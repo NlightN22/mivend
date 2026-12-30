@@ -1,0 +1,14 @@
+query DeliverySites($counterpartyId: ID!) {
+    deliverySites(counterpartyId: $counterpartyId) {
+        counterpartyId
+        counterpartyName
+        own
+        point {
+            id
+            name
+            address
+            isActive
+            customerStatus
+        }
+    }
+}

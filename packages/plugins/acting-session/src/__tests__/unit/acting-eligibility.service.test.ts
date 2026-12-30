@@ -16,6 +16,7 @@ function setup(overrides: {
     linkedId?: string | null;
     customer?: unknown;
     point?: unknown;
+    site?: unknown;
     scopeError?: Error;
     profile?: unknown;
 }): SetupResult {
@@ -37,8 +38,8 @@ function setup(overrides: {
         ...accessScope,
         getLinkedCustomerId: async () => ('linkedId' in overrides ? overrides.linkedId : 'cu-1'),
     };
-    const tradingPoints = {
-        findById: async () => ('point' in overrides ? overrides.point : point),
+    const sites = {
+        find: async () => ('site' in overrides ? overrides.site : { point, own: true }),
     };
     const profiles = {
         findOrCreate: vi
@@ -49,7 +50,7 @@ function setup(overrides: {
         connection as never,
         customers as never,
         counterparties as never,
-        tradingPoints as never,
+        sites as never,
         profiles as never,
     );
     return { service, accessScope, profiles };
@@ -116,17 +117,16 @@ describe('ActingEligibilityService', () => {
         ).rejects.toThrow(/not found/);
     });
 
-    it('refuses a point of another counterparty or an inactive one', async () => {
-        for (const bad of [
-            { ...point, counterpartyId: 'cp-2' },
-            { ...point, isActive: false },
-            { ...point, customerStatus: 'hidden' },
-            null,
-        ]) {
-            await expect(
-                setup({ point: bad }).service.resolveForManager(ctx, 'cp-1', 'tp-1'),
-            ).rejects.toThrow(/trading point/);
-        }
+    it('refuses a point that is not a site of the counterparty partner', async () => {
+        await expect(
+            setup({ site: null }).service.resolveForManager(ctx, 'cp-1', 'tp-1'),
+        ).rejects.toThrow(/trading point/);
+    });
+
+    it('accepts a site of another counterparty of the same partner', async () => {
+        const site = { point: { ...point, counterpartyId: 'cp-2' }, own: false };
+        const { service } = setup({ site });
+        expect((await service.resolveForManager(ctx, 'cp-1', 'tp-1')).tradingPointId).toBe('tp-1');
     });
 
     it('skips the manager scope check on the exchange side, which has no manager context', async () => {

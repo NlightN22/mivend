@@ -1,9 +1,13 @@
 query MyTradingPointsForDeliverySelector {
-    myTradingPoints {
-        id
-        name
-        address
-        isActive
+    myDeliverySites {
+        own
+        counterpartyName
+        point {
+            id
+            name
+            address
+            isActive
+        }
     }
 }
 

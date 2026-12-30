@@ -48,6 +48,8 @@ export default {
         notSelected: 'Not selected',
         change: 'Change',
         selectPoint: 'Select trading point',
+        otherCounterpartySite:
+            'This site belongs to another counterparty of your company ({name}). The order is still accepted.',
         noPoints: 'No trading points found.',
     },
     payment: {

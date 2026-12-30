@@ -3987,6 +3987,16 @@ enum DeletionResult {
   NOT_DELETED
 }
 
+"""
+A site an order may be delivered to: own sites first, then those of the partner's other counterparties (shown with a warning, never refused).
+"""
+type DeliverySite {
+  counterpartyId: ID!
+  counterpartyName: String!
+  own: Boolean!
+  point: TradingPoint!
+}
+
 type Department {
   erpId: String!
   id: ID!
@@ -14443,6 +14453,11 @@ type Query {
   """Get metrics for the given date range and metric types."""
   dashboardMetricSummary(input: DashboardMetricSummaryInput): [DashboardMetricSummary!]!
   deactivatedAdministrators(options: AdministratorListOptions): AdministratorList!
+
+  """
+  Needs ReadCounterparty; empty for a counterparty the caller does not see.
+  """
+  deliverySites(counterpartyId: ID!): [DeliverySite!]!
   departmentBranchOverview: [DepartmentBranchNode!]!
   departments: [Department!]!
   discountBonusReport(input: DiscountBonusInput!): DiscountBonusReport!

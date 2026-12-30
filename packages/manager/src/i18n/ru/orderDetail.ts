@@ -182,6 +182,9 @@ const orderDetail: typeof en = {
         days: '{n} дн.',
     },
     delivery: {
+        siteOf: '{site} (площадка контрагента {counterparty})',
+        foreignSite:
+            'Эта площадка принадлежит другому контрагенту того же партнёра ({counterparty}). Заказ всё равно принимается.',
         pickup: 'Самовывоз',
         courier: 'Курьерская доставка',
         save: 'Сохранить доставку',
