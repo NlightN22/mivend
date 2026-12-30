@@ -344,6 +344,22 @@ column "Partner total" on the partners tab of a territory plan (over the plan pe
 - **Not built: plan against fact** for the total. The fact reads are per plan version and its frozen members and ranges;
   a consolidated fact would need new analytics calls per plan and period, so it is left out.
 
+### Company plan against the departments (information only)
+
+Owner decision 2026-12-30: heads may approve a smaller or a larger plan for the team on their own level; the levels are
+agreed by people, so a gap never blocks an approval. The totals page shows, for a month, the approved company plan
+against the approved plans of the departments (query `salesPlanCompanyGap(month)`): per additive KPI the company
+amount, the sum of the counted department plans, the gap (positive: not distributed yet, negative: surplus) and one row
+per department plan with its state. A plan counts when its approved version is current, it covers exactly the month and
+has the company plan's basis; every other plan is listed with its reason (`notApproved`, `otherPeriod`, `otherBasis`)
+and never added. The department line of a territory plan counts like a department plan; if both exist for one
+department both are listed and added.
+
+- **Access.** Only the company-wide plan scope reads it (the scope that reads company plans); every other caller,
+  heads, managers and marketers included, is refused with a forbidden error and the page shows no panel.
+- **Head view.** How much of a head's own line is distributed and how much remains is already the per-line
+  `allocated` and `remainder` of the plan card, limited to the lines the caller sees by the reporting hierarchy.
+
 ## Parts
 
 Approval goes level by level, each through the common approvals service (`docs/external-approvals.md`); no sign-off step lives in mivend.
