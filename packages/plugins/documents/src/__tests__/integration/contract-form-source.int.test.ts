@@ -31,12 +31,16 @@ beforeAll(async () => {
     });
     await db.initialize();
     for (const sql of [
-        `CREATE TABLE counterparty (id serial primary key, "shortName" varchar, "fullName" varchar, inn varchar, "legalAddress" varchar)`,
-        `CREATE TABLE organization_requisites (id serial primary key, "erpId" varchar, "legalName" varchar, inn varchar, "legalAddress" varchar, "bankName" varchar, "bankAccount" varchar, "bankBik" varchar, "correspondentAccount" varchar)`,
+        `CREATE TABLE counterparty (id serial primary key, "shortName" varchar, "fullName" varchar, inn varchar, "legalAddress" varchar, kpp varchar, "edoId" varchar, "officialEmail" varchar, "mainBankAccountId" varchar)`,
+        `CREATE TABLE bank_account_record ("entityId" varchar primary key, "accountNumber" varchar, "bankId" varchar, "isDeleted" boolean default false)`,
+        `CREATE TABLE bank_record ("entityId" varchar primary key, name varchar, bik varchar, "correspondentAccount" varchar, "isDeleted" boolean default false)`,
+        `CREATE TABLE organization_requisites (id serial primary key, "erpId" varchar, "legalName" varchar, inn varchar, "legalAddress" varchar, "bankName" varchar, "bankAccount" varchar, "bankBik" varchar, "correspondentAccount" varchar, "edoId" varchar)`,
         `CREATE TABLE manufacturer (id serial primary key, "externalId" varchar, name varchar)`,
         `CREATE TABLE collection_translation (id serial primary key, slug varchar, name varchar)`,
-        `INSERT INTO counterparty ("shortName", "fullName", inn, "legalAddress") VALUES ('Short A', 'Full A LLC', '111', 'Street 1'), ('Short B', NULL, '222', NULL)`,
-        `INSERT INTO organization_requisites ("erpId", "legalName", inn, "bankName") VALUES ('org-1', 'Seller Inc', '999', 'Bank One')`,
+        `INSERT INTO counterparty ("shortName", "fullName", inn, "legalAddress", kpp, "edoId", "officialEmail", "mainBankAccountId") VALUES ('Short A', 'Full A LLC', '111', 'Street 1', '777', 'edo-a', 'a@example.test', 'acc-1'), ('Short B', NULL, '222', NULL, NULL, NULL, NULL, 'acc-del')`,
+        `INSERT INTO bank_record ("entityId", name, bik, "correspondentAccount") VALUES ('bank-1', 'Bank Two', '044', '301')`,
+        `INSERT INTO bank_account_record ("entityId", "accountNumber", "bankId", "isDeleted") VALUES ('acc-1', '407', 'bank-1', false), ('acc-del', '408', 'bank-1', true)`,
+        `INSERT INTO organization_requisites ("erpId", "legalName", inn, "bankName", "edoId") VALUES ('org-1', 'Seller Inc', '999', 'Bank One', 'edo-org')`,
         `INSERT INTO manufacturer ("externalId", name) VALUES ('m-1', 'Brand One'), ('m-2', NULL)`,
         `INSERT INTO collection_translation (slug, name) VALUES ('cat-c-1', 'Category One')`,
     ])
@@ -61,9 +65,27 @@ describe('contract form sources', () => {
         expect((await loadCounterparty(conn, ctx, contract('99'))).legalName).toBeNull();
     });
 
+    it('reads the e-mail, KPP, EDO id and the bank of the main account, and none of a deleted account', async () => {
+        const conn = createTestConnection(db);
+        expect(await loadCounterparty(conn, ctx, contract('1'))).toMatchObject({
+            kpp: '777',
+            edoId: 'edo-a',
+            email: 'a@example.test',
+            bankName: 'Bank Two',
+            bankAccount: '407',
+            bankBik: '044',
+            correspondentAccount: '301',
+        });
+        expect(await loadCounterparty(conn, ctx, contract('2'))).toMatchObject({
+            bankName: null,
+            bankAccount: null,
+        });
+    });
+
     it('reads the requisites of the contract organization by its ERP id', async () => {
         const conn = createTestConnection(db);
         expect((await loadOrganization(conn, ctx, contract('1')))?.legalName).toBe('Seller Inc');
+        expect((await loadOrganization(conn, ctx, contract('1')))?.edoId).toBe('edo-org');
         expect(await loadOrganization(conn, ctx, contract('1', 'org-x'))).toBeNull();
     });
 
