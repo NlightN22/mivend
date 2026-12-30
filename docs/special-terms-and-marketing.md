@@ -170,10 +170,16 @@ An activity may name one mass rebate program (`setMarketingActivityRebateProgram
 - The grant is not sent to the ERP or other services, so nothing is notified. The approvals service keeps its approved
   request: its contract has no message for a stop.
 
+## Freeze on commitment non-fulfilment (#546)
+
+- `frozenAt` on the discount rules, grants and the registry row suspends a grant without touching its approved period. Price calculation, below-floor coverage and
+  the client terms read skip frozen ones; staff still see the row. Set when a non-fulfilment approval is filed for the linked commitment, cleared when it is
+  forgiven or cancelled, and replaced by the early stop end when it is rejected (`docs/external-approvals.md` "Commitment non-fulfilment approvals").
+
 ## Decided, not built yet
 
 - Markup through special terms: the server and the approval contract accept a percent above 0 only (#499).
-- Automatic application of the non-fulfilment consequence (#491).
+- The warning phase before a period ends (Work payload not published).
 - No notification about an early stop; the approvals service keeps the request approved.
 
 ## Phone layout

@@ -640,11 +640,18 @@ Built against Work contract 8.3.0 (live on the Work dev contour). The approval d
 - Idempotency: one outbox row (`external_commitment_non_fulfilment_request`) per commitment uuid and period end, unique on both and written under the commitment lock;
   a repeated or concurrent run adds nothing, a retry resends the same row with the same `Idempotency-Key`. `documentVersion` counts the commitment's earlier requests.
 - Body: `documentId` the commitment uuid, `documentNumber` the commitment number (digits only, at most 18; anything else files nothing and logs a warning),
-  `documentUrl` the contract page of the manager portal, `initiator` the counterparty's manager, `commitmentNonFulfilment` = `partnerName`, `commitments[]`
+  `documentUrl` the contract page of the manager portal, `initiator` the counterparty's manager (else the partner's responsible manager; with neither nothing is filed, with a warning), `participants.manager` the counterparty's own manager ERP id (omitted when the counterparty has none, so the route starts at the sales head; the request is still filed), `commitmentNonFulfilment` = `partnerName`, `commitments[]`
   (number, goal text), `results[]` (metric, planned, actual, ratio, state `met|partial|missed`, the same https link) and a fixed English `consequenceNote`.
   Money is in whole minor units; quantity and kilograms are plain numbers. Links are built from `MANAGER_PUBLIC_URL`, never from a fixed host.
-- Route: one step, the general director (route rows belong to Work; an initiator who is the director is approved at once).
-- Result: `approval.completed` is recorded on the request row (`outcome`, `decisionComment`); nothing else changes. Redelivery is a stored duplicate.
+- Route: a severity ladder owned by Work (route rows are Work's; mivend sends no severity, Work computes it from `results[].ratio`).
+- Freeze (#546): when our own filing POST is answered with an `approvalId`, only the special terms discount given against that commitment
+  (registry rows with `contractCommitmentId`, materialized, not stopped; their rules and grants) is frozen: `frozenAt` on the rule set, the grants and the
+  registry row. A frozen discount is not read by price calculation, floor coverage or the client terms pages, so the customer is simply not offered it. Nothing
+  else of the partner's terms moves. Work has no `approval.started` and no returned outcome for this kind.
+- Result: `approval.completed` approved (the shortfall is forgiven) restores the discount; rejected ends it through the same end as an early stop
+  (`docs/special-terms-and-marketing.md`, stop reason `commitment-not-fulfilled`, no actor). `approval.cancelled` restores it, unless `payload.supersededBy`
+  names a newer approval: then it stays frozen. `approval.returned` changes nothing. The state is stored on the request row (`freezeState`); freeze, restore and
+  end run under the commitment lock and then the grant request lock, so redelivery and a repeated filing change nothing twice. Warning phase before the period end: not built (Work has not published its payload).
 
 ## Partner credit change approvals (`partner.credit-change`, #471)
 
