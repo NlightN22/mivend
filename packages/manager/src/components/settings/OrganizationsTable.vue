@@ -195,7 +195,7 @@ const rows = computed<OrganizationRow[]>(() =>
                     :disabled="!canEdit"
                     :data-testid="`organization-edo-edit-${(data as OrganizationRow).erpId}`"
                     @click="emit('edit-edo', byId((data as OrganizationRow).id))"
-                    >{{ t('contracts.legal.edo.edit') }}</MvButton
+                    >{{ t('settingsAccess.organizations.edit') }}</MvButton
                 >
             </span>
         </template>
@@ -217,7 +217,7 @@ const rows = computed<OrganizationRow[]>(() =>
                     :disabled="!canEdit"
                     :data-testid="`organization-facts-edit-${(data as OrganizationRow).erpId}`"
                     @click="emit('edit-facts', byId((data as OrganizationRow).id))"
-                    >{{ t('settingsAccess.organizations.facts.edit') }}</MvButton
+                    >{{ t('settingsAccess.organizations.edit') }}</MvButton
                 >
             </span>
         </template>
