@@ -280,6 +280,18 @@ export async function fileGrant(
     return { requestId: row.id, uuid: row.uuid, ruleErpId: row.ruleErpId };
 }
 
+// A promotion for everyone is filed on the marketing path: no counterparties, no commitment level.
+export async function fileMarketingGrant(
+    h: GrantHarness,
+    over: Record<string, unknown> = {},
+): Promise<Filed> {
+    await h.work.fileRequest(ctx, grantInput([], over) as never, [], true);
+    const [row] = await h.dataSource.query(
+        `SELECT id, uuid, "ruleErpId" FROM discount_grant_request ORDER BY id DESC LIMIT 1`,
+    );
+    return { requestId: row.id, uuid: row.uuid, ruleErpId: row.ruleErpId };
+}
+
 export const TRUNCATE = `TRUNCATE grant_floor_line, discount_grant_request, discount_registry_entry, discount_grant, discount_rule,
     counterparty, external_grant_approval_request, external_approval_result RESTART IDENTITY CASCADE`;
 

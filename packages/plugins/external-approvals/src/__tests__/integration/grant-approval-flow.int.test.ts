@@ -9,6 +9,7 @@ import {
     actorScope,
     ctx,
     fileGrant,
+    fileMarketingGrant,
     grantInput,
     resultFor,
     seedCounterparties,
@@ -59,8 +60,9 @@ const grants = (): Promise<Array<{ number: string; scopeType: string }>> =>
 async function accepted(
     over: Record<string, unknown> = {},
     forIds: string[] = ids,
+    everyone = false,
 ): Promise<Filed> {
-    const filed = await fileGrant(h, forIds, over);
+    const filed = everyone ? await fileMarketingGrant(h, over) : await fileGrant(h, forIds, over);
     await h.dataSource.query(
         `UPDATE external_grant_approval_request SET status = 'accepted', "approvalId" = $1, "idempotencyKey" = $2`,
         [APPROVAL_ID, IDEMPOTENCY_KEY],
@@ -102,6 +104,9 @@ describe('filing a grant for approval', () => {
     it('files a markup for named counterparties with a negative percent and never for everyone', async () => {
         const markup = { benefitType: 'markup', percent: -10, commitmentMissAction: 'stop' };
         await expect(fileGrant(h, [], { ...markup, counterpartyIds: [] })).rejects.toThrow(
+            /COUNTERPARTIES_REQUIRED/,
+        );
+        await expect(fileMarketingGrant(h, { ...markup, counterpartyIds: [] })).rejects.toThrow(
             /named counterparties/,
         );
         const filed = await fileGrant(h, ids, markup);
@@ -118,8 +123,8 @@ describe('filing a grant for approval', () => {
         expect(approvalBodyViolations(row.requestBody)).toEqual([]);
     });
 
-    it('files a company-wide grant with scope all-customers and no counterparty list', async () => {
-        const filed = await fileGrant(h, [], { counterpartyIds: [] });
+    it('files a promotion for everyone with scope all-customers and no counterparty list', async () => {
+        const filed = await fileMarketingGrant(h, { counterpartyIds: [] });
         await h.requests.enqueue(ctx, filed.requestId);
         const [row] = await outbox();
         expect(row.requestBody).toMatchObject({
@@ -167,7 +172,7 @@ describe('filing a grant for approval', () => {
 
 describe('applying the result', () => {
     it('creates one company-wide grant (scope all) on approved and stores a redelivery as a duplicate', async () => {
-        const filed = await accepted({ counterpartyIds: [] }, []);
+        const filed = await accepted({ counterpartyIds: [] }, [], true);
         const message = resultFor(filed.uuid, 'approved');
         expect(await h.results.tryHandle(ctx, message)).toBe('applied');
         expect(await h.results.tryHandle(ctx, message)).toBe('duplicate');
@@ -187,7 +192,7 @@ describe('applying the result', () => {
     });
 
     it('applies one company-wide grant when two copies of the result race', async () => {
-        const filed = await accepted({ counterpartyIds: [] }, []);
+        const filed = await accepted({ counterpartyIds: [] }, [], true);
         const message = resultFor(filed.uuid, 'approved');
         const outcomes = await Promise.all([
             h.results.tryHandle(ctx, message),
