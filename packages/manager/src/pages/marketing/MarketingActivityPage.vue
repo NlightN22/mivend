@@ -265,12 +265,14 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
     margin: 0;
 }
 
-.marketing-card__facts dt {
+.marketing-card__facts dt,
+.marketing-card__facts :deep(dt) {
     color: var(--el-text-color-secondary);
     font-size: 13px;
 }
 
-.marketing-card__facts dd {
+.marketing-card__facts dd,
+.marketing-card__facts :deep(dd) {
     margin: 0;
     overflow-wrap: anywhere;
 }
