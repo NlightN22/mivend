@@ -5,6 +5,7 @@ import { gqlOk, login } from '../harness/graphql';
 
 const SET_COUNTERPARTY = `mutation($c: ID!, $e: String) { setCounterpartyEdoId(counterpartyId: $c, edoId: $e) { id edoId } }`;
 const SET_ORGANIZATION = `mutation($o: String!, $e: String) { setOrganizationEdoId(erpId: $o, edoId: $e) { erpId edoId } }`;
+const SET_FACTS = `mutation($o: String!, $b: String, $e: String) { setOrganizationContractFacts(erpId: $o, signerBasis: $b, email: $e) { erpId signerBasis email } }`;
 
 describe('EDO id writes and the default price type', () => {
     const base = (): string => inject('accessBaseUrl');
@@ -119,6 +120,36 @@ describe('EDO id writes and the default price type', () => {
         );
         expect(cleared.data!.setOrganizationEdoId.edoId).toBeNull();
         await admin(contractsOnly, SET_COUNTERPARTY, { c: counterparty, e: null });
+    });
+
+    it('writes, trims and clears the authority basis and the e-mail only for UpdateCustomer', async () => {
+        const denied = await admin(contractsOnly, SET_FACTS, { o: 'access-org', b: 'x', e: 'x' });
+        expect(denied.errors[0]).toMatch(DENIED);
+        const nobody = await staffWith('nobody-facts', ['ReadCatalog']);
+        expect((await admin(nobody, SET_FACTS, { o: 'access-org', b: 'x' })).errors[0]).toMatch(
+            DENIED,
+        );
+        const set = await admin<{
+            setOrganizationContractFacts: { signerBasis: string; email: string };
+        }>(updateCustomerOnly, SET_FACTS, {
+            o: 'access-org',
+            b: '  the charter ',
+            e: ' org@example.test ',
+        });
+        expect(set.errors).toEqual([]);
+        expect(set.data!.setOrganizationContractFacts).toMatchObject({
+            signerBasis: 'the charter',
+            email: 'org@example.test',
+        });
+        const cleared = await admin<{
+            setOrganizationContractFacts: { signerBasis: string | null; email: string | null };
+        }>(updateCustomerOnly, SET_FACTS, { o: 'access-org', b: '', e: null });
+        expect(cleared.data!.setOrganizationContractFacts).toMatchObject({
+            signerBasis: null,
+            email: null,
+        });
+        const missing = await admin(updateCustomerOnly, SET_FACTS, { o: 'no-such-org', b: 'x' });
+        expect(missing.errors.length).toBeGreaterThan(0);
     });
 
     const DEFAULT_TYPE = `query($c: ID!) { contractDefaultPriceType(counterpartyId: $c) }`;

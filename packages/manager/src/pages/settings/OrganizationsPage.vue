@@ -3,7 +3,12 @@ import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EdoIdModal from '../../components/EdoIdModal.vue';
+import OrganizationFactsModal from '../../components/settings/OrganizationFactsModal.vue';
 import { saveOrganizationEdoId } from '../../api/edoId';
+import {
+    saveOrganizationContractFacts,
+    type OrganizationContractFacts,
+} from '../../api/organizationFacts';
 import { MvNotice, MvPanel } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import { useUrlSyncedState } from '../../composables/useUrlSyncedState';
@@ -23,6 +28,17 @@ async function saveEdo(edoId: string): Promise<string | null> {
 function edoSaved(edoId: string | null): void {
     if (editing.value) editing.value.edoId = edoId;
     editing.value = null;
+}
+const editingFacts = ref<OrganizationRequisites | null>(null);
+async function saveFacts(facts: {
+    signerBasis: string;
+    email: string;
+}): Promise<OrganizationContractFacts> {
+    return saveOrganizationContractFacts(editingFacts.value!.erpId, facts);
+}
+function factsSaved(facts: OrganizationContractFacts): void {
+    if (editingFacts.value) Object.assign(editingFacts.value, facts);
+    editingFacts.value = null;
 }
 const loadError = ref('');
 const loading = ref(true);
@@ -123,6 +139,18 @@ onMounted(loadAll);
                 @update:page="page = $event"
                 @update:page-size="pageSize = $event"
                 @edit-edo="editing = $event"
+                @edit-facts="editingFacts = $event"
+            />
+            <OrganizationFactsModal
+                v-if="editingFacts"
+                :title="t('settingsAccess.organizations.facts.title')"
+                :initial="{
+                    signerBasis: editingFacts.signerBasis ?? null,
+                    email: editingFacts.email ?? null,
+                }"
+                :save="saveFacts"
+                @close="editingFacts = null"
+                @saved="factsSaved"
             />
             <EdoIdModal
                 v-if="editing"

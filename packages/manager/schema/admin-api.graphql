@@ -8610,6 +8610,7 @@ type Mutation {
   Staff change of the delivery method and point of a placed order until it is sent to the ERP (#245); needs UpdateOrder.
   """
   setOrderDelivery(method: OrderDeliveryMethod!, orderId: ID!, tradingPointId: ID): Boolean!
+  setOrganizationContractFacts(email: String, erpId: String!, signerBasis: String): OrganizationRequisites!
   setOrganizationEdoId(edoId: String, erpId: String!): OrganizationRequisites!
   setOrganizationLogo(assetId: ID!, erpId: String!): Boolean!
 
@@ -10450,6 +10451,9 @@ type OrganizationRequisites {
 
   """Electronic document exchange id, printed in the requisites"""
   edoId: String
+
+  """E-mail printed in the requisites of contracts"""
+  email: String
   erpId: String!
 
   """
@@ -10459,6 +10463,11 @@ type OrganizationRequisites {
   id: ID!
   isActive: Boolean!
   legalName: String!
+
+  """
+  Basis the head signs contracts on, typed by staff; a contract cannot be printed while it is empty
+  """
+  signerBasis: String
 }
 
 """

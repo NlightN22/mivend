@@ -64,6 +64,14 @@ export class OrganizationRequisites extends VendureEntity {
     @Column({ type: 'varchar', nullable: true })
     edoId!: string | null;
 
+    // Portal-owned: the basis the head signs contracts on (the signer's name and position come from the ERP).
+    @Column({ type: 'varchar', nullable: true })
+    signerBasis!: string | null;
+
+    // Portal-owned: the e-mail printed in the requisites of contracts.
+    @Column({ type: 'varchar', nullable: true })
+    email!: string | null;
+
     // BankAccountChanged entity id of the organization's primary account; the bank columns are derived from it.
     @Index()
     @Column({ type: 'varchar', nullable: true })

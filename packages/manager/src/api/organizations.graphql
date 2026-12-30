@@ -5,6 +5,8 @@ fragment OrganizationRequisitesFields on OrganizationRequisites {
     isActive
     createdAt
     edoId
+    signerBasis
+    email
     hasCompleteRequisites
 }
 

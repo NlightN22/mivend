@@ -1,0 +1,7 @@
+mutation SetOrganizationContractFacts($erpId: String!, $signerBasis: String, $email: String) {
+    setOrganizationContractFacts(erpId: $erpId, signerBasis: $signerBasis, email: $email) {
+        id
+        signerBasis
+        email
+    }
+}

@@ -201,6 +201,25 @@ export class DocumentsService {
         return repo.save(entity);
     }
 
+    async setContractFacts(
+        ctx: RequestContext,
+        erpId: string,
+        facts: { signerBasis: string | null; email: string | null },
+    ): Promise<OrganizationRequisites> {
+        const repo = this.connection.getRepository(ctx, OrganizationRequisites);
+        const entity = await repo.findOne({ where: { erpId } });
+        if (!entity) {
+            throw new UserInputError(`OrganizationRequisites not found: erpId=${erpId}`);
+        }
+        const basis = facts.signerBasis?.trim() ?? '';
+        const email = facts.email?.trim() ?? '';
+        if (basis.length > 500) throw new UserInputError('The authority basis is too long');
+        if (email.length > 200) throw new UserInputError('The e-mail is too long');
+        entity.signerBasis = basis === '' ? null : basis;
+        entity.email = email === '' ? null : email;
+        return repo.save(entity);
+    }
+
     // Seed/admin-only: maps an ERP org erpId to the platform's auto-increment id, e.g. to fill
     // ProductVariant.customFields.organizationId before a real ERP export exists.
     async findAllRequisites(ctx: RequestContext): Promise<OrganizationRequisites[]> {

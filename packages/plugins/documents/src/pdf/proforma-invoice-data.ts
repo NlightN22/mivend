@@ -1,4 +1,6 @@
 import { CompleteOrganizationRequisites } from '../entities/organization-requisites.entity';
+import { headSigner, signerByRole } from '../contract-forms/organization-signer';
+import type { Signer } from '../contract-forms/organization-signer';
 import { lineDiscountTotal, lineNetAmount } from '@mivend/plugin-acquiring';
 import { summarizeVat, type VatSourceLine, type VatTotal } from './proforma-invoice-vat';
 import { buildProformaPaymentQr, type ProformaPaymentQr } from '../qr-payment/proforma-payment-qr';
@@ -35,10 +37,7 @@ export interface ProformaInvoiceSource {
     lines: ProformaInvoiceSourceLine[];
 }
 
-export interface Signer {
-    name: string | null;
-    title: string | null;
-}
+export type { Signer } from '../contract-forms/organization-signer';
 
 export interface PartyInput {
     name: string;
@@ -116,19 +115,7 @@ export function sellerParty(requisites: CompleteOrganizationRequisites): PartyIn
     };
 }
 
-const HEAD_ROLE = 'Руководитель';
 const CHIEF_ACCOUNTANT_ROLE = 'ГлавныйБухгалтер';
-
-function signerByRole(requisites: CompleteOrganizationRequisites, role: string): Signer {
-    const found = requisites.signatories?.find(s => s.role === role && s.personName);
-    return { name: found?.personName ?? null, title: found?.position ?? null };
-}
-
-function headSigner(requisites: CompleteOrganizationRequisites): Signer {
-    const fromErp = signerByRole(requisites, HEAD_ROLE);
-    if (fromErp.name) return fromErp;
-    return { name: requisites.signatoryName, title: requisites.signatoryTitle };
-}
 
 function formatVat(vat: VatTotal): string {
     if (vat.kind === 'unavailable') return 'не указан';

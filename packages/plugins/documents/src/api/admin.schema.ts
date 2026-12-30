@@ -46,6 +46,10 @@ export const adminApiExtensions = gql`
         createdAt: DateTime!
         "Electronic document exchange id, printed in the requisites"
         edoId: String
+        "Basis the head signs contracts on, typed by staff; a contract cannot be printed while it is empty"
+        signerBasis: String
+        "E-mail printed in the requisites of contracts"
+        email: String
         "True when both inn and legalAddress are non-null (see OrganizationFieldResolver)."
         hasCompleteRequisites: Boolean!
     }
@@ -128,5 +132,10 @@ export const adminApiExtensions = gql`
         # regular Vendure Asset first (createAssets), then pass its id.
         setOrganizationLogo(erpId: String!, assetId: ID!): Boolean!
         setOrganizationEdoId(erpId: String!, edoId: String): OrganizationRequisites!
+        setOrganizationContractFacts(
+            erpId: String!
+            signerBasis: String
+            email: String
+        ): OrganizationRequisites!
     }
 `;

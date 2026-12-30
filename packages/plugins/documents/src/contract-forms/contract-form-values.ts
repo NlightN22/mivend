@@ -1,6 +1,8 @@
 import type { RebateDocumentValue } from '@mivend/plugin-rebate';
 import type { Contract, ContractAmendment, ContractCommitment } from '@mivend/plugin-counterparty';
 
+import type { OrganizationSignatory } from '../entities/organization-requisites.entity';
+import { headSigner } from './organization-signer';
 import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
     CONTRACT_DEFERRED_PAYMENT_KIND,
@@ -28,6 +30,10 @@ export interface FormOrganization extends FormParty {
     bankBik: string | null;
     correspondentAccount: string | null;
     edoId?: string | null;
+    signerBasis?: string | null;
+    signatories?: string | OrganizationSignatory[] | null;
+    signatoryName?: string | null;
+    signatoryTitle?: string | null;
 }
 
 export interface FormCommitment {
@@ -53,6 +59,11 @@ const clean = (v: string | number | null | undefined): string | null =>
 
 function commonValues(s: ContractFormSource): Values {
     const { contract: c, organization: o, counterparty: p } = s;
+    const head = headSigner({
+        signatories: o?.signatories ?? null,
+        signatoryName: o?.signatoryName ?? null,
+        signatoryTitle: o?.signatoryTitle ?? null,
+    });
     return {
         documentNumber: s.number,
         issueDate: s.issueDate,
@@ -60,6 +71,11 @@ function commonValues(s: ContractFormSource): Values {
         organizationTaxId: clean(o?.inn),
         organizationAddress: clean(o?.legalAddress),
         organizationEdoId: clean(o?.edoId),
+        organizationKpp: clean(o?.kpp),
+        organizationEmail: clean(o?.email),
+        organizationSignerName: clean(head.name),
+        organizationSignerPosition: clean(head.title),
+        organizationSignerBasis: clean(o?.signerBasis),
         organizationBankName: clean(o?.bankName),
         organizationBankAccount: clean(o?.bankAccount),
         organizationBankBik: clean(o?.bankBik),

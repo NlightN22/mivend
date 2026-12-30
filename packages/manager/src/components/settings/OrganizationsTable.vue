@@ -34,6 +34,7 @@ const emit = defineEmits<{
     'update:page': [page: number];
     'update:page-size': [size: number];
     'edit-edo': [organization: OrganizationRequisites];
+    'edit-facts': [organization: OrganizationRequisites];
 }>();
 
 const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
@@ -63,6 +64,12 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         field: 'edoId',
         header: t('settingsAccess.organizations.columns.edoId'),
         width: 260,
+        filterConfig: { type: 'none' },
+    },
+    {
+        field: 'signerBasis',
+        header: t('settingsAccess.organizations.columns.contractFacts'),
+        width: 340,
         filterConfig: { type: 'none' },
     },
     {
@@ -136,6 +143,8 @@ interface OrganizationRow {
     createdAt: string;
     erpId: string;
     edoId: string | null;
+    signerBasis: string | null;
+    email: string | null;
     isActive: boolean;
     isActiveVariant: StatusBadgeVariant;
     hasCompleteRequisites: boolean;
@@ -148,6 +157,8 @@ const rows = computed<OrganizationRow[]>(() =>
         createdAt: o.createdAt,
         erpId: o.erpId,
         edoId: o.edoId ?? null,
+        signerBasis: o.signerBasis ?? null,
+        email: o.email ?? null,
         isActive: o.isActive,
         isActiveVariant: o.isActive ? 'success' : 'neutral',
         hasCompleteRequisites: o.hasCompleteRequisites,
@@ -188,6 +199,28 @@ const rows = computed<OrganizationRow[]>(() =>
                 >
             </span>
         </template>
+        <template #cell-signerBasis="{ data }">
+            <span class="edo-cell" :title="canEdit ? undefined : noRight">
+                <span class="facts-text">
+                    <span>{{ (data as OrganizationRow).signerBasis || '—' }}</span>
+                    <span v-if="(data as OrganizationRow).email">{{
+                        (data as OrganizationRow).email
+                    }}</span>
+                    <MvStatusBadge
+                        v-if="!(data as OrganizationRow).signerBasis"
+                        variant="warning"
+                        >{{ t('settingsAccess.organizations.facts.missing') }}</MvStatusBadge
+                    >
+                </span>
+                <MvButton
+                    variant="secondary"
+                    :disabled="!canEdit"
+                    :data-testid="`organization-facts-edit-${(data as OrganizationRow).erpId}`"
+                    @click="emit('edit-facts', byId((data as OrganizationRow).id))"
+                    >{{ t('contracts.legal.edo.edit') }}</MvButton
+                >
+            </span>
+        </template>
         <template #cell-isActive="{ data }">
             <MvStatusBadge :variant="(data as OrganizationRow).isActiveVariant">
                 {{
@@ -217,5 +250,13 @@ const rows = computed<OrganizationRow[]>(() =>
     gap: 8px;
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.facts-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
 }
 </style>

@@ -48,7 +48,8 @@ export async function loadOrganization(
     const [row] = await ctxQuery<FormOrganization[]>(
         connection,
         ctx,
-        `SELECT "legalName", inn, "legalAddress", "bankName", "bankAccount", "bankBik", "correspondentAccount", "edoId"
+        `SELECT "legalName", inn, "legalAddress", "bankName", "bankAccount", "bankBik", "correspondentAccount", "edoId",
+                kpp, email, "signerBasis", signatories, "signatoryName", "signatoryTitle"
            FROM organization_requisites WHERE "erpId" = $1`,
         [contract.organizationId],
     );

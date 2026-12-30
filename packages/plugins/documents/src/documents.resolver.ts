@@ -113,6 +113,18 @@ export class DocumentsAdminResolver {
 
     @Mutation()
     @Allow(Permission.UpdateCustomer)
+    async setOrganizationContractFacts(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { erpId: string; signerBasis?: string | null; email?: string | null },
+    ): Promise<OrganizationRequisites> {
+        return this.documentsService.setContractFacts(ctx, args.erpId, {
+            signerBasis: args.signerBasis ?? null,
+            email: args.email ?? null,
+        });
+    }
+
+    @Mutation()
+    @Allow(Permission.UpdateCustomer)
     async setOrganizationLogo(
         @Ctx() ctx: RequestContext,
         @Args() args: { erpId: string; assetId: string },

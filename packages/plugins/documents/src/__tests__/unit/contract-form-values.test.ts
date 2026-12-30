@@ -104,6 +104,54 @@ describe('contract form values', () => {
         });
     });
 
+    it('takes the head from the ERP signer list, falls back to the stored signatory, and leaves an empty basis empty', () => {
+        const erp = JSON.stringify([
+            {
+                role: 'ГлавныйБухгалтер',
+                roleLabel: 'x',
+                personName: 'C. Accountant',
+                position: 'Chief accountant',
+            },
+            { role: 'Руководитель', roleLabel: 'x', personName: 'H. Head', position: 'Director' },
+        ]);
+        const v = contractFormValues(
+            CONTRACT_FRAMEWORK_KIND,
+            source({
+                organization: {
+                    signatories: erp,
+                    signatoryName: 'Old Name',
+                    signatoryTitle: 'Old Title',
+                    signerBasis: 'the charter',
+                    email: 'org@example.test',
+                    kpp: '770101001',
+                } as never,
+            }),
+        );
+        expect(v).toMatchObject({
+            organizationSignerName: 'H. Head',
+            organizationSignerPosition: 'Director',
+            organizationSignerBasis: 'the charter',
+            organizationEmail: 'org@example.test',
+            organizationKpp: '770101001',
+        });
+        const fallback = contractFormValues(
+            CONTRACT_FRAMEWORK_KIND,
+            source({
+                organization: {
+                    signatories: 'not json',
+                    signatoryName: 'Old Name',
+                    signatoryTitle: 'Old Title',
+                } as never,
+            }),
+        );
+        expect(fallback).toMatchObject({
+            organizationSignerName: 'Old Name',
+            organizationSignerPosition: 'Old Title',
+            organizationSignerBasis: null,
+            organizationEmail: null,
+        });
+    });
+
     it('carries the deferral days and never a credit limit', () => {
         const values = contractFormValues(CONTRACT_DEFERRED_PAYMENT_KIND, source());
         expect(values.paymentDelayDays).toBe('14');
