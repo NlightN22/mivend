@@ -43,6 +43,11 @@ placeholders, option labels), and a label that comes from the server (a registry
 translated in the client by its code. Data from the database (product, brand, counterparty names) is shown as is.
 A UI change is not done without screenshots of the changed page in both languages and both color modes.
 
+**Every generated document is bilingual too** (printed PDFs, contract and annex templates, emails, notifications): each kind
+ships two default bodies, `ru` and `en`, from the start; the body is chosen by the recipient's language with `ru` as the
+fallback, and the legally binding text is the one the document itself names. A new document kind without both bodies and a
+test that prints each is not done. Data from the database is shown as is.
+
 ---
 
 ## Monorepo structure — principles, not a tree
