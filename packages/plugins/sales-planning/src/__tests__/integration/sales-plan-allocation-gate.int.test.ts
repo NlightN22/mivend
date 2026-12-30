@@ -47,6 +47,16 @@ describe('approval needs a reconciled decomposition', () => {
         expect(state.enqueued).toHaveLength(1);
     });
 
+    it('refuses a part whose own line has no total and sends nothing', async () => {
+        await draft();
+        await dataSource.query(`UPDATE sales_plan_line SET amount = 0 WHERE "subjectId" = 'mgr-1'`);
+        await dataSource.query(
+            `UPDATE sales_plan_line SET amount = 0 WHERE "subjectId" LIKE 'partner-%'`,
+        );
+        await expect(submitMgr1()).rejects.toThrow('The part has no total');
+        expect(state.enqueued).toEqual([]);
+    });
+
     it('blocks over distribution as well', async () => {
         await draft();
         await dataSource.query(

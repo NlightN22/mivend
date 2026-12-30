@@ -18,6 +18,7 @@ import { isCompanyPlan } from './company-plan-rules';
 import { lineAccess } from './line-scope';
 import { blockMessage } from './part-block-message';
 import { partDto } from './part-dto';
+import { partHasTotal } from './part-total';
 import { sharedAnchors, lockedLines, partKindOf, submitBlock, toPartLine } from './part-rules';
 import { AllocationReserveService } from './allocation-reserve.service';
 import { PlanPartRequestPort } from './plan-part-request.port';
@@ -261,6 +262,8 @@ export class SalesPlanPartService {
         if (block === 'NOT_OWNER') throw new ForbiddenError();
         if (block) throw new UserInputError(blockMessage(block));
         const anchor = lines.find(line => line.id === anchorLineId) as SalesPlanLine;
+        if (!partHasTotal(lines, anchor))
+            throw new UserInputError('The part has no total: set the amount of its line first');
         await this.reserves.assertReconciled(ctx, version, plan, lines, anchorLineId);
         if (rows.length === 0) await this.territories.assertUnchanged(ctx, plan, version);
         if (anchor.parentLineId === null)
