@@ -289,7 +289,7 @@ describe('DiscountRuleService', () => {
                 },
             );
             expect(mockQb.andWhere).toHaveBeenCalledWith(
-                'dr.validFrom <= :now AND dr.validTo >= :now',
+                'dr.validFrom <= :now AND dr.validTo >= :now AND dr.frozenAt IS NULL',
                 { now },
             );
         });
