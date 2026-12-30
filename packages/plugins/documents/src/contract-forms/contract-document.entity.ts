@@ -1,0 +1,35 @@
+import { DeepPartial } from '@vendure/common/lib/shared-types';
+import { UuidEntity } from 'shared';
+import { Column, Entity, Index } from 'typeorm';
+
+// One printed contract form; the stored PDF is what is shown later, never a new render of a newer template.
+@Entity('contract_document')
+@Index('IDX_contract_document_contract', ['contractId', 'issuedAt'])
+export class ContractDocument extends UuidEntity {
+    constructor(input?: DeepPartial<ContractDocument>) {
+        super(input);
+    }
+
+    @Column({ type: 'int' })
+    contractId!: number;
+
+    @Column({ type: 'varchar' })
+    templateKind!: string;
+
+    @Column({ type: 'varchar' })
+    number!: string;
+
+    // The contract change a supplementary agreement was printed for.
+    @Column({ type: 'int', nullable: true })
+    amendmentId!: number | null;
+
+    // Key of the PDF in the private files bucket.
+    @Column({ type: 'varchar' })
+    fileKey!: string;
+
+    @Column({ type: 'timestamp' })
+    issuedAt!: Date;
+
+    @Column({ type: 'varchar' })
+    issuedByName!: string;
+}

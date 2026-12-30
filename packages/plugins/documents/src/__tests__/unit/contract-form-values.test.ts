@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+import type { Contract, ContractAmendment } from '@mivend/plugin-counterparty';
+
+import {
+    CONTRACT_FORM_KIND_CODES,
+    CONTRACT_FORM_PLACEHOLDERS,
+    CONTRACT_FRAMEWORK_KIND,
+    CONTRACT_COMMITMENT_ANNEX_KIND,
+    CONTRACT_SUPPLEMENTARY_KIND,
+    CONTRACT_DEFERRED_PAYMENT_KIND,
+} from '../../contract-forms/contract-form-kinds';
+import {
+    changeRows,
+    contractFormValues,
+    type ContractFormSource,
+} from '../../contract-forms/contract-form-values';
+import { findTemplateKind } from '../../templates/template-kinds';
+
+const contract = {
+    number: '0000042',
+    contractDate: '2026-01-10',
+    validFrom: '2026-01-10',
+    validTo: '2026-12-31',
+    currency: 'RUB',
+    paymentDelayDays: 14,
+    autoRenewal: true,
+    renewalNoticeDays: 30,
+    signerName: 'A. Signer',
+    signerBasis: 'Charter',
+    signedOn: '2026-01-09',
+    templateVersion: 'v1',
+    vatRatePercent: '20.00',
+    deliveryTerms: 'Pickup',
+    noticeEmail: 'notice@example.test',
+    noticeEdoId: null,
+} as unknown as Contract;
+
+const amendment = {
+    number: '0000042-01',
+    effectiveFrom: '2026-03-01',
+    reason: 'Prices moved',
+    beforeValues: { paymentDelayDays: 7, validTo: '2026-12-31', same: 1 },
+    afterValues: { paymentDelayDays: 14, validTo: '2026-12-31', same: 1 },
+} as unknown as ContractAmendment;
+
+const source = (over: Partial<ContractFormSource> = {}): ContractFormSource => ({
+    contract,
+    counterparty: { legalName: 'Buyer LLC', inn: '1111111111', legalAddress: 'Street 1' },
+    organization: null,
+    commitments: [],
+    amendment: null,
+    number: '1000000001',
+    issueDate: '2026-12-30',
+    ...over,
+});
+
+describe('contract form values', () => {
+    it('fills exactly the placeholders each kind declares', () => {
+        for (const kind of CONTRACT_FORM_KIND_CODES) {
+            const declared = (findTemplateKind(kind)?.placeholders ?? []).map(p => p.code).sort();
+            const built = Object.keys(contractFormValues(kind, source({ amendment }))).sort();
+            expect(built, kind).toEqual(declared);
+            expect(CONTRACT_FORM_PLACEHOLDERS[kind].length).toBeGreaterThan(0);
+        }
+    });
+
+    it('leaves a missing legal detail empty so the print refuses it by name', () => {
+        const values = contractFormValues(CONTRACT_FRAMEWORK_KIND, source());
+        expect(values.noticeEdoId).toBeNull();
+        expect(values.signerName).toBe('A. Signer');
+        expect(values.autoRenewalRu).toBe('Да');
+    });
+
+    it('prints a dash for the notice days when the contract does not renew', () => {
+        const off = { ...contract, autoRenewal: false } as Contract;
+        const values = contractFormValues(CONTRACT_FRAMEWORK_KIND, source({ contract: off }));
+        expect([values.renewalNoticeDays, values.autoRenewalEn]).toEqual(['-', 'No']);
+    });
+
+    it('carries the deferral days and never a credit limit', () => {
+        const values = contractFormValues(CONTRACT_DEFERRED_PAYMENT_KIND, source());
+        expect(values.paymentDelayDays).toBe('14');
+        expect(Object.keys(values).some(k => /limit/i.test(k))).toBe(false);
+    });
+
+    it('lists only the terms a change moved', () => {
+        expect(changeRows(amendment)).toEqual([['paymentDelayDays', '7', '14']]);
+        const values = contractFormValues(CONTRACT_SUPPLEMENTARY_KIND, source({ amendment }));
+        expect(values.amendmentNumber).toBe('0000042-01');
+    });
+
+    it('builds commitment rows with the scope name and a dash for the whole contract', () => {
+        const row = (scope: string, number: string): never =>
+            ({
+                number,
+                kind: 'amount',
+                scope,
+                brandManufacturerId: 'b1',
+                productCategoryId: null,
+                target: '1000.00',
+                validFrom: '2026-01-01',
+                validTo: null,
+            }) as never;
+        const values = contractFormValues(
+            CONTRACT_COMMITMENT_ANNEX_KIND,
+            source({
+                commitments: [
+                    { row: row('brand', 'C-1'), scopeName: 'Brand One' },
+                    { row: row('contract', 'C-2'), scopeName: null },
+                ],
+            }),
+        );
+        expect(values.commitmentRows).toEqual({
+            rows: [
+                ['C-1', 'amount', 'Brand One', '1000.00', '2026-01-01'],
+                ['C-2', 'amount', '-', '1000.00', '2026-01-01'],
+            ],
+        });
+    });
+});

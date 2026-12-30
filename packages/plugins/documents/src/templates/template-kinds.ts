@@ -6,6 +6,12 @@ import {
     SPECIAL_TERMS_FORM_CODES,
 } from '@mivend/plugin-rebate';
 
+import {
+    CONTRACT_FORM_KIND_CODES,
+    CONTRACT_FORM_LABELS,
+    CONTRACT_FORM_PLACEHOLDERS,
+} from '../contract-forms/contract-form-kinds';
+
 export type PlaceholderKind = 'text' | 'rows';
 export type PlaceholderSource =
     | 'partner'
@@ -13,7 +19,9 @@ export type PlaceholderSource =
     | 'agreement'
     | 'document'
     | 'accrual'
-    | 'terms';
+    | 'terms'
+    | 'contract'
+    | 'counterparty';
 
 export interface PlaceholderDefinition {
     code: string;
@@ -156,6 +164,11 @@ export const TEMPLATE_KINDS: readonly TemplateKindDefinition[] = [
             text(code, FORM_LABELS[code][0], FORM_LABELS[code][1]),
         ),
     },
+    ...CONTRACT_FORM_KIND_CODES.map(kind => ({
+        kind,
+        label: CONTRACT_FORM_LABELS[kind],
+        placeholders: CONTRACT_FORM_PLACEHOLDERS[kind],
+    })),
 ];
 
 export function findTemplateKind(kind: string): TemplateKindDefinition | undefined {

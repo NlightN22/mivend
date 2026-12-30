@@ -1,0 +1,20 @@
+export default {
+    title: 'Printed contract forms',
+    hint: 'Forms are printed from the approved templates and numbered; the stored file is what is shown later.',
+    noRight: 'Printing needs a right you do not have.',
+    kinds: {
+        'contract-framework': 'Framework contract',
+        'contract-deferred-payment': 'Annex: deferred payment',
+        'contract-commitment-annex': 'Annex: purchase commitments',
+        'contract-supplementary-agreement': 'Supplementary agreement',
+    },
+    amendment: 'Contract change for the supplementary agreement',
+    amendmentLabel: '{number}, effective {date}',
+    chooseAmendment: 'Choose a change',
+    print: 'Print',
+    openTemplates: 'Open the document templates',
+    empty: 'Nothing has been printed for this contract yet.',
+    issued: 'Printed by {name}, {at}',
+    download: 'Download PDF',
+    loadFailed: 'Could not load the printed forms',
+};

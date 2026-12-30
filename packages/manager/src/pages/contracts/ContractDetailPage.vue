@@ -21,6 +21,7 @@ import ContractHeader from '../../components/contracts/ContractHeader.vue';
 import ContractRenewModal from '../../components/contracts/ContractRenewModal.vue';
 import { formatDay } from '../../components/contracts/contractFormat';
 import ContractLegalModal from '../../components/contracts/ContractLegalModal.vue';
+import ContractFormsPanel from '../../components/contracts/ContractFormsPanel.vue';
 import ContractLegalPanel from '../../components/contracts/ContractLegalPanel.vue';
 import ContractLimitRequestsPanel from '../../components/contracts/limit/ContractLimitRequestsPanel.vue';
 import ContractTermsPanel from '../../components/contracts/ContractTermsPanel.vue';
@@ -31,6 +32,7 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 const canManage = computed(() => auth.hasPermission('ManageContracts'));
+const canOpenTemplates = computed(() => auth.hasPermission('ReadDocumentTemplate'));
 const canManageFiles = computed(() => auth.hasPermission('ManageContractFiles'));
 const canRequestLimit = computed(
     () => canManage.value && auth.hasPermission('ReadCounterpartyCredit'),
@@ -118,6 +120,12 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :state="commitments"
                 :can-manage="canManage"
                 @changed="amendments.reload()"
+            />
+            <ContractFormsPanel
+                :contract-id="card.contract.value.id"
+                :amendments="amendments.items.value"
+                :can-print="canManage"
+                :can-open-templates="canOpenTemplates"
             />
             <ContractAmendmentsPanel
                 :state="amendments"

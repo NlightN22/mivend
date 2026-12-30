@@ -1,0 +1,75 @@
+import { onMounted, ref, shallowRef, type Ref, type ShallowRef } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useLatestRequest } from '@mivend/ui-kit';
+import {
+    fetchContractDocuments,
+    printContractDocument,
+    type ContractDocumentRow,
+    type ContractFormKind,
+} from '../api/contractDocuments';
+import {
+    isTemplateMissingOrUnapproved,
+    printTemplateErrorMessage,
+} from '../api/printTemplateErrors';
+
+export interface ContractDocumentsState {
+    documents: ShallowRef<ContractDocumentRow[]>;
+    loading: Ref<boolean>;
+    failed: Ref<boolean>;
+    printing: Ref<ContractFormKind | ''>;
+    error: Ref<string>;
+    needsTemplate: Ref<boolean>;
+    reload: () => Promise<void>;
+    print: (kind: ContractFormKind, amendmentId?: string | null) => Promise<void>;
+}
+
+// Printed forms of one contract, newest first, and the print of a new one from its approved template.
+export function useContractDocuments(contractId: Ref<string>): ContractDocumentsState {
+    const { t, te } = useI18n();
+    const placeholderName = (code: string): string =>
+        te(`printTemplates.placeholders.names.${code}`)
+            ? t(`printTemplates.placeholders.names.${code}`)
+            : code;
+    const documents = shallowRef<ContractDocumentRow[]>([]);
+    const failed = ref(false);
+    const printing = ref<ContractFormKind | ''>('');
+    const error = ref('');
+    const needsTemplate = ref(false);
+
+    const { loading, run } = useLatestRequest(
+        async () => {
+            try {
+                return { value: await fetchContractDocuments(contractId.value) };
+            } catch (e) {
+                console.warn('[contract-documents] printed forms not loaded:', e);
+                return null;
+            }
+        },
+        result => {
+            failed.value = result === null;
+            documents.value = result?.value ?? [];
+        },
+    );
+    onMounted(() => void run());
+
+    async function print(kind: ContractFormKind, amendmentId: string | null = null): Promise<void> {
+        printing.value = kind;
+        error.value = '';
+        needsTemplate.value = false;
+        try {
+            await printContractDocument(contractId.value, kind, amendmentId);
+            await run();
+        } catch (e) {
+            error.value = printTemplateErrorMessage(
+                e,
+                (key, params) => t(key, params),
+                placeholderName,
+            );
+            needsTemplate.value = isTemplateMissingOrUnapproved(e);
+        } finally {
+            printing.value = '';
+        }
+    }
+
+    return { documents, loading, failed, printing, error, needsTemplate, reload: run, print };
+}

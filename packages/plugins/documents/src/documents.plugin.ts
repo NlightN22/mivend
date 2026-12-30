@@ -14,6 +14,7 @@ import {
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { RebateDocumentRenderPort, RebatePlugin } from '@mivend/plugin-rebate';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import { NumberingPlugin } from '@mivend/plugin-numbering';
 import {
     AcquiringPlugin,
     ProformaInvoice,
@@ -37,6 +38,11 @@ import { documentTemplateSchema } from './templates/document-template.schema';
 import { DocumentTemplatePdfService } from './templates/document-template-pdf.service';
 import { DocumentTemplateService } from './templates/document-template.service';
 import { DocumentTemplateStorageService } from './templates/document-template-storage.service';
+import { ContractDocument } from './contract-forms/contract-document.entity';
+import { ContractDocumentController } from './contract-forms/contract-document.controller';
+import { ContractDocumentResolver } from './contract-forms/contract-document.resolver';
+import { contractDocumentSchema } from './contract-forms/contract-document.schema';
+import { ContractDocumentService } from './contract-forms/contract-document.service';
 import { LegalNameAbbreviationService } from './legal-name-abbreviation.service';
 import { LegalNameAbbreviationAdminResolver } from './legal-name-abbreviation.resolver';
 import { DocumentsService } from './documents.service';
@@ -77,8 +83,15 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
         AccessControlPlugin,
         AcquiringPlugin,
         RebatePlugin,
+        NumberingPlugin,
     ],
-    entities: [Document, OrganizationRequisites, LegalNameAbbreviation, DocumentTemplate],
+    entities: [
+        Document,
+        OrganizationRequisites,
+        LegalNameAbbreviation,
+        DocumentTemplate,
+        ContractDocument,
+    ],
     shopApiExtensions: {
         schema: shopApiExtensions,
         resolvers: [DocumentsResolver, DocumentFieldResolver, ProformaInvoiceDocumentFieldResolver],
@@ -87,10 +100,12 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
         schema: gql`
             ${adminApiExtensions}
             ${documentTemplateSchema}
+            ${contractDocumentSchema}
         `,
         resolvers: [
             DocumentsAdminResolver,
             DocumentTemplateAdminResolver,
+            ContractDocumentResolver,
             LegalNameAbbreviationAdminResolver,
             DocumentFieldResolver,
             OrganizationFieldResolver,
@@ -98,9 +113,10 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
             ProformaInvoicePrintFormsResolver,
         ],
     },
-    controllers: [DocumentPdfController],
+    controllers: [DocumentPdfController, ContractDocumentController],
     providers: [
         { provide: OBJECT_STORE, useFactory: () => createObjectStore() },
+        ContractDocumentService,
         ContractProformaCleanupService,
         ProformaDocumentLoaders,
         DocumentPdfAccessService,

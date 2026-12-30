@@ -1650,6 +1650,23 @@ type ContractCommitment {
 }
 
 """
+A printed contract form; the stored PDF is what downloadUrl serves, whatever the template says now.
+"""
+type ContractDocument {
+  """The contract change a supplementary agreement was printed for."""
+  amendmentId: ID
+  contractId: ID!
+  downloadUrl: String!
+  issuedAt: DateTime!
+  issuedByName: String!
+
+  """Numeric document number."""
+  number: String!
+  templateKind: String!
+  uuid: String!
+}
+
+"""
 A scan or other file attached to an ERP contract; never sent to the ERP (#405).
 """
 type ContractFile {
@@ -8213,6 +8230,11 @@ type Mutation {
   printBlankSpecialTermsForm: SpecialTermsForm!
 
   """
+  Prints a contract form (contract-framework, contract-deferred-payment, contract-commitment-annex, contract-supplementary-agreement) from the approved template and keeps the PDF; refusals carry TEMPLATE_* codes or a plain reason.
+  """
+  printContractDocument(amendmentId: ID, contractId: ID!, kind: String!): ContractDocument!
+
+  """
   Prints the accrual report of an ended month (YYYY-MM); refusals carry TEMPLATE_* or REBATE_REPORT_*.
   """
   printRebateAccrualReport(month: String!, uuid: String!): RebateAgreementDocument!
@@ -14283,6 +14305,11 @@ type Query {
   """Append-only amendments of a contract the caller can see, newest first"""
   contractAmendments(contractId: ID!): [ContractAmendment!]!
   contractCommitments(contractId: ID!): [ContractCommitment!]!
+
+  """
+  Newest first, at most 200; empty for a contract the caller does not see.
+  """
+  contractDocuments(contractId: ID!): [ContractDocument!]!
   contractLimitChangeContext(contractId: ID!): ContractLimitChangeContext!
   contractLimitChangePreview(input: ContractLimitChangeInput!): ContractLimitChangePreview!
   contractLimitChangeRequests(contractId: ID, counterpartyId: ID): [ContractLimitChange!]!

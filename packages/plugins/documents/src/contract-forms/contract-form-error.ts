@@ -1,0 +1,23 @@
+import { I18nError } from '@vendure/core';
+
+// Stable codes; the manager translates them, the English text is the fallback.
+export const CONTRACT_FORM_ERRORS = {
+    unknownKind: ['CONTRACT_FORM_UNKNOWN_KIND', 'Unknown contract form'],
+    contractNotFound: ['CONTRACT_FORM_CONTRACT_NOT_FOUND', 'Contract not found'],
+    amendmentRequired: [
+        'CONTRACT_FORM_AMENDMENT_REQUIRED',
+        'A supplementary agreement needs the contract change',
+    ],
+    amendmentNotFound: ['CONTRACT_FORM_AMENDMENT_NOT_FOUND', 'Contract change not found'],
+    noChange: ['CONTRACT_FORM_NO_CHANGE', 'The contract change changed no term'],
+    noCommitments: ['CONTRACT_FORM_NO_COMMITMENTS', 'The contract has no active commitments'],
+} as const;
+
+export type ContractFormRefusal = keyof typeof CONTRACT_FORM_ERRORS;
+
+export class ContractFormError extends I18nError {
+    constructor(reason: ContractFormRefusal) {
+        const [code, message] = CONTRACT_FORM_ERRORS[reason];
+        super(message, {}, code);
+    }
+}

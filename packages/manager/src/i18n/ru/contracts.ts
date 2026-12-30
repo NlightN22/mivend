@@ -1,8 +1,10 @@
 import type en from '../en/contracts';
+import forms from './contractForms';
 import legal from './contractLegal';
 import limit from './contractLimit';
 
 const contracts: typeof en = {
+    forms,
     legal,
     limit,
     title: 'Договор {number}',

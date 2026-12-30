@@ -440,8 +440,8 @@ remaining block, write-off by brand turnover, the printable form and the require
   contracts). The blank text itself is drafted outside the repo and reviewed by the owner; no party names in the repo.
 - **Work list**: (1) data gaps: signer and authority basis, signing channel (paper or portal) and date, template version,
   termination reason and date, VAT rate, delivery terms, notice e-mail or EDO id; (2) real renewal; (3) annex print forms as
-  separate numbered documents (`docs/identifiers.md`), ru and en; (4) the signed scan of the main contract is required by
-  default (a contract without one is flagged on the manager card and never blocks orders; owner confirmation pending).
+  separate numbered documents (`docs/identifiers.md`), ru and en (slice S3 below); (4) the signed scan of the main contract is required by
+  default (a contract without one is flagged on the manager card and never blocks orders; the default is yes, confirmed; the flag is read through the counterparty contract list, so it shows only to a caller with `ReadCounterparty`).
 
 ## Legal details of the contract (#497, slice S1)
 
@@ -453,6 +453,27 @@ remaining block, write-off by brand turnover, the printable form and the require
   bump, one `terms-change` amendment with the required reason, the change journal. A blank value clears a field; a field
   not sent is left as it is. Checks: channel one of the two, dates real, e-mail shaped, VAT in range, text length caps.
 - Shown on the manager contract card in its own panel "Legal details" with an edit dialog (same reason rule).
+
+## Printed contract forms (#497, slice S3)
+
+- **Four template kinds** on the existing document template mechanism (`docs/rebate.md` "Document templates": the body is
+  uploaded and approved in the portal, kept in the files bucket, never in the repository; real text never enters a test or doc):
+  `contract-framework` (the framework supply contract), `contract-deferred-payment` (annex: days of deferral), `contract-commitment-annex`
+  (annex: the contract's active commitments), `contract-supplementary-agreement` (the terms one contract change moved, before and after).
+  Special terms and rebate agreements keep their own kinds. The offset act is left out until the ERP provides counterclaims.
+- **Values** are read from the contract, never typed: our organization requisites (by the contract organization's ERP id), the
+  counterparty (full legal name, else short), the contract and its S1 legal details. A used placeholder whose value is empty
+  refuses the print by name (`TEMPLATE_VALUE_MISSING`), so a framework contract prints only once its legal details are filled.
+  The credit limit is never a placeholder; `...Ru`/`...En` pairs exist where a value is words (automatic renewal).
+- **Print** is `printContractDocument(contractId, kind, amendmentId?)` (`ManageContracts`, contract visible to the caller);
+  `contractDocuments(contractId)` lists (`ReadCounterparty`, newest first, at most 200) with `downloadUrl`
+  `/contract-document/<uuid>`; any refusal on download is the same 404. Each print is a new row of `contract_document` with a
+  digits-only number from `mivend_number_seq_contract_document`, and the PDF kept in the files bucket under
+  `contract-documents/<uuid>.pdf`; it is never re-rendered with a newer text.
+- **Refusals with codes** (`CONTRACT_FORM_*`): unknown form, contract not visible, supplementary agreement without a change or
+  with a change of another contract, a change that moved no term, an annex with no active commitments.
+- Manager card: the panel "Printed contract forms" prints each form (disabled with a note naming `ManageContracts` without it),
+  picks the contract change for the supplementary agreement and lists the prints.
 
 ## Closing an ended contract (#497)
 

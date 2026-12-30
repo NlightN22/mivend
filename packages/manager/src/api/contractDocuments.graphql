@@ -1,0 +1,18 @@
+query ContractDocuments($contractId: ID!) {
+    contractDocuments(contractId: $contractId) {
+        uuid
+        contractId
+        templateKind
+        number
+        amendmentId
+        issuedAt
+        issuedByName
+        downloadUrl
+    }
+}
+
+mutation PrintContractDocument($contractId: ID!, $kind: String!, $amendmentId: ID) {
+    printContractDocument(contractId: $contractId, kind: $kind, amendmentId: $amendmentId) {
+        uuid
+    }
+}

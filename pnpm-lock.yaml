@@ -1162,6 +1162,9 @@ importers:
       '@mivend/plugin-counterparty':
         specifier: workspace:*
         version: link:../counterparty
+      '@mivend/plugin-numbering':
+        specifier: workspace:*
+        version: link:../numbering
       '@mivend/plugin-rebate':
         specifier: workspace:*
         version: link:../rebate

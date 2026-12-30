@@ -10,6 +10,7 @@
         { "path": "../counterparty" },
         { "path": "../access-control" },
         { "path": "../acquiring" },
+        { "path": "../numbering" },
         { "path": "../rebate" },
         { "path": "../../shared" }
     ]

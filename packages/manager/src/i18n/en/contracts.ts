@@ -1,7 +1,9 @@
+import forms from './contractForms';
 import legal from './contractLegal';
 import limit from './contractLimit';
 
 export default {
+    forms,
     legal,
     limit,
     title: 'Contract {number}',
