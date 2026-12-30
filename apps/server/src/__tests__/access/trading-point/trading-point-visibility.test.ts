@@ -28,6 +28,8 @@ import {
 } from './trading-point-queries';
 
 const ALL = COUNTERPARTIES.map(c => c.key);
+// Not a member of the seed partner, so its point is no site of either customer's partner (the seed partner holds a-own and b-own, #519).
+const OUTSIDE_PARTNER = 'a-free' as const;
 
 describe.each(STAFF.map(s => s.key))('trading points for %s', (key: ActorKey) => {
     const points = new Set(VISIBLE_POINTS[key]);
@@ -283,9 +285,9 @@ describe.each(CUSTOMERS.map(c => c.key))('trading points of %s in the storefront
         expect(guest.data?.myTradingPoints ?? []).toEqual([]);
     });
 
-    it("cannot edit, hide, restore, prefer or comment the other customer's point; nothing changes", async () => {
+    it('cannot edit, hide, restore, prefer or comment the point of a counterparty outside its partner; nothing changes', async () => {
         const token = await customerToken(key);
-        const target = pointOf(foreign);
+        const target = pointOf(OUTSIDE_PARTNER);
         const before = await pointRow(target);
         const preferredBefore = await preferred(key);
         for (const write of SHOP_WRITES) {

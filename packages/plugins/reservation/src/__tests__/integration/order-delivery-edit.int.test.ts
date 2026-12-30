@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { RequestContext } from '@vendure/core';
+import { PartnerSiteService } from '@mivend/plugin-counterparty';
 
 import { OrderDeliveryEditService } from '../../order-delivery-edit.service';
 import { OrderLineEditGuard } from '../../order-line-edit.guard';
@@ -15,6 +16,8 @@ import {
 } from './reserve-order.harness';
 import {
     deliveryExtras,
+    TestPartnerLink,
+    TestPartnerSiteLink,
     TestShippingLine,
     TestShippingMethod,
     TestTermRequest,
@@ -22,7 +25,8 @@ import {
 
 const h = useReserveOrderHarness('order_delivery_edit', deliveryExtras);
 
-const point = { id: 9, name: 'North Depot', address: 'North Ave 42' };
+// The order's counterparty is 5 with site 9; 6 is a sibling under the same partner (site 10), 7 belongs to another partner (site 11).
+const SIBLING = 6;
 
 function softService(): SoftReservationService {
     return new SoftReservationService(
@@ -47,7 +51,7 @@ function deliveryService(published: string[] = []): OrderDeliveryEditService {
             softService(),
         ),
         { createHistoryEntryForOrder: async () => undefined } as never,
-        { findVisibleForCounterparty: async () => [point] } as never,
+        new PartnerSiteService(h.connection, { findOneVisible: async () => ({}) } as never),
         { getForCustomer: async () => ({ id: 5 }) } as never,
         { publish: (e: object) => published.push(e.constructor.name) } as never,
         { run: async () => undefined } as never,
@@ -96,8 +100,16 @@ const reservationStatuses = async (orderId: string): Promise<string[]> =>
 beforeEach(async () => {
     await h.dataSource.query(
         'TRUNCATE TABLE reservation_test_shipping_line, reservation_test_shipping_method, ' +
-            'reservation_test_term_request CASCADE',
+            'reservation_test_term_request, contact_person, trading_point, partner_counterparty, ' +
+            'partner_site, counterparty RESTART IDENTITY CASCADE',
     );
+    await h.dataSource.query(`
+        INSERT INTO counterparty (id, "shortName", "isActive") VALUES (5, 'cp-5', true), (6, 'cp-6', true), (7, 'cp-7', true);
+        INSERT INTO partner_counterparty ("partnerId", "counterpartyId") VALUES (1, 5), (1, 6), (2, 7);
+        INSERT INTO trading_point (id, "counterpartyId", name, address) VALUES
+            (9, 5, 'North Depot', 'North Ave 42'), (10, 6, 'Sibling Depot', 'South Ave 1'),
+            (11, 7, 'Stranger Depot', 'East Ave 2');
+    `);
 });
 
 describe('OrderDeliveryEditService (integration, real Postgres)', () => {
@@ -131,6 +143,35 @@ describe('OrderDeliveryEditService (integration, real Postgres)', () => {
             .getRepository(TestShippingLine)
             .findOneByOrFail({ id: shippingLine.id });
         expect(line.shippingMethodId).toBe(pickup.id);
+    });
+
+    it('accepts a site of a sibling counterparty of the partner and a directly linked site, and refuses the rest', async () => {
+        const { order } = await placedOrderWithReservation(false);
+        const set = (id: string): Promise<void> =>
+            deliveryService().setDelivery(mockCtx, order.id, 'COURIER', id);
+        await set('10');
+        const stored = await h.dataSource
+            .getRepository(TestOrder)
+            .findOneByOrFail({ id: order.id });
+        expect(stored.customFields.tradingPointId).toBe('10');
+        await expect(set('11')).rejects.toThrow("not a site of the order's partner");
+        await h.dataSource.getRepository(TestPartnerSiteLink).save({ partnerId: 1, siteId: 11 });
+        await set('11');
+        await h.dataSource
+            .getRepository(TestPartnerSiteLink)
+            .update({ siteId: 11 }, { validTo: '2021-01-01' });
+        await expect(set('11')).rejects.toThrow("not a site of the order's partner");
+        await h.dataSource
+            .getRepository(TestPartnerLink)
+            .update({ counterpartyId: SIBLING }, { validTo: '2021-01-01' });
+        await expect(set('10')).rejects.toThrow("not a site of the order's partner");
+        await h.dataSource
+            .getRepository(TestPartnerLink)
+            .update({ counterpartyId: SIBLING }, { validTo: null });
+        await h.dataSource.query('UPDATE counterparty SET "isActive" = false WHERE id = $1', [
+            SIBLING,
+        ]);
+        await expect(set('10')).rejects.toThrow("not a site of the order's partner");
     });
 
     type Wait = 'approval' | 'term';
