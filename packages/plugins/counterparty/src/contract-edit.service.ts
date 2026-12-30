@@ -29,11 +29,12 @@ import {
 } from './contract-legal-fields';
 import { ContractAmendmentService } from './contract-amendment.service';
 import { assertValidTerm, localIsoDay } from './contract-term';
+import { defaultPriceTypeExternalId } from './contract-default-price-type';
 import { ContractVersionedEvent } from './contract-versioned.event';
 import { ContractReferenceService } from './contract-reference.service';
 import { ContractSettingsService } from './contract-settings.service';
 import { Contract } from './entities/contract.entity';
-import type { Counterparty } from './entities/counterparty.entity';
+import { Counterparty } from './entities/counterparty.entity';
 
 function changed(next: string | null | undefined, current: string | null): string | null {
     return next != null && next !== current ? next : null;
@@ -223,6 +224,12 @@ export class ContractEditService {
         }
     }
 
+    async defaultPriceType(ctx: RequestContext, counterpartyId: ID): Promise<string | null> {
+        const counterparty = await this.visibleCounterparty(ctx, counterpartyId);
+        const id = await defaultPriceTypeExternalId(this.connection, ctx, Number(counterparty.id));
+        return id && (await this.priceTypes.isExternalIdAllowed(ctx, id)) ? id : null;
+    }
+
     private async assertPriceTypeAllowed(
         ctx: RequestContext,
         externalId: string | null,
@@ -240,6 +247,14 @@ export class ContractEditService {
         const counterparty = await this.counterparties.findOneVisible(ctx, id, withTeam);
         if (!counterparty) throw new UserInputError('Counterparty not found');
         return counterparty;
+    }
+
+    async setEdoId(ctx: RequestContext, id: ID, edoId: string | null): Promise<Counterparty> {
+        const counterparty = await this.writableCounterparty(ctx, id);
+        const value = edoId?.trim() ?? '';
+        if (value.length > 200) throw new UserInputError('The EDO id is too long');
+        counterparty.edoId = value === '' ? null : value;
+        return this.connection.getRepository(ctx, Counterparty).save(counterparty);
     }
 
     async writableCounterparty(ctx: RequestContext, id: ID): Promise<Counterparty> {

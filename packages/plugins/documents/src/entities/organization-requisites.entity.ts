@@ -60,6 +60,10 @@ export class OrganizationRequisites extends VendureEntity {
     @Column({ type: 'varchar', nullable: true })
     phone!: string | null;
 
+    // Portal-owned: the stream never writes it.
+    @Column({ type: 'varchar', nullable: true })
+    edoId!: string | null;
+
     // BankAccountChanged entity id of the organization's primary account; the bank columns are derived from it.
     @Index()
     @Column({ type: 'varchar', nullable: true })

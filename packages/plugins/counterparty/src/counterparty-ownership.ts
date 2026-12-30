@@ -21,6 +21,7 @@ export const COUNTERPARTY_FIELD_OWNERS = {
     mainBankAccountId: 'erp',
     managerErpId: 'erp',
     departmentId: 'erp',
+    edoId: 'local',
     branchId: 'local',
     branchOverrideId: 'local',
     creditTermOverrideExtraDays: 'local',

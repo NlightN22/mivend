@@ -104,6 +104,15 @@ export class DocumentsAdminResolver {
 
     @Mutation()
     @Allow(Permission.UpdateCustomer)
+    async setOrganizationEdoId(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { erpId: string; edoId?: string | null },
+    ): Promise<OrganizationRequisites> {
+        return this.documentsService.setEdoId(ctx, args.erpId, args.edoId ?? null);
+    }
+
+    @Mutation()
+    @Allow(Permission.UpdateCustomer)
     async setOrganizationLogo(
         @Ctx() ctx: RequestContext,
         @Args() args: { erpId: string; assetId: string },

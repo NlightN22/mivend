@@ -30,7 +30,6 @@ const rows = computed(() => {
         { key: 'vatRatePercent', value: c.vatRatePercent },
         { key: 'deliveryTerms', value: c.deliveryTerms },
         { key: 'noticeEmail', value: c.noticeEmail },
-        { key: 'noticeEdoId', value: c.noticeEdoId },
         { key: 'terminatedOn', value: c.terminatedOn ? formatDay(c.terminatedOn) : null },
         { key: 'terminationReason', value: c.terminationReason },
     ];

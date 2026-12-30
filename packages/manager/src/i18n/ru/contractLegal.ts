@@ -10,7 +10,6 @@ export default {
     vatRatePercent: 'Ставка НДС, %',
     deliveryTerms: 'Условия поставки',
     noticeEmail: 'E-mail для уведомлений',
-    noticeEdoId: 'ID в ЭДО для уведомлений',
     terminatedOn: 'Дата расторжения',
     terminationReason: 'Причина расторжения',
     reason: 'Причина изменения',

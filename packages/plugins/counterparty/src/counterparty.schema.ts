@@ -77,6 +77,8 @@ export const adminApiSchema = gql`
         phone: String
         "Служебный адрес электронной почты контрагента (the ERP) — the real login-eligible email, see issue #120."
         officialEmail: String
+        "Electronic document exchange id, printed in the contract requisites"
+        edoId: String
         tradingPoints: [TradingPoint!]!
         "Additional managers beyond the Owner (assignedManagerId) — see CounterpartyTeamMember."
         teamMembers: [CounterpartyTeamMember!]!

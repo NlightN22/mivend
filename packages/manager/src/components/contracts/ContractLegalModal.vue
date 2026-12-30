@@ -61,14 +61,9 @@ async function save(): Promise<void> {
             <MvFormField :label="label('deliveryTerms')">
                 <MvTextarea v-model="fields.deliveryTerms" />
             </MvFormField>
-            <div class="legal-form__pair">
-                <MvFormField :label="label('noticeEmail')" :error="errors.noticeEmail">
-                    <MvInput v-model="fields.noticeEmail" />
-                </MvFormField>
-                <MvFormField :label="label('noticeEdoId')">
-                    <MvInput v-model="fields.noticeEdoId" />
-                </MvFormField>
-            </div>
+            <MvFormField :label="label('noticeEmail')" :error="errors.noticeEmail">
+                <MvInput v-model="fields.noticeEmail" />
+            </MvFormField>
             <div class="legal-form__pair">
                 <MvFormField :label="label('terminatedOn')">
                     <MvDateField v-model="fields.terminatedOn" />

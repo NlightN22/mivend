@@ -12,7 +12,6 @@ export const LEGAL_KEYS = [
     'vatRatePercent',
     'deliveryTerms',
     'noticeEmail',
-    'noticeEdoId',
     'terminatedOn',
     'terminationReason',
 ] as const;

@@ -38,7 +38,6 @@ fragment ContractFields on Contract {
     vatRatePercent
     deliveryTerms
     noticeEmail
-    noticeEdoId
 }
 
 query CounterpartyContractTerms($counterpartyId: ID!) {
@@ -82,6 +81,10 @@ mutation RenewContract($id: ID!, $termMonths: Int, $validTo: String) {
 
 query NonCreditContractTypes {
     nonCreditContractTypes
+}
+
+query ContractDefaultPriceType($counterpartyId: ID!) {
+    contractDefaultPriceType(counterpartyId: $counterpartyId)
 }
 
 query ContractAmendments($contractId: ID!) {

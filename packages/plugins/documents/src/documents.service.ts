@@ -185,6 +185,22 @@ export class DocumentsService {
         return repo.save(entity);
     }
 
+    async setEdoId(
+        ctx: RequestContext,
+        erpId: string,
+        edoId: string | null,
+    ): Promise<OrganizationRequisites> {
+        const repo = this.connection.getRepository(ctx, OrganizationRequisites);
+        const entity = await repo.findOne({ where: { erpId } });
+        if (!entity) {
+            throw new UserInputError(`OrganizationRequisites not found: erpId=${erpId}`);
+        }
+        const value = edoId?.trim() ?? '';
+        if (value.length > 200) throw new UserInputError('The EDO id is too long');
+        entity.edoId = value === '' ? null : value;
+        return repo.save(entity);
+    }
+
     // Seed/admin-only: maps an ERP org erpId to the platform's auto-increment id, e.g. to fill
     // ProductVariant.customFields.organizationId before a real ERP export exists.
     async findAllRequisites(ctx: RequestContext): Promise<OrganizationRequisites[]> {

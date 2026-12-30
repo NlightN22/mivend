@@ -52,7 +52,6 @@ class TestContract {
         | null;
     @Column({ type: 'text', nullable: true }) deliveryTerms!: string | null;
     @Column({ type: 'varchar', nullable: true }) noticeEmail!: string | null;
-    @Column({ type: 'varchar', nullable: true }) noticeEdoId!: string | null;
     @Column({ type: 'varchar', nullable: true }) brandManufacturerId!: string | null;
     @Column({ type: 'date', nullable: true }) finishedOn!: string | null;
     @Column({ type: 'text', array: true, nullable: true }) closeBlockers!: string[] | null;

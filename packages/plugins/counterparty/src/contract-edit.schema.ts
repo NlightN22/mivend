@@ -44,7 +44,6 @@ export const contractEditSchema = gql`
         vatRatePercent: String
         deliveryTerms: String
         noticeEmail: String
-        noticeEdoId: String
     }
 
     input CreateContractInput {
@@ -98,7 +97,6 @@ export const contractEditSchema = gql`
         vatRatePercent: String
         deliveryTerms: String
         noticeEmail: String
-        noticeEdoId: String
         "Required when any term changes; stored on the amendment"
         reason: String
     }
@@ -108,9 +106,12 @@ export const contractEditSchema = gql`
         contract(id: ID!): Contract
         "Contract type values configured as outside the credit figures"
         nonCreditContractTypes: [String!]!
+        "Price type a new contract of the counterparty starts with: the partner's, else the counterparty's own"
+        contractDefaultPriceType(counterpartyId: ID!): String
     }
 
     extend type Mutation {
+        setCounterpartyEdoId(counterpartyId: ID!, edoId: String): Counterparty!
         createContract(input: CreateContractInput!): Contract!
         updateContract(input: UpdateContractInput!): Contract!
     }

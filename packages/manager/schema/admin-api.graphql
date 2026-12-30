@@ -1563,7 +1563,6 @@ type Contract {
   isActive: Boolean!
   isCustomerContract: Boolean
   name: String
-  noticeEdoId: String
   noticeEmail: String
   number: String!
   organizationId: String!
@@ -1910,6 +1909,9 @@ type Counterparty implements Node {
   currentPartner: CounterpartyPartnerRef
   departmentId: String
 
+  """Electronic document exchange id, printed in the contract requisites"""
+  edoId: String
+
   """
   Free-text group/segment label from the ERP — display and filtering only.
   """
@@ -2094,6 +2096,9 @@ input CounterpartyFilterParameter {
   creditLimit: NumberOperators
   creditTermOverrideExtraDays: NumberOperators
   departmentId: StringOperators
+
+  """Electronic document exchange id, printed in the contract requisites"""
+  edoId: StringOperators
   erpGroupLabel: StringOperators
   erpId: StringOperators
 
@@ -2341,6 +2346,9 @@ input CounterpartySortParameter {
   creditLimit: SortOrder
   creditTermOverrideExtraDays: SortOrder
   departmentId: SortOrder
+
+  """Electronic document exchange id, printed in the contract requisites"""
+  edoId: SortOrder
 
   """
   Free-text group/segment label from the ERP — display and filtering only.
@@ -8539,6 +8547,7 @@ type Mutation {
   Manual branch pick that the automatic department rule never overwrites; null clears it.
   """
   setCounterpartyBranchOverride(branchId: String, counterpartyId: ID!): Boolean!
+  setCounterpartyEdoId(counterpartyId: ID!, edoId: String): Counterparty!
   setCreditTermLimit(maxAmount: Int, maxExtraDays: Int!, roleCode: String!): CreditTermLimit!
   setCreditWarningPercent(percent: Int!): Int!
   setCustomerForDraftOrder(customerId: ID, input: CreateCustomerInput, orderId: ID!): SetCustomerForDraftOrderResult!
@@ -8591,6 +8600,7 @@ type Mutation {
   Staff change of the delivery method and point of a placed order until it is sent to the ERP (#245); needs UpdateOrder.
   """
   setOrderDelivery(method: OrderDeliveryMethod!, orderId: ID!, tradingPointId: ID): Boolean!
+  setOrganizationEdoId(edoId: String, erpId: String!): OrganizationRequisites!
   setOrganizationLogo(assetId: ID!, erpId: String!): Boolean!
 
   """
@@ -10427,6 +10437,9 @@ type OrderWaitTerms {
 
 type OrganizationRequisites {
   createdAt: DateTime!
+
+  """Electronic document exchange id, printed in the requisites"""
+  edoId: String
   erpId: String!
 
   """
@@ -14305,6 +14318,11 @@ type Query {
   """Append-only amendments of a contract the caller can see, newest first"""
   contractAmendments(contractId: ID!): [ContractAmendment!]!
   contractCommitments(contractId: ID!): [ContractCommitment!]!
+
+  """
+  Price type a new contract of the counterparty starts with: the partner's, else the counterparty's own
+  """
+  contractDefaultPriceType(counterpartyId: ID!): String
 
   """
   Newest first, at most 200; empty for a contract the caller does not see.
@@ -20553,7 +20571,6 @@ input UpdateContractInput {
   id: ID!
   isActive: Boolean
   name: String
-  noticeEdoId: String
   noticeEmail: String
   organizationId: String
   paymentDelayDays: Int

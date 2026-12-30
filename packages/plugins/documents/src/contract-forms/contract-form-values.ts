@@ -13,6 +13,13 @@ export interface FormParty {
     legalName: string | null;
     inn: string | null;
     legalAddress: string | null;
+    kpp?: string | null;
+    edoId?: string | null;
+    email?: string | null;
+    bankName?: string | null;
+    bankAccount?: string | null;
+    bankBik?: string | null;
+    correspondentAccount?: string | null;
 }
 
 export interface FormOrganization extends FormParty {
@@ -20,6 +27,7 @@ export interface FormOrganization extends FormParty {
     bankAccount: string | null;
     bankBik: string | null;
     correspondentAccount: string | null;
+    edoId?: string | null;
 }
 
 export interface FormCommitment {
@@ -33,6 +41,7 @@ export interface ContractFormSource {
     organization: FormOrganization | null;
     commitments: FormCommitment[];
     amendment: ContractAmendment | null;
+    priceTypeName?: string | null;
     number: string;
     issueDate: string;
 }
@@ -50,6 +59,7 @@ function commonValues(s: ContractFormSource): Values {
         organizationLegalName: clean(o?.legalName),
         organizationTaxId: clean(o?.inn),
         organizationAddress: clean(o?.legalAddress),
+        organizationEdoId: clean(o?.edoId),
         organizationBankName: clean(o?.bankName),
         organizationBankAccount: clean(o?.bankAccount),
         organizationBankBik: clean(o?.bankBik),
@@ -57,15 +67,28 @@ function commonValues(s: ContractFormSource): Values {
         counterpartyName: clean(p.legalName),
         counterpartyTaxId: clean(p.inn),
         counterpartyAddress: clean(p.legalAddress),
+        counterpartyEdoId: clean(p.edoId),
+        counterpartyKpp: clean(p.kpp),
+        counterpartyEmail: clean(p.email),
+        counterpartyBankName: clean(p.bankName),
+        counterpartyBankAccount: clean(p.bankAccount),
+        counterpartyBankBik: clean(p.bankBik),
+        counterpartyCorrespondentAccount: clean(p.correspondentAccount),
         contractNumber: c.number,
         contractDate: clean(c.contractDate),
         validFrom: clean(c.validFrom),
         validTo: clean(c.validTo),
         currency: clean(c.currency),
+        priceTypeName: clean(s.priceTypeName),
     };
 }
 
-function frameworkValues(c: Contract): Values {
+const SIGNING_MODE: Record<string, { ru: string; en: string }> = {
+    paper: { ru: 'на бумаге', en: 'on paper' },
+    portal: { ru: 'в личном кабинете', en: 'in the client portal' },
+};
+
+function frameworkValues(c: Contract, p: FormParty): Values {
     return {
         signerName: clean(c.signerName),
         signerBasis: clean(c.signerBasis),
@@ -73,9 +96,10 @@ function frameworkValues(c: Contract): Values {
         templateVersion: clean(c.templateVersion),
         vatRatePercent: clean(c.vatRatePercent),
         deliveryTerms: clean(c.deliveryTerms),
-        noticeEmail: clean(c.noticeEmail),
-        noticeEdoId: clean(c.noticeEdoId),
+        noticeEmail: clean(c.noticeEmail) ?? clean(p.email),
         renewalNoticeDays: c.autoRenewal ? clean(c.renewalNoticeDays) : '-',
+        signingModeRu: SIGNING_MODE[c.signingChannel ?? '']?.ru ?? null,
+        signingModeEn: SIGNING_MODE[c.signingChannel ?? '']?.en ?? null,
         autoRenewalRu: c.autoRenewal ? 'Да' : 'Нет',
         autoRenewalEn: c.autoRenewal ? 'Yes' : 'No',
     };
@@ -109,7 +133,7 @@ export function contractFormValues(kind: ContractFormKind, s: ContractFormSource
     const values = commonValues(s);
     switch (kind) {
         case CONTRACT_FRAMEWORK_KIND:
-            return { ...values, ...frameworkValues(s.contract) };
+            return { ...values, ...frameworkValues(s.contract, s.counterparty) };
         case CONTRACT_DEFERRED_PAYMENT_KIND:
             return { ...values, paymentDelayDays: clean(s.contract.paymentDelayDays) };
         case CONTRACT_COMMITMENT_ANNEX_KIND:

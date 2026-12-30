@@ -114,6 +114,10 @@ export class Counterparty extends VendureEntity {
     @Column({ type: 'varchar', nullable: true })
     okpo!: string | null;
 
+    // Electronic document exchange id, kept in mivend only.
+    @Column({ type: 'varchar', nullable: true })
+    edoId!: string | null;
+
     @Column({ type: 'varchar', nullable: true })
     legalType!: string | null;
 

@@ -17,7 +17,12 @@ import {
     CONTRACT_SUPPLEMENTARY_KIND,
     isContractFormKind,
 } from './contract-form-kinds';
-import { loadCounterparty, loadOrganization, withScopeNames } from './contract-form-source';
+import {
+    loadCounterparty,
+    loadOrganization,
+    loadPriceTypeName,
+    withScopeNames,
+} from './contract-form-source';
 import { changeRows, contractFormValues } from './contract-form-values';
 import { ContractDocument } from './contract-document.entity';
 import { ContractFormError } from './contract-form-error';
@@ -74,6 +79,7 @@ export class ContractDocumentService {
             organization: await loadOrganization(this.connection, ctx, contract),
             commitments,
             amendment,
+            priceTypeName: await loadPriceTypeName(this.connection, ctx, contract),
             number,
             issueDate: new Date().toISOString().slice(0, 10),
         });

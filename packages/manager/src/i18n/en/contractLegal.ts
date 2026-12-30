@@ -10,7 +10,6 @@ export default {
     vatRatePercent: 'VAT rate, %',
     deliveryTerms: 'Delivery terms',
     noticeEmail: 'Notice e-mail',
-    noticeEdoId: 'Notice EDO id',
     terminatedOn: 'Terminated on',
     terminationReason: 'Termination reason',
     reason: 'Reason for the change',

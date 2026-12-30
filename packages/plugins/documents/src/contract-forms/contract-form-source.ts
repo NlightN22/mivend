@@ -14,11 +14,30 @@ export async function loadCounterparty(
     >(
         connection,
         ctx,
-        `SELECT COALESCE("fullName", "shortName") AS "legalName", inn, "legalAddress"
-           FROM counterparty WHERE id = $1`,
+        `SELECT COALESCE(c."fullName", c."shortName") AS "legalName", c.inn, c."legalAddress", c.kpp, c."edoId",
+                c."officialEmail" AS email, b.name AS "bankName", a."accountNumber" AS "bankAccount",
+                b.bik AS "bankBik", b."correspondentAccount"
+           FROM counterparty c
+           LEFT JOIN bank_account_record a ON a."entityId" = c."mainBankAccountId" AND a."isDeleted" = false
+           LEFT JOIN bank_record b ON b."entityId" = a."bankId" AND b."isDeleted" = false
+          WHERE c.id = $1`,
         [Number(contract.counterpartyId)],
     );
     return row ?? { legalName: null, inn: null, legalAddress: null };
+}
+
+export async function loadPriceTypeName(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    contract: Contract,
+): Promise<string | null> {
+    const [row] = await ctxQuery<Array<{ name: string }>>(
+        connection,
+        ctx,
+        `SELECT name FROM price_type WHERE "externalId" = $1 LIMIT 1`,
+        [contract.priceTypeId],
+    );
+    return row?.name ?? null;
 }
 
 export async function loadOrganization(
@@ -29,7 +48,7 @@ export async function loadOrganization(
     const [row] = await ctxQuery<FormOrganization[]>(
         connection,
         ctx,
-        `SELECT "legalName", inn, "legalAddress", "bankName", "bankAccount", "bankBik", "correspondentAccount"
+        `SELECT "legalName", inn, "legalAddress", "bankName", "bankAccount", "bankBik", "correspondentAccount", "edoId"
            FROM organization_requisites WHERE "erpId" = $1`,
         [contract.organizationId],
     );

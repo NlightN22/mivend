@@ -147,9 +147,6 @@ export class Contract extends UuidEntity {
     @Column({ type: 'varchar', nullable: true })
     noticeEmail!: string | null;
 
-    @Column({ type: 'varchar', nullable: true })
-    noticeEdoId!: string | null;
-
     // Set by the closer to the term's end; local, so the ERP stream cannot reopen a finished contract.
     @Column({ type: 'date', nullable: true })
     finishedOn!: string | null;

@@ -10,7 +10,6 @@ export const LEGAL_TEXT_FIELDS = [
     'terminationReason',
     'deliveryTerms',
     'noticeEmail',
-    'noticeEdoId',
 ] as const;
 export const LEGAL_DATE_FIELDS = ['signedOn', 'terminatedOn'] as const;
 export const LEGAL_FIELDS = [

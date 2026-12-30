@@ -32,7 +32,6 @@ const contract = {
     vatRatePercent: '20.00',
     deliveryTerms: 'Pickup',
     noticeEmail: 'notice@example.test',
-    noticeEdoId: null,
 } as unknown as Contract;
 
 const amendment = {
@@ -66,7 +65,6 @@ describe('contract form values', () => {
 
     it('leaves a missing legal detail empty so the print refuses it by name', () => {
         const values = contractFormValues(CONTRACT_FRAMEWORK_KIND, source());
-        expect(values.noticeEdoId).toBeNull();
         expect(values.signerName).toBe('A. Signer');
         expect(values.autoRenewalRu).toBe('Да');
     });
@@ -75,6 +73,35 @@ describe('contract form values', () => {
         const off = { ...contract, autoRenewal: false } as Contract;
         const values = contractFormValues(CONTRACT_FRAMEWORK_KIND, source({ contract: off }));
         expect([values.renewalNoticeDays, values.autoRenewalEn]).toEqual(['-', 'No']);
+    });
+
+    it('takes EDO ids, bank, e-mail and price type from the parties and never from the contract', () => {
+        const values = contractFormValues(
+            CONTRACT_FRAMEWORK_KIND,
+            source({
+                counterparty: {
+                    legalName: 'Buyer LLC',
+                    inn: '1',
+                    legalAddress: 'S',
+                    email: 'buyer@example.test',
+                    edoId: 'edo-b',
+                    bankName: 'Bank B',
+                    bankAccount: '40702',
+                },
+                organization: { edoId: 'edo-s' } as never,
+                priceTypeName: 'Wholesale',
+                contract: { ...contract, noticeEmail: null, signingChannel: 'portal' } as Contract,
+            }),
+        );
+        expect(values).toMatchObject({
+            organizationEdoId: 'edo-s',
+            counterpartyEdoId: 'edo-b',
+            counterpartyBankName: 'Bank B',
+            counterpartyBankAccount: '40702',
+            noticeEmail: 'buyer@example.test',
+            priceTypeName: 'Wholesale',
+            signingModeEn: 'in the client portal',
+        });
     });
 
     it('carries the deferral days and never a credit limit', () => {

@@ -11,6 +11,8 @@ import {
     MvSelect,
     MvSwitch,
 } from '@mivend/ui-kit';
+import { adminApi } from '../../api/client';
+import { ContractDefaultPriceTypeDocument } from '../../api/generated/graphql';
 import type { ContractSettings, ContractView } from '../../api/contracts';
 import { SETTLEMENT_MODES } from '../../api/contractRules';
 import { formOptions, useContractForm } from '../../composables/useContractForm';
@@ -41,6 +43,14 @@ const typeSuggestions = computed(() => [
     ...new Set([...options.contractTypes, ...nonCreditTypes.value]),
 ]);
 onMounted(loadNonCreditTypes);
+onMounted(async () => {
+    if (editing.value || fields.value.priceTypeId) return;
+    const result = await adminApi(ContractDefaultPriceTypeDocument, {
+        counterpartyId: props.counterpartyId,
+    }).catch(() => null);
+    if (result?.contractDefaultPriceType && !fields.value.priceTypeId)
+        fields.value.priceTypeId = result.contractDefaultPriceType;
+});
 const related = useContractRelatedTerms(props.contract?.number ?? null, props.counterpartyId);
 
 // The dictionary first, then what the customer's other contracts and this form already carry, so a picker is never blank.

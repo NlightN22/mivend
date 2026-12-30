@@ -44,6 +44,8 @@ export const adminApiExtensions = gql`
         legalName: String!
         isActive: Boolean!
         createdAt: DateTime!
+        "Electronic document exchange id, printed in the requisites"
+        edoId: String
         "True when both inn and legalAddress are non-null (see OrganizationFieldResolver)."
         hasCompleteRequisites: Boolean!
     }
@@ -125,5 +127,6 @@ export const adminApiExtensions = gql`
         # OrganizationRequisites.logoAssetId for why. Upload the logo as a
         # regular Vendure Asset first (createAssets), then pass its id.
         setOrganizationLogo(erpId: String!, assetId: ID!): Boolean!
+        setOrganizationEdoId(erpId: String!, edoId: String): OrganizationRequisites!
     }
 `;

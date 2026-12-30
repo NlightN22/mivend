@@ -24,6 +24,15 @@ export class ContractEditResolver {
         return [...(await nonCreditContractTypes(this.connection, ctx))];
     }
 
+    @Query()
+    @Allow(CustomPermission.ReadCounterparty.Permission)
+    contractDefaultPriceType(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { counterpartyId: string },
+    ): Promise<string | null> {
+        return this.edits.defaultPriceType(ctx, args.counterpartyId);
+    }
+
     private view(ctx: RequestContext, contract: Contract): Promise<unknown> {
         return contractView(ctx, this.settings, contract);
     }
@@ -43,6 +52,16 @@ export class ContractEditResolver {
     async contract(@Ctx() ctx: RequestContext, @Args() args: { id: string }): Promise<unknown> {
         const contract = await this.edits.findVisible(ctx, args.id, true);
         return contract ? this.view(ctx, contract) : null;
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(CustomPermission.ManageContracts.Permission)
+    setCounterpartyEdoId(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { counterpartyId: string; edoId?: string | null },
+    ): Promise<unknown> {
+        return this.edits.setEdoId(ctx, args.counterpartyId, args.edoId ?? null);
     }
 
     @Transaction()
