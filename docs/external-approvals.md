@@ -638,7 +638,7 @@ the merged sender tick, result handler, port `ContractLimitRequestPort` register
 
 ## Commitment non-fulfilment approvals (`commitment.non-fulfilment`, #539)
 
-Built against Work contract 8.3.0 (live on the Work dev contour). The approval decides; mivend never cancels or steps down a discount because of it.
+Built against Work contract 8.4.0 (live on dev and prod; the request format is unchanged since 8.3.0). The route is a severity ladder of Work's decision table: the shortfall of the worst result below 10 percent is light (the client manager, on his silence the sales head), 10 to below 20 medium (client manager, sales head, on silence the general director), 20 and above heavy (all three mandatory, the director last); mivend sends `participants.manager` always, without it Work starts at the next step, and holds no bound or timer. The approval decides; mivend never cancels or steps down a discount because of it.
 
 - Trigger: the planner task (every 5 minutes, central) files a request for a live commitment whose effective period ended within the last 14 days, whose last
   cut-off (written on the final day of the period by the #538 daily judgement) shows `consumed` below the target, and whose consumption recomputed over the whole period

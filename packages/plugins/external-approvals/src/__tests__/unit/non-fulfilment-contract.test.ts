@@ -32,7 +32,7 @@ const withPart = (over: Record<string, unknown>): Record<string, unknown> => ({
 });
 const result = part.results[0];
 
-describe('commitment.non-fulfilment against the request contract (Work 8.3.0)', () => {
+describe('commitment.non-fulfilment against the request contract (Work 8.4.0)', () => {
     it('accepts the built body', () => {
         expect(approvalBodyViolations(body)).toEqual([]);
     });
