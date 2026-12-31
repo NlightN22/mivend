@@ -61,7 +61,6 @@ export default {
         period: 'Period',
         year: 'Year',
         quarterN: 'Quarter {n}',
-        basis: 'Fact basis',
         exists: 'This department already has a plan for the period.',
         openExisting: 'Open the plan',
         noDepartments: 'You cannot create plans for any department in this period.',

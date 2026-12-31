@@ -93,7 +93,6 @@ describe('create sales plan form', () => {
         const form = mountForm();
         await settle();
         expect(form.period.value).toEqual({ start: '2026-11-01', end: '2026-11-30' });
-        expect(form.basis.value).toBe('sales');
         expect(form.departments.value).toEqual([
             { erpId: 'd1', name: 'Sales', planExists: false, existingPlanId: null },
         ]);

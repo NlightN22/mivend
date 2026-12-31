@@ -48,9 +48,6 @@ const modelOptions = computed(() => form.models.value.map(m => ({ value: m.id, l
 const kpiOptions = computed(() =>
     form.kpis.value.map(k => ({ value: k.code, label: metricLabel(k.code, k.name) })),
 );
-const basisOptions = computed(() =>
-    (['orders', 'sales'] as const).map(value => ({ value, label: t(`salesPlans.basis.${value}`) })),
-);
 const periodMessage = computed(() =>
     form.periodProblem.value
         ? t(`salesPlans.create.periodError.${form.periodProblem.value}`)
@@ -143,10 +140,6 @@ const showYear = computed(() => form.preset.value !== 'custom');
                 <p v-if="form.countHidden.value" class="sales-plan-create__note">
                     {{ t('salesPlanCount.territoryOnly') }}
                 </p>
-            </MvFormField>
-
-            <MvFormField :label="t('salesPlans.create.basis')">
-                <MvSelect v-model="form.basis.value" :options="basisOptions" />
             </MvFormField>
 
             <MvNotice v-if="form.existing.value" variant="warning">

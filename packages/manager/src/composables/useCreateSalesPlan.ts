@@ -6,7 +6,6 @@ import {
     fetchCreatableDepartments,
     type CreatableDepartment,
 } from '../api/salesPlanCreate';
-import type { SalesPlanBasis } from '../api/generated/graphql';
 import { fetchPlanningModels, type PlanningModel } from '../api/planningModels';
 import { fetchKpis, kpiValidFor, type SalesPlanKpi } from '../api/salesPlanKpis';
 import { salesPlanOverlap, type SalesPlanOverlap } from './salesPlanOverlap';
@@ -29,7 +28,6 @@ export interface CreateSalesPlanForm {
     index: Ref<string>;
     from: Ref<string>;
     to: Ref<string>;
-    basis: Ref<SalesPlanBasis>;
     kpis: ComputedRef<SalesPlanKpi[]>;
     kpiCodes: Ref<string[]>;
     kpisFailed: Ref<boolean>;
@@ -65,7 +63,6 @@ export function useCreateSalesPlan(
     const index = ref(String(now.getMonth() + 1));
     const from = ref('');
     const to = ref('');
-    const basis = ref<SalesPlanBasis>('sales');
     const allKpis = ref<SalesPlanKpi[]>([]);
     const kpiCodes = ref<string[]>([]);
     const kpisFailed = ref(false);
@@ -181,7 +178,7 @@ export function useCreateSalesPlan(
             const plan = await createSalesPlan(
                 departmentId.value,
                 period.value,
-                basis.value,
+                'sales',
                 kpiCodes.value,
                 {
                     ...(territoryId === null ? {} : { territoryId }),
@@ -207,7 +204,6 @@ export function useCreateSalesPlan(
         index,
         from,
         to,
-        basis,
         kpis,
         kpiCodes,
         kpisFailed,
