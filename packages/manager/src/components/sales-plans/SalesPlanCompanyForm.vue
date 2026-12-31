@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import {
     MvButton,
+    MvEntityActionButton,
     MvFormField,
     MvInput,
     MvMultiSelect,
@@ -68,7 +69,30 @@ const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.in
                 <MvMultiSelect v-else v-model="form.kpiCodes.value" :options="kpiOptions" />
             </MvFormField>
 
-            <template v-if="chosen.length">
+            <MvFormField :label="t('salesPlans.companyCreate.companies')" required>
+                <MvInput
+                    v-model="form.term.value"
+                    :placeholder="t('salesPlans.companyCreate.search')"
+                />
+                <MvNotice
+                    v-if="
+                        form.term.value.trim() &&
+                        !form.searching.value &&
+                        !form.matches.value.length
+                    "
+                    variant="info"
+                    >{{ t('salesPlans.editor.noMatches') }}</MvNotice
+                >
+                <ul v-if="form.matches.value.length" class="company-plan__matches">
+                    <li v-for="option in form.matches.value" :key="option.subjectId">
+                        <button type="button" @click="form.addCompany(option)">
+                            {{ option.name }}
+                        </button>
+                    </li>
+                </ul>
+            </MvFormField>
+
+            <template v-if="chosen.length && form.companies.value.length">
                 <h2 class="company-plan__subtitle">{{ t('salesPlans.companyCreate.amounts') }}</h2>
                 <p class="company-plan__hint">{{ t('salesPlans.companyCreate.amountsHint') }}</p>
                 <div
@@ -76,7 +100,15 @@ const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.in
                     :key="company.subjectId"
                     class="company-plan__company"
                 >
-                    <strong>{{ company.name }}</strong>
+                    <div class="company-plan__name">
+                        <strong>{{ company.name }}</strong>
+                        <MvEntityActionButton
+                            size="sm"
+                            action="remove"
+                            :label="t('salesPlans.editor.remove')"
+                            @click="form.removeCompany(company.subjectId)"
+                        />
+                    </div>
                     <div class="company-plan__amounts">
                         <MvFormField
                             v-for="kpi in chosen"
@@ -141,6 +173,32 @@ const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.in
 .company-plan__subtitle {
     margin: 4px 0 0;
     font-size: 16px;
+}
+.company-plan__matches {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+}
+.company-plan__matches button {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--app-nav-border);
+    border-radius: 8px;
+    background: var(--app-surface);
+    color: var(--app-text-body2);
+    text-align: left;
+    cursor: pointer;
+}
+.company-plan__name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 .company-plan__company {
     display: flex;

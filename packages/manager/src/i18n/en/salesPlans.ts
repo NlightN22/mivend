@@ -29,6 +29,8 @@ export default {
         open: 'Open the plan and create a revision',
     },
     companyCreate: {
+        companies: 'Companies',
+        search: 'Search a company by name…',
         title: 'Create company plan',
         loadFailed: 'Could not load the form. Reload the page.',
         noModel:

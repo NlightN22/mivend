@@ -1,5 +1,6 @@
 import { computed, onMounted, ref, type ComputedRef, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useDebouncedSearch } from './useDebouncedSearch';
 import { createCompanyPlan, type CompanyLine } from '../api/salesPlanCreate';
 import { searchSubjects, type SubjectOption } from '../api/salesPlanChildren';
 import { fetchKpis, kpiValidFor, type SalesPlanKpi } from '../api/salesPlanKpis';
@@ -14,7 +15,13 @@ export interface CompanyPlanForm {
     index: Ref<string>;
     kpis: ComputedRef<SalesPlanKpi[]>;
     kpiCodes: Ref<string[]>;
+    // The companies the plan is for, picked by a search of the company directory (at most 20 answers a time).
     companies: Ref<SubjectOption[]>;
+    term: Ref<string>;
+    matches: Ref<SubjectOption[]>;
+    searching: Ref<boolean>;
+    addCompany: (option: SubjectOption) => void;
+    removeCompany: (subjectId: string) => void;
     // Typed major units by `${companyErpId}|${kpiCode}`.
     amounts: Ref<Record<string, string>>;
     period: ComputedRef<PlanPeriod | null>;
@@ -38,6 +45,23 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
     const allKpis = ref<SalesPlanKpi[]>([]);
     const kpiCodes = ref<string[]>([]);
     const companies = ref<SubjectOption[]>([]);
+    const {
+        term,
+        results: matches,
+        loading: searching,
+    } = useDebouncedSearch(
+        (value: string) => searchSubjects('company', value),
+        [] as SubjectOption[],
+    );
+    const addCompany = (option: SubjectOption): void => {
+        if (!companies.value.some(c => c.subjectId === option.subjectId)) {
+            companies.value = [...companies.value, option];
+        }
+        term.value = '';
+    };
+    const removeCompany = (subjectId: string): void => {
+        companies.value = companies.value.filter(c => c.subjectId !== subjectId);
+    };
     const modelId = ref('');
     const amounts = ref<Record<string, string>>({});
     const loadFailed = ref(false);
@@ -68,13 +92,11 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
 
     onMounted(async () => {
         try {
-            const [list, options, models] = await Promise.all([
+            const [list, models] = await Promise.all([
                 fetchKpis(false),
-                searchSubjects('company', ''),
                 fetchPlanningModels({ kindCode: 'financial', active: true }),
             ]);
             allKpis.value = list;
-            companies.value = options;
             modelId.value = models.find(m => m.system)?.id ?? models[0]?.id ?? '';
         } catch (e) {
             console.warn('[sales-plans] could not load the company plan form:', e);
@@ -133,6 +155,11 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
         kpis,
         kpiCodes,
         companies,
+        term,
+        matches,
+        searching,
+        addCompany,
+        removeCompany,
         amounts,
         period,
         loadFailed,

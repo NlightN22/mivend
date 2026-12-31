@@ -68,6 +68,7 @@ describe('create company plan form', () => {
     it('offers only money KPIs, for the current month, and sends minor units on the sales basis', async () => {
         const form = mountForm();
         await settle();
+        form.addCompany({ subjectId: 'c1', name: 'Co' });
         expect(form.kpis.value.map(k => k.code)).toEqual(['turnover']);
         expect(form.period.value).toEqual({ start: '2026-12-01', end: '2026-12-31' });
         form.kpiCodes.value = ['turnover'];
@@ -86,6 +87,7 @@ describe('create company plan form', () => {
     it('sends nothing without a KPI, without an amount or with a bad amount', async () => {
         const form = mountForm();
         await settle();
+        form.addCompany({ subjectId: 'c1', name: 'Co' });
         await form.submit();
         expect(form.kpiError.value).toBe(true);
         form.kpiCodes.value = ['turnover'];
@@ -107,6 +109,7 @@ describe('create company plan form', () => {
         api.createCompanyPlan.mockRejectedValue(new Error('Forbidden'));
         const form = mountForm();
         await settle();
+        form.addCompany({ subjectId: 'c1', name: 'Co' });
         form.kpiCodes.value = ['turnover'];
         form.amounts.value[amountKey('c1', 'turnover')] = '10';
         await form.submit();
