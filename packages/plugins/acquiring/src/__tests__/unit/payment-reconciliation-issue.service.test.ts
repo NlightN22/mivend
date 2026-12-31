@@ -16,7 +16,7 @@ describe('PaymentReconciliationIssueService.report — Notification wiring', () 
         return {
             create: vi.fn((fields: unknown) => fields),
             save: vi.fn(async (row: unknown) => row),
-            findOne: vi.fn(async () => ({ id: 1, orderId: 7 })),
+            findOne: vi.fn(async () => ({ id: 1, orderId: 7, counterpartyId: 3 })),
         };
     }
 
@@ -52,6 +52,7 @@ describe('PaymentReconciliationIssueService.report — Notification wiring', () 
                 kind: 'warning',
                 sourceType: 'payment-reconciliation',
                 orderId: '7',
+                counterpartyId: '3',
             }),
         );
     });

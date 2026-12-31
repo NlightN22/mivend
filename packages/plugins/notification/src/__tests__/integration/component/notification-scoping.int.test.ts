@@ -8,7 +8,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { NotificationService } from '../../../notification.service';
+import { NotificationService, type BroadcastScope } from '../../../notification.service';
 
 // Fake ctx only needs userHasPermissions; this suite never touches other RequestContext methods.
 // Defaults to granting all permissions so scoping tests need not know about the sourceType gate.
@@ -35,6 +35,7 @@ class TestNotification {
     @Column({ type: 'varchar' }) sourceType!: string;
     @Column({ type: 'varchar', nullable: true }) sourceId!: string | null;
     @Column({ type: 'varchar', nullable: true }) orderId!: string | null;
+    @Column({ type: 'varchar', nullable: true }) counterpartyId!: string | null;
     @Column({ type: 'varchar' }) title!: string;
     @Column({ type: 'text' }) message!: string;
     @Column({ type: 'varchar', default: 'unread' }) status!: string;
@@ -589,5 +590,62 @@ describe('NotificationService.findForRecipient — search (component, real Postg
         );
 
         expect(page.items.map(n => n.sourceId)).toEqual(['search-5']);
+    });
+});
+
+describe('NotificationService.findForRecipient — counterparty scope (#276, real Postgres)', () => {
+    const sees = (...ids: string[]): BroadcastScope => ({
+        orders: null,
+        counterparties: {
+            sql: 'SELECT unnest(CAST(:seenIds AS text[]))',
+            params: { seenIds: ids },
+        },
+    });
+    const unscoped: BroadcastScope = { orders: null, counterparties: null };
+    const payment = (sourceId: string, counterpartyId: string | null): Promise<unknown> =>
+        notificationService.create({} as never, {
+            recipientType: 'administrator-broadcast',
+            kind: 'warning',
+            sourceType: 'payment-reconciliation',
+            sourceId,
+            counterpartyId,
+            title: sourceId,
+            message: 'x',
+        });
+    const list = async (scope: BroadcastScope): Promise<(string | null)[]> =>
+        (
+            await notificationService.findForRecipient(
+                fakeAdminCtx(),
+                'administrator',
+                'admin-cp',
+                {},
+                scope,
+            )
+        ).items
+            .map(n => n.sourceId)
+            .sort();
+
+    it('shows a counterparty notice to its viewers only and an unreferenced one to unscoped staff only', async () => {
+        await payment('cp-1', '1');
+        await payment('cp-2', '2');
+        await payment('cp-none', null);
+        await notificationService.create({} as never, {
+            recipientType: 'administrator-broadcast',
+            kind: 'info',
+            sourceType: 'some-future-broadcast-type',
+            sourceId: 'general',
+            title: 'general',
+            message: 'x',
+        });
+
+        expect(await list(sees('1'))).toEqual(['cp-1', 'general']);
+        expect(await list(sees())).toEqual(['general']);
+        expect(await list(unscoped)).toEqual(['cp-1', 'cp-2', 'cp-none', 'general']);
+    });
+
+    it('does not merge notices of two counterparties into one row', async () => {
+        await payment('same-source', '1');
+        await payment('same-source', '2');
+        expect(await list(unscoped)).toEqual(['same-source', 'same-source']);
     });
 });

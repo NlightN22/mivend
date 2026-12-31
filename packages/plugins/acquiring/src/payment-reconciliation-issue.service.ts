@@ -83,6 +83,7 @@ export class PaymentReconciliationIssueService {
             kind: 'warning',
             sourceType: PAYMENT_RECONCILIATION_NOTIFICATION_TYPE,
             orderId: proforma?.orderId != null ? String(proforma.orderId) : null,
+            counterpartyId: proforma ? String(proforma.counterpartyId) : null,
             sourceId: `${issueType}:${details.proformaInvoiceId ?? ''}:${details.organizationId ?? ''}:${details.providerPaymentId ?? ''}`,
             title: 'Payment/ERP drift detected',
             message: `${issueType} (proforma invoice ${details.proformaInvoiceId ?? 'n/a'})`,

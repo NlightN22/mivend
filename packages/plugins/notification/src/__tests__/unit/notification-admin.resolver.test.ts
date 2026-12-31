@@ -7,6 +7,7 @@ import {
     administratorNotificationSubscriptionFilter,
 } from '../../notification-admin.resolver';
 import type { NotificationReceivedEvent } from '../../types';
+import { NotificationScopeService } from '../../notification-scope.service';
 
 // Both the notificationReceived filter and assertOwnNotification must apply the same visibility rule
 // or a broadcast row could be shown in one path and rejected in the other.
@@ -90,13 +91,50 @@ describe('administratorNotificationSubscriptionFilter', () => {
             recipientType: 'administrator',
             recipientId: 'admin-1',
             deniedBroadcastSourceTypes: [],
-            canSeeOrder: async (id: string) => visible.includes(id),
+            canSeeBroadcast: async ref => visible.includes(ref.orderId ?? ''),
         });
         expect(
             await administratorNotificationSubscriptionFilter(orderBroadcast, {}, identity(['42'])),
         ).toBe(true);
         expect(
             await administratorNotificationSubscriptionFilter(orderBroadcast, {}, identity([])),
+        ).toBe(false);
+    });
+
+    it('streams a counterparty broadcast only when the caller sees the counterparty (#276)', async () => {
+        const payload = {
+            notificationReceived: {
+                ...broadcastPayload.notificationReceived,
+                sourceType: 'payment-reconciliation',
+                counterpartyId: '7',
+            },
+        };
+        const identity = (visible: string[]): AdministratorSubscriptionIdentity => ({
+            recipientType: 'administrator',
+            recipientId: 'admin-1',
+            canSeeBroadcast: async ref => visible.includes(ref.counterpartyId ?? ''),
+        });
+        expect(
+            await administratorNotificationSubscriptionFilter(payload, {}, identity(['7'])),
+        ).toBe(true);
+        expect(await administratorNotificationSubscriptionFilter(payload, {}, identity([]))).toBe(
+            false,
+        );
+    });
+
+    it('withholds a scoped broadcast when the identity carries no scope check', async () => {
+        const payload = {
+            notificationReceived: { ...broadcastPayload.notificationReceived, counterpartyId: '7' },
+        };
+        expect(
+            await administratorNotificationSubscriptionFilter(
+                payload,
+                {},
+                {
+                    recipientType: 'administrator',
+                    recipientId: 'admin-1',
+                },
+            ),
         ).toBe(false);
     });
 
@@ -162,6 +200,7 @@ describe('NotificationAdminResolver — assertOwnNotification with broadcast row
         notification: Record<string, unknown> | null,
         callerRecipientId = 'admin-9',
         visibleOrderIds: string[] = [],
+        visibleCounterpartyIds: string[] | 'all' = 'all',
     ): {
         resolver: NotificationAdminResolver;
         notificationService: {
@@ -188,11 +227,21 @@ describe('NotificationAdminResolver — assertOwnNotification with broadcast row
                     new Set(ids.filter(id => visibleOrderIds.includes(id))),
             ),
         };
+        const counterparties = {
+            visibleIdsSql: vi.fn(async () =>
+                visibleCounterpartyIds === 'all' ? null : { sql: 'x', params: {} },
+            ),
+            visibleIdsAmong: vi.fn(async (_ctx: unknown, ids: string[]) =>
+                visibleCounterpartyIds === 'all'
+                    ? ids
+                    : ids.filter(id => visibleCounterpartyIds.includes(id)),
+            ),
+        };
         const resolver = new NotificationAdminResolver(
             notificationService as never,
             recipientService as never,
             { record: vi.fn() } as never,
-            orderVisibility as never,
+            new NotificationScopeService(orderVisibility as never, counterparties as never),
             pubSub as never,
         );
         return { resolver, notificationService };
@@ -241,6 +290,41 @@ describe('NotificationAdminResolver — assertOwnNotification with broadcast row
         const shown = makeResolver(row, 'admin-9', ['42']);
         await shown.resolver.markNotificationRead({} as RequestContext, { id: 'n-7' });
         expect(shown.notificationService.markRead).toHaveBeenCalledWith({}, 'n-7');
+    });
+
+    it('acts on a counterparty broadcast only when the caller sees the counterparty (#276)', async () => {
+        const row = {
+            id: 'n-8',
+            recipientType: 'administrator-broadcast',
+            recipientId: null,
+            sourceType: 'payment-reconciliation',
+            counterpartyId: '7',
+        };
+        const ctx = { userHasPermissions: () => true } as unknown as RequestContext;
+        for (const act of ['markNotificationRead', 'resolveNotification'] as const) {
+            const hidden = makeResolver(row, 'admin-9', [], ['8']);
+            await expect(
+                hidden.resolver[act](ctx, { id: 'n-8', resolution: 'x' }),
+            ).rejects.toThrow();
+        }
+        const shown = makeResolver(row, 'admin-9', [], ['7']);
+        await shown.resolver.markNotificationRead(ctx, { id: 'n-8' });
+        expect(shown.notificationService.markRead).toHaveBeenCalledWith(ctx, 'n-8');
+    });
+
+    it('fails closed: a payment notice with no order and no counterparty is for unscoped staff only (#276)', async () => {
+        const row = {
+            id: 'n-9',
+            recipientType: 'administrator-broadcast',
+            recipientId: null,
+            sourceType: 'payment-reconciliation',
+        };
+        const ctx = { userHasPermissions: () => true } as unknown as RequestContext;
+        const scoped = makeResolver(row, 'admin-9', [], ['7']);
+        await expect(scoped.resolver.markNotificationRead(ctx, { id: 'n-9' })).rejects.toThrow();
+        const unscoped = makeResolver(row, 'admin-9', [], 'all');
+        await unscoped.resolver.markNotificationRead(ctx, { id: 'n-9' });
+        expect(unscoped.notificationService.markRead).toHaveBeenCalled();
     });
 
     it('rejects a non-owning, non-broadcast notification', async () => {

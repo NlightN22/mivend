@@ -11,6 +11,7 @@ export interface NotificationReceivedEvent {
         recipientId: string | null;
         sourceType: string;
         orderId?: string | null;
+        counterpartyId?: string | null;
     };
 }
 

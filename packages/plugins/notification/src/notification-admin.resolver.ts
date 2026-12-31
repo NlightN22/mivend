@@ -2,10 +2,11 @@ import { Args, Context, Mutation, Query, Resolver, Subscription } from '@nestjs/
 import { Allow, Ctx, ForbiddenError, Permission, RequestContext } from '@vendure/core';
 import { Inject } from '@nestjs/common';
 import { PubSubEngine } from 'graphql-subscriptions';
-import { OrderVisibilityService } from '@mivend/plugin-erp-order';
 
 import { Notification } from './entities/notification.entity';
 import { NotificationService } from './notification.service';
+import { REFERENCE_REQUIRED_SOURCE_TYPES } from './broadcast-scope-clause';
+import { NotificationScopeService, type BroadcastReference } from './notification-scope.service';
 import { ClientNotificationService } from './client-notification.service';
 import type { ClientNotificationInput } from './client-notification-rules';
 import { NotificationRecipientService } from './notification-recipient.service';
@@ -24,7 +25,7 @@ export interface AdministratorSubscriptionIdentity {
     recipientType?: string;
     recipientId?: string;
     deniedBroadcastSourceTypes?: string[];
-    canSeeOrder?: (orderId: string) => Promise<boolean>;
+    canSeeBroadcast?: (ref: BroadcastReference) => Promise<boolean>;
 }
 
 // Mirrors NotificationService.findForRecipient's OR-condition: admins also get permitted broadcasts.
@@ -36,14 +37,18 @@ export function administratorNotificationSubscriptionFilter(
 ): boolean | Promise<boolean> {
     const identity = context as AdministratorSubscriptionIdentity | undefined;
     if (identity?.recipientType !== 'administrator') return false;
-    const { recipientType, recipientId, sourceType, orderId } = payload.notificationReceived;
+    const { recipientType, recipientId, sourceType, orderId, counterpartyId } =
+        payload.notificationReceived;
     if (recipientType === 'administrator') {
         return recipientId === identity.recipientId;
     }
     if (recipientType === 'administrator-broadcast') {
         if ((identity.deniedBroadcastSourceTypes ?? []).includes(sourceType)) return false;
-        if (!orderId) return true;
-        return identity.canSeeOrder ? identity.canSeeOrder(orderId) : false;
+        if (!orderId && !counterpartyId && !REFERENCE_REQUIRED_SOURCE_TYPES.includes(sourceType))
+            return true;
+        return identity.canSeeBroadcast
+            ? identity.canSeeBroadcast({ sourceType, orderId, counterpartyId })
+            : false;
     }
     return false;
 }
@@ -56,7 +61,7 @@ export class NotificationAdminResolver {
         private notificationService: NotificationService,
         private recipientService: NotificationRecipientService,
         private clientNotificationService: ClientNotificationService,
-        private orderVisibility: OrderVisibilityService,
+        private scope: NotificationScopeService,
         @Inject(NOTIFICATION_PUB_SUB) private pubSub: PubSubEngine,
     ) {}
 
@@ -73,7 +78,7 @@ export class NotificationAdminResolver {
             recipient.recipientType,
             recipient.recipientId,
             args.options ?? {},
-            await this.orderVisibility.visibleOrderPredicate(ctx, '"notification"."orderId"', true),
+            await this.scope.listScope(ctx),
         );
     }
 
@@ -135,10 +140,7 @@ export class NotificationAdminResolver {
         const isPermittedBroadcast =
             notification?.recipientType === 'administrator-broadcast' &&
             (!requiredPermission || ctx.userHasPermissions([requiredPermission])) &&
-            (!notification.orderId ||
-                (await this.orderVisibility.visibleIds(ctx, [notification.orderId])).has(
-                    notification.orderId,
-                ));
+            (await this.scope.canSeeBroadcast(ctx, notification));
         if (!recipient || !notification || (!isOwn && !isPermittedBroadcast)) {
             throw new ForbiddenError();
         }

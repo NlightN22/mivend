@@ -13,6 +13,7 @@ import {
 import { NOTIFICATION_PUB_SUB } from './notification-pub-sub';
 import { NOTIFICATION_RECEIVED } from './types';
 import { resolveBroadcastVisibility } from './notification-source-permissions';
+import { broadcastScopeClause } from './broadcast-scope-clause';
 
 export interface CreateNotificationInput {
     recipientType: NotificationRecipientType;
@@ -24,6 +25,8 @@ export interface CreateNotificationInput {
     sourceId?: string | null;
     // The order the broadcast is about; it limits the broadcast to that order's viewers.
     orderId?: string | null;
+    // Used when there is no order: limits the broadcast to the counterparty's viewers (#276).
+    counterpartyId?: string | null;
     title: string;
     message: string;
 }
@@ -41,23 +44,10 @@ export interface OrderScopePredicate {
     params: Record<string, unknown>;
 }
 
-// The order scope's parameters join this query's own; a shared name would silently rebind one.
-const OWN_LIST_PARAMS = [
-    'ownType',
-    'recipientId',
-    'broadcastType',
-    'gatedSourceTypes',
-    'allowedGatedSourceTypes',
-    'recipientType',
-    'status',
-    'search',
-];
-function assertNoParamClash(params: Record<string, unknown>): void {
-    const clash = Object.keys(params).filter(name => OWN_LIST_PARAMS.includes(name));
-    if (clash.length > 0)
-        throw new Error(
-            `Order scope parameter names clash with notifications: ${clash.join(', ')}`,
-        );
+// null predicate means the scope is 'all' for that resource.
+export interface BroadcastScope {
+    orders: OrderScopePredicate | null;
+    counterparties: OrderScopePredicate | null;
 }
 
 const DEFAULT_LIST_TAKE = 50;
@@ -88,6 +78,7 @@ export class NotificationService {
                     recipientId: recipientId ?? IsNull(),
                     // Part of the key: notices about two orders never merge into one row (#263).
                     orderId: input.orderId ?? IsNull(),
+                    counterpartyId: input.counterpartyId ?? IsNull(),
                 },
                 order: { createdAt: 'DESC' },
             });
@@ -109,6 +100,7 @@ export class NotificationService {
                 sourceType: input.sourceType,
                 sourceId: input.sourceId ?? null,
                 orderId: input.orderId ?? null,
+                counterpartyId: input.counterpartyId ?? null,
                 title: input.title,
                 message: input.message,
                 status: 'unread',
@@ -149,8 +141,7 @@ export class NotificationService {
         recipientType: NotificationRecipientType,
         recipientId: string,
         opts: FindForRecipientOptions = {},
-        // Whether the row's order is visible to the caller; null means every order (scope 'all').
-        visibleOrders: OrderScopePredicate | null = null,
+        scope: BroadcastScope = { orders: null, counterparties: null },
     ): Promise<PaginatedList<Notification>> {
         // Clamp negative client input: a raw LIMIT -1 reaches Postgres and surfaces as a GraphQL 500.
         // Also cap at MAX_LIST_TAKE.
@@ -192,13 +183,8 @@ export class NotificationService {
                                         }),
                                     );
                                 }
-                                if (visibleOrders) {
-                                    assertNoParamClash(visibleOrders.params);
-                                    broadcastQb.andWhere(
-                                        `(notification.orderId IS NULL OR ${visibleOrders.sql})`,
-                                        visibleOrders.params,
-                                    );
-                                }
+                                const clause = broadcastScopeClause(scope);
+                                if (clause) broadcastQb.andWhere(clause.sql, clause.params);
                             }),
                         );
                 }),

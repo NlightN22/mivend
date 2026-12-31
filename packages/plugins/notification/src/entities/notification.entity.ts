@@ -37,6 +37,10 @@ export class Notification extends VendureEntity {
     @Column({ type: 'varchar', nullable: true })
     orderId!: string | null;
 
+    // A broadcast without an order but with a counterparty is shown only to administrators who see it (#276).
+    @Column({ type: 'varchar', nullable: true })
+    counterpartyId!: string | null;
+
     @Column({ type: 'varchar' })
     title!: string;
 

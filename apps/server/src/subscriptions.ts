@@ -9,12 +9,12 @@ import {
     customerNotificationSubscriptionFilter,
     notificationTypeSDL,
     NotificationRecipientService,
+    NotificationScopeService,
     NotificationService,
     resolveBroadcastVisibility,
     type AdministratorSubscriptionIdentity,
     type NotificationReceivedEvent,
 } from '@mivend/plugin-notification';
-import { OrderVisibilityService } from '@mivend/plugin-erp-order';
 import { withFilter } from 'graphql-subscriptions';
 import { WebSocketServer } from 'ws';
 import { useServer } from 'graphql-ws/use/ws';
@@ -78,7 +78,7 @@ export function mountNotificationSubscriptions(app: INestApplication): void {
     const recipientService = app.get(NotificationRecipientService);
     const sessionService = app.get(SessionService);
     const channelService = app.get(ChannelService);
-    const orderVisibility = app.get(OrderVisibilityService);
+    const scopeService = app.get(NotificationScopeService);
 
     mountOne('/admin-api-subscriptions', 'admin');
     mountOne('/shop-api-subscriptions', 'shop');
@@ -126,10 +126,8 @@ export function mountNotificationSubscriptions(app: INestApplication): void {
                         return {
                             ...recipient,
                             deniedBroadcastSourceTypes: deniedSourceTypes,
-                            canSeeOrder: async orderId =>
-                                (await orderVisibility.visibleIds(requestContext, [orderId])).has(
-                                    orderId,
-                                ),
+                            canSeeBroadcast: ref =>
+                                scopeService.canSeeBroadcast(requestContext, ref),
                         };
                     }
                     const recipient = await recipientService.getCurrentCustomerByUserId(

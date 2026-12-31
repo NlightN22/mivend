@@ -309,6 +309,11 @@ export const NOTIFICATION_MARKER = 'Access notice';
 export const notificationTitle = (key: OrderKey | 'general'): string =>
     `${NOTIFICATION_MARKER} ${key}`;
 
+// Payment reconciliation notices (#276): one per counterparty, plus one without any reference (unscoped staff only).
+export const PAYMENT_NOTICE_MARKER = 'Access payment notice';
+export const paymentNoticeTitle = (key: CounterpartyKey | 'unreferenced'): string =>
+    `${PAYMENT_NOTICE_MARKER} ${key}`;
+
 // Credit-term extension requests (#263): each branch client's manager files one.
 export type ApprovalKey = 'a-own' | 'b-own';
 export const APPROVAL_REQUESTERS: Record<ApprovalKey, ActorKey> = {

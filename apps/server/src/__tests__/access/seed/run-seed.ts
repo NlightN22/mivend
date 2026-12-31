@@ -61,7 +61,7 @@ export async function runAccessSeed(baseUrl: string, database: string): Promise<
     await seedErpDocuments(database);
     await seedSalesDocuments(database, ordering.orders);
     await seedDocuments(target, superadmin, ids.counterparties);
-    await seedNotifications(database, ordering.orders);
+    await seedNotifications(database, ordering.orders, ids.counterparties);
     await seedContractReferences(database);
     await seedExternalApprovals(database, ordering.orders);
     return { ...ids, ordering, approvals };

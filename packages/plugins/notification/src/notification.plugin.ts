@@ -1,5 +1,6 @@
 import { concatAST } from 'graphql';
 import { PluginCommonModule, RuntimeVendureConfig, VendurePlugin } from '@vendure/core';
+import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { SessionManagementPlugin } from '@mivend/plugin-session-management';
 
@@ -12,6 +13,7 @@ import { NotificationRetentionRule } from './entities/notification-retention-rul
 import { NotificationRetentionRuleService } from './notification-retention-rule.service';
 import { NotificationRetentionRuleAdminResolver } from './notification-retention-rule.resolver';
 import { NotificationService } from './notification.service';
+import { NotificationScopeService } from './notification-scope.service';
 import { NotificationSender } from './notification-sender.service';
 import { ClientNotificationService } from './client-notification.service';
 import { createNotificationCleanupTask } from './notification-cleanup.scheduled-task';
@@ -26,11 +28,12 @@ import { shopApiExtensions } from './api/shop.schema';
 // This plugin owns only storage, the upsert-by-source rule, and the Admin/Shop API surface.
 // Producers calling NotificationService.create come in follow-up work; none exist yet.
 @VendurePlugin({
-    imports: [PluginCommonModule, ErpOrderPlugin, SessionManagementPlugin],
+    imports: [PluginCommonModule, CounterpartyPlugin, ErpOrderPlugin, SessionManagementPlugin],
     entities: [Notification, NotificationRetentionRule, NotificationTypeSetting],
     providers: [
         NotificationService,
         NotificationSender,
+        NotificationScopeService,
         NotificationRecipientService,
         NotificationRetentionService,
         NotificationRetentionRuleService,
@@ -41,7 +44,12 @@ import { shopApiExtensions } from './api/shop.schema';
             useFactory: createNotificationPubSub,
         },
     ],
-    exports: [NotificationService, NotificationSender, NotificationTypeSettingService],
+    exports: [
+        NotificationService,
+        NotificationSender,
+        NotificationScopeService,
+        NotificationTypeSettingService,
+    ],
     adminApiExtensions: {
         schema: concatAST([adminApiExtensions, notificationTypeSettingSchema]),
         resolvers: [
