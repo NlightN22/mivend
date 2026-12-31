@@ -100,6 +100,9 @@ function commit(field: Field): void {
                     t(`salesPlans.lines.kind.${node.line.kind}`)
                 }}</MvStatusBadge>
                 <span class="sales-plan-row__label">{{ subjectLabel(node.line) }}</span>
+                <span v-if="pinned()" class="sales-plan-row__pinned-note">{{
+                    t('salesPlansChain.pinned.hint', { amount: money(pinnedAmount) })
+                }}</span>
                 <MvButton
                     v-if="editing && node.line.canAddChildren && childKind"
                     variant="ghost"
@@ -226,7 +229,16 @@ td {
     width: 24px;
     height: 24px;
 }
+.sales-plan-row__pinned-note {
+    display: none;
+    flex-basis: 100%;
+    color: var(--app-text-grey);
+    font-size: 11px;
+}
 @media (max-width: 800px) {
+    .sales-plan-row__pinned-note {
+        display: block;
+    }
     .sales-plan-row__subject {
         --indent: 12px;
         --cap: 2;

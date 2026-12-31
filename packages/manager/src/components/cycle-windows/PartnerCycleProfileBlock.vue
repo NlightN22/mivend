@@ -36,6 +36,7 @@ const options = computed(() => [
             t('cycleWindows.profile.saveFailed')
         }}</MvNotice>
         <MvPermissionButton
+            class="cycle-profile__save"
             :allowed="canEdit"
             :reason="reason"
             size="sm"
@@ -51,5 +52,9 @@ const options = computed(() => [
 .cycle-profile {
     display: grid;
     gap: var(--space-2);
+}
+.cycle-profile__save {
+    justify-self: start;
+    margin-top: var(--space-2);
 }
 </style>

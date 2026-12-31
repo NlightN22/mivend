@@ -5,7 +5,6 @@ import {
     MvButton,
     MvPermissionButton,
     MvFormField,
-    MvInput,
     MvModal,
     MvNotice,
     MvSelect,
@@ -16,6 +15,7 @@ import {
 } from '../../composables/useCycleWindowDialog';
 import { useCurrency } from '../../composables/useCurrency';
 import { formatMonth } from '../../utils/salesMonths';
+import UnitInput from '../UnitInput.vue';
 import PartnerCycleProfileBlock from './PartnerCycleProfileBlock.vue';
 import CycleWindowProgressTable from './CycleWindowProgressTable.vue';
 
@@ -27,7 +27,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 const { t } = useI18n();
-const { formatMinorExact } = useCurrency();
+const { formatMinorExact, currencySymbol } = useCurrency();
 const dialog = useCycleWindowDialog(props.scope);
 
 const KNOWN = [
@@ -97,7 +97,11 @@ async function remove(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField :label="t('cycleWindows.dialog.target')">
-                <MvInput v-model="dialog.target.value" inputmode="decimal" :disabled="!canEdit" />
+                <UnitInput
+                    v-model="dialog.target.value"
+                    :unit="currencySymbol()"
+                    :disabled="!canEdit"
+                />
             </MvFormField>
             <MvFormField :label="t('cycleWindows.dialog.method')">
                 <MvSelect
@@ -136,6 +140,7 @@ async function remove(): Promise<void> {
                 <h4>{{ t('cycleWindows.progress.title') }}</h4>
                 <CycleWindowProgressTable :window-id="scope.existing.id" />
             </section>
+            <hr class="cycle-dialog__divider" />
             <PartnerCycleProfileBlock
                 :partner-id="scope.partnerId"
                 :can-edit="canEdit"
@@ -188,6 +193,12 @@ async function remove(): Promise<void> {
 .cycle-dialog__spread li {
     display: flex;
     justify-content: space-between;
+}
+.cycle-dialog__divider {
+    width: 100%;
+    margin: var(--space-2) 0;
+    border: 0;
+    border-top: 1px solid var(--app-nav-border);
 }
 .cycle-dialog__actions {
     display: flex;

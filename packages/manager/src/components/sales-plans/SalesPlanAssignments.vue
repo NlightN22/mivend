@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvInput, MvNotice, MvPanel, MvPermissionButton, MvSkeleton } from '@mivend/ui-kit';
+import { MvNotice, MvPanel, MvPermissionButton, MvSkeleton } from '@mivend/ui-kit';
 import {
     useCompanyAssignments,
     type AssignmentMetric,
 } from '../../composables/useCompanyAssignments';
+import UnitInput from '../UnitInput.vue';
+import { useCurrency } from '../../composables/useCurrency';
+import { unitSuffix } from '../../utils/unitSuffix';
 import { assignmentKey } from '../../utils/companyAssignments';
 import { metricLabel } from '../../utils/salesPlanMetric';
 
@@ -19,6 +22,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const { currencySymbol } = useCurrency();
 const metrics = computed<AssignmentMetric[]>(() =>
     props.kpis
         .filter(k => k.additive && (k.unit === 'money' || k.unit === 'weight_kg'))
@@ -75,11 +79,17 @@ const reason = computed(() =>
                             <td>{{ row.name }}</td>
                             <td>{{ row.headName ?? '—' }}</td>
                             <td v-for="m in metrics" :key="m.code" class="assignments__num">
-                                <MvInput
+                                <UnitInput
                                     v-if="editable"
                                     v-model="state.typed.value[assignmentKey(row.id, m.code)]"
                                     size="sm"
-                                    inputmode="numeric"
+                                    :unit="
+                                        unitSuffix(
+                                            m.weight,
+                                            currencySymbol(),
+                                            t('salesPlanCount.kg'),
+                                        )
+                                    "
                                     :aria-label="`${row.name}, ${nameOf(m.code)}`"
                                 />
                                 <template v-else>{{
@@ -136,6 +146,18 @@ const reason = computed(() =>
 .assignments__table {
     width: 100%;
     border-collapse: collapse;
+    font-size: 13px;
+    color: var(--app-text-body2);
+}
+.assignments__table th {
+    color: var(--app-text-grey);
+    font-size: 12px;
+    font-weight: 600;
+}
+.assignments__table tfoot th {
+    color: var(--app-text-body2);
+    font-size: 13px;
+    font-weight: 500;
 }
 .assignments__table th,
 .assignments__table td {

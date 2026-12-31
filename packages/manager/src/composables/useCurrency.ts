@@ -32,11 +32,22 @@ function format(amount: number, code: string | null, fractionDigits = 0): string
     return new Intl.NumberFormat(moneyTag(), options).format(amount);
 }
 
+function symbolOf(code: string | null): string {
+    if (!code) return '';
+    const parts = new Intl.NumberFormat(moneyTag(), {
+        style: 'currency',
+        currency: code,
+        currencyDisplay: 'narrowSymbol',
+    }).formatToParts(0);
+    return parts.find(p => p.type === 'currency')?.value ?? code;
+}
+
 export function useCurrency(): {
     formatWhole: (amount: number) => string;
     formatMinor: (amount: number) => string;
     formatMinorExact: (amount: number) => string;
     currencyCode: Ref<string | null>;
+    currencySymbol: () => string;
 } {
     ensureLoaded();
     return {
@@ -44,5 +55,6 @@ export function useCurrency(): {
         formatMinor: amount => format(amount / 100, currencyCode.value),
         formatMinorExact: amount => format(amount / 100, currencyCode.value, 2),
         currencyCode,
+        currencySymbol: () => symbolOf(currencyCode.value),
     };
 }
