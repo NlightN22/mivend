@@ -31,6 +31,12 @@ class ContractRow {
     @Column({ type: 'varchar' }) contractKind!: string;
     @Column({ type: 'varchar' }) contractType!: string;
     @Column({ type: 'date', nullable: true }) finishedOn!: string | null;
+    @Column({ type: 'varchar', nullable: true }) brandManufacturerId!: string | null;
+    @Column({ type: 'date', nullable: true }) validFrom!: string | null;
+    @Column({ type: 'date', nullable: true }) validTo!: string | null;
+    @Column({ type: 'bigint', nullable: true }) equipmentValueMinor!: string | null;
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true })
+    equipmentWriteOffPercent!: string | null;
 }
 
 @Entity('contract_amendment')

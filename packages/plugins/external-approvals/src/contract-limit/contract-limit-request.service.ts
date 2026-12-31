@@ -1,6 +1,7 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { TransactionalConnection, UserInputError } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
+import { ContractEquipmentBlockService } from '@mivend/plugin-counterparty';
 import { ContractLimitRequestPort } from '@mivend/plugin-partners';
 import type { ContractLimitChangePayload } from '@mivend/plugin-partners';
 import { randomUUID } from 'crypto';
@@ -9,6 +10,7 @@ import { ctxQuery } from 'shared';
 import { ExternalContractLimitApprovalRequest } from '../entities/external-contract-limit-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
+import { equipmentNote } from '../equipment/equipment-note';
 import { buildContractLimitBody } from './contract-limit-body';
 import { CreditQualityService } from './credit-quality.service';
 
@@ -36,6 +38,7 @@ export class ContractLimitApprovalRequestService implements OnApplicationBootstr
         private readonly connection: TransactionalConnection,
         private readonly port: ContractLimitRequestPort,
         private readonly quality: CreditQualityService,
+        private readonly equipment: ContractEquipmentBlockService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
@@ -67,6 +70,9 @@ export class ContractLimitApprovalRequestService implements OnApplicationBootstr
                     payload.currency,
                 ),
                 justification: payload.justification,
+                equipmentNote: equipmentNote(
+                    await this.equipment.forCounterparties(ctx, [String(row.counterpartyId)]),
+                ),
                 initiatorErpId: row.initiatorErpId,
                 managerErpId: row.managerErpId,
             },

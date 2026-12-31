@@ -1,4 +1,5 @@
 import { UserInputError } from '@vendure/core';
+import type { ContractEquipmentInput } from './contract-equipment-fields';
 import type { ContractLegalInput } from './contract-legal-fields';
 
 // A fixed two-value ERP enum, not business data.
@@ -28,7 +29,7 @@ export interface ContractCreateInput {
     isActive?: boolean | null;
 }
 
-export interface ContractUpdateInput extends ContractLegalInput {
+export interface ContractUpdateInput extends ContractLegalInput, ContractEquipmentInput {
     id: string;
     expectedVersion?: number | null;
     counterpartyId?: string | null;

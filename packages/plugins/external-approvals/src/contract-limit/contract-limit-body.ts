@@ -1,4 +1,5 @@
 import { boundedDays, nonNegative } from '../credit-request-body';
+import { justificationWithEquipment } from '../equipment/equipment-note';
 import {
     contractUrlFor,
     customerUrlFor,
@@ -43,6 +44,7 @@ export interface ContractLimitFacts {
     lines: LimitChangeLineFact[];
     quality: CreditQuality;
     justification: string;
+    equipmentNote?: string;
     initiatorErpId: string;
     managerErpId: string | null;
 }
@@ -133,7 +135,10 @@ export function buildContractLimitBody(
                 onTimePaymentShare: q.onTimePaymentShare,
                 averagePaymentDelayDays: q.averagePaymentDelayDays,
             },
-            justification: facts.justification.trim().slice(0, 4000),
+            justification: justificationWithEquipment(
+                facts.equipmentNote ?? '',
+                facts.justification,
+            ),
         },
     };
 }

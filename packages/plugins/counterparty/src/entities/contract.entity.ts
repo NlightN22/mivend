@@ -116,6 +116,13 @@ export class Contract extends UuidEntity {
     @Column({ type: 'int', nullable: true })
     renewalNoticeDays!: number | null;
 
+    // Equipment handed on a non-credit contract, written off by a share of the brand turnover; portal-owned.
+    @Column({ type: 'bigint', nullable: true })
+    equipmentValueMinor!: string | null;
+
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true })
+    equipmentWriteOffPercent!: string | null;
+
     // Legal facts of the printed contract; portal-owned, never written by the ERP stream (#497).
     @Column({ type: 'text', nullable: true })
     signerName!: string | null;

@@ -8,7 +8,8 @@ export interface ConsumptionRequest {
     // Echoed in the answer; unique within one call.
     key: string;
     counterpartyErpId: string;
-    contractErpId: string;
+    // Null: all contracts of the counterparty.
+    contractErpId: string | null;
     organizationId: string;
     // Calendar days, both inclusive.
     from: string;

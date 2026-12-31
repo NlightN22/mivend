@@ -54,9 +54,11 @@ export class ContractConsumptionAdapter implements ConsumptionSource, OnApplicat
     ): Promise<Map<string, ConsumptionFigure[]>> {
         const weighed = requests.filter(r => r.measure === 'weight');
         const counted = requests.filter(r => r.measure !== 'weight');
-        const calls = chunkIds(
-            counted.map(r => r.key),
-            MAX_SALES_SLICES_PER_CALL,
+        const calls = [true, false].flatMap(scoped =>
+            chunkIds(
+                counted.filter(r => (r.contractErpId !== null) === scoped).map(r => r.key),
+                MAX_SALES_SLICES_PER_CALL,
+            ),
         );
         if (calls.length > MAX_SALES_CALLS_PER_READ) {
             throw new QueryTooLargeError(MAX_SALES_CALLS_PER_READ * MAX_SALES_SLICES_PER_CALL);
@@ -66,6 +68,7 @@ export class ContractConsumptionAdapter implements ConsumptionSource, OnApplicat
         if (weighed.length) {
             const subjects = weighed.map(r => ({
                 ...r,
+                contractErpId: r.contractErpId ?? undefined,
                 counterpartyErpIds: [r.counterpartyErpId],
                 organizationIds: [r.organizationId],
             }));
@@ -81,7 +84,8 @@ export class ContractConsumptionAdapter implements ConsumptionSource, OnApplicat
             );
             for (const row of rows) {
                 const request = byKey.get(row.sliceId);
-                if (!request || row.contractId !== request.contractErpId) continue;
+                if (!request || (request.contractErpId && row.contractId !== request.contractErpId))
+                    continue;
                 result.get(request.key)?.push({
                     currency: toCode(row.currency),
                     quantity: row.productQuantity,
@@ -108,7 +112,9 @@ export class ContractConsumptionAdapter implements ConsumptionSource, OnApplicat
                 granularity: 'NONE',
                 timeZone: '',
                 organizationIds: [...new Set(part.map(r => r.organizationId))],
-                contractIds: [...new Set(part.map(r => r.contractErpId))],
+                contractIds: [
+                    ...new Set(part.flatMap(r => (r.contractErpId ? [r.contractErpId] : []))),
+                ],
                 slices: part.map(sliceOf),
             });
         } catch (error) {

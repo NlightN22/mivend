@@ -31,6 +31,8 @@ export const contractEditSchema = gql`
         isCustomerContract: Boolean
         autoRenewal: Boolean!
         renewalNoticeDays: Int
+        equipmentValueMinor: String
+        equipmentWriteOffPercent: String
         signerName: String
         "Authority basis of the signer (charter, power of attorney, ...)"
         signerBasis: String
@@ -84,6 +86,10 @@ export const contractEditSchema = gql`
         autoRenewal: Boolean
         "Notice period in days to refuse the automatic renewal; required with it, cleared without"
         renewalNoticeDays: Int
+        "Whole minor units; only a non-credit contract type, needs a brand and the percent"
+        equipmentValueMinor: String
+        "Share of the brand turnover that writes the equipment off, 0 to 100, up to two decimals"
+        equipmentWriteOffPercent: String
         signerName: String
         "Authority basis of the signer (charter, power of attorney, ...)"
         signerBasis: String
@@ -101,7 +107,29 @@ export const contractEditSchema = gql`
         reason: String
     }
 
+    "Computed on read from the brand turnover; state is UNAVAILABLE when the turnover cannot be read"
+    type EquipmentBlock {
+        contractId: ID!
+        contractNumber: String!
+        counterpartyId: ID!
+        currency: String
+        brandManufacturerId: String
+        valueMinor: String!
+        writeOffPercent: String!
+        validFrom: String
+        validTo: String
+        state: String!
+        turnoverMinor: String
+        writtenOffMinor: String
+        remainingMinor: String
+        termEnded: Boolean!
+        "Remaining once the term has ended, else empty"
+        shortfallMinor: String
+    }
+
     extend type Query {
+        contractEquipmentBlock(contractId: ID!): EquipmentBlock
+        counterpartyEquipmentBlocks(counterpartyId: ID!): [EquipmentBlock!]!
         contracts(counterpartyId: ID!): [Contract!]!
         contract(id: ID!): Contract
         "Contract type values configured as outside the credit figures"

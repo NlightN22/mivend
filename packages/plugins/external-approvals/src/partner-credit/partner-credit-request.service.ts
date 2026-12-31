@@ -1,7 +1,7 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { TransactionalConnection, UserInputError } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { limitContractSql } from '@mivend/plugin-counterparty';
+import { ContractEquipmentBlockService, limitContractSql } from '@mivend/plugin-counterparty';
 import { PartnerCreditRequestPort } from '@mivend/plugin-partners';
 import type { PartnerCreditChangePayload } from '@mivend/plugin-partners';
 import { randomUUID } from 'crypto';
@@ -10,6 +10,7 @@ import { ctxQuery } from 'shared';
 import { ExternalPartnerCreditApprovalRequest } from '../entities/external-partner-credit-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
+import { equipmentNote } from '../equipment/equipment-note';
 import { buildPartnerCreditBody, MAX_COUNTERPARTIES } from './partner-credit-body';
 import type { PartnerCreditCounterpartyFact } from './partner-credit-body';
 
@@ -56,6 +57,7 @@ export class PartnerCreditApprovalRequestService implements OnApplicationBootstr
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly port: PartnerCreditRequestPort,
+        private readonly equipment: ContractEquipmentBlockService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
@@ -99,6 +101,12 @@ export class PartnerCreditApprovalRequestService implements OnApplicationBootstr
                 counterparties,
                 counterpartiesTotal: rows.length ? Number(rows[0].total) : 0,
                 justification: payload.justification,
+                equipmentNote: equipmentNote(
+                    await this.equipment.forCounterparties(
+                        ctx,
+                        rows.map(c => String(c.counterpartyId)),
+                    ),
+                ),
                 initiatorErpId: row.initiatorErpId,
                 lines: payload.lines,
             },

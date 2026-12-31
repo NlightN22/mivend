@@ -40,6 +40,9 @@ class TestContract {
     @Column({ type: 'boolean', nullable: true }) isCustomerContract!: boolean | null;
     @Column({ type: 'boolean', default: false }) autoRenewal!: boolean;
     @Column({ type: 'int', nullable: true }) renewalNoticeDays!: number | null;
+    @Column({ type: 'bigint', nullable: true }) equipmentValueMinor!: string | null;
+    @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true })
+    equipmentWriteOffPercent!: string | null;
     @Column({ type: 'text', nullable: true }) signerName!: string | null;
     @Column({ type: 'text', nullable: true }) signerBasis!: string | null;
     @Column({ type: 'varchar', nullable: true }) signingChannel!: string | null;

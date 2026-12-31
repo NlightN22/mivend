@@ -22,6 +22,8 @@ export const CONTRACT_FIELD_OWNERS = {
     settlementMode: 'portal',
     autoRenewal: 'portal',
     renewalNoticeDays: 'portal',
+    equipmentValueMinor: 'portal',
+    equipmentWriteOffPercent: 'portal',
     creditLimit: 'erp',
     debtDaysLimit: 'erp',
     controlledIndividually: 'erp',

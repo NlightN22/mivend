@@ -21,6 +21,13 @@ import {
     type ContractUpdateInput,
 } from './contract-edit-validation';
 import { buildAmendmentDiff } from './contract-amendment';
+import { nonCreditContractTypes } from './contract-credit-types';
+import {
+    EQUIPMENT_FIELDS,
+    assertValidEquipment,
+    hasEquipment,
+    normalizeEquipment,
+} from './contract-equipment-fields';
 import {
     LEGAL_FIELDS,
     assertValidLegal,
@@ -126,6 +133,8 @@ export class ContractEditService {
                     isActive: input.isActive ?? true,
                     autoRenewal: false,
                     renewalNoticeDays: null,
+                    equipmentValueMinor: null,
+                    equipmentWriteOffPercent: null,
                     creditLimit: null,
                     effectiveCreditLimit: null,
                     controlledIndividually: null,
@@ -163,7 +172,7 @@ export class ContractEditService {
             const before = { ...contract } as unknown as Record<string, unknown>;
             const legal = normalizeLegal(input);
             assertValidLegal({ ...contract, ...legal } as ContractLegalInput);
-            Object.assign(contract, legal);
+            Object.assign(contract, legal, normalizeEquipment(input));
             for (const key of [...PLAIN_FIELDS, ...IMMUTABLE_WITH_MOVEMENTS]) {
                 const value = input[key];
                 if (value !== undefined && value !== null) {
@@ -176,6 +185,9 @@ export class ContractEditService {
             if (input.autoRenewal === false) contract.renewalNoticeDays = null;
             if (input.renewalNoticeDays === null) contract.renewalNoticeDays = null;
             assertValidRenewal(contract.autoRenewal, contract.renewalNoticeDays);
+            if (hasEquipment(contract)) {
+                assertValidEquipment(contract, await nonCreditContractTypes(this.connection, tx));
+            }
             if (input.validFrom != null || input.validTo != null) {
                 assertValidTerm(
                     contract.validFrom,
@@ -186,7 +198,12 @@ export class ContractEditService {
             const diff = buildAmendmentDiff(
                 before,
                 contract as unknown as Record<string, unknown>,
-                [...PLAIN_FIELDS, ...IMMUTABLE_WITH_MOVEMENTS, ...LEGAL_FIELDS],
+                [
+                    ...PLAIN_FIELDS,
+                    ...IMMUTABLE_WITH_MOVEMENTS,
+                    ...LEGAL_FIELDS,
+                    ...EQUIPMENT_FIELDS,
+                ],
             );
             contract.version += 1;
             const saved = await repo.save(contract);

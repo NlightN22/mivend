@@ -58,6 +58,10 @@ export {
 } from './src/signed-documents/signed-document.check';
 export type { SignedDocumentParams } from './src/signed-documents/signed-document.check';
 export type { TargetDocuments } from './src/signed-documents/required-documents';
+export {
+    ContractEquipmentBlockService,
+    type EquipmentBlock,
+} from './src/contract-equipment-block.service';
 export { ContractAmendment } from './src/entities/contract-amendment.entity';
 export { ContractTypeSetting } from './src/entities/contract-type-setting.entity';
 export {

@@ -1558,6 +1558,8 @@ type Contract {
   debtDaysLimit: Int
   deliveryTerms: String
   effectiveCreditLimit: String
+  equipmentValueMinor: String
+  equipmentWriteOffPercent: String
   erpId: String
   id: ID!
   isActive: Boolean!
@@ -4805,6 +4807,29 @@ input EntityVersionListOptions {
   search: String
   skip: Int
   take: Int
+}
+
+"""
+Computed on read from the brand turnover; state is UNAVAILABLE when the turnover cannot be read
+"""
+type EquipmentBlock {
+  brandManufacturerId: String
+  contractId: ID!
+  contractNumber: String!
+  counterpartyId: ID!
+  currency: String
+  remainingMinor: String
+
+  """Remaining once the term has ended, else empty"""
+  shortfallMinor: String
+  state: String!
+  termEnded: Boolean!
+  turnoverMinor: String
+  validFrom: String
+  validTo: String
+  valueMinor: String!
+  writeOffPercent: String!
+  writtenOffMinor: String
 }
 
 type ErpDocumentCounts {
@@ -14372,6 +14397,7 @@ type Query {
   Newest first, at most 200; empty for a contract the caller does not see.
   """
   contractDocuments(contractId: ID!): [ContractDocument!]!
+  contractEquipmentBlock(contractId: ID!): EquipmentBlock
   contractLimitChangeContext(contractId: ID!): ContractLimitChangeContext!
   contractLimitChangePreview(input: ContractLimitChangeInput!): ContractLimitChangePreview!
   contractLimitChangeRequests(contractId: ID, counterpartyId: ID): [ContractLimitChange!]!
@@ -14419,6 +14445,7 @@ type Query {
   search matches the contract name or ERP id; withoutScan keeps active contracts lacking a scan.
   """
   counterpartyContracts(counterpartyId: ID!, search: String, skip: Int, take: Int, withoutScan: Boolean): CounterpartyContractPage!
+  counterpartyEquipmentBlocks(counterpartyId: ID!): [EquipmentBlock!]!
 
   """
   Typeahead for the list filter: shortName | inn values among the counterparties the caller may list
@@ -14803,6 +14830,11 @@ type Query {
   The figures the order check uses for a partner (needs ReadPartners and ReadCounterpartyCredit).
   """
   partnerCreditSummary(partnerId: ID!): CreditSummary
+
+  """
+  Equipment blocks of the open counterparties of a partner, apart from the goods credit figures
+  """
+  partnerEquipmentBlocks(partnerId: ID!): [EquipmentBlock!]!
 
   """
   Receivables of one partner over its visible counterparties (ReadPartners and ReadCounterpartyCredit); null outside the caller's scope; at most 500 counterparties, else QUERY_TOO_LARGE.
@@ -20706,6 +20738,16 @@ input UpdateContractInput {
   counterpartyId: ID
   currency: String
   deliveryTerms: String
+
+  """
+  Whole minor units; only a non-credit contract type, needs a brand and the percent
+  """
+  equipmentValueMinor: String
+
+  """
+  Share of the brand turnover that writes the equipment off, 0 to 100, up to two decimals
+  """
+  equipmentWriteOffPercent: String
   expectedVersion: Int
   id: ID!
   isActive: Boolean

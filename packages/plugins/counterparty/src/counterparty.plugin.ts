@@ -77,6 +77,8 @@ import { contractRenewalSchema } from './contract-renewal.schema';
 import { ContractRenewalService } from './contract-renewal.service';
 import { contractEditSchema } from './contract-edit.schema';
 import { ContractEditService } from './contract-edit.service';
+import { ContractEquipmentBlockService } from './contract-equipment-block.service';
+import { ContractEquipmentResolver } from './contract-equipment.resolver';
 import { ContractErpMirrorService } from './contract-erp-mirror.service';
 import {
     ContractSettingsService,
@@ -214,6 +216,7 @@ const adminResolvers = [
     ContractFileAdminResolver,
     ContractEditResolver,
     ContractRenewalResolver,
+    ContractEquipmentResolver,
     ContractCommitmentResolver,
     CustomerPortalActiveResolver,
     CounterpartyBranchOverrideResolver,
@@ -364,6 +367,7 @@ const adminResolvers = [
         CounterpartyPortalRestoreService,
         ContractService,
         ContractEditService,
+        ContractEquipmentBlockService,
         ContractAmendmentService,
         ContractRenewalService,
         ContractCommitmentService,
@@ -428,6 +432,7 @@ const adminResolvers = [
         ContractService,
         ContractStreamFileService,
         ContractEditService,
+        ContractEquipmentBlockService,
         ContractMovementsPort,
         ContractDependentRegistry,
         ContractCloserService,

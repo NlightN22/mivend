@@ -6,6 +6,8 @@ import {
     Contract,
     ContractAmendment,
     ContractAmendmentService,
+    ContractConsumptionPort,
+    ContractEquipmentBlockService,
     ContractTypeSetting,
     Counterparty,
 } from '@mivend/plugin-counterparty';
@@ -62,6 +64,7 @@ export interface PartnerCreditHarness {
     service: PartnerCreditChangeService;
     apply: PartnerCreditApplyService;
     requests: PartnerCreditApprovalRequestService;
+    consumption: ContractConsumptionPort;
     results: PartnerCreditResultHandler;
     sender: PartnerCreditRequestSenderService;
     answer: { status: number; body: unknown };
@@ -129,17 +132,24 @@ export async function startPartnerCreditHarness(name: string): Promise<PartnerCr
             new ContractLimitStateService(connection),
         ),
     );
-    const requests = new PartnerCreditApprovalRequestService(connection, port, {
-        instanceType: 'central',
-        sourceId: 'mivend',
-        managerPublicUrl: 'https://manager.example.com',
-    });
+    const consumption = new ContractConsumptionPort();
+    const requests = new PartnerCreditApprovalRequestService(
+        connection,
+        port,
+        new ContractEquipmentBlockService(connection, consumption),
+        {
+            instanceType: 'central',
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://manager.example.com',
+        },
+    );
     requests.onApplicationBootstrap();
     return {
         dataSource,
         schema,
         connection,
         requests,
+        consumption,
         answer,
         actor,
         hidden,

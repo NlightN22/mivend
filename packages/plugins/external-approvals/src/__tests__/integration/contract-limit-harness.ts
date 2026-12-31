@@ -9,6 +9,8 @@ import {
     ContractAmendment,
     ContractAmendmentService,
     Counterparty,
+    ContractConsumptionPort,
+    ContractEquipmentBlockService,
 } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 import {
@@ -60,6 +62,7 @@ export interface LimitHarness {
     connection: TransactionalConnection;
     service: ContractLimitChangeService;
     requests: ContractLimitApprovalRequestService;
+    consumption: ContractConsumptionPort;
     results: ContractLimitResultHandler;
     sender: ContractLimitRequestSenderService;
     answer: { status: number; body: unknown };
@@ -110,6 +113,7 @@ export async function startHarness(name: string): Promise<LimitHarness> {
         eventBus,
         new ContractLimitStateService(connection),
     );
+    const consumption = new ContractConsumptionPort();
     const requests = new ContractLimitApprovalRequestService(
         connection,
         port,
@@ -125,6 +129,7 @@ export async function startHarness(name: string): Promise<LimitHarness> {
                 averagePaymentDelayDays: null,
             }),
         } as never,
+        new ContractEquipmentBlockService(connection, consumption),
         {
             instanceType: 'central',
             sourceId: 'mivend',
@@ -145,6 +150,7 @@ export async function startHarness(name: string): Promise<LimitHarness> {
         schema,
         connection,
         requests,
+        consumption,
         answer,
         published,
         actor,
