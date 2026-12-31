@@ -66,6 +66,37 @@ describe('asking to approve a slice set', () => {
         expect(approvalBodyViolations(requestBody)).toEqual([]);
     });
 
+    it('lists a set whose rows all start later, counts equal to the lengths', async () => {
+        const brands = await h.seedSet();
+        await h.dataSource.query(
+            `INSERT INTO manufacturer ("externalId", name, "isActive") VALUES ('m-9', 'Maker Nine', true)`,
+        );
+        await h.dataSource.query(
+            `INSERT INTO sales_slice_set_member ("setId", "subjectId", "validFrom") VALUES ($1, 'm-9', current_date + 20)`,
+            [brands],
+        );
+        await h.service.request(ctx, brands);
+        const products = await h.seedSet('draft', 'product');
+        await h.dataSource.query(
+            `INSERT INTO sales_slice_set_rule ("setId", exclude, filter, "validFrom") VALUES ($1, false, '{"namePart":"x"}', current_date + 20)`,
+            [products],
+        );
+        await h.service.request(ctx, products);
+        const rows = await h.dataSource.query(
+            `SELECT "requestBody"->'sliceSet' AS s FROM external_slice_set_request ORDER BY id`,
+        );
+        const [b, p] = rows.map(
+            (r: { s: Record<string, unknown[]> & Record<string, number> }) => r.s,
+        );
+        expect([b.activeMemberCount, b.members.length, b.activeRuleCount, b.rules.length]).toEqual([
+            1, 1, 0, 0,
+        ]);
+        expect([p.activeMemberCount, p.members.length, p.activeRuleCount, p.rules.length]).toEqual([
+            0, 0, 1, 1,
+        ]);
+        expect(b.members[0]).toMatchObject({ name: 'Maker Nine' });
+    });
+
     it('describes a product rule by names, skipping a closed one', async () => {
         const id = await h.seedSet('draft', 'product');
         await h.dataSource.query(

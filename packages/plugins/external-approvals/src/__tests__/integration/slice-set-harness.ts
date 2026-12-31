@@ -128,7 +128,7 @@ export function useSliceSetHarness(name: string): SliceSetHarness {
         (
             await h.one<{ id: number }>(
                 `INSERT INTO sales_slice_set (uuid, code, name, dimension, status)
-                 VALUES (gen_random_uuid(), 'focus-brands', 'Focus brands', $2, $1) RETURNING id`,
+                 VALUES (gen_random_uuid(), 'focus-' || $2 || 's', 'Focus brands', $2, $1) RETURNING id`,
                 [status, dimension],
             )
         ).id;
