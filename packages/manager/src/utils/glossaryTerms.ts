@@ -64,6 +64,12 @@ export const GLOSSARY_TERMS = [
     'scopeBuilder',
     'territoryDefect',
     'visibilityGrant',
+    'commitment',
+    'dataDrift',
+    'erpReconciliation',
+    'inboxIssues',
+    'integrationHealth',
+    'outboundProblems',
 ] as const;
 
 export type GlossaryTerm = (typeof GLOSSARY_TERMS)[number];

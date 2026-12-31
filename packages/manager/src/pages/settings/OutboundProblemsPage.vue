@@ -12,6 +12,7 @@ const config = outboxConfig();
 
 <template>
     <ExchangePageShell
+        term="outboundProblems"
         :title="t('exchangeHealth.lists.outbox.title')"
         :intro="t('exchangeHealth.lists.outbox.intro')"
     >

@@ -23,7 +23,10 @@ withDefaults(defineProps<Props>(), {
                 {{ crumb.label }}
             </ElBreadcrumbItem>
         </ElBreadcrumb>
-        <h1 class="mv-page-header__title">{{ title }}</h1>
+        <h1 class="mv-page-header__title">
+            {{ title }}
+            <slot name="hint" />
+        </h1>
     </div>
 </template>
 

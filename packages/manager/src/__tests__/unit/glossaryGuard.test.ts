@@ -41,6 +41,7 @@ const CARD_HEADERS = [
     'sales-plans/SalesPlanHeader',
     'territories/TerritoryHeader',
     'partners/PartnerCardHeader',
+    'contracts/ContractHeader',
 ];
 
 describe('help hints standard', () => {
@@ -69,10 +70,15 @@ describe('help hints standard', () => {
 
     it.each(files)('the title of %s carries a hint', file => {
         const source = readFileSync(join(pagesDir, file), 'utf8');
-        const titled = source.includes('<CommercialTermsShell') || source.includes('<h1');
+        const titled =
+            source.includes('<CommercialTermsShell') ||
+            source.includes('<ExchangePageShell') ||
+            source.includes('<MvPageHeader') ||
+            source.includes('<h1');
         if (!titled) return;
         const hinted =
             /<CommercialTermsShell[^>]*\bterm="/.test(source) ||
+            /<ExchangePageShell[^>]*\bterm="/.test(source) ||
             source.includes('<GlossaryHint') ||
             source.includes('<PolicyHelp');
         expect(hinted, `${file} has a title without a glossary hint`).toBe(true);

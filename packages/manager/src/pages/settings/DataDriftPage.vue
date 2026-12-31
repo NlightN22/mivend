@@ -14,6 +14,7 @@ const config = reportsConfig();
 
 <template>
     <ExchangePageShell
+        term="dataDrift"
         :title="t('exchangeHealth.lists.reports.title')"
         :intro="t('exchangeHealth.lists.reports.intro')"
     >

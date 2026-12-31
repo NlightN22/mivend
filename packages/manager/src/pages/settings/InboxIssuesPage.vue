@@ -12,6 +12,7 @@ const config = inboxConfig();
 
 <template>
     <ExchangePageShell
+        term="inboxIssues"
         :title="t('exchangeHealth.lists.inbox.title')"
         :intro="t('exchangeHealth.lists.inbox.intro')"
     >

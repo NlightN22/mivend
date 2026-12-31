@@ -9,6 +9,7 @@ import { useCommitmentDecision } from '../../composables/useCommitmentDecision';
 import { useContractCard } from '../../composables/useContractCard';
 import { counterpartyCrumbs } from '../../utils/counterpartyCrumbs';
 import { counterpartyListPath } from '../../utils/counterpartyRegistry';
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import CommitmentFulfilment from '../../components/contracts/CommitmentFulfilment.vue';
 import CommitmentDecisionFigures from '../../components/contracts/decision/CommitmentDecisionFigures.vue';
 import CommitmentDecisionForm from '../../components/contracts/decision/CommitmentDecisionForm.vue';
@@ -73,7 +74,9 @@ function openLimit(): void {
                         to: `/contracts/${card.contract.value.id}`,
                     },
                 ]"
-            />
+            >
+                <template #hint><GlossaryHint term="commitment" /></template>
+            </MvPageHeader>
             <CommitmentFulfilment :commitment="commitment" />
             <CommitmentDecisionRecorded :commitment="commitment" />
             <MvNotice

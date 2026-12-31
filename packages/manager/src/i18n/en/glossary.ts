@@ -391,4 +391,42 @@ export default {
         purpose: 'Nobody works the clients of such a territory.',
         how: 'Open the territory and name the missing head or responsible person.',
     },
+    commitment: {
+        name: 'Commitment',
+        short: 'A purchase volume a partner promises for a period, under a contract.',
+        purpose:
+            'It is the basis for turnover terms and for the check of what was actually bought.',
+        how: 'Open the decision to see the promised volume and fulfilment; decide it in the approval.',
+    },
+    dataDrift: {
+        name: 'Data drift',
+        short: 'Differences between what this portal holds and what the source system reports.',
+        purpose: 'It shows which records diverged before a user meets the wrong number.',
+        how: 'Open a line to see both values; the check runs on a schedule, and a fix is made in the source.',
+    },
+    erpReconciliation: {
+        name: 'ERP reconciliation',
+        short: 'Counts and checks of exchanged records against the ERP.',
+        purpose: 'It shows whether every entity the ERP sends has arrived and is current.',
+        how: 'Look for lines with a gap; ask for a resend of the missing records.',
+    },
+    inboxIssues: {
+        name: 'Inbox issues',
+        short: 'Incoming messages that could not be processed yet.',
+        purpose: 'It shows what is stuck on the way in and why.',
+        how: 'Open an issue to see the reason; it is retried, and stays here until it is processed.',
+    },
+    integrationHealth: {
+        name: 'Integration health',
+        short: 'The state of the exchange with other systems, inbound and outbound.',
+        purpose:
+            'It shows a delay or a failure of an exchange before it reaches orders and prices.',
+        how: 'Read the status of each stream; open a red one for the latest errors.',
+    },
+    outboundProblems: {
+        name: 'Outbound problems',
+        short: 'Messages to other systems that were not delivered yet.',
+        purpose: 'It shows what other systems have not received.',
+        how: 'Open a problem to see the reason; delivery is retried, and a parked message needs a decision.',
+    },
 };

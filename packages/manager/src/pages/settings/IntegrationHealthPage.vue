@@ -15,6 +15,7 @@ const refreshKey = ref(0);
 
 <template>
     <ExchangePageShell
+        term="integrationHealth"
         :title="t('exchangeHealth.integration.title')"
         :intro="t('exchangeHealth.integration.intro')"
     >

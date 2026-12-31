@@ -2,8 +2,10 @@
 import { useI18n } from 'vue-i18n';
 import { MvNotice } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
+import GlossaryHint from '../GlossaryHint.vue';
+import type { GlossaryTerm } from '../../utils/glossaryTerms';
 
-defineProps<{ title: string; intro: string }>();
+defineProps<{ title: string; intro: string; term: GlossaryTerm }>();
 const { t } = useI18n();
 const auth = useAuthStore();
 const allowed =
@@ -18,7 +20,10 @@ const allowed =
     <div v-else class="exchange-page">
         <div class="exchange-page__breadcrumb">{{ t('settingsSystem.breadcrumb') }}</div>
         <div class="exchange-page__head">
-            <h1 class="exchange-page__title">{{ title }}</h1>
+            <h1 class="exchange-page__title">
+                {{ title }}
+                <GlossaryHint :term="term" />
+            </h1>
             <slot name="actions" />
         </div>
         <MvNotice variant="info">{{ intro }}</MvNotice>

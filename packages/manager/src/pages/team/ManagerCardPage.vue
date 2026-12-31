@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvNotice, MvPageHeader, MvSkeleton } from '@mivend/ui-kit';
 import { fetchManagerCard, type ManagerCard } from '../../api/managerCard';
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import CustomersList from '../../components/customers/CustomersList.vue';
 import OrderAnalyticsReport from '../../components/analytics/OrderAnalyticsReport.vue';
 import OrdersList from '../../components/orders/OrdersList.vue';
@@ -65,7 +66,9 @@ watch([administratorId, lostAfterDays], load, { immediate: true });
         <MvPageHeader
             :title="card?.administratorName ?? t('managerCard.page.breadcrumb')"
             :breadcrumbs="[{ label: t('managerCard.page.breadcrumb'), to: '/team' }]"
-        />
+        >
+            <template #hint><GlossaryHint term="team" /></template>
+        </MvPageHeader>
         <div v-if="loading" class="manager-card-page__skeleton">
             <MvSkeleton v-for="i in 4" :key="i" height="84px" radius="12px" />
         </div>

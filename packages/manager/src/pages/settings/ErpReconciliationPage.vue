@@ -13,6 +13,7 @@ const config = reconciliationConfig();
 
 <template>
     <ExchangePageShell
+        term="erpReconciliation"
         :title="t('exchangeHealth.lists.reconciliation.title')"
         :intro="t('exchangeHealth.lists.reconciliation.intro')"
     >

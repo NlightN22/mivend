@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice } from '@mivend/ui-kit';
 import type { ContractView } from '../../api/contracts';
+import GlossaryHint from '../GlossaryHint.vue';
 import { canRenew, daysBetween } from '../../api/contractRules';
 import type { CardPartner } from '../../utils/counterpartyCard';
 import CounterpartyCrumbs from '../customers/CounterpartyCrumbs.vue';
@@ -38,7 +39,10 @@ const remaining = computed(() => {
         />
         <div class="contract-header__row">
             <div class="contract-header__title">
-                <h1>{{ t('contracts.title', { number: contract.number }) }}</h1>
+                <h1>
+                    {{ t('contracts.title', { number: contract.number }) }}
+                    <GlossaryHint term="contract" />
+                </h1>
                 <ContractStatusBadge :status="contract.status" />
             </div>
             <div v-if="canManage" class="contract-header__actions">
