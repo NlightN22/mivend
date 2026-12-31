@@ -1,8 +1,11 @@
 import { expect, test, type Browser } from '@playwright/test';
 
-import { deactivatePartner, partnerIdByName, attemptKey } from '../../fixtures/partners/setup';
+import { SUPERADMIN } from '../../fixtures/accounts';
+import { attemptKey } from '../../fixtures/partners/setup';
 import { choose, clickAndAwait, field } from '../../fixtures/partners/ui';
 import { clientName } from '../../fixtures/visibility/plan';
+import { adminGql } from '../../helpers/api';
+import { adminTokenFor } from '../../helpers/api-tokens';
 import { openManagerAs } from '../session';
 
 // The head of department A owns, through the employee-manager hierarchy, a manager of department B; the partner of a
@@ -10,13 +13,27 @@ import { openManagerAs } from '../session';
 // already have a seeded partner, so the wizard is run on the ones without.
 const SUBORDINATE = 'E2E Vis manager-b';
 
+interface CreatedPartner {
+    id: string;
+    name: string;
+}
+
+// Cleanup runs as superadmin by the URL id: the director cannot find a partner owned outside its hierarchy.
+async function deactivateAsSuperadmin({ id, name }: CreatedPartner): Promise<void> {
+    await adminGql(
+        'mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id } }',
+        { id, i: { name, status: 'inactive' } },
+        await adminTokenFor(SUPERADMIN.identifier, SUPERADMIN.password),
+    );
+}
+
 async function createPartnerAs(
     browser: Browser,
     actor: 'head-a' | 'manager-a',
     client: 'a-free' | 'a-spare',
     owner: string,
     chooseOwner: boolean,
-): Promise<string> {
+): Promise<CreatedPartner> {
     const s = await openManagerAs(browser, actor);
     try {
         const page = s.page;
@@ -46,7 +63,7 @@ async function createPartnerAs(
         await expect(page).toHaveURL(/\/partners\/\d+$/);
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
         await expect(page.getByTestId('partner-owner')).toContainText(owner);
-        return name;
+        return { id: page.url().match(/\/partners\/(\d+)$/)![1], name };
     } finally {
         await s.context.close();
     }
@@ -54,10 +71,10 @@ async function createPartnerAs(
 
 test.describe('partner creation for a subordinate of another department', () => {
     test.describe.configure({ timeout: 120_000 });
-    const created: string[] = [];
+    const created: CreatedPartner[] = [];
 
     test.afterAll(async () => {
-        for (const name of created) await deactivatePartner(await partnerIdByName(name));
+        for (const partner of created) await deactivateAsSuperadmin(partner);
     });
 
     test('a department head creates a partner owned by a subordinate from another department', async ({
