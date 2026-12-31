@@ -2034,6 +2034,7 @@
                         "territory.unassigned",
                         "plan.review",
                         "contract.commitment-decision",
+                        "commitment.warning",
                         "partner.followup",
                         "partner.no-counterparties",
                         "contract.expiry",
@@ -2087,6 +2088,7 @@
                 "partnerFollowup": { "$ref": "#/$defs/partnerFollowup" },
                 "partnerNoCounterparties": { "$ref": "#/$defs/partnerNoCounterparties" },
                 "exchangeStuckRow": { "$ref": "#/$defs/exchangeStuckRow" },
+                "commitmentWarning": { "$ref": "#/$defs/commitmentWarning" },
                 "resolution": {
                     "enum": [
                         "revised",
@@ -2180,6 +2182,31 @@
                         ]
                     },
                     "else": { "not": { "required": ["partnerNoCounterparties"] } }
+                },
+                {
+                    "if": { "properties": { "kind": { "const": "commitment.warning" } } },
+                    "then": {
+                        "required": ["assignee", "documentUrl"],
+                        "properties": { "items": { "maxItems": 0 } },
+                        "not": {
+                            "anyOf": [
+                                { "required": ["department"] },
+                                { "required": ["resolution"] },
+                                { "required": ["planReview"] },
+                                { "required": ["commitmentDecision"] },
+                                { "required": ["partnerFollowup"] },
+                                { "required": ["partnerNoCounterparties"] }
+                            ]
+                        },
+                        "anyOf": [
+                            { "required": ["commitmentWarning"] },
+                            {
+                                "required": ["closed"],
+                                "properties": { "closed": { "const": true } }
+                            }
+                        ]
+                    },
+                    "else": { "not": { "required": ["commitmentWarning"] } }
                 },
                 {
                     "if": { "properties": { "kind": { "const": "exchange.stuck-row" } } },
@@ -2421,6 +2448,26 @@
                 "reason": { "$ref": "#/$defs/codedTitle" },
                 "comment": { "type": ["string", "null"], "maxLength": 2000 },
                 "dueDate": { "$ref": "#/$defs/date" }
+            }
+        },
+        "commitmentWarning": {
+            "description": "Work 8.5.0: the key is lower-case commitmentId, a colon and periodEnd (the builder keeps it); commitmentId equals the documentId of commitment.non-fulfilment.",
+            "type": "object",
+            "required": [
+                "partnerName",
+                "commitmentText",
+                "projectedShortfallPercent",
+                "periodEnd",
+                "commitmentId"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "partnerName": { "$ref": "#/$defs/t200" },
+                "counterpartyName": { "$ref": "#/$defs/t200" },
+                "commitmentText": { "type": "string", "maxLength": 2000, "pattern": "\\S" },
+                "projectedShortfallPercent": { "type": "number", "minimum": 0, "maximum": 100 },
+                "periodEnd": { "$ref": "#/$defs/date" },
+                "commitmentId": { "$ref": "#/$defs/uuid" }
             }
         },
         "exchangeStuckRow": {

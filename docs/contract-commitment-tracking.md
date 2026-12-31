@@ -75,11 +75,12 @@ commitment: `state`, `unreachable`, `ratio`, `consumed`, `planToDate`, `projecte
   (`month`, `cutoffDate`, `state`, `ratio`, `consumed`, `planToDate`, `projected`); a month that has passed is never rewritten, so
   its row is the last judgement made in that month. A run that could not read the source (`UNAVAILABLE`, `STALE`) writes none.
 - Forecast (#538): `projected / target` (the actual pace carried to the end date) is stored on the fact as `forecastRatio` at every
-  run. Once, in the last 7 days of the period (`FORECAST_DAYS`), for a judged commitment with a forecast below 1, the manager gets
-  `contract-commitment-forecast` and the counterparty's portal logins `contract-commitment-forecast-client` (message
+  run. Once, in the last 7 days of the period (`FORECAST_DAYS`), for a judged commitment with a forecast below 1, the counterparty's
+  portal logins get `contract-commitment-forecast-client` (message
   `<number>|<percent of the target>|<counterparty>|<end date>`, stamp `lastForecastNoticeAt`, same lock and transaction as the other
-  notices, a failed delivery is not stamped). The warning is a notification; a Work task kind for it is a follow-up if the owner asks.
-  Nothing is cancelled automatically. A warning that reached the manager but failed for the customer is stamped and not retried for the customer (the same as the reminders).
+  notices, a failed delivery is not stamped). The manager is no longer sent a local notice (managers are notified through the Work
+  service, #546): the same condition raises a Work task of the kind `commitment.warning`, see `docs/external-approvals.md`. Stored
+  `contract-commitment-forecast` notices stay visible. Nothing is cancelled automatically.
 - Concurrency: the stamps are read and written under the advisory lock `commitment-fact:<commitment id>`; the notifications are
   written in the same transaction, so two parallel runs or a retry after a failed delivery never send twice or stamp an unsent reminder.
 - Fail open: analytics unavailable (`ContractConsumptionUnavailableError`) or a consumption snapshot older than 6 hours sets the

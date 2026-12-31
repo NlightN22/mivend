@@ -476,6 +476,27 @@ translates (an unknown code is shown as it is); `approvalDetail` holds the data 
 Placing an order on behalf of a customer opens the storefront (acting mode). A customer without an assigned manager still
 places the order; it is held with `CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER` until a manager is assigned or the order is changed or cancelled.
 
+## Commitment warning task (`commitment.warning`, #546)
+
+Built against Work contract 8.5.0 (additive; the service pin moves when Work reports it live). Planner every minute (central), sender every 15 s,
+the decision task pattern: table `external_commitment_warning_task`, claim, HTTP call without a lock, record.
+
+- Trigger: the forecast condition of the commitment tracking (`docs/contract-commitment-tracking.md`, Forecast): live commitment, judged (not `GRACE`,
+  not `UNAVAILABLE`/`STALE`), `forecastRatio` below 1, 0 to 7 days (`FORECAST_DAYS`) left in the period. It is read from `contract_commitment_fact`.
+  This replaces the local manager notice; the customer notice is unchanged.
+- Key: `businessKey` = lower-case commitment uuid + `:` + period end (`yyyy-MM-dd`), unique on the row, so one task per commitment and period end.
+  `commitmentWarning.commitmentId` is the commitment uuid, the same value as `documentId` of `commitment.non-fulfilment`: Work closes the open
+  warnings of a commitment when its non-fulfilment request is filed, by that uuid.
+- Body: `assignee` the counterparty's assigned administrator's ERP id, else its `managerErpId` (no manager, partner name or public URL: nothing is filed, with a warning);
+  `documentUrl` the contract page of the manager portal; `commitmentWarning` = `partnerName`, `counterpartyName`, `commitmentText` (English, target and period),
+  `projectedShortfallPercent` = `round((1 - forecastRatio) * 100, 1 place)` clamped to 0..100, `periodEnd`, `commitmentId`.
+- Revisions: 1 opens. A higher revision with the full payload only when the percent moved by at least 1 point from the last revision queued.
+  Close = higher revision, `closed: true`, no `commitmentWarning` (and the same `documentUrl`) when the forecast reaches 1, the commitment is met, ended or its contract terminated.
+  A closed task is never reopened. An open task keeps its first assignee. If the person finishes it in Work, the next revision is answered 409 and the row closes.
+- After a `commitment.non-fulfilment` request is filed for the period nothing more is sent (Work closes the warnings itself).
+- Concurrency: the planner decides under the advisory lock `commitment-warning:<uuid>` in one transaction; two parallel runs queue one row. A failed send stays
+  queued and is retried, then re-queued by the planner; the failed count shows in the approvals health.
+
 ## Territory transfer approvals (`territory.transfer`)
 
 Every territory transfer request (`docs/territories.md`, "Transfers") goes to the service; mivend never decides that no
@@ -657,7 +678,7 @@ Built against Work contract 8.4.0 (live on dev and prod; the request format is u
 - Result: `approval.completed` approved (the shortfall is forgiven) restores the discount; rejected ends it through the same end as an early stop
   (`docs/special-terms-and-marketing.md`, stop reason `commitment-not-fulfilled`, no actor). `approval.cancelled` restores it, unless `payload.supersededBy`
   names a newer approval: then it stays frozen. `approval.returned` changes nothing. The state is stored on the request row (`freezeState`); freeze, restore and
-  end run under the commitment lock and then the grant request lock, so redelivery and a repeated filing change nothing twice. Warning phase before the period end: not built (Work has not published its payload).
+  end run under the commitment lock and then the grant request lock, so redelivery and a repeated filing change nothing twice. The warning phase before the period end is the `commitment.warning` task below.
 
 ## Partner credit change approvals (`partner.credit-change`, #471)
 
