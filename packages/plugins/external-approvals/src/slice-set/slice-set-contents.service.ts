@@ -28,7 +28,7 @@ interface RuleRow {
 
 const DATES = `to_char("validFrom", 'YYYY-MM-DD') AS "validFrom", to_char("validTo", 'YYYY-MM-DD') AS "validTo"`;
 
-// What the approver sees: names of the members and the rules valid today, never ids; over the contract caps it fails.
+// What the approver sees: members and rules not yet ended (future starts included), names never ids; over the contract caps it fails.
 @Injectable()
 export class SliceSetContentsService {
     constructor(
@@ -46,8 +46,7 @@ export class SliceSetContentsService {
             this.connection,
             ctx,
             `SELECT "subjectId", ${DATES} FROM sales_slice_set_member
-              WHERE "setId" = $1 AND "validFrom" <= current_date
-                AND ("validTo" IS NULL OR "validTo" >= current_date)
+              WHERE "setId" = $1 AND ("validTo" IS NULL OR "validTo" >= current_date)
               ORDER BY "validFrom", "subjectId"`,
             [setId],
             MAX_MEMBERS,
@@ -69,8 +68,7 @@ export class SliceSetContentsService {
             this.connection,
             ctx,
             `SELECT exclude, filter, ${DATES} FROM sales_slice_set_rule
-              WHERE "setId" = $1 AND "validFrom" <= current_date
-                AND ("validTo" IS NULL OR "validTo" > current_date)
+              WHERE "setId" = $1 AND ("validTo" IS NULL OR "validTo" > current_date)
               ORDER BY "validFrom", id`,
             [setId],
             MAX_RULES,

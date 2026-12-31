@@ -39,10 +39,10 @@ describe('asking to approve a slice set', () => {
         expect((await state()).status).toBe('draft');
     });
 
-    it('lists the names of the members and rules valid today, never ids', async () => {
+    it('lists the names of the members and rules not yet ended (a future start included), never ids', async () => {
         const id = await h.seedSet();
         await h.dataSource.query(
-            `INSERT INTO manufacturer ("externalId", name, "isActive") VALUES ('m-1', 'Maker One', true), ('m-2', 'Maker Two', true)`,
+            `INSERT INTO manufacturer ("externalId", name, "isActive") VALUES ('m-1', 'Maker One', true), ('m-2', 'Maker Two', true), ('m-3', 'Maker Three', true)`,
         );
         await h.dataSource.query(
             `INSERT INTO sales_slice_set_member ("setId", "subjectId", "validFrom", "validTo") VALUES
@@ -55,12 +55,13 @@ describe('asking to approve a slice set', () => {
             `SELECT "requestBody" FROM external_slice_set_request`,
         );
         expect(requestBody.sliceSet).toMatchObject({
-            activeMemberCount: 1,
+            activeMemberCount: 2,
             activeRuleCount: 0,
             rules: [],
         });
         expect(requestBody.sliceSet.members).toEqual([
             { name: 'Maker One', validFrom: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
+            { name: 'Maker Three', validFrom: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
         ]);
         expect(approvalBodyViolations(requestBody)).toEqual([]);
     });
