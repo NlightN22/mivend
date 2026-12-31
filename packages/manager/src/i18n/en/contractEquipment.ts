@@ -1,0 +1,15 @@
+export default {
+    title: 'Equipment',
+    value: 'Equipment value',
+    writeOffPercent: 'Share of the brand turnover written off, %',
+    hint: 'Written off against the brand turnover of the counterparty since the contract start; apart from the goods credit figures.',
+    contract: 'Contract {number}',
+    turnover: 'Brand turnover',
+    writtenOff: 'Written off',
+    remaining: 'Remaining',
+    termEnd: 'Term end',
+    shortfall: 'Shortfall',
+    noShortfall: 'None',
+    unavailable: 'The brand turnover cannot be read now',
+    empty: 'No equipment contracts',
+};

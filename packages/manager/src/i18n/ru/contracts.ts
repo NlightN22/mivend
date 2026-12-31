@@ -2,11 +2,13 @@ import type en from '../en/contracts';
 import forms from './contractForms';
 import legal from './contractLegal';
 import limit from './contractLimit';
+import equipment from './contractEquipment';
 
 const contracts: typeof en = {
     forms,
     legal,
     limit,
+    equipment,
     title: 'Договор {number}',
     untitled: 'Договор без названия',
     columns: {
@@ -105,6 +107,9 @@ const contracts: typeof en = {
         termOrder: 'Конец должен быть позже начала',
         termTooLong: 'Срок больше {months} мес.',
         noticeRequired: 'Укажите срок уведомления в целых днях, от одного',
+        valueInvalid: 'Стоимость оборудования - сумма больше нуля',
+        percentInvalid: 'Доля - процент от 0 до 100, не более двух знаков после запятой',
+        brandRequired: 'Выберите бренд оборудования',
         required: 'Обязательное поле',
         brandNone: 'Без бренда',
         brandSearch: 'Найти бренд…',

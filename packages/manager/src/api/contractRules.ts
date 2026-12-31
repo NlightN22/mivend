@@ -44,6 +44,8 @@ export const PORTAL_FIELDS = [
     'isActive',
     'autoRenewal',
     'renewalNoticeDays',
+    'equipmentValueMinor',
+    'equipmentWriteOffPercent',
 ] as const;
 export type PortalField = (typeof PORTAL_FIELDS)[number];
 

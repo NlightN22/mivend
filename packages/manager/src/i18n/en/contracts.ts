@@ -1,11 +1,13 @@
 import forms from './contractForms';
 import legal from './contractLegal';
 import limit from './contractLimit';
+import equipment from './contractEquipment';
 
 export default {
     forms,
     legal,
     limit,
+    equipment,
     title: 'Contract {number}',
     untitled: 'Untitled contract',
     columns: {
@@ -103,6 +105,9 @@ export default {
         termOrder: 'The end must be after the start',
         termTooLong: 'The term is longer than {months} months',
         noticeRequired: 'Enter the notice period in whole days, one or more',
+        valueInvalid: 'The equipment value is an amount above zero',
+        percentInvalid: 'The share is a percent from 0 to 100 with up to two decimals',
+        brandRequired: 'Choose the brand of the equipment',
         required: 'Required',
         brandNone: 'No brand',
         brandSearch: 'Search a brand…',

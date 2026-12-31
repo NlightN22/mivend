@@ -15,6 +15,7 @@ import {
     type ContractValues,
     type PortalField,
 } from '../api/contractRules';
+import { equipmentProblem, majorOf, minorOf } from '../api/contractEquipment';
 
 export interface ContractFormFields {
     name: string;
@@ -28,6 +29,8 @@ export interface ContractFormFields {
     isActive: boolean;
     autoRenewal: boolean;
     renewalNoticeDays: string;
+    equipmentValue: string;
+    equipmentWriteOffPercent: string;
     organizationId: string;
     currency: string;
     contractType: string;
@@ -62,6 +65,8 @@ const BLANK: ContractFormFields = {
     isActive: true,
     autoRenewal: false,
     renewalNoticeDays: '',
+    equipmentValue: '',
+    equipmentWriteOffPercent: '',
     organizationId: '',
     currency: '',
     contractType: '',
@@ -97,6 +102,8 @@ export function fieldsOf(contract: ContractView): ContractFormFields {
         autoRenewal: contract.autoRenewal,
         renewalNoticeDays:
             contract.renewalNoticeDays === null ? '' : String(contract.renewalNoticeDays),
+        equipmentValue: majorOf(contract.equipmentValueMinor ?? null),
+        equipmentWriteOffPercent: contract.equipmentWriteOffPercent ?? '',
         organizationId: contract.organizationId,
         currency: contract.currency ?? '',
         contractType: contract.contractType,
@@ -117,6 +124,8 @@ const portalValues = (f: ContractFormFields): ContractValues => ({
     isActive: f.isActive,
     autoRenewal: f.autoRenewal,
     renewalNoticeDays: f.autoRenewal ? Number(f.renewalNoticeDays) : null,
+    equipmentValueMinor: minorOf(f.equipmentValue),
+    equipmentWriteOffPercent: f.equipmentWriteOffPercent.trim() || null,
 });
 
 export interface ContractFormState {
@@ -163,6 +172,8 @@ export function useContractForm(
         if (problem) e.term = t(problem, { months: settings.maxTermMonths });
         if (renewalProblem(f.autoRenewal, f.renewalNoticeDays))
             e.renewalNoticeDays = t('noticeRequired');
+        const equipment = equipmentProblem(f);
+        if (equipment) e.equipment = t(equipment);
         if (f.paymentDelayDays !== '' && !/^\d+$/.test(f.paymentDelayDays))
             e.paymentDelayDays = t('required');
         if (submitted.value && needsReason.value && !reason.value.trim())
@@ -197,6 +208,8 @@ export function useContractForm(
                     isActive: f.isActive,
                     autoRenewal: f.autoRenewal,
                     renewalNoticeDays: f.autoRenewal ? Number(f.renewalNoticeDays) : null,
+                    equipmentValueMinor: minorOf(f.equipmentValue),
+                    equipmentWriteOffPercent: f.equipmentWriteOffPercent.trim() || null,
                     reason: reason.value.trim(),
                 });
             }

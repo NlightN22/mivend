@@ -26,6 +26,8 @@ const values = (over: Partial<ContractValues> = {}): ContractValues => ({
     isActive: true,
     autoRenewal: false,
     renewalNoticeDays: null,
+    equipmentValueMinor: null,
+    equipmentWriteOffPercent: null,
     ...over,
 });
 

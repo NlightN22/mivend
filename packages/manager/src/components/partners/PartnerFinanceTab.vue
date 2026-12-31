@@ -5,10 +5,13 @@ import { MvInDevelopment, MvNotice, MvPanel } from '@mivend/ui-kit';
 import PartnerCommitmentsPanel from './commitment/PartnerCommitmentsPanel.vue';
 import PartnerCommitments from './PartnerCommitments.vue';
 import PartnerCounterpartyFinance from './PartnerCounterpartyFinance.vue';
+import EquipmentBlockPanel from '../contracts/EquipmentBlockPanel.vue';
 import PartnerCredit from './PartnerCredit.vue';
 import PartnerReceivables from './PartnerReceivables.vue';
 import PartnerRebate from './PartnerRebate.vue';
 import PartnerTerms from './PartnerTerms.vue';
+import { fetchPartnerEquipmentBlocks } from '../../api/contractEquipment';
+import { useEquipmentBlocks } from '../../composables/useEquipmentBlocks';
 import { usePartnerFinance } from '../../composables/usePartnerFinance';
 import { useAuthStore } from '../../stores/auth';
 
@@ -28,11 +31,16 @@ const auth = useAuthStore();
 const canReadTerms = computed(() => auth.hasPermission('ReadCatalog'));
 const canReadCredit = computed(() => auth.hasPermission('ReadCounterpartyCredit'));
 const finance = usePartnerFinance(toRef(props, 'partnerId'), canReadCredit);
+const equipment = useEquipmentBlocks(
+    () => (canReadCredit.value && !props.limitedView ? props.partnerId : null),
+    fetchPartnerEquipmentBlocks,
+);
 </script>
 
 <template>
     <div class="finance-tab">
         <PartnerCredit v-if="!limitedView" :partner-id="partnerId" />
+        <EquipmentBlockPanel :blocks="equipment" />
         <template v-if="canReadCredit">
             <PartnerReceivables v-if="!limitedView" :state="finance" :partner-id="partnerId" />
             <PartnerCounterpartyFinance :partner-id="partnerId" :state="finance" />

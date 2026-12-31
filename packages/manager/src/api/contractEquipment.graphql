@@ -1,0 +1,29 @@
+fragment EquipmentBlockFields on EquipmentBlock {
+    contractId
+    contractNumber
+    counterpartyId
+    currency
+    brandManufacturerId
+    valueMinor
+    writeOffPercent
+    validFrom
+    validTo
+    state
+    turnoverMinor
+    writtenOffMinor
+    remainingMinor
+    termEnded
+    shortfallMinor
+}
+
+query ContractEquipmentBlock($contractId: ID!) {
+    contractEquipmentBlock(contractId: $contractId) {
+        ...EquipmentBlockFields
+    }
+}
+
+query PartnerEquipmentBlocks($partnerId: ID!) {
+    partnerEquipmentBlocks(partnerId: $partnerId) {
+        ...EquipmentBlockFields
+    }
+}

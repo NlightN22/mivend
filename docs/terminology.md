@@ -37,6 +37,7 @@ may differ; the UI name does not. A new label is written from this table, never 
 | Territory assignee | Ответственный | Assignee | Territories only. |
 | Site (code: trading point) | Площадка | Site | Feminine in Russian ("новая площадка", "площадок"). "Торговая точка" / "Trading point" only where the ERP object or stream is named; "Point of sale" only for the ERP stream name. The storefront wording is reviewed separately (#476). |
 | Contract | Договор | Contract | "Контракт" only for an event contract (integration). |
+| Equipment (terms of a non-credit contract) | Оборудование | Equipment | Value, write-off share of the brand turnover, written off, remaining, shortfall: "Стоимость оборудования", "Доля списания от оборота бренда", "Списано", "Остаток", "Недобор" (#492). |
 | Order | Заказ | Order | |
 | Proforma invoice | Счёт на оплату | Proforma invoice | Never bare "invoice" (see below). |
 | Sales invoice | Реализация | Sales invoice | The ERP's fact of sale. The English UI never says "Realization" or "Sale documents". |

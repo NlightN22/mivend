@@ -9,6 +9,8 @@ import { fetchCounterpartyContractTerms, type ContractView } from '../../api/con
 import { fetchManagerOptions, type ManagerOption } from '../../api/orders';
 import { useContractAmendments } from '../../composables/useContractAmendments';
 import { useContractScanFlag } from '../../composables/useContractScanFlag';
+import { fetchContractEquipmentBlock } from '../../api/contractEquipment';
+import { useEquipmentBlocks } from '../../composables/useEquipmentBlocks';
 import { useContractBrandName } from '../../composables/useContractBrandName';
 import { useContractCard } from '../../composables/useContractCard';
 import { useContractCommitments } from '../../composables/useContractCommitments';
@@ -24,6 +26,7 @@ import ContractLegalModal from '../../components/contracts/ContractLegalModal.vu
 import ContractFormsPanel from '../../components/contracts/ContractFormsPanel.vue';
 import ContractLegalPanel from '../../components/contracts/ContractLegalPanel.vue';
 import ContractLimitRequestsPanel from '../../components/contracts/limit/ContractLimitRequestsPanel.vue';
+import EquipmentBlockPanel from '../../components/contracts/EquipmentBlockPanel.vue';
 import ContractTermsPanel from '../../components/contracts/ContractTermsPanel.vue';
 import EdoIdModal from '../../components/EdoIdModal.vue';
 import { fetchCounterpartyEdoId, saveCounterpartyEdoId } from '../../api/edoId';
@@ -48,6 +51,16 @@ const commitments = useContractCommitments(id);
 const limitRequests = useContractLimitRequests(id, () => canManage.value);
 const lookups = useContractLookups();
 const scanMissing = useContractScanFlag(() => card.contract.value);
+const equipment = useEquipmentBlocks(
+    () =>
+        auth.hasPermission('ReadCounterpartyCredit') && card.contract.value?.equipmentValueMinor
+            ? card.contract.value.id
+            : null,
+    async contractId => {
+        const block = await fetchContractEquipmentBlock(contractId);
+        return block ? [block] : [];
+    },
+);
 const brandName = useContractBrandName(() => card.contract.value?.brandManufacturerId ?? null);
 
 const dialog = ref<'edit' | 'renew' | 'legal' | 'edo' | null>(null);
@@ -121,6 +134,7 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :lookups="lookups"
                 :brand-name="brandName"
             />
+            <EquipmentBlockPanel :blocks="equipment" />
             <ContractLegalPanel
                 :contract="card.contract.value"
                 :can-manage="canManage"

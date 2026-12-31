@@ -28,6 +28,8 @@ fragment ContractFields on Contract {
     isCustomerContract
     autoRenewal
     renewalNoticeDays
+    equipmentValueMinor
+    equipmentWriteOffPercent
     signerName
     signerBasis
     signingChannel
