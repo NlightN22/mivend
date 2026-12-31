@@ -916,6 +916,8 @@ Admin `discountSetups` / `discountSetupCounts` (`price-entry`, `Permission.ReadC
 
 A setup bound to a price type the caller cannot see (`PriceTypeAccessService.allowedCodes`) is neither listed nor counted. Pinned by `discount-setup-list.int.test.ts` and `access/discount-setup`.
 
+`flatDiscountReport` (`price-entry`, `Permission.ReadCatalog` plus `seesClientNames`, else `ForbiddenError`) reads the same recipient rows through the same visibility scope, so only the visible counterparties, their partner names and last order dates are returned; a partner without a visible counterparty is absent and the counts cover the visible ones only. Pinned by `flat-discount-report.int.test.ts` and `access/discount-setup/flat-discount-report-visibility.test.ts`.
+
 ### The reporting team is part of the scope, the clause names read or write (#522)
 
 The team is a property of the person, never of the request. `AccessScope.teamManagerIds` is loaded for every

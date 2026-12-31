@@ -2,10 +2,10 @@ import { computed, type WritableComputedRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { i18n } from '../i18n';
 
-export type DiscountsSource = 'erp' | 'requests';
+export type DiscountsSource = 'erp' | 'requests' | 'flat';
 
 export const DISCOUNTS_SOURCES: { key: DiscountsSource; readonly label: string }[] = (
-    ['erp', 'requests'] as const
+    ['erp', 'requests', 'flat'] as const
 ).map(key => ({
     key,
     get label(): string {
@@ -19,7 +19,10 @@ export function useDiscountsSource(urlPrefix = ''): WritableComputedRef<Discount
     const router = useRouter();
     const key = `${urlPrefix}source`;
     return computed<DiscountsSource>({
-        get: () => (route.query[key] === 'requests' ? 'requests' : 'erp'),
+        get: () =>
+            route.query[key] === 'requests' || route.query[key] === 'flat'
+                ? (route.query[key] as DiscountsSource)
+                : 'erp',
         set: value => {
             const query = { ...route.query };
             if (value === 'erp') delete query[key];

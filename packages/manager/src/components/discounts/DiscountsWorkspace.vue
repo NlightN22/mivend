@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { MvFilterChips } from '@mivend/ui-kit';
 import { DISCOUNTS_SOURCES, useDiscountsSource } from '../../composables/useDiscountsSource';
 import DiscountsList from './DiscountsList.vue';
 import ErpDiscountsList from './ErpDiscountsList.vue';
+import FlatDiscountReport from './FlatDiscountReport.vue';
 import { SPECIAL_TERMS_NEW_ROUTE_NAME } from '../../utils/partnerTermsLinks';
 import type { DiscountRow } from './discountsRows';
 
@@ -15,6 +17,10 @@ const props = withDefaults(defineProps<{ counterpartyId?: string; urlPrefix?: st
 
 const source = useDiscountsSource(props.urlPrefix);
 const router = useRouter();
+// The flat-discount report is made of client and partner names, so only the full discount page offers it.
+const sources = computed(() =>
+    DISCOUNTS_SOURCES.filter(s => s.key !== 'flat' || !props.counterpartyId),
+);
 
 function create(): void {
     const query = props.counterpartyId ? { counterparty: props.counterpartyId } : {};
@@ -28,7 +34,7 @@ function renew(row: DiscountRow): void {
 <template>
     <div class="discounts-workspace">
         <MvFilterChips
-            :chips="DISCOUNTS_SOURCES"
+            :chips="sources"
             :active="source"
             @select="source = $event as typeof source"
         />
@@ -39,6 +45,10 @@ function renew(row: DiscountRow): void {
             :url-prefix="props.urlPrefix"
             @new="create"
             @renew="renew"
+        />
+        <FlatDiscountReport
+            v-else-if="source === 'flat' && !props.counterpartyId"
+            :url-prefix="props.urlPrefix"
         />
         <ErpDiscountsList
             v-else

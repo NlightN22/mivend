@@ -1,6 +1,6 @@
 export default {
     page: { breadcrumb: 'Workspace / Discounts', title: 'Discounts' },
-    source: { erp: 'ERP discounts', requests: 'Requests' },
+    source: { erp: 'ERP discounts', requests: 'Requests', flat: 'Flat discounts' },
     columns: {
         number: 'Discount #',
         date: 'Date',
@@ -86,6 +86,27 @@ export default {
             products: '{count} product | {count} products',
             markup: 'Markup',
             markupTitle: 'A negative discount: the price goes up',
+        },
+    },
+    flat: {
+        searchPlaceholder: 'Partner, counterparty or document number…',
+        empty: 'No flat discounts match your filters',
+        loadFailedTitle: 'Could not load the flat discounts',
+        columns: {
+            name: 'Partner / counterparty',
+            customer: 'Counterparties',
+            percent: 'Discount %',
+            source: 'Source',
+            validFrom: 'Valid from',
+            lastOrderAt: 'Last order',
+        },
+        rows: {
+            noPartner: 'No partner',
+            counterparties: '{count} counterparty | {count} counterparties',
+            discounts: '{count} discount | {count} discounts',
+            upTo: 'up to {percent}',
+            erpSetup: 'ERP discount {number}',
+            more: '… and {count} more (narrow the search)',
         },
     },
     form: {

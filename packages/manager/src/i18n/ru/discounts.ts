@@ -2,7 +2,7 @@ import type en from '../en/discounts';
 
 const discounts: typeof en = {
     page: { breadcrumb: 'Рабочее пространство / Скидки', title: 'Скидки' },
-    source: { erp: 'Скидки из ERP', requests: 'Заявки' },
+    source: { erp: 'Скидки из ERP', requests: 'Заявки', flat: 'Плоские скидки' },
     columns: {
         number: 'Скидка №',
         date: 'Дата',
@@ -88,6 +88,27 @@ const discounts: typeof en = {
             products: '{count} товар | {count} товара | {count} товаров',
             markup: 'Наценка',
             markupTitle: 'Отрицательная скидка: цена растёт',
+        },
+    },
+    flat: {
+        searchPlaceholder: 'Партнёр, контрагент или номер документа…',
+        empty: 'Нет плоских скидок по вашим фильтрам',
+        loadFailedTitle: 'Не удалось загрузить плоские скидки',
+        columns: {
+            name: 'Партнёр / контрагент',
+            customer: 'Контрагенты',
+            percent: 'Скидка %',
+            source: 'Источник',
+            validFrom: 'Действует с',
+            lastOrderAt: 'Последний заказ',
+        },
+        rows: {
+            noPartner: 'Без партнёра',
+            counterparties: '{count} контрагент | {count} контрагента | {count} контрагентов',
+            discounts: '{count} скидка | {count} скидки | {count} скидок',
+            upTo: 'до {percent}',
+            erpSetup: 'Скидка ERP {number}',
+            more: '… и ещё {count} (уточните поиск)',
         },
     },
     form: {

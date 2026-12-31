@@ -1,0 +1,25 @@
+query FlatDiscountReport($options: FlatDiscountReportOptions) {
+    flatDiscountReport(options: $options) {
+        totalItems
+        items {
+            partnerId
+            partnerNumber
+            partnerName
+            counterpartyCount
+            discountCount
+            maxPercent
+            lastOrderAt
+            lines {
+                setupId
+                documentNumber
+                source
+                counterpartyId
+                counterpartyName
+                percent
+                validFrom
+                allProducts
+                lastOrderAt
+            }
+        }
+    }
+}

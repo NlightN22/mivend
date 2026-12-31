@@ -687,4 +687,19 @@ needs no recompute.
 
 The manager portal reads these documents through the admin queries `discountSetups` and `discountSetupCounts` (read-only; statuses running, expiring-soon, upcoming, expired, inactive are disjoint). Visibility rules: "Who sees which ERP discount" in `docs/access-control.md`.
 
+### Flat discounts report (#288)
+
+The admin query `flatDiscountReport` lists, for management review, every flat setup: active, running now, positive percent, no end date, and an
+unconditional condition (empty, a kind with metric `unconditional`, or a quantity/amount kind with threshold 0). It is grouped by partner (the commercial
+unit, current link only): one row per partner with its counterparties and their flat discounts underneath (percent, ERP document, start date, last order
+date); counterparties without a partner form one row without a name. A setup for everyone names no counterparty and is not in the report.
+Reads are bounded: partners are paged on the server, the lines come from one window query per page (50 per partner, `discountCount` is the real total)
+and the last order dates from one grouped read per page. Visibility follows "Who sees which ERP discount"; it needs `ReadCatalog` and the right to see client names.
+Removal stays in the ERP. No rule application changes.
+
+**One percent per line.** `PriceResolutionService.resolve` takes one percent per source (price-type rules, marketing promos, ERP setups) and `decidePercent`
+picks one (the largest, or the owner's priority/stacking rules); within the setups the best percent wins and they never stack. The order adjustment is only the
+difference between the stored list price (the catalog price, which already holds a threshold-0 setup) and the resolved price (`OrderDiscountService.compute`),
+so a flat setup is not applied twice in catalog, cart and order totals.
+
 An activity filed for several price types writes one rule set and one grant per type under one document id and one budget. The below-floor scan at filing reads the first type only; lines of the other types that fall under the floor are still stopped by the order floor check.
