@@ -288,7 +288,7 @@ describe('commitment shortfall worker', () => {
         expect(await store.findCutoffs(ctx, [])).toEqual([]);
     });
 
-    it('warns the manager and the portal users once in the last week when the forecast falls short, not before', async () => {
+    it('warns the portal users (not the manager, who gets a Work task) once in the last week when the forecast falls short, not before', async () => {
         const uuid = await commitment();
         consumed[uuid] = 150;
         const kinds = (): string[] => sent.map(n => n.sourceType).sort();
@@ -297,7 +297,6 @@ describe('commitment shortfall worker', () => {
         await service.run(ctx, at(4, 5));
         const warned = sent.filter(n => n.sourceType.includes('forecast'));
         expect(warned.map(n => n.sourceType).sort()).toEqual([
-            'contract-commitment-forecast',
             'contract-commitment-forecast-client',
             'contract-commitment-forecast-client',
         ]);
@@ -305,7 +304,7 @@ describe('commitment shortfall worker', () => {
         expect(Number((await fact()).forecastRatio)).toBeLessThan(1);
         const before = sent.length;
         await service.run(ctx, at(4, 8));
-        expect(sent.filter(n => n.sourceType.includes('forecast'))).toHaveLength(3);
+        expect(sent.filter(n => n.sourceType.includes('forecast'))).toHaveLength(2);
         expect(sent.length).toBeGreaterThanOrEqual(before);
     });
 
@@ -319,7 +318,7 @@ describe('commitment shortfall worker', () => {
         await expect(service.run(ctx, at(4, 5))).rejects.toThrow();
         senderFails = false;
         await service.run(ctx, at(4, 6));
-        expect(sent.filter(n => n.sourceType.includes('forecast'))).toHaveLength(3);
+        expect(sent.filter(n => n.sourceType.includes('forecast'))).toHaveLength(2);
     });
 
     it('sends the decision notice for an unreachable commitment once within the interval', async () => {
