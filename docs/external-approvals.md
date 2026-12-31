@@ -478,7 +478,7 @@ places the order; it is held with `CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER` until
 
 ## Commitment warning task (`commitment.warning`, #546)
 
-Built against Work contract 8.5.0 (additive; the service pin moves when Work reports it live). Planner every minute (central), sender every 15 s,
+Built against Work contract 8.5.0 (live; the service pin is 8.5.0). Planner every minute (central), sender every 15 s,
 the decision task pattern: table `external_commitment_warning_task`, claim, HTTP call without a lock, record.
 
 - Trigger: the forecast condition of the commitment tracking (`docs/contract-commitment-tracking.md`, Forecast): live commitment, judged (not `GRACE`,
