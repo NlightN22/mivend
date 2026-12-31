@@ -402,13 +402,13 @@ export default {
         name: 'Data drift',
         short: 'Differences between what this portal holds and what the source system reports.',
         purpose: 'It shows which records diverged before a user meets the wrong number.',
-        how: 'Open a line to see both values; the check runs on a schedule, and a fix is made in the source.',
+        how: 'Open a line to see both values; the fix is made in the source system.',
     },
     erpReconciliation: {
         name: 'ERP reconciliation',
         short: 'Counts and checks of exchanged records against the ERP.',
         purpose: 'It shows whether every entity the ERP sends has arrived and is current.',
-        how: 'Look for lines with a gap; ask for a resend of the missing records.',
+        how: 'Look for lines with a gap and pass them to the owner of the integration.',
     },
     inboxIssues: {
         name: 'Inbox issues',
@@ -427,6 +427,6 @@ export default {
         name: 'Outbound problems',
         short: 'Messages to other systems that were not delivered yet.',
         purpose: 'It shows what other systems have not received.',
-        how: 'Open a problem to see the reason; delivery is retried, and a parked message needs a decision.',
+        how: 'Open a problem to see the reason; delivery is retried until it succeeds.',
     },
 };
