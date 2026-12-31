@@ -61,6 +61,9 @@ import { specialTermsEconomicsProviders } from './special-terms-economics.provid
 import { DiscountSetupResolver } from './discount-setup.resolver';
 import { DiscountSetupListService } from './discount-setup-list.service';
 import { discountSetupSchema } from './discount-setup.schema';
+import { FlatDiscountReportResolver } from './flat-discount-report.resolver';
+import { FlatDiscountReportService } from './flat-discount-report.service';
+import { flatDiscountReportSchema } from './flat-discount-report.schema';
 import { orderLineDiscountSchema } from './order-line-discount.schema';
 import { orderBenefitsAdminSchema } from './order-benefits-admin.schema';
 import { OrderBenefitsAdminResolver } from './order-benefits-admin.resolver';
@@ -148,6 +151,7 @@ import { SPECIAL_TERMS_SIGNED_PAPER_PARTS } from './special-terms-signed-paper/s
             adminApiSchema,
             orderLineDiscountSchema,
             discountSetupSchema,
+            flatDiscountReportSchema,
             discountRegistrySchema,
             marketingActivitySchema,
             priceDecisionTraceSchema,
@@ -173,6 +177,7 @@ import { SPECIAL_TERMS_SIGNED_PAPER_PARTS } from './special-terms-signed-paper/s
             MarketingActivityPriceTypesResolver,
             OrderLineDiscountAdminResolver,
             DiscountSetupResolver,
+            FlatDiscountReportResolver,
             PriceDecisionTraceResolver,
             SpecialTermsEconomicsResolver,
             MarketingActivityResultsResolver,
@@ -207,6 +212,7 @@ import { SPECIAL_TERMS_SIGNED_PAPER_PARTS } from './special-terms-signed-paper/s
         PromoDiscountRuleService,
         DiscountSetupService,
         DiscountSetupListService,
+        FlatDiscountReportService,
         DiscountSetupRulesService,
         DiscountConditionKindBootstrapService,
         DiscountSetupReclassifyService,

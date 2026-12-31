@@ -70,7 +70,7 @@ export {
     limitContractSql,
     nonCreditContractTypes,
 } from './src/contract-credit-types';
-export { ORDER_COUNTERPARTY } from './src/counterparty-last-order.sql';
+export { ORDER_COUNTERPARTY, loadLastOrderDates } from './src/counterparty-last-order.sql';
 export { CounterpartyTurnoverPort } from './src/counterparty-turnover.port';
 export { CounterpartyMarginPort } from './src/counterparty-margin.port';
 export { PartnerCommitmentFactPort } from './src/partner-commitment-fact.port';

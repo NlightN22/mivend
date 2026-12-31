@@ -5792,6 +5792,66 @@ input FailedIntegrationInboxEventListOptions {
   take: Int
 }
 
+"""
+One flat ERP discount of one counterparty: positive percent, no condition and no end date. ERP-owned.
+"""
+type FlatDiscountLine {
+  allProducts: Boolean!
+  counterpartyId: ID!
+  counterpartyName: String!
+  documentNumber: String!
+  lastOrderAt: DateTime
+  percent: Float!
+  setupId: ID!
+
+  """erp-setup"""
+  source: String!
+  validFrom: DateTime!
+}
+
+"""
+A partner (the commercial unit) with its flat discounts; partnerId is null for counterparties without a partner.
+"""
+type FlatDiscountPartnerRow {
+  counterpartyCount: Int!
+  discountCount: Int!
+
+  """The latest order of the counterparties shown under the partner."""
+  lastOrderAt: DateTime
+
+  """The first lines only (bounded); discountCount is the real total."""
+  lines: [FlatDiscountLine!]!
+  maxPercent: Float!
+  partnerId: ID
+  partnerName: String
+  partnerNumber: String
+}
+
+type FlatDiscountReport {
+  items: [FlatDiscountPartnerRow!]!
+  totalItems: Int!
+}
+
+"""
+Filtered inside the caller's scope; customer matches the visible recipients by name, partner by partner id.
+"""
+input FlatDiscountReportFilterParameter {
+  _and: [FlatDiscountReportFilterParameter!]
+  customer: GroupStringOperators
+  partner: StringOperators
+}
+
+input FlatDiscountReportOptions {
+  filter: FlatDiscountReportFilterParameter
+
+  """
+  Partner name or number, a visible recipient's legal or short name, or a document number.
+  """
+  search: String
+  skip: Int
+  take: Int
+}
+
 type FloatCustomFieldConfig implements CustomField {
   deprecated: Boolean
   deprecationReason: String
@@ -14732,6 +14792,7 @@ type Query {
   Dead-lettered inbound Kafka events, newest first — for the manager-portal dashboard's integration-health panel (issue #76).
   """
   failedIntegrationInboxEvents(options: FailedIntegrationInboxEventListOptions): FailedIntegrationInboxEventList!
+  flatDiscountReport(options: FlatDiscountReportOptions): FlatDiscountReport!
   floorPrice(variantId: ID!): Float
   floorPricesForVariants(variantIds: [ID!]!): [FloorPriceEntry!]!
   fulfillmentHandlers: [ConfigurableOperationDefinition!]!
