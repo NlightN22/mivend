@@ -1,8 +1,10 @@
 import { Column, DataSource, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-import { TestRecipient, TestSetup } from './discount-setup-harness';
+import { SETUP_ENTITIES, TestRecipient, TestSetup } from './discount-setup-harness';
+import { TestGroup } from './discount-registry-harness';
 
-const at = (days: number): Date => new Date(Date.now() + days * 24 * 3600 * 1000);
+export const at = (days: number): Date => new Date(Date.now() + days * 24 * 3600 * 1000);
+export const dateOnly = (days: number): string => at(days).toISOString().slice(0, 10);
 
 @Entity('counterparty')
 export class TestCounterparty {
@@ -76,3 +78,34 @@ export async function seedSetup(dataSource: DataSource, seed: Seed): Promise<voi
             .save({ setupId: row.id, counterpartyErpId: erpId, contractErpId: '' });
     }
 }
+
+export async function seedCounterparty(
+    dataSource: DataSource,
+    cp: Record<string, number>,
+    partner: Record<string, number>,
+    erpId: string,
+    partnerKey: string | null,
+    linkFrom: string,
+): Promise<void> {
+    const saved = await dataSource
+        .getRepository(TestCounterparty)
+        .save({ erpId, legalName: `${erpId} Legal`, shortName: erpId });
+    cp[erpId] = saved.id;
+    if (partnerKey) {
+        await dataSource.getRepository(TestLink).save({
+            partnerId: partner[partnerKey],
+            counterpartyId: saved.id,
+            validFrom: linkFrom,
+        });
+    }
+}
+
+export const FLAT_REPORT_ENTITIES = [
+    ...SETUP_ENTITIES,
+    TestCounterparty,
+    TestPartner,
+    TestLink,
+    TestOrder,
+    TestCustomer,
+    TestGroup,
+];

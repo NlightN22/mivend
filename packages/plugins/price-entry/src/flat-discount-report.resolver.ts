@@ -7,7 +7,7 @@ import {
     Permission,
     RequestContext,
 } from '@vendure/core';
-import { seesClientNames } from '@mivend/plugin-access-control';
+import { seesClientNames, seesPartners } from '@mivend/plugin-access-control';
 
 import { FlatDiscountReportService } from './flat-discount-report.service';
 import type {
@@ -19,7 +19,7 @@ import type {
 export class FlatDiscountReportResolver {
     constructor(private service: FlatDiscountReportService) {}
 
-    // Same right as the discount lists; the report is made of client and partner names, so it needs the right to see them.
+    // Same right as the discount lists; the report is made of client and partner names, so it needs the right to see them; partners only with the partners right.
     @Query()
     @Allow(Permission.ReadCatalog)
     flatDiscountReport(
@@ -27,6 +27,6 @@ export class FlatDiscountReportResolver {
         @Args() args: { options?: FlatDiscountReportOptions },
     ): Promise<PaginatedList<FlatDiscountPartnerRow>> {
         if (!seesClientNames(ctx)) throw new ForbiddenError();
-        return this.service.findVisible(ctx, args.options ?? {});
+        return this.service.findVisible(ctx, args.options ?? {}, seesPartners(ctx));
     }
 }

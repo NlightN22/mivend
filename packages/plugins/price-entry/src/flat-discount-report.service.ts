@@ -5,7 +5,7 @@ import { CounterpartyService, loadLastOrderDates } from '@mivend/plugin-counterp
 import { PriceTypeAccessService } from '@mivend/plugin-access-control';
 
 import { DiscountSetup } from './discount-setup.entity';
-import { PARTNER_KEY, flatRows, type FlatReportScope } from './flat-discount-report.query';
+import { partnerKey, flatRows, type FlatReportScope } from './flat-discount-report.query';
 import type {
     FlatDiscountLine,
     FlatDiscountPartnerRow,
@@ -47,14 +47,17 @@ export class FlatDiscountReportService {
     async findVisible(
         ctx: RequestContext,
         options: FlatDiscountReportOptions = {},
+        withPartners = false,
     ): Promise<PaginatedList<FlatDiscountPartnerRow>> {
         const scope: FlatReportScope = {
             now: new Date(),
             visible: await this.counterparties.visibleErpIdsSql(ctx, true),
             allowedPriceTypeCodes: await this.priceTypeAccess.allowedCodes(ctx),
+            partners: withPartners,
             search: options.search,
             filter: options.filter,
         };
+        const PARTNER_KEY = partnerKey(withPartners);
         const base = (): ReturnType<typeof flatRows> =>
             flatRows(
                 this.connection.getRepository(ctx, DiscountSetup).createQueryBuilder('s'),
@@ -68,16 +71,16 @@ export class FlatDiscountReportService {
         const take = clampTake(options.take ?? undefined);
         if (take === 0 || totalItems === 0) return { items: [], totalItems };
 
-        const partners = await base()
+        const partnerRows = await base()
             .select(`${PARTNER_KEY}`, 'partnerKey')
-            .addSelect('MAX(p."number")', 'partnerNumber')
-            .addSelect('MAX(p."name")', 'partnerName')
+            .addSelect(withPartners ? 'MAX(p."number")' : 'NULL', 'partnerNumber')
+            .addSelect(withPartners ? 'MAX(p."name")' : 'NULL', 'partnerName')
             .addSelect('COUNT(DISTINCT c."id")', 'counterpartyCount')
             .addSelect(`COUNT(DISTINCT (s."id" || ':' || c."id"))`, 'discountCount')
             .addSelect('MAX(s."percent")', 'maxPercent')
             .groupBy(PARTNER_KEY)
             .orderBy('MAX(s."percent")', 'DESC')
-            .addOrderBy('MAX(p."name")', 'ASC', 'NULLS LAST')
+            .addOrderBy(withPartners ? 'MAX(p."name")' : '0', 'ASC', 'NULLS LAST')
             .addOrderBy(PARTNER_KEY, 'ASC')
             .offset(clampSkip(options.skip ?? undefined))
             .limit(take)
@@ -86,12 +89,13 @@ export class FlatDiscountReportService {
         const lines = await this.lines(
             ctx,
             base,
-            partners.map(p => Number(p.partnerKey)),
+            PARTNER_KEY,
+            partnerRows.map(p => Number(p.partnerKey)),
         );
         const orders = await loadLastOrderDates(this.connection, ctx, [
             ...new Set([...lines.values()].flat().map(l => String(l.counterpartyId))),
         ]);
-        const items = partners.map(p => {
+        const items = partnerRows.map(p => {
             const own = (lines.get(Number(p.partnerKey)) ?? []).map(
                 (l): FlatDiscountLine => ({
                     setupId: String(l.setupId),
@@ -123,6 +127,7 @@ export class FlatDiscountReportService {
     private async lines(
         ctx: RequestContext,
         base: () => ReturnType<typeof flatRows>,
+        PARTNER_KEY: string,
         partnerKeys: number[],
     ): Promise<Map<number, RawLine[]>> {
         const result = new Map<number, RawLine[]>();

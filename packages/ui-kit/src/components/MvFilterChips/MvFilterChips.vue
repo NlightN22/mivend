@@ -21,6 +21,9 @@ export interface FilterChip {
     countLoading?: boolean;
     // Inverts the count pill while count > 0, for the chip people look at first.
     emphasis?: boolean;
+    // A chip the user may not use stays visible but inert; `reason` names the missing right.
+    disabled?: boolean;
+    reason?: string;
 }
 
 const props = defineProps<{ chips: FilterChip[]; active: string }>();
@@ -60,6 +63,8 @@ const emit = defineEmits<{ select: [key: string] }>();
             ]"
             :data-active="chip.key === active"
             :aria-pressed="chip.key === active"
+            :disabled="chip.disabled"
+            :title="chip.disabled ? chip.reason : undefined"
             @click="emit('select', chip.key)"
         >
             <span class="mv-filter-chip__label" :title="chip.label">{{ chip.label }}</span>

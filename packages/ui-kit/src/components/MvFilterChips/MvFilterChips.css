@@ -69,7 +69,12 @@
     flex: none;
 }
 
-.mv-filter-chip:hover {
+.mv-filter-chip:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.mv-filter-chip:hover:not(:disabled) {
     background: var(--el-fill-color-light);
 }
 

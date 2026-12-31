@@ -10,7 +10,8 @@ import {
 import type { DiscountSetup } from './discount-setup.entity';
 import type { VisibleCounterparties } from './discount-setup-list.query';
 
-export const PARTNER_KEY = 'COALESCE(p."id", 0)';
+// Without the partners right every counterparty falls under the one nameless group and no partner table is read.
+export const partnerKey = (partners: boolean): string => (partners ? 'COALESCE(p."id", 0)' : '0');
 
 // No condition (or a condition that always holds), no end date, a positive percent, running now.
 const UNCONDITIONAL = `(s."conditionName" = '' OR EXISTS (SELECT 1 FROM discount_condition_kind k
@@ -27,11 +28,12 @@ export interface FlatReportScope {
     // Null = scope 'all'.
     visible: VisibleCounterparties | null;
     allowedPriceTypeCodes: string[];
+    partners: boolean;
     search?: string | null;
     filter?: ListFilter | null;
 }
 
-export function filterConfig(): ListQueryConfig {
+export function filterConfig(partners: boolean): ListQueryConfig {
     const fields: Record<string, FieldSpec> = {
         customer: {
             kind: 'string',
@@ -39,8 +41,14 @@ export function filterConfig(): ListQueryConfig {
             operators: ['in', 'notIn'],
             group: { sql: 'c."erpGroupLabel"' },
         },
-        partner: { kind: 'string', sql: 'CAST(p."id" AS text)', operators: ['in', 'notIn'] },
     };
+    if (partners) {
+        fields.partner = {
+            kind: 'string',
+            sql: 'CAST(p."id" AS text)',
+            operators: ['in', 'notIn'],
+        };
+    }
     return {
         fields,
         sortable: [],
@@ -65,8 +73,6 @@ export function flatRows(
         'r."setupId" = s."id" AND r."counterpartyErpId" <> \'\'',
     )
         .innerJoin('counterparty', 'c', 'c."erpId" = r."counterpartyErpId"')
-        .leftJoin('partner_counterparty', 'pl', `pl."counterpartyId" = c."id" AND ${CURRENT_LINK}`)
-        .leftJoin('partner', 'p', 'p."id" = pl."partnerId" AND p."retiredIntoPartnerId" IS NULL')
         .where(FLAT, { frNow: scope.now })
         .andWhere(
             `(COALESCE(s."priceTypeErpId", '') = '' OR s."priceTypeErpId" IN
@@ -75,6 +81,13 @@ export function flatRows(
                 frCodes: scope.allowedPriceTypeCodes.length ? scope.allowedPriceTypeCodes : [''],
             },
         );
+    if (scope.partners) {
+        qb.leftJoin(
+            'partner_counterparty',
+            'pl',
+            `pl."counterpartyId" = c."id" AND ${CURRENT_LINK}`,
+        ).leftJoin('partner', 'p', 'p."id" = pl."partnerId" AND p."retiredIntoPartnerId" IS NULL');
+    }
     if (scope.visible) {
         qb.andWhere(`r."counterpartyErpId" IN (${scope.visible.sql})`, scope.visible.params);
     }
@@ -86,12 +99,13 @@ export function flatRows(
             new Brackets(b => {
                 b.where('s."documentNumber" ILIKE :frNumber')
                     .orWhere('c."legalName" ILIKE :frName')
-                    .orWhere('c."shortName" ILIKE :frName')
-                    .orWhere('p."name" ILIKE :frName')
-                    .orWhere('p."number" ILIKE :frName');
+                    .orWhere('c."shortName" ILIKE :frName');
+                if (scope.partners) {
+                    b.orWhere('p."name" ILIKE :frName').orWhere('p."number" ILIKE :frName');
+                }
             }),
         );
     }
-    if (scope.filter) applyListFilter(filterConfig(), qb, scope.filter);
+    if (scope.filter) applyListFilter(filterConfig(scope.partners), qb, scope.filter);
     return qb;
 }

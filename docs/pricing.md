@@ -691,7 +691,7 @@ The manager portal reads these documents through the admin queries `discountSetu
 
 The admin query `flatDiscountReport` lists, for management review, every flat setup: active, running now, positive percent, no end date, and an
 unconditional condition (empty, a kind with metric `unconditional`, or a quantity/amount kind with threshold 0). It is grouped by partner (the commercial
-unit, current link only): one row per partner with its counterparties and their flat discounts underneath (percent, ERP document, start date, last order
+unit, current link only; a retired partner is not followed to its merge target): one row per partner with its counterparties and their flat discounts underneath (percent, ERP document, start date, last order
 date); counterparties without a partner form one row without a name. A setup for everyone names no counterparty and is not in the report.
 Reads are bounded: partners are paged on the server, the lines come from one window query per page (50 per partner, `discountCount` is the real total)
 and the last order dates from one grouped read per page. Visibility follows "Who sees which ERP discount"; it needs `ReadCatalog` and the right to see client names.

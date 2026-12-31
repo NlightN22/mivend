@@ -90,7 +90,7 @@ export default {
     },
     flat: {
         searchPlaceholder: 'Partner, counterparty or document number…',
-        empty: 'No flat discounts match your filters',
+        empty: 'No flat discounts match your filters. Discounts that apply to everyone are not listed.',
         loadFailedTitle: 'Could not load the flat discounts',
         columns: {
             name: 'Partner / counterparty',

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { MvFilterChips } from '@mivend/ui-kit';
+import { MvFilterChips, type FilterChip } from '@mivend/ui-kit';
+import { usePermissionGate } from '../../composables/usePermissionGate';
 import { DISCOUNTS_SOURCES, useDiscountsSource } from '../../composables/useDiscountsSource';
 import DiscountsList from './DiscountsList.vue';
 import ErpDiscountsList from './ErpDiscountsList.vue';
@@ -17,9 +18,18 @@ const props = withDefaults(defineProps<{ counterpartyId?: string; urlPrefix?: st
 
 const source = useDiscountsSource(props.urlPrefix);
 const router = useRouter();
-// The flat-discount report is made of client and partner names, so only the full discount page offers it.
-const sources = computed(() =>
-    DISCOUNTS_SOURCES.filter(s => s.key !== 'flat' || !props.counterpartyId),
+// The flat-discount report is made of client names, so it is offered on the full discounts page only, and
+// disabled with the missing right named for a user without the client-names right (as on the server).
+const flatGate = usePermissionGate('ReadCounterparty', 'ReadCustomer');
+const sources = computed<FilterChip[]>(() =>
+    DISCOUNTS_SOURCES.filter(s => s.key !== 'flat' || !props.counterpartyId).map(s => ({
+        ...s,
+        disabled: s.key === 'flat' && !flatGate.allowed.value,
+        reason: s.key === 'flat' ? flatGate.reason.value : undefined,
+    })),
+);
+const showFlat = computed(
+    () => source.value === 'flat' && !props.counterpartyId && flatGate.allowed.value,
 );
 
 function create(): void {
@@ -35,7 +45,7 @@ function renew(row: DiscountRow): void {
     <div class="discounts-workspace">
         <MvFilterChips
             :chips="sources"
-            :active="source"
+            :active="showFlat || source !== 'flat' ? source : 'erp'"
             @select="source = $event as typeof source"
         />
 
@@ -46,10 +56,7 @@ function renew(row: DiscountRow): void {
             @new="create"
             @renew="renew"
         />
-        <FlatDiscountReport
-            v-else-if="source === 'flat' && !props.counterpartyId"
-            :url-prefix="props.urlPrefix"
-        />
+        <FlatDiscountReport v-else-if="showFlat" :url-prefix="props.urlPrefix" />
         <ErpDiscountsList
             v-else
             :counterparty-id="props.counterpartyId"

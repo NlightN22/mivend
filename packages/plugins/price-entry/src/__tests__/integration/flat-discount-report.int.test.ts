@@ -15,28 +15,25 @@ import {
     AMOUNT_KIND,
     OPERATION_KIND,
     QUANTITY_KIND,
-    SETUP_ENTITIES,
     TestPriceType,
     TestSetup,
     UNCONDITIONAL_KIND,
     resetSetupTables,
 } from './discount-setup-harness';
-import { TestGroup } from './discount-registry-harness';
 import {
-    TestCounterparty,
+    FLAT_REPORT_ENTITIES,
     TestCustomer,
     TestLink,
     TestOrder,
     TestPartner,
+    at,
+    dateOnly,
+    seedCounterparty,
     seedSetup,
     type Seed,
 } from './flat-discount-report-harness';
 
 const { schema, extra } = testSchemaOptions('price_entry_flat_report');
-const day = 24 * 3600 * 1000;
-const at = (days: number): Date => new Date(Date.now() + days * day);
-const dateOnly = (days: number): string => at(days).toISOString().slice(0, 10);
-
 let dataSource: DataSource;
 let service: FlatDiscountReportService;
 let visibleErpIds: string[] | null = null;
@@ -46,23 +43,15 @@ const partner: Record<string, number> = {};
 
 const setup = (seed: Seed): Promise<void> => seedSetup(dataSource, seed);
 
-async function addCounterparty(erpId: string, partnerKey: string | null): Promise<void> {
-    const saved = await dataSource
-        .getRepository(TestCounterparty)
-        .save({ erpId, legalName: `${erpId} Legal`, shortName: erpId });
-    cp[erpId] = saved.id;
-    if (partnerKey) {
-        await dataSource.getRepository(TestLink).save({
-            partnerId: partner[partnerKey],
-            counterpartyId: saved.id,
-            validFrom: dateOnly(-100),
-        });
-    }
-}
+const addCounterparty = (erpId: string, key: string | null): Promise<void> =>
+    seedCounterparty(dataSource, cp, partner, erpId, key, dateOnly(-100));
 
 type Options = Parameters<FlatDiscountReportService['findVisible']>[1];
-const report = (options: Options = {}): ReturnType<FlatDiscountReportService['findVisible']> =>
-    service.findVisible(ctx, { take: 100, ...options });
+const report = (
+    options: Options = {},
+    partners = true,
+): ReturnType<FlatDiscountReportService['findVisible']> =>
+    service.findVisible(ctx, { take: 100, ...options }, partners);
 
 beforeAll(async () => {
     await createTestSchema(schema);
@@ -71,15 +60,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [
-            ...SETUP_ENTITIES,
-            TestCounterparty,
-            TestPartner,
-            TestLink,
-            TestOrder,
-            TestCustomer,
-            TestGroup,
-        ],
+        entities: FLAT_REPORT_ENTITIES,
         synchronize: true,
     });
     await dataSource.initialize();
@@ -247,10 +228,25 @@ describe('scope', () => {
         expect(JSON.stringify(items)).not.toContain('Beta');
     });
 
-    it('returns nothing for a caller who sees no counterparty', async () => {
+    it('shows nothing for a caller who sees no counterparty', async () => {
         await setup({ number: '1', recipients: ['cp-a1'] });
         visibleErpIds = [];
         expect(await report()).toEqual({ items: [], totalItems: 0 });
+    });
+
+    it('without the partners right groups everything nameless; partner filter is refused', async () => {
+        await setup({ number: '1', recipients: ['cp-a1', 'cp-b1'], percent: 7 });
+        const all = await report({}, false);
+        expect(all.items).toHaveLength(1);
+        expect(all.items[0]).toMatchObject({
+            partnerId: null,
+            partnerName: null,
+            counterpartyCount: 2,
+        });
+        expect(JSON.stringify(all)).not.toMatch(/Alpha|Beta|1001/);
+        expect((await report({ search: 'Alpha' }, false)).totalItems).toBe(0);
+        const byPartner = report({ filter: { partner: { in: [String(partner.alpha)] } } }, false);
+        await expect(byPartner).rejects.toThrow();
     });
 });
 
