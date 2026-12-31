@@ -5,7 +5,7 @@ import { useRoute } from 'vue-router';
 import { MvErrorState, MvFilterChips, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { usePlanPart } from '../../composables/usePlanPart';
 import { useMetricKinds } from '../../composables/useMetricKinds';
-import { usePlanChain, usePlanTotalPeriod } from '../../composables/usePlanChain';
+import { usePlanChain, usePlanCardFlags, usePlanTotalPeriod } from '../../composables/usePlanChain';
 import { monthOf } from '../../utils/salesMonths';
 import SalesPlanAssignments from '../../components/sales-plans/SalesPlanAssignments.vue';
 import SalesPlanLineNotices from '../../components/sales-plans/SalesPlanLineNotices.vue';
@@ -50,28 +50,13 @@ const { isCompanyPlan, pinnedAmount } = usePlanChain(
     () => state.metric.value,
 );
 
-const cycle = computed(() => {
-    const plan = state.card.value?.plan;
-    if (!plan?.territoryId) return null;
-    return {
-        territoryId: String(plan.territoryId),
-        planMonth: plan.periodStart.slice(0, 7) + '-01',
-        draft: state.version.value?.status === 'draft',
-    };
-});
-
+const { cycle, canWrite, onLatest } = usePlanCardFlags(state);
 const tree = ref<{ reload: () => Promise<void> } | null>(null);
 const editing = useSalesPlanEditing(
     () => state.version.value?.id ?? null,
     () => tree.value?.reload(),
 );
 
-const canWrite = computed(
-    () =>
-        state.card.value?.plan.canEditLines === true &&
-        authStore.hasPermission('EditSalesPlans') &&
-        state.version.value?.status === 'draft',
-);
 // A refresh keeps the version id, so the tables below are remounted to read the new lines.
 const composed = ref(0);
 const rangeChanges = useSalesPlanRangeChanges(
@@ -79,11 +64,6 @@ const rangeChanges = useSalesPlanRangeChanges(
     () => state.version.value?.id ?? null,
     // Those who may submit see the changes without a draft too: they can dismiss them.
     () => canWrite.value || authStore.hasPermission('SubmitSalesPlans'),
-);
-const showRangeChanges = computed(
-    () =>
-        (rangeChanges.changes.value.length > 0 || rangeChanges.tooMany.value) &&
-        (canWrite.value || rangeChanges.changes.value.some(change => change.canDismiss)),
 );
 // A new card object or a dismissal means the answered changes are read again.
 const answersRevision = computed(() => [state.card.value, composed.value]);
@@ -105,9 +85,6 @@ async function applySuggestion(lineId: string, minor: number): Promise<void> {
 const parts = useSalesPlanParts(
     () => state.version.value?.id ?? null,
     () => state.card.value,
-);
-const onLatest = computed(
-    () => state.version.value?.id === state.card.value?.plan.latestVersion.id,
 );
 // The sent lines are locked, so the tables are read again.
 async function submit(): Promise<void> {
@@ -163,7 +140,7 @@ const { topLines, part } = usePlanPart();
         />
 
         <SalesPlanRangeChanges
-            v-if="showRangeChanges"
+            v-if="rangeChanges.visibleFor(canWrite)"
             :acknowledging="canWrite"
             :plan-id="state.card.value.plan.id"
             :changes="rangeChanges.changes.value"

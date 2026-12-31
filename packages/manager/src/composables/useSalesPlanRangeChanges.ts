@@ -16,6 +16,8 @@ export interface SalesPlanRangeChangesState {
     allTicked: ComputedRef<boolean>;
     toggle: (id: string, on: boolean) => void;
     reload: () => void;
+    // Shown when something needs an answer: the writer sees all, others only what they can dismiss.
+    visibleFor: (canWrite: boolean) => boolean;
 }
 
 // The changes the draft must acknowledge before it goes up; suggestions are optional and never block.
@@ -68,5 +70,8 @@ export function useSalesPlanRangeChanges(
                 : ticked.value.filter(x => x !== id);
         },
         reload,
+        visibleFor: canWrite =>
+            (changes.value.length > 0 || tooMany.value) &&
+            (canWrite || changes.value.some(change => change.canDismiss)),
     };
 }
