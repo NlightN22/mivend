@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import {
     MvButton,
+    MvCheckbox,
     MvEntityActionButton,
     MvFormField,
     MvInput,
@@ -69,7 +70,34 @@ const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.in
                 <MvMultiSelect v-else v-model="form.kpiCodes.value" :options="kpiOptions" />
             </MvFormField>
 
-            <MvFormField :label="t('salesPlans.companyCreate.companies')" required>
+            <template v-if="chosen.length && !form.byCompany.value">
+                <h2 class="company-plan__subtitle">{{ t('salesPlans.companyCreate.amounts') }}</h2>
+                <p class="company-plan__hint">{{ t('salesPlans.companyCreate.allHint') }}</p>
+                <div class="company-plan__amounts">
+                    <MvFormField
+                        v-for="kpi in chosen"
+                        :key="kpi.code"
+                        :label="metricLabel(kpi.code, kpi.name)"
+                    >
+                        <MvInput
+                            v-model="form.allAmounts.value[kpi.code]"
+                            size="sm"
+                            inputmode="decimal"
+                            :error="form.badAmount.value"
+                        />
+                    </MvFormField>
+                </div>
+            </template>
+
+            <MvCheckbox v-model="form.byCompany.value">{{
+                t('salesPlans.companyCreate.byCompany')
+            }}</MvCheckbox>
+
+            <MvFormField
+                v-if="form.byCompany.value"
+                :label="t('salesPlans.companyCreate.companies')"
+                required
+            >
                 <MvInput
                     v-model="form.term.value"
                     :placeholder="t('salesPlans.companyCreate.search')"
@@ -92,7 +120,7 @@ const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.in
                 </ul>
             </MvFormField>
 
-            <template v-if="chosen.length && form.companies.value.length">
+            <template v-if="chosen.length && form.byCompany.value && form.companies.value.length">
                 <h2 class="company-plan__subtitle">{{ t('salesPlans.companyCreate.amounts') }}</h2>
                 <p class="company-plan__hint">{{ t('salesPlans.companyCreate.amountsHint') }}</p>
                 <div

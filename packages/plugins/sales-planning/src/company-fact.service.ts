@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 
+import { ALL_COMPANIES } from './company-plan-rules';
 import { COUNT_UNIT } from './count-kpi';
 import { WEIGHT_UNIT } from './weight-kpi';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
@@ -61,8 +62,12 @@ export class CompanyFactService {
         if (currencies.size > 1) return noFact('mixed currencies');
         if (!total.complete) return noFact('analytics unavailable');
         const companyOf = new Map(lines.map(line => [line.id as number, line.subjectId]));
+        const all = [...total.values.values()].reduce((sum, value) => sum + value, 0);
         return lineId => ({
-            fact: total.values.get(companyOf.get(lineId) ?? '') ?? 0,
+            fact:
+                companyOf.get(lineId) === ALL_COMPANIES
+                    ? all
+                    : (total.values.get(companyOf.get(lineId) ?? '') ?? 0),
             reason: null,
             outside: null,
         });

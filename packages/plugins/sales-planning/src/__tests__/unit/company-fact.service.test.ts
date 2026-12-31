@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { ALL_COMPANIES } from '../../company-plan-rules';
 import { CompanyFactService } from '../../company-fact.service';
 import type { KpiFactSourceService } from '../../kpi-fact-source.service';
 import type { Outcomes } from '../../kpi-fact-outcome';
@@ -52,6 +53,18 @@ const run = async (
 };
 
 describe('fact of a company line', () => {
+    it('is the sum over all organizations for the all-companies line', async () => {
+        const fetch = vi.fn(async () => table({ 'org-1': 700, 'org-2': 300 }));
+        const service = new CompanyFactService({ fetch } as unknown as KpiFactSourceService);
+        const outcomes = await service.read({} as never, {
+            version: { basis: 'sales', snapshot: { kpis: { turnover: kpi }, sets: {} } } as never,
+            plan: plan as never,
+            code: 'turnover',
+            lines: [{ id: 7, subjectId: ALL_COMPANIES, kind: 'company' }] as never,
+        });
+        expect(outcomes(7)).toMatchObject({ fact: 1000, reason: null });
+    });
+
     it('is the organization figure of the analytics answer, zero for a company with no sales', async () => {
         const { fetch, outcomes } = await run(table({ 'org-1': 700 }));
         expect(outcomes(1)).toMatchObject({ fact: 700, reason: null });

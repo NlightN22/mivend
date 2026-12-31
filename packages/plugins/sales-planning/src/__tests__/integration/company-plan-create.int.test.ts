@@ -9,11 +9,30 @@ import {
     useCompanyFixture,
     versionOf,
 } from './company-plan-fixture';
+import { ALL_COMPANIES } from '../../company-plan-rules';
 import { headTeam } from './company-plan-scopes';
 
 useCompanyFixture();
 
 describe('creating a company plan', () => {
+    it('stores a line for all companies without a directory entry and refuses mixing it with one company', async () => {
+        const planId = await createCompanyPlan({ companyLines: [company(ALL_COMPANIES, 900)] });
+        const lines = await f.linesService.lines(
+            ctx,
+            await versionOf(planId),
+            'turnover',
+            null,
+            {},
+            true,
+        );
+        expect(lines.map(l => [l.kind, l.subjectId, l.amount])).toEqual([
+            ['company', ALL_COMPANIES, 900],
+        ]);
+        await expect(
+            createCompanyPlan({ companyLines: [company(ALL_COMPANIES, 1), company('org-1', 1)] }),
+        ).rejects.toThrow(/all companies/);
+    });
+
     it('stores company lines under a plan without a department, on the financial model', async () => {
         const planId = await createCompanyPlan();
         const [plan] = await f.dataSource.query(

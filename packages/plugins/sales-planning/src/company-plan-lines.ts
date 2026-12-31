@@ -1,6 +1,6 @@
 import { RequestContext, UserInputError } from '@vendure/core';
 
-import { assertSingleMonth } from './company-plan-rules';
+import { ALL_COMPANIES, assertSingleMonth } from './company-plan-rules';
 import type { CompanyDirectoryService } from './company-directory.service';
 import { validateLineTree, type LineDraft } from './line-tree';
 import { assertKnownKpis } from './plan-kpi-lines';
@@ -46,6 +46,12 @@ export async function companyDraftsOf(
         }),
     );
     if (drafts.length === 0) return drafts;
+    const whole = new Set(drafts.filter(d => d.subjectId === ALL_COMPANIES).map(d => d.metric));
+    if (drafts.some(d => d.subjectId !== ALL_COMPANIES && whole.has(d.metric))) {
+        throw new UserInputError(
+            'A KPI planned for all companies has no lines of single companies',
+        );
+    }
     validateLineTree(drafts);
     assertKnownKpis({ method: 'manual', filters: {}, baseline: null, ...input.frozen }, drafts);
     await companies.assertActive(

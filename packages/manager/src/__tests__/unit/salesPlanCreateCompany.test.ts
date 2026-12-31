@@ -17,6 +17,7 @@ vi.mock('../../api/planningModels', () => modelApi);
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
 
 import {
+    ALL_COMPANIES,
     amountKey,
     useCreateCompanyPlan,
     type CompanyPlanForm,
@@ -65,9 +66,21 @@ describe('create company plan form', () => {
             .mockResolvedValue([{ id: '5', name: 'Financial', system: true }]);
     });
 
+    it('plans the whole company by default: one all-companies line per KPI', async () => {
+        const form = mountForm();
+        await settle();
+        form.kpiCodes.value = ['turnover'];
+        form.allAmounts.value.turnover = '10';
+        await form.submit();
+        expect(api.createCompanyPlan.mock.calls[0][4]).toEqual([
+            { companyErpId: ALL_COMPANIES, metric: 'turnover', amount: 1000 },
+        ]);
+    });
+
     it('offers only money KPIs, for the current month, and sends minor units on the sales basis', async () => {
         const form = mountForm();
         await settle();
+        form.byCompany.value = true;
         form.addCompany({ subjectId: 'c1', name: 'Co' });
         expect(form.kpis.value.map(k => k.code)).toEqual(['turnover']);
         expect(form.period.value).toEqual({ start: '2026-12-01', end: '2026-12-31' });
@@ -87,6 +100,7 @@ describe('create company plan form', () => {
     it('sends nothing without a KPI, without an amount or with a bad amount', async () => {
         const form = mountForm();
         await settle();
+        form.byCompany.value = true;
         form.addCompany({ subjectId: 'c1', name: 'Co' });
         await form.submit();
         expect(form.kpiError.value).toBe(true);
@@ -109,6 +123,7 @@ describe('create company plan form', () => {
         api.createCompanyPlan.mockRejectedValue(new Error('Forbidden'));
         const form = mountForm();
         await settle();
+        form.byCompany.value = true;
         form.addCompany({ subjectId: 'c1', name: 'Co' });
         form.kpiCodes.value = ['turnover'];
         form.amounts.value[amountKey('c1', 'turnover')] = '10';

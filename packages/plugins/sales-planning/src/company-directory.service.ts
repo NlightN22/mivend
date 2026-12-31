@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 
+import { ALL_COMPANIES } from './company-plan-rules';
+
 const MAX_TAKE = 20;
 const NAME_CEILING = 5_000;
 
@@ -50,7 +52,7 @@ export class CompanyDirectoryService {
 
     // A company line names an existing, active organization; anything else is a typo or a retired company.
     async assertActive(ctx: RequestContext, erpIds: readonly string[]): Promise<void> {
-        const ids = [...new Set(erpIds)];
+        const ids = [...new Set(erpIds)].filter(id => id !== ALL_COMPANIES);
         if (ids.length === 0) return;
         const rows = await ctxQueryBounded<{ erpId: string }>(
             this.connection,

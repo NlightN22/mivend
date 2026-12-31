@@ -71,3 +71,11 @@ MVP: manual, by historical fact, by given weights; extension: even, seasonality,
 ## Acceptance
 
 300 = 120 + 95 + 70 + 15 reserve (if allowed), not 585. A plan by brands and territories does not automatically create a brand x territory intersection. A new partner in mid-month is included only according to the policy. Approved editions do not change on transfers. The concrete SQL schema and indexes need load verification; the principle of typed storage is chosen, not a concrete DDL.
+
+## Owner decisions 2026-12-31 (addendum)
+
+- All plans are by shipments (sales basis, net of returns); the orders basis is not offered by default. Plans stay monthly; a yearly figure is a draft or the sum of months, not a separate plan kind.
+- Brand plans (manufacturer slices) are the main use, money and weight alike; fact by brand on the sales basis goes through the analytics manufacturer filter.
+- The company plan is for the whole company (`all-companies`); one organization is only an optional slice, like a brand or a product group, and slices may be combined.
+- A gap between plan levels is information only; the general director does not approve his own plan (approver equals initiator is approved automatically by the approvals service).
+- Product groups are shown as a hierarchy in every picker, a group means its subtree (issue #551).

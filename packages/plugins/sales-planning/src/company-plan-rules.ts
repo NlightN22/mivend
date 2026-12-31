@@ -4,6 +4,9 @@ import type { PlanLineKind } from './types';
 
 export const COMPANY_MODEL_KIND = 'financial';
 
+// A company line for the whole company: every organization together, no directory entry.
+export const ALL_COMPANIES = 'all-companies';
+
 // A company plan is a plan of the financial model; a distribution plan has no department either, so the model kind decides.
 export const isCompanyPlan = (modelKindCode: string | null): boolean =>
     modelKindCode === COMPANY_MODEL_KIND;

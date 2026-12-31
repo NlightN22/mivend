@@ -29,6 +29,8 @@ export default {
         open: 'Open the plan and create a revision',
     },
     companyCreate: {
+        allHint: 'One figure per KPI for the whole company, all organizations together',
+        byCompany: 'Plan by single organizations (additional setting)',
         companies: 'Companies',
         search: 'Search a company by name…',
         title: 'Create company plan',

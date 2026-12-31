@@ -16,6 +16,9 @@ export interface CompanyPlanForm {
     kpis: ComputedRef<SalesPlanKpi[]>;
     kpiCodes: Ref<string[]>;
     // The companies the plan is for, picked by a search of the company directory (at most 20 answers a time).
+    // Off by default: one figure per KPI for all organizations together.
+    byCompany: Ref<boolean>;
+    allAmounts: Ref<Record<string, string>>;
     companies: Ref<SubjectOption[]>;
     term: Ref<string>;
     matches: Ref<SubjectOption[]>;
@@ -35,6 +38,8 @@ export interface CompanyPlanForm {
     submit: () => Promise<void>;
 }
 
+export const ALL_COMPANIES = 'all-companies';
+
 export const amountKey = (companyErpId: string, code: string): string => `${companyErpId}|${code}`;
 
 // A company plan covers one calendar month and holds one amount per company and money KPI; all plans are by shipments.
@@ -44,6 +49,8 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
     const index = ref(String(now.getMonth() + 1));
     const allKpis = ref<SalesPlanKpi[]>([]);
     const kpiCodes = ref<string[]>([]);
+    const byCompany = ref(false);
+    const allAmounts = ref<Record<string, string>>({});
     const companies = ref<SubjectOption[]>([]);
     const {
         term,
@@ -108,6 +115,16 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
 
     function lines(): CompanyLine[] | null {
         const out: CompanyLine[] = [];
+        if (!byCompany.value) {
+            for (const code of kpiCodes.value) {
+                const text = (allAmounts.value[code] ?? '').trim();
+                if (text === '') continue;
+                const amount = parseMajorToMinor(text);
+                if (amount === null || amount <= 0) return null;
+                out.push({ companyErpId: ALL_COMPANIES, metric: code, amount });
+            }
+            return out;
+        }
         for (const company of companies.value) {
             for (const code of kpiCodes.value) {
                 const text = (amounts.value[amountKey(company.subjectId, code)] ?? '').trim();
@@ -154,6 +171,8 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
         index,
         kpis,
         kpiCodes,
+        byCompany,
+        allAmounts,
         companies,
         term,
         matches,

@@ -60,6 +60,15 @@ no sales in a complete answer shows 0. The figure is null with a typed reason wh
 - Errors: `Unknown or inactive company X`, `A financial plan covers exactly one calendar month`, `The model already has a plan for this month`,
   `A company plan holds company lines only`, `Company lines belong to a company plan`.
 
+## Whole company by default (owner, 2026-12-31)
+
+- The company plan is one figure per KPI for **all organizations together**: the reserved subject `all-companies` on a
+  company line needs no directory entry; its fact is the sum of the organization figures of the plan basis.
+- A single organization is an additional setting of the create form (a slice like brand or product group); a KPI planned
+  for `all-companies` cannot also have lines of single companies. Other slices (brand, product group, customer group,
+  organization, and combinations of them) go through KPI slice sets, not through the company line.
+- All plans are by shipments (sales basis) and monthly; a yearly figure is a draft or the sum of months.
+
 ## Gaps
 
 - Brand is a KPI slice, not a column; a financial plan by brand needs one KPI per brand.
