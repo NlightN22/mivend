@@ -4,6 +4,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import { MoreThan } from 'typeorm';
 
 import { isDueForAutoRenewal } from './contract-auto-renew-rules';
+import { autoRenewalAllowedSql, noAutoRenewalContractTypes } from './contract-credit-types';
 import { ContractRenewalService } from './contract-renewal.service';
 import { localIsoDay } from './contract-term';
 import { Contract } from './entities/contract.entity';
@@ -36,6 +37,7 @@ export class ContractAutoRenewService {
                 .select('c.id', 'id')
                 .where('c.isActive = true AND c.autoRenewal = true AND c.finishedOn IS NULL')
                 .andWhere('c.validTo IS NOT NULL AND c.renewalNoticeDays IS NOT NULL')
+                .andWhere(autoRenewalAllowedSql('c'))
                 .andWhere('c.validTo >= :today', { today })
                 .andWhere(`c."validTo"::date - c."renewalNoticeDays" < :today::date`, { today })
                 .andWhere({ id: MoreThan(after) })
@@ -62,6 +64,11 @@ export class ContractAutoRenewService {
                 .getRepository(tx, Contract)
                 .findOne({ where: { id: contractId } });
             if (!contract || !isDueForAutoRenewal(contract, today)) return 'skipped';
+            if (
+                (await noAutoRenewalContractTypes(this.connection, tx)).has(contract.contractType)
+            ) {
+                return 'skipped';
+            }
             if (await this.partnerHolds(tx, contract.counterpartyId)) return 'held';
             await this.renewal.extendByTerm(tx, contract, AUTO_RENEWAL_TERM_MONTHS, REASON);
             return 'renewed';

@@ -21,7 +21,7 @@ import {
     type ContractUpdateInput,
 } from './contract-edit-validation';
 import { buildAmendmentDiff } from './contract-amendment';
-import { nonCreditContractTypes } from './contract-credit-types';
+import { noAutoRenewalContractTypes, nonCreditContractTypes } from './contract-credit-types';
 import {
     EQUIPMENT_FIELDS,
     assertValidEquipment,
@@ -185,6 +185,12 @@ export class ContractEditService {
             if (input.autoRenewal === false) contract.renewalNoticeDays = null;
             if (input.renewalNoticeDays === null) contract.renewalNoticeDays = null;
             assertValidRenewal(contract.autoRenewal, contract.renewalNoticeDays);
+            if (
+                input.autoRenewal === true &&
+                (await noAutoRenewalContractTypes(this.connection, tx)).has(contract.contractType)
+            ) {
+                throw new UserInputError('Auto-renewal is not provided for this contract type');
+            }
             if (hasEquipment(contract)) {
                 assertValidEquipment(contract, await nonCreditContractTypes(this.connection, tx));
             }

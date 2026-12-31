@@ -15,4 +15,7 @@ export class ContractTypeSetting extends UuidEntity {
 
     @Column({ type: 'boolean', default: false })
     nonCredit!: boolean;
+
+    @Column({ type: 'boolean', default: true })
+    autoRenewalAllowed!: boolean;
 }

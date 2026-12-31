@@ -134,6 +134,8 @@ export const contractEditSchema = gql`
         contract(id: ID!): Contract
         "Contract type values configured as outside the credit figures"
         nonCreditContractTypes: [String!]!
+        "Contract type values that do not renew automatically"
+        noAutoRenewalContractTypes: [String!]!
         "Price type a new contract of the counterparty starts with: the partner's, else the counterparty's own"
         contractDefaultPriceType(counterpartyId: ID!): String
     }

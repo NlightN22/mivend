@@ -21,7 +21,12 @@ import { contractTermsLink } from '../../utils/partnerTermsLinks';
 import BrandPicker from './BrandPicker.vue';
 import ContractEquipmentFields from './ContractEquipmentFields.vue';
 import ContractRenewalFields from './ContractRenewalFields.vue';
-import { contractTypeLabel, loadNonCreditTypes, nonCreditTypes } from './contractTypes';
+import {
+    contractTypeLabel,
+    loadNonCreditTypes,
+    noAutoRenewalTypes,
+    nonCreditTypes,
+} from './contractTypes';
 
 const props = defineProps<{
     contract?: ContractView;
@@ -214,7 +219,7 @@ async function save(): Promise<void> {
             </p>
             <MvSwitch v-model="fields.isActive" :label="t('contracts.terms.isActive')" />
             <ContractRenewalFields
-                v-if="editing"
+                v-if="editing && !noAutoRenewalTypes.includes(fields.contractType)"
                 v-model:auto="fields.autoRenewal"
                 v-model:notice-days="fields.renewalNoticeDays"
                 :error="err('renewalNoticeDays')"

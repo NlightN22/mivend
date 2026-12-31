@@ -14735,6 +14735,9 @@ type Query {
   """
   myWorkTasks(cursor: String, q: String, scope: WorkTaskScope!, size: Int, state: WorkTaskState): WorkTaskPage!
 
+  """Contract type values that do not renew automatically"""
+  noAutoRenewalContractTypes: [String!]!
+
   """Contract type values configured as outside the credit figures"""
   nonCreditContractTypes: [String!]!
   notificationRetentionRules(options: NotificationRetentionRuleListOptions = null): NotificationRetentionRuleList!

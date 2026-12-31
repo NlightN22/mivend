@@ -2,7 +2,7 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, RequestContext, Transaction, TransactionalConnection } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
-import { nonCreditContractTypes } from './contract-credit-types';
+import { noAutoRenewalContractTypes, nonCreditContractTypes } from './contract-credit-types';
 import { ContractEditService } from './contract-edit.service';
 import type { ContractCreateInput, ContractUpdateInput } from './contract-edit-validation';
 import { contractView } from './contract-view';
@@ -22,6 +22,12 @@ export class ContractEditResolver {
     @Allow(CustomPermission.ReadCounterparty.Permission)
     async nonCreditContractTypes(@Ctx() ctx: RequestContext): Promise<string[]> {
         return [...(await nonCreditContractTypes(this.connection, ctx))];
+    }
+
+    @Query()
+    @Allow(CustomPermission.ReadCounterparty.Permission)
+    async noAutoRenewalContractTypes(@Ctx() ctx: RequestContext): Promise<string[]> {
+        return [...(await noAutoRenewalContractTypes(this.connection, ctx))];
     }
 
     @Query()

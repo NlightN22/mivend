@@ -82,4 +82,5 @@ export class TestContractTypeSetting {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar' }) code!: string;
     @Column({ type: 'boolean', default: false }) nonCredit!: boolean;
+    @Column({ type: 'boolean', default: true }) autoRenewalAllowed!: boolean;
 }

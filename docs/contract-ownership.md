@@ -337,6 +337,7 @@ row in the partner structure log with the before and after.
   `Partner.creditLimitAmount` when set. Days: a contract's days must not exceed the counterparty's (the main contract's
   `debtDaysLimit`), and the counterparty's days must not exceed `Partner.creditTermDays` when set. Null partner fields mean
   no cap on these change requests only (at an order an empty or 0 partner limit means no credit, prepayment). Only figures the request touches are judged; an existing breach elsewhere does not block an unrelated request.
+- **Types without renewal (#550).** `contract_type_setting.autoRenewalAllowed` (data, default true; false for the non-credit types by migration). For such a type `updateContract` refuses `autoRenewal: true` (`Auto-renewal is not provided for this contract type`), the renewal job skips it, and the form hides the renewal fields. The migration switched the flag off on existing contracts of those types with one `contract_amendment` entry each. Query `noAutoRenewalContractTypes` feeds the form.
 - **Refusal**: a request that would break a higher cap is not sent; the error names the figure and by how much it is exceeded and
   says what must change above (the main contract in the same request, the partner by its own request first). A partner-level breach is worded neutrally (only the excess, no partner name or
   absolute cap, and `cap`/`requested` are empty), because the caller may not see the partner. The other counterparties' share of the partner

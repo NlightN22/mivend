@@ -85,6 +85,10 @@ query NonCreditContractTypes {
     nonCreditContractTypes
 }
 
+query NoAutoRenewalContractTypes {
+    noAutoRenewalContractTypes
+}
+
 query ContractDefaultPriceType($counterpartyId: ID!) {
     contractDefaultPriceType(counterpartyId: $counterpartyId)
 }
