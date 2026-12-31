@@ -22,6 +22,12 @@ describe('SiteLanguageRenderer', () => {
         expect(pdf.renderPdf).toHaveBeenCalledWith(ctx, 'rebate-agreement-annex', { a: 'b' }, 'en');
     });
 
+    it('prints ISO dates as DD.MM.YYYY when the resolved body is Russian', async () => {
+        const { renderer, pdf } = build('ru', 'ru');
+        await renderer.renderPdf(ctx, 'rebate-accrual-report', { dataDate: '2027-02-01' });
+        expect(pdf.renderPdf.mock.calls[0][2]).toEqual({ dataDate: '01.02.2027' });
+    });
+
     it('renders ru when the English body is not approved', async () => {
         const { renderer, pdf } = build('en', 'ru');
         await renderer.renderPdf(ctx, 'special-terms-commitment-form', {});

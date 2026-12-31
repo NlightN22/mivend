@@ -47,6 +47,16 @@ describe('supplementValues', () => {
         expect(parts.scaleMethodTextRu).toContain('своей части');
     });
 
+    it('words the settlement interval in both languages and keeps the code', () => {
+        const sources = { partnerName: null, partnerTaxId: null, organization: null };
+        const values = supplementValues({ ...sources, agreement: AGREEMENT });
+        expect([
+            values.settlementInterval,
+            values.settlementIntervalRu,
+            values.settlementIntervalEn,
+        ]).toEqual(['quarter', 'ежеквартально', 'quarterly']);
+    });
+
     it('leaves organization values empty when there is no organization', () => {
         const values = supplementValues({
             agreement: AGREEMENT,

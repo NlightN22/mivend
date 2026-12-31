@@ -72,6 +72,8 @@ const COMMON: readonly PlaceholderDefinition[] = [
     text('validTo', 'Contract period end', 'contract'),
     text('currency', 'Contract currency', 'contract'),
     text('priceTypeName', 'Price type of the contract', 'contract'),
+    text('signerName', 'Signer of the counterparty', 'contract'),
+    text('signerBasis', 'Basis of the signer authority', 'contract'),
 ];
 
 // The placeholders of each contract form; the print builds exactly these values (a test keeps both in step).
@@ -81,8 +83,6 @@ export const CONTRACT_FORM_PLACEHOLDERS: Record<
 > = {
     [CONTRACT_FRAMEWORK_KIND]: [
         ...COMMON,
-        text('signerName', 'Signer of the counterparty', 'contract'),
-        text('signerBasis', 'Basis of the signer authority', 'contract'),
         text('signedOn', 'Date the contract was signed', 'contract'),
         text('templateVersion', 'Version of the contract text', 'contract'),
         text('vatRatePercent', 'VAT rate, percent', 'contract'),

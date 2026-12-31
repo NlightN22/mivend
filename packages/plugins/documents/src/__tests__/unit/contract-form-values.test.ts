@@ -219,9 +219,26 @@ describe('contract form values', () => {
         );
         expect(values.commitmentRows).toEqual({
             rows: [
-                ['C-1', 'amount', 'Brand One', '1000.00', '01.01.2026'],
-                ['C-2', 'amount', '-', '1000.00', '01.01.2026'],
+                ['C-1', 'сумма', 'Brand One', '1000.00', '01.01.2026'],
+                ['C-2', 'сумма', '-', '1000.00', '01.01.2026'],
             ],
         });
+        const en = contractFormValues(
+            CONTRACT_COMMITMENT_ANNEX_KIND,
+            source({ commitments: [{ row: row('contract', 'C-2'), scopeName: null }] }),
+            'en',
+        );
+        expect(en.commitmentRows).toEqual({
+            rows: [['C-2', 'amount', '-', '1000.00', '2026-01-01']],
+        });
+    });
+
+    it('names the buyer signer in every contract form, not only the framework contract', () => {
+        for (const kind of CONTRACT_FORM_KIND_CODES) {
+            expect(contractFormValues(kind, source({ amendment }))).toMatchObject({
+                signerName: 'A. Signer',
+                signerBasis: 'Charter',
+            });
+        }
     });
 });

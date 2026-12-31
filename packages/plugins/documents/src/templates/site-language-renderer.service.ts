@@ -4,6 +4,7 @@ import { SiteLanguageService } from '@mivend/plugin-site-language';
 import type { RebateDocumentRenderer, RebateDocumentValue } from '@mivend/plugin-rebate';
 
 import { DocumentTemplatePdfService } from './document-template-pdf.service';
+import { localizeDates } from './localize-dates';
 
 // Prints the rebate and special-terms forms in the site language, or in ru when that body is not approved.
 @Injectable()
@@ -23,6 +24,6 @@ export class SiteLanguageRenderer implements RebateDocumentRenderer {
             kind,
             await this.siteLanguage.resolve(ctx),
         );
-        return this.pdf.renderPdf(ctx, kind, values, language);
+        return this.pdf.renderPdf(ctx, kind, localizeDates(values, language), language);
     }
 }

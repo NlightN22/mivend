@@ -1,8 +1,7 @@
 import type { AssortmentTerms } from '../rebate-assortment';
 import type { GrowthTerms } from '../rebate-growth';
+import { intervalText, type Lang } from './rebate-interval-text';
 import { thresholdText } from './rebate-supplement-values';
-
-export type Lang = 'ru' | 'en';
 
 export interface NamedGoodsCondition {
     products: string[];
@@ -25,14 +24,6 @@ export interface AnnexTerms {
     assortment: AssortmentTerms | null;
     growth: GrowthTerms | null;
 }
-
-const INTERVAL: Record<string, Record<Lang, string>> = {
-    month: { ru: 'ежемесячно', en: 'monthly' },
-    quarter: { ru: 'ежеквартально', en: 'quarterly' },
-    'half-year': { ru: 'раз в полугодие', en: 'every half-year' },
-    year: { ru: 'ежегодно', en: 'yearly' },
-    end: { ru: 'по окончании периода соглашения', en: 'at the end of the agreement period' },
-};
 
 function metricText(t: AnnexTerms, lang: Lang): string {
     const ru = lang === 'ru';
@@ -71,7 +62,7 @@ function metricText(t: AnnexTerms, lang: Lang): string {
 }
 
 export function accrualRuleText(t: AnnexTerms, lang: Lang): string {
-    const interval = INTERVAL[t.settlementInterval]?.[lang] ?? t.settlementInterval;
+    const interval = intervalText(t.settlementInterval, lang);
     const base =
         lang === 'ru'
             ? `База: отгрузки за вычетом возвратов. Расчёт: ${interval}.`

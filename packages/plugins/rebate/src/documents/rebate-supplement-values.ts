@@ -1,5 +1,6 @@
 import type { ScaleMethod } from '../rebate-scale';
 import type { RebateDocumentValue } from './rebate-document-render.port';
+import { intervalText } from './rebate-interval-text';
 
 // The wording of a signed document, in the language of the blank that names the placeholder.
 const SCALE_METHOD_TEXT: Record<ScaleMethod, { ru: string; en: string }> = {
@@ -68,6 +69,8 @@ export function supplementValues(source: SupplementSources): Record<string, Reba
         periodFrom: a.periodFrom,
         periodTo: a.periodTo,
         settlementInterval: a.settlementInterval,
+        settlementIntervalRu: intervalText(a.settlementInterval, 'ru'),
+        settlementIntervalEn: intervalText(a.settlementInterval, 'en'),
         currency: a.currency,
         scaleMethodTextRu: SCALE_METHOD_TEXT[a.scaleMethod].ru,
         scaleMethodTextEn: SCALE_METHOD_TEXT[a.scaleMethod].en,

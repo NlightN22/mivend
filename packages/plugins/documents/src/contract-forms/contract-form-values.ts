@@ -99,6 +99,8 @@ function commonValues(s: ContractFormSource, lang: DocumentLanguage): Values {
         validTo: date(c.validTo),
         currency: clean(c.currency),
         priceTypeName: clean(s.priceTypeName),
+        signerName: clean(c.signerName),
+        signerBasis: clean(c.signerBasis),
     };
 }
 
@@ -109,8 +111,6 @@ const SIGNING_MODE: Record<string, { ru: string; en: string }> = {
 
 function frameworkValues(c: Contract, p: FormParty, lang: DocumentLanguage): Values {
     return {
-        signerName: clean(c.signerName),
-        signerBasis: clean(c.signerBasis),
         signedOn: formatDocumentDate(clean(c.signedOn), lang),
         templateVersion: clean(c.templateVersion),
         vatRatePercent: clean(c.vatRatePercent),
@@ -124,12 +124,16 @@ function frameworkValues(c: Contract, p: FormParty, lang: DocumentLanguage): Val
     };
 }
 
-const MEASURE: Record<string, string> = { volume: 'volume', amount: 'amount', weight: 'weight' };
+const MEASURE: Record<string, Record<DocumentLanguage, string>> = {
+    volume: { ru: 'объём', en: 'volume' },
+    amount: { ru: 'сумма', en: 'amount' },
+    weight: { ru: 'вес', en: 'weight' },
+};
 
 function commitmentRows(items: FormCommitment[], lang: DocumentLanguage): string[][] {
     return items.map(({ row, scopeName }) => [
         row.number,
-        MEASURE[row.kind] ?? row.kind,
+        MEASURE[row.kind]?.[lang] ?? row.kind,
         row.scope === 'contract'
             ? '-'
             : (scopeName ?? row.brandManufacturerId ?? row.productCategoryId ?? ''),
