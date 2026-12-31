@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ContractConsumptionUnavailableError } from '@mivend/plugin-counterparty';
 import { dropTestSchema } from 'shared';
 
 import { TRUNCATE, ctx, startPartnerCreditHarness } from './partner-credit-harness';
@@ -15,7 +14,7 @@ beforeAll(async () => {
     h = await startPartnerCreditHarness('external_partner_credit_equipment');
     h.consumption.register({
         fetch: async (_c, requests) => {
-            if (!available) throw new ContractConsumptionUnavailableError('down');
+            if (!available) throw new Error('query too large');
             return new Map(
                 requests.map(r => [r.key, [{ currency: 'RUB', quantity: '1', amount: '2500.00' }]]),
             );

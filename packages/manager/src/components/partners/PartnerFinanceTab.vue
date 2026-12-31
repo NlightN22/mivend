@@ -31,7 +31,7 @@ const auth = useAuthStore();
 const canReadTerms = computed(() => auth.hasPermission('ReadCatalog'));
 const canReadCredit = computed(() => auth.hasPermission('ReadCounterpartyCredit'));
 const finance = usePartnerFinance(toRef(props, 'partnerId'), canReadCredit);
-const equipment = useEquipmentBlocks(
+const equipmentState = useEquipmentBlocks(
     () => (canReadCredit.value && !props.limitedView ? props.partnerId : null),
     fetchPartnerEquipmentBlocks,
 );
@@ -40,7 +40,10 @@ const equipment = useEquipmentBlocks(
 <template>
     <div class="finance-tab">
         <PartnerCredit v-if="!limitedView" :partner-id="partnerId" />
-        <EquipmentBlockPanel :blocks="equipment" />
+        <EquipmentBlockPanel
+            :blocks="equipmentState.blocks.value"
+            :failed="equipmentState.failed.value"
+        />
         <template v-if="canReadCredit">
             <PartnerReceivables v-if="!limitedView" :state="finance" :partner-id="partnerId" />
             <PartnerCounterpartyFinance :partner-id="partnerId" :state="finance" />

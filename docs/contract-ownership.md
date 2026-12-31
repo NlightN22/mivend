@@ -417,7 +417,10 @@ The block is computed on read, nothing running is stored:
   equipment contract, which has no ERP id, does not need one.
 - **Written off** = percent of that turnover, whole minor units rounded down, never above the value; **remaining** = value
   minus written off; **term end** = `validTo`; **shortfall** = remaining once the term has ended, otherwise empty.
-- A turnover that cannot be read gives state `UNAVAILABLE` with empty figures, never zeros.
+- A turnover that cannot be read, for any reason, gives state `UNAVAILABLE` with empty figures, never zeros; the value is at most 15 digits.
+- Known limit: two equipment contracts of one counterparty and brand are each written off by the whole brand turnover, it is not split between them.
+- Visibility: the partner finance tab shows the blocks of all open counterparties of a partner to a holder of `ReadPartners` and `ReadCounterpartyCredit`
+  within the partner scope (intended, partner-wide); the counterparty and contract queries need `ReadCounterpartyCredit` and the counterparty's own visibility.
 
 It is its own section: the partner and counterparty credit state and the credit-change approval show it apart from the goods
 figures and it is never added to a pool, a term or an exposure. The pinned approval contract has no field for it, so the

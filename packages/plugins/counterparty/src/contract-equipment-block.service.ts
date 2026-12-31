@@ -1,14 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { In, IsNull, Not } from 'typeorm';
 import { findBounded } from 'shared';
 
 import { consumedOf } from './commitment-consumed';
 import { localIsoDay } from './contract-term';
-import {
-    ContractConsumptionPort,
-    ContractConsumptionUnavailableError,
-} from './contract-consumption.port';
+import { ContractConsumptionPort } from './contract-consumption.port';
 import { equipmentWriteOff } from './equipment-writeoff';
 import { Contract } from './entities/contract.entity';
 import { Counterparty } from './entities/counterparty.entity';
@@ -74,7 +71,7 @@ function blockOf(c: Contract, today: string, turnoverMinor: number | null): Equi
     };
 }
 
-// Computed on read from the brand turnover of the counterparty; a source that cannot answer gives UNAVAILABLE, never zeros.
+// Computed on read from the brand turnover of the counterparty; any failure of the source gives UNAVAILABLE, never zeros.
 @Injectable()
 export class ContractEquipmentBlockService {
     constructor(
@@ -144,8 +141,8 @@ export class ContractEquipmentBlockService {
             }
             return false;
         } catch (error) {
-            if (error instanceof ContractConsumptionUnavailableError) return true;
-            throw error;
+            Logger.warn(`Equipment turnover could not be read: ${String(error)}`, 'EquipmentBlock');
+            return true;
         }
     }
 

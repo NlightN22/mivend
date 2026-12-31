@@ -51,7 +51,7 @@ const commitments = useContractCommitments(id);
 const limitRequests = useContractLimitRequests(id, () => canManage.value);
 const lookups = useContractLookups();
 const scanMissing = useContractScanFlag(() => card.contract.value);
-const equipment = useEquipmentBlocks(
+const equipmentState = useEquipmentBlocks(
     () =>
         auth.hasPermission('ReadCounterpartyCredit') && card.contract.value?.equipmentValueMinor
             ? card.contract.value.id
@@ -134,7 +134,10 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :lookups="lookups"
                 :brand-name="brandName"
             />
-            <EquipmentBlockPanel :blocks="equipment" />
+            <EquipmentBlockPanel
+                :blocks="equipmentState.blocks.value"
+                :failed="equipmentState.failed.value"
+            />
             <ContractLegalPanel
                 :contract="card.contract.value"
                 :can-manage="canManage"

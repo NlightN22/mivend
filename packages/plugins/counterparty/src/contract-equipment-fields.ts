@@ -44,8 +44,10 @@ export function assertValidEquipment(
     if (!nonCreditTypes.has(values.contractType)) {
         throw new UserInputError('Equipment terms apply only to a contract of a non-credit type');
     }
-    if (value === null || !/^[1-9]\d{0,15}$/.test(value)) {
-        throw new UserInputError('The equipment value is a whole number of minor units above zero');
+    if (value === null || !/^[1-9]\d{0,14}$/.test(value)) {
+        throw new UserInputError(
+            'The equipment value is a whole number of minor units above zero, up to 15 digits',
+        );
     }
     if (percent === null || !(/^\d{1,3}(\.\d{1,2})?$/.test(percent) && Number(percent) <= 100)) {
         throw new UserInputError(

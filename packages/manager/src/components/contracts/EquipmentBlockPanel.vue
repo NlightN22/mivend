@@ -1,18 +1,46 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvPanel } from '@mivend/ui-kit';
 import type { EquipmentBlockView } from '../../api/contractEquipment';
+import { brandsByIds } from '../../api/territoryProduct';
 import { formatDay, formatDecimal } from './contractFormat';
 
-defineProps<{ blocks: EquipmentBlockView[] }>();
+const props = defineProps<{ blocks: EquipmentBlockView[]; failed?: boolean }>();
 const { t } = useI18n();
+
+const brandNames = ref<Record<string, string>>({});
+const brandIds = computed(() => [
+    ...new Set(props.blocks.flatMap(b => (b.brandManufacturerId ? [b.brandManufacturerId] : []))),
+]);
+// The lookup needs a right not every viewer has: without it the id is shown.
+watch(
+    brandIds,
+    async ids => {
+        if (ids.length === 0) return;
+        try {
+            const rows = await brandsByIds(ids);
+            brandNames.value = Object.fromEntries(rows.map(r => [r.id, r.label]));
+        } catch {
+            brandNames.value = {};
+        }
+    },
+    { immediate: true },
+);
+const brandOf = (b: EquipmentBlockView): string =>
+    b.brandManufacturerId
+        ? (brandNames.value[b.brandManufacturerId] ?? b.brandManufacturerId)
+        : '—';
 
 const money = (minor: string | null, currency: string | null): string =>
     minor === null ? '—' : formatDecimal((Number(minor) / 100).toFixed(2), currency);
 </script>
 
 <template>
-    <MvPanel v-if="blocks.length > 0" :title="t('contracts.equipment.title')">
+    <MvPanel v-if="blocks.length > 0 || failed" :title="t('contracts.equipment.title')">
+        <MvNotice v-if="failed" variant="warning">{{
+            t('contracts.equipment.loadFailed')
+        }}</MvNotice>
         <p class="equipment__hint">{{ t('contracts.equipment.hint') }}</p>
         <section
             v-for="b in blocks"
@@ -25,6 +53,10 @@ const money = (minor: string | null, currency: string | null): string =>
                 t('contracts.equipment.unavailable')
             }}</MvNotice>
             <dl class="equipment__figures">
+                <div>
+                    <dt>{{ t('contracts.terms.brandManufacturerId') }}</dt>
+                    <dd>{{ brandOf(b) }}</dd>
+                </div>
                 <div>
                     <dt>{{ t('contracts.equipment.value') }}</dt>
                     <dd>{{ money(b.valueMinor, b.currency ?? null) }}</dd>

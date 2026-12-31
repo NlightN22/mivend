@@ -11,5 +11,6 @@ export default {
     shortfall: 'Shortfall',
     noShortfall: 'None',
     unavailable: 'The brand turnover cannot be read now',
+    loadFailed: 'The equipment block could not be loaded',
     empty: 'No equipment contracts',
 };

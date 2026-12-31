@@ -80,6 +80,13 @@ describe('ContractEquipmentBlockService', () => {
         });
     });
 
+    it('degrades to UNAVAILABLE on any failure of the source, not only an unavailable one', async () => {
+        const blocks = await service(() => {
+            throw new Error('too large');
+        }).forContracts(ctx, [contract()]);
+        expect(blocks[0]).toMatchObject({ state: 'UNAVAILABLE', writtenOffMinor: null });
+    });
+
     it('reports the shortfall of an ended term and skips contracts without both terms', async () => {
         const seen: ConsumptionRequest[] = [];
         const blocks = await service(requests => {
