@@ -11,6 +11,14 @@ import { PlanCoverageProductsService } from './coverage/plan-coverage-products.s
 import { PlanCoverageResolver } from './coverage/plan-coverage.resolver';
 import { PlanCoverageService } from './coverage/plan-coverage.service';
 import { PLANNING_MODEL_ENTITIES } from './entities/planning-model-entities';
+import { CycleProfileService } from './cycle-profile.service';
+import { CycleWindowFeedService } from './cycle-window-feed.service';
+import { CycleWindowReadService } from './cycle-window-read.service';
+import { CycleWindowResolver } from './cycle-window.resolver';
+import { CycleWindowService } from './cycle-window.service';
+import { SalesPartnerCycleProfile } from './entities/sales-partner-cycle-profile.entity';
+import { SalesPartnerCycleWindow } from './entities/sales-partner-cycle-window.entity';
+import { SalesPartnerCycleWindowMonth } from './entities/sales-partner-cycle-window-month.entity';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { PlanningModelBootstrapService } from './planning-model/planning-model-bootstrap.service';
 import { PlanningModelEditService } from './planning-model/planning-model-edit.service';
@@ -127,12 +135,19 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanAllocation,
         SalesPlanCancellation,
         SalesPlanRangeDismissal,
+        SalesPartnerCycleWindow,
+        SalesPartnerCycleWindowMonth,
+        SalesPartnerCycleProfile,
         SalesSliceSet,
         SalesSliceSetApproval,
         SalesSliceSetMember,
         SalesSliceSetRule,
     ],
     providers: [
+        CycleWindowService,
+        CycleWindowReadService,
+        CycleWindowFeedService,
+        CycleProfileService,
         PlanningModelService,
         PlanningModelEditService,
         PlanningModelKindService,
@@ -235,6 +250,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
             CompanyGapResolver,
             ManagerPerformanceResolver,
             SalesPlanFrozenResolver,
+            CycleWindowResolver,
         ],
     },
     compatibility: '>0.0.0',

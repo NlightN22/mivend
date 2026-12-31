@@ -4,6 +4,7 @@ import { gql } from 'graphql-tag';
 import { cancellationSdl } from './cancellation.schema';
 import { allocationSdl } from './allocation.schema';
 import { changesSdl } from './changes.schema';
+import { cycleWindowsSdl } from './cycle-windows.schema';
 import { countSplitSdl } from './count-split.schema';
 import { coverageSdl } from './coverage.schema';
 import { companyGapSdl } from './company-gap.schema';
@@ -37,4 +38,5 @@ export const adminApiExtensions: DocumentNode = gql`
     ${companyGapSdl}
     ${managerPerformanceSdl}
     ${countSplitSdl}
+    ${cycleWindowsSdl}
 `;

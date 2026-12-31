@@ -8,6 +8,7 @@ import {
 } from '@vendure/core';
 import { findBounded, withAggregateLock } from 'shared';
 
+import { CycleWindowFeedService } from './cycle-window-feed.service';
 import { assertPartnersOnce, assertMembersOnly } from './composition-rules';
 import { assertCountLines } from './count-kpi';
 import { SalesPlan } from './entities/sales-plan.entity';
@@ -46,6 +47,7 @@ export class SalesPlanLineWriterService {
         private readonly read: SalesPlanReadService,
         private readonly partners: SalesPlanPartnerAccessService,
         private readonly parts: SalesPlanPartService,
+        private readonly cycleFeed?: CycleWindowFeedService,
     ) {}
 
     // Amounts and targets of single lines: strictly below a line the caller owns, or any line for the plan owner.
@@ -114,87 +116,92 @@ export class SalesPlanLineWriterService {
                     throw new UserInputError('Invalid amount');
             }
         }
-        return this.inDraft(ctx, versionId, async ({ version, lines, access, locked, repo }) => {
-            if (!lines.some(l => l.id === targetLineId) || !access.visible.has(targetLineId)) {
-                throw new EntityNotFoundError('SalesPlanLine', String(targetLineId));
-            }
-            if (!access.attachable.has(targetLineId)) throw new ForbiddenError();
-            const byId = new Map(lines.map(line => [String(line.id), line]));
-            const below = subtreeOf(lines, [targetLineId], false);
-            const removed = removeLineIds.map(id => visibleLine(byId, access, id));
-            for (const line of removed)
-                if (!below.has(line.id as number)) throw new ForbiddenError();
-            const doomed = subtreeOf(
-                lines,
-                removed.map(line => line.id as number),
-                true,
-            );
-            assertOpen(locked, [targetLineId, ...doomed]);
-            const fresh: LineDraft[] = [];
-            const existingParents = new Map<string, number>();
-            const edited: SalesPlanLine[] = [];
-            const newKeys = new Set(upserts.filter(u => !u.lineId).map(u => `new:${u.key}`));
-            for (const upsert of upserts) {
-                if (upsert.lineId) {
-                    const line = visibleLine(byId, access, upsert.lineId);
-                    const id = line.id as number;
-                    if (!below.has(id) || doomed.has(id) || !access.writable.has(id)) {
-                        throw new ForbiddenError();
-                    }
-                    assertOpen(locked, [id]);
-                    if (line.kind !== upsert.kind || line.subjectId !== upsert.subjectId) {
-                        throw new UserInputError(
-                            'The kind and the subject of a line do not change',
-                        );
-                    }
-                    if (upsert.targetAmount != null) line.targetAmount = upsert.targetAmount;
-                    if (upsert.amount != null) line.amount = upsert.amount;
-                    if (upsert.proposalAmount != null) {
-                        if (!access.proposable.has(id)) throw new ForbiddenError();
-                        line.proposalAmount = upsert.proposalAmount;
-                    }
-                    edited.push(line);
-                    continue;
+        return this.inDraft(
+            ctx,
+            versionId,
+            async ({ version, lines, access, locked, repo, ctx: txCtx }) => {
+                if (!lines.some(l => l.id === targetLineId) || !access.visible.has(targetLineId)) {
+                    throw new EntityNotFoundError('SalesPlanLine', String(targetLineId));
                 }
-                if (!upsert.key) throw new UserInputError('A new line needs a key');
-                if (upsert.targetAmount == null || upsert.amount == null) {
-                    throw new UserInputError('A new line needs a target and an amount');
-                }
-                const parentKey = parentKeyOf(
-                    upsert,
-                    targetLineId,
-                    byId,
-                    access,
-                    below,
-                    doomed,
-                    newKeys,
-                    locked,
+                if (!access.attachable.has(targetLineId)) throw new ForbiddenError();
+                const byId = new Map(lines.map(line => [String(line.id), line]));
+                const below = subtreeOf(lines, [targetLineId], false);
+                const removed = removeLineIds.map(id => visibleLine(byId, access, id));
+                for (const line of removed)
+                    if (!below.has(line.id as number)) throw new ForbiddenError();
+                const doomed = subtreeOf(
+                    lines,
+                    removed.map(line => line.id as number),
+                    true,
                 );
-                if (!newKeys.has(parentKey)) existingParents.set(parentKey, Number(parentKey));
-                fresh.push({
-                    key: `new:${upsert.key}`,
-                    parentKey,
-                    kind: upsert.kind,
-                    subjectId: upsert.subjectId,
-                    metric: upsert.metric,
-                    targetAmount: upsert.targetAmount,
-                    proposalAmount: null,
-                    amount: upsert.amount,
-                });
-            }
-            const kept = lines.filter(line => !doomed.has(line.id as number));
-            validateLineTree([...kept.map(draftOf), ...fresh]);
-            assertCountLines(version.snapshot, [...edited, ...fresh]);
-            assertPartnersOnce(version.snapshot, kept, fresh);
-            assertMembersOnly(version.snapshot, lines, fresh);
-            await this.partners.assertVisible(
-                ctx,
-                fresh.filter(line => line.kind === 'partner').map(line => line.subjectId),
-            );
-            if (doomed.size > 0) await repo.delete([...doomed]);
-            if (edited.length > 0) await repo.save(edited, { chunk: 1000 });
-            await insertLevels(repo, versionId, fresh, null, existingParents);
-        });
+                assertOpen(locked, [targetLineId, ...doomed]);
+                const fresh: LineDraft[] = [];
+                const existingParents = new Map<string, number>();
+                const edited: SalesPlanLine[] = [];
+                const newKeys = new Set(upserts.filter(u => !u.lineId).map(u => `new:${u.key}`));
+                for (const upsert of upserts) {
+                    if (upsert.lineId) {
+                        const line = visibleLine(byId, access, upsert.lineId);
+                        const id = line.id as number;
+                        if (!below.has(id) || doomed.has(id) || !access.writable.has(id)) {
+                            throw new ForbiddenError();
+                        }
+                        assertOpen(locked, [id]);
+                        if (line.kind !== upsert.kind || line.subjectId !== upsert.subjectId) {
+                            throw new UserInputError(
+                                'The kind and the subject of a line do not change',
+                            );
+                        }
+                        if (upsert.targetAmount != null) line.targetAmount = upsert.targetAmount;
+                        if (upsert.amount != null) line.amount = upsert.amount;
+                        if (upsert.proposalAmount != null) {
+                            if (!access.proposable.has(id)) throw new ForbiddenError();
+                            line.proposalAmount = upsert.proposalAmount;
+                        }
+                        edited.push(line);
+                        continue;
+                    }
+                    if (!upsert.key) throw new UserInputError('A new line needs a key');
+                    if (upsert.targetAmount == null || upsert.amount == null) {
+                        throw new UserInputError('A new line needs a target and an amount');
+                    }
+                    const parentKey = parentKeyOf(
+                        upsert,
+                        targetLineId,
+                        byId,
+                        access,
+                        below,
+                        doomed,
+                        newKeys,
+                        locked,
+                    );
+                    if (!newKeys.has(parentKey)) existingParents.set(parentKey, Number(parentKey));
+                    fresh.push({
+                        key: `new:${upsert.key}`,
+                        parentKey,
+                        kind: upsert.kind,
+                        subjectId: upsert.subjectId,
+                        metric: upsert.metric,
+                        targetAmount: upsert.targetAmount,
+                        proposalAmount: null,
+                        amount: upsert.amount,
+                    });
+                }
+                await this.cycleFeed?.feedNewLines(txCtx, version.planId, fresh);
+                const kept = lines.filter(line => !doomed.has(line.id as number));
+                validateLineTree([...kept.map(draftOf), ...fresh]);
+                assertCountLines(version.snapshot, [...edited, ...fresh]);
+                assertPartnersOnce(version.snapshot, kept, fresh);
+                assertMembersOnly(version.snapshot, lines, fresh);
+                await this.partners.assertVisible(
+                    ctx,
+                    fresh.filter(line => line.kind === 'partner').map(line => line.subjectId),
+                );
+                if (doomed.size > 0) await repo.delete([...doomed]);
+                if (edited.length > 0) await repo.save(edited, { chunk: 1000 });
+                await insertLevels(repo, versionId, fresh, null, existingParents);
+            },
+        );
     }
 
     async inDraft(
