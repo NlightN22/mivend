@@ -15,6 +15,7 @@ const settlement = (patch: Partial<RebateSettlementOutbound> = {}): RebateSettle
     counterpartyErpIds: ['c1', 'c2'],
     recipientErpId: 'c9',
     recipientContractErpId: 'k9',
+    recipientContractCurrencyMismatch: false,
     kind: 'regular',
     linkedSettlementUuid: null,
     linkedSettlementNumber: null,
@@ -29,6 +30,19 @@ const settlement = (patch: Partial<RebateSettlementOutbound> = {}): RebateSettle
     createdAt: new Date('2027-04-01T00:00:00Z'),
     ...patch,
 });
+
+const pick = (erpId: string | null, currencyMismatch = false): unknown => ({
+    erpId,
+    currencyMismatch,
+});
+
+interface PartFixture {
+    uuid: string;
+    number: string;
+    organizationId: string;
+    amount: number;
+    lines: OutboundLine[];
+}
 
 const saleLine = (n: number): OutboundLine => ({
     documentId: `doc-${n}`,
@@ -45,7 +59,7 @@ function builder(
     lines: OutboundLine[] = [saleLine(1)],
     parts: unknown = {
         partsOf: async () => null,
-        recipientContract: async () => 'k-org',
+        recipientContract: async () => pick('k-org'),
         linkedDocumentUuid: async (_c: unknown, uuid: string) => uuid,
     },
 ): RebateSettlementReadyBuilder {
@@ -156,7 +170,7 @@ describe('RebateSettlementReadyBuilder', () => {
     });
 
     it('sends one document per organization, keyed by its own uuid, and the amounts add up to the settlement', async () => {
-        const part = (n: number, amount: number) => ({
+        const part = (n: number, amount: number): PartFixture => ({
             uuid: `5000000${n}-0000-5000-8000-000000000000`,
             number: `1000000001-0${n}`,
             organizationId: `org-${n}`,
@@ -171,7 +185,8 @@ describe('RebateSettlementReadyBuilder', () => {
             {
                 partsOf: async () => parts,
                 linkedDocumentUuid: async (_c: unknown, _u: string, org: string) => `doc-of-${org}`,
-                recipientContract: async (_c: unknown, _r: string, org: string) => `k-${org}`,
+                recipientContract: async (_c: unknown, _r: string, org: string): Promise<unknown> =>
+                    pick(`k-${org}`),
             },
         ).build(ctx, 'x');
         if (result.kind !== 'send') throw new Error('expected send');
@@ -191,7 +206,7 @@ describe('RebateSettlementReadyBuilder', () => {
     });
 
     it('names in a recovery the document of the same organization of the settlement it withholds from', async () => {
-        const part = (n: number) => ({
+        const part = (n: number): PartFixture => ({
             uuid: `5000000${n}-0000-5000-8000-000000000000`,
             number: `1000000001-0${n}`,
             organizationId: `org-${n}`,
@@ -217,7 +232,7 @@ describe('RebateSettlementReadyBuilder', () => {
             [saleLine(1)],
             {
                 partsOf: async () => [part(1), part(2)],
-                recipientContract: async () => 'k',
+                recipientContract: async () => pick('k'),
                 linkedDocumentUuid: async (_c: unknown, _u: string, org: string) => `doc-of-${org}`,
             },
         ).build(ctx, 'x');
@@ -226,7 +241,7 @@ describe('RebateSettlementReadyBuilder', () => {
         expect(headers.map(h => h.linkedSettlementUuid)).toEqual(['doc-of-org-1', 'doc-of-org-2']);
     });
     it('carries per document the organization, the contract, the lines count and an amount equal to its lines', async () => {
-        const part = (n: number, count: number) => {
+        const part = (n: number, count: number): PartFixture => {
             const lines = Array.from({ length: count }, (_, k) => ({
                 ...saleLine(n * 10 + k),
                 rebateAmount: 5,
@@ -245,7 +260,8 @@ describe('RebateSettlementReadyBuilder', () => {
             [saleLine(1)],
             {
                 partsOf: async () => [part(1, 2), part(2, 3)],
-                recipientContract: async (_c: unknown, _r: string, org: string) => `k-${org}`,
+                recipientContract: async (_c: unknown, _r: string, org: string): Promise<unknown> =>
+                    pick(`k-${org}`),
                 linkedDocumentUuid: async (_c: unknown, uuid: string) => uuid,
             },
         ).build(ctx, 'x');
@@ -289,10 +305,38 @@ describe('RebateSettlementReadyBuilder', () => {
                         lines: [saleLine(1)],
                     },
                 ],
-                recipientContract: async () => null,
+                recipientContract: async () => pick(null),
                 linkedDocumentUuid: async () => null,
             },
         ).build(ctx, 'x');
         expect(result.kind).toBe('skip');
+    });
+
+    it('skips with the currency reason when the recipient contract has another currency', async () => {
+        const single = await builder(
+            settlement({ recipientContractErpId: null, recipientContractCurrencyMismatch: true }),
+        ).build(ctx, 'x');
+        const parted = await builder(
+            settlement({ organizationIds: ['org-1', 'org-2'] }),
+            false,
+            [saleLine(1)],
+            {
+                partsOf: async () => [
+                    {
+                        uuid: 'u',
+                        number: 'n',
+                        organizationId: 'org-1',
+                        amount: 2,
+                        lines: [saleLine(1)],
+                    },
+                ],
+                recipientContract: async () => pick(null, true),
+                linkedDocumentUuid: async () => null,
+            },
+        ).build(ctx, 'x');
+        for (const result of [single, parted]) {
+            if (result.kind !== 'skip') throw new Error('expected skip');
+            expect(result.reason).toContain('in the currency of the settlement');
+        }
     });
 });

@@ -3,7 +3,8 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import type { OutboundLine } from './rebate-settlement-outbound.service';
-import { partNumber, partUuid, splitByOrganization } from './rebate-settlement-parts';
+import type { ContractPick } from './rebate-settlement-parts';
+import { partNumber, partUuid, pickContract, splitByOrganization } from './rebate-settlement-parts';
 
 export interface SettlementPartData {
     uuid: string;
@@ -77,17 +78,18 @@ export class RebateSettlementPartsService {
         ctx: RequestContext,
         recipientErpId: string,
         organizationId: string,
-    ): Promise<string | null> {
-        const [row] = await ctxQuery<Array<{ erpId: string }>>(
+        currency: string,
+    ): Promise<ContractPick> {
+        const rows = await ctxQuery<Array<{ erpId: string; currency: string | null }>>(
             this.connection,
             ctx,
-            `SELECT k."erpId" FROM counterparty c JOIN contract k
+            `SELECT k."erpId", k.currency FROM counterparty c JOIN contract k
                 ON (k."counterpartyId" = c.id::text OR k."erpId" = c."mainContractId")
               WHERE c."erpId" = $1 AND k."organizationId" = $2
-              ORDER BY (k."erpId" = c."mainContractId") DESC, k."erpId" LIMIT 1`,
+              ORDER BY (k."erpId" = c."mainContractId") DESC, k."erpId" LIMIT 100`,
             [recipientErpId, organizationId],
         );
-        return row?.erpId ?? null;
+        return pickContract(rows, currency);
     }
 
     // The document of the settlement a recovery withholds from, for the organization of the recovery: its part when that settlement was published in parts, else the settlement itself.

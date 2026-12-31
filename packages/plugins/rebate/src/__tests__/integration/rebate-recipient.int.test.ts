@@ -16,6 +16,7 @@ import { programLockKey } from '../../rebate-program-error';
 import { RebateRecipientReadService } from '../../rebate-recipient-read.service';
 import { RebateRecipientService } from '../../rebate-recipient.service';
 import { keepRecipient } from '../../rebate-recipient';
+import { RebateSettlementPartsService } from '../../rebate-settlement-parts.service';
 import { RebateSettlementOutboundService } from '../../rebate-settlement-outbound.service';
 
 // Real Postgres: whom a bonus is credited to, and what keeps a program internal.
@@ -72,7 +73,7 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar,
             "isActive" boolean DEFAULT true, "autoRenewal" boolean DEFAULT false, "finishedOn" date, "validTo" date,
-            "isCustomerContract" boolean DEFAULT true)`,
+            currency varchar, "isCustomerContract" boolean DEFAULT true)`,
     );
     await db.query(
         `CREATE TABLE rebate_agreement_contract ("agreementUuid" uuid, "contractId" int)`,
@@ -231,6 +232,41 @@ describe('recipient contract with the organization of the settlement', () => {
             `INSERT INTO contract ("counterpartyId", "organizationId", "erpId") VALUES ('11', 'org-1', 'k11')`,
         );
         expect(await has()).toBe('k11');
+    });
+
+    it('takes a contract of the settlement currency or of unknown currency, else flags a mismatch', async () => {
+        await pick(11);
+        await settle();
+        const mismatch = async (): Promise<boolean | undefined> =>
+            (await outbound.load(ctx, SETTLEMENT))?.recipientContractCurrencyMismatch;
+        await db.query(
+            `INSERT INTO contract ("counterpartyId", "organizationId", "erpId", currency) VALUES ('11', 'org-1', 'k-usd', 'USD')`,
+        );
+        expect(await has()).toBeNull();
+        expect(await mismatch()).toBe(true);
+        await db.query(
+            `INSERT INTO contract ("counterpartyId", "organizationId", "erpId", currency) VALUES ('11', 'org-1', 'k-rub', 'RUB')`,
+        );
+        expect(await has()).toBe('k-rub');
+        expect(await mismatch()).toBe(false);
+        await db.query(`UPDATE contract SET currency = NULL WHERE "erpId" = 'k-rub'`);
+        expect(await has()).toBe('k-rub');
+        await db.query(`DELETE FROM contract WHERE "erpId" = 'k-rub'`);
+        expect(await has()).toBeNull();
+        expect(await mismatch()).toBe(true);
+    });
+
+    it('applies the same currency rule per organization of a multi-organization settlement', async () => {
+        const parts = new RebateSettlementPartsService(connection());
+        await db.query(
+            `INSERT INTO contract ("counterpartyId", "organizationId", "erpId", currency)
+             VALUES ('11', 'org-1', 'k1', 'RUB'), ('11', 'org-2', 'k2', 'USD'), ('11', 'org-3', 'k3', NULL)`,
+        );
+        const of = (org: string) => parts.recipientContract(ctx, 'erp-11', org, 'RUB');
+        expect(await of('org-1')).toEqual({ erpId: 'k1', currencyMismatch: false });
+        expect(await of('org-2')).toEqual({ erpId: null, currencyMismatch: true });
+        expect(await of('org-3')).toEqual({ erpId: 'k3', currencyMismatch: false });
+        expect(await of('org-4')).toEqual({ erpId: null, currencyMismatch: false });
     });
 });
 

@@ -68,9 +68,23 @@ export class RebateSettlementReadyBuilder {
         if (documents.length === 0) return outboundSkip('no organization has an amount to pay');
         const events: OutboundEventDraft[] = [];
         for (const doc of documents) {
-            const contract = single
-                ? s.recipientContractErpId
-                : await this.parts.recipientContract(ctx, s.recipientErpId, doc.organizationId);
+            const picked = single
+                ? {
+                      erpId: s.recipientContractErpId,
+                      currencyMismatch: s.recipientContractCurrencyMismatch,
+                  }
+                : await this.parts.recipientContract(
+                      ctx,
+                      s.recipientErpId,
+                      doc.organizationId,
+                      s.currencyCode,
+                  );
+            if (picked.currencyMismatch) {
+                return outboundSkip(
+                    'the recipient counterparty has no contract in the currency of the settlement',
+                );
+            }
+            const contract = picked.erpId;
             if (!contract) {
                 return outboundSkip(
                     'the recipient counterparty of the bonus has no contract with the organization of the settlement',

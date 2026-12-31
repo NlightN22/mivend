@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import { pickContract } from './rebate-settlement-parts';
 import { MAX_SETTLEMENT_LINES } from './rebate-settlement-lines.service';
 
 const MAX_COUNTERPARTIES = 1000;
@@ -19,6 +20,8 @@ export interface RebateSettlementOutbound {
     organizationIds: string[];
     // The recipient's contract with the organization (the main one first); the ERP rejects a recipient without one.
     recipientContractErpId: string | null;
+    // The recipient has contracts with the organization, none in the currency of the settlement.
+    recipientContractCurrencyMismatch: boolean;
     kind: 'regular' | 'recovery';
     // The settlement a recovery withholds from.
     linkedSettlementUuid: string | null;
@@ -136,15 +139,16 @@ export class RebateSettlementOutboundService {
         const recipientContracts =
             !recipient || organizations.length !== 1
                 ? []
-                : await ctxQuery<Array<{ erpId: string }>>(
+                : await ctxQuery<Array<{ erpId: string; currency: string | null }>>(
                       this.connection,
                       ctx,
-                      `SELECT k."erpId" FROM counterparty c JOIN contract k
+                      `SELECT k."erpId", k.currency FROM counterparty c JOIN contract k
                           ON (k."counterpartyId" = c.id::text OR k."erpId" = c."mainContractId")
                         WHERE c."erpId" = $1 AND k."organizationId" = $2
-                        ORDER BY (k."erpId" = c."mainContractId") DESC, k."erpId" LIMIT 1`,
+                        ORDER BY (k."erpId" = c."mainContractId") DESC, k."erpId" LIMIT 100`,
                       [recipient.erpId, organizations[0].organizationId],
                   );
+        const contract = pickContract(recipientContracts, head.currencyCode);
         return {
             settlementUuid: head.settlementUuid,
             settlementNumber: head.settlementNumber,
@@ -158,7 +162,8 @@ export class RebateSettlementOutboundService {
             counterpartyErpIds: counterparties.map(c => c.erpId),
             recipientErpId: recipient?.erpId ?? null,
             organizationIds: organizations.map(o => o.organizationId),
-            recipientContractErpId: recipientContracts[0]?.erpId ?? null,
+            recipientContractErpId: contract.erpId,
+            recipientContractCurrencyMismatch: contract.currencyMismatch,
             periodFrom: head.periodFrom,
             periodTo: head.periodTo,
             currencyCode: head.currencyCode,

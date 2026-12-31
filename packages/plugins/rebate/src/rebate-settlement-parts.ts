@@ -50,3 +50,17 @@ export function rollUpStatus(statuses: PartStatus[]): PartStatus {
     if (statuses.every(s => s === 'posted' || s === 'accepted')) return 'accepted';
     return 'not_sent';
 }
+
+export interface ContractPick {
+    erpId: string | null;
+    currencyMismatch: boolean;
+}
+
+// A contract of unknown currency passes (the ERP decides); contracts that exist but all carry another currency are a mismatch.
+export function pickContract(
+    rows: Array<{ erpId: string; currency: string | null }>,
+    currency: string,
+): ContractPick {
+    const found = rows.find(r => r.currency === null || r.currency === currency);
+    return { erpId: found?.erpId ?? null, currencyMismatch: !found && rows.length > 0 };
+}
