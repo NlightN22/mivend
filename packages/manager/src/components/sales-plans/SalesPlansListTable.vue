@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import {
     MvAdvancedDataTable,
-    MvButton,
     MvPermissionButton,
     type AdvancedDataTableRowClickPayload,
     MvDateTimeCell,
@@ -189,16 +188,11 @@ function applyView(state: TableViewState): void {
 
         <template #toolbar-end>
             <MvPermissionButton
-                v-if="canCreate || canCreateCompany"
-                variant="secondary"
-                :allowed="canCreateCompany"
-                :reason="t('salesPlans.list.createCompanyNoRight')"
-                @click="router.push('/sales-plans/new-company')"
-                >{{ t('salesPlans.list.createCompany') }}</MvPermissionButton
+                :allowed="canCreate || canCreateCompany"
+                :reason="t('salesPlans.list.createNoRight')"
+                @click="router.push('/sales-plans/new')"
+                >{{ t('salesPlans.list.create') }}</MvPermissionButton
             >
-            <MvButton v-if="canCreate" @click="router.push('/sales-plans/new')">{{
-                t('salesPlans.list.create')
-            }}</MvButton>
             <TableViewsMenu
                 views-key="sales-plans"
                 :owner-key="administratorId"

@@ -114,9 +114,7 @@ export const router = createRouter({
                 },
                 {
                     path: 'sales-plans/new-company',
-                    name: 'sales-plan-create-company',
-                    component: () => import('../pages/sales-plans/SalesPlanCreateCompanyPage.vue'),
-                    meta: { requiresAuth: true },
+                    redirect: '/sales-plans/new',
                 },
                 {
                     path: 'sales-plans/:id',

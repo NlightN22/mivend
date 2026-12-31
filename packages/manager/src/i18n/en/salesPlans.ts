@@ -11,8 +11,8 @@ export default {
         loadFailedTitle: 'Could not load sales plans',
         loadFailedMessage: 'Check the connection and try again.',
         create: 'Create plan',
-        createCompanyNoRight: 'Needs whole-company scope and the right to edit sales plans',
-        createCompany: 'Create company plan',
+        createNoRight:
+            'Needs the right to edit sales plans in the scope of a territory or the whole company',
         all: 'All',
         columns: {
             number: 'Number',
@@ -33,13 +33,10 @@ export default {
         'all-companies': 'All companies',
     },
     companyCreate: {
-        noRight:
-            'Creating a company plan needs whole-company scope and the right to edit sales plans.',
         allHint: 'One figure per KPI for the whole company, all organizations together',
         byCompany: 'Plan by single organizations (additional setting)',
         companies: 'Companies',
         search: 'Search a company by name…',
-        title: 'Create company plan',
         loadFailed: 'Could not load the form. Reload the page.',
         noModel:
             'No active company planning model is set up. Ask the owner to add one in the planning models.',

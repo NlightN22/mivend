@@ -7,6 +7,7 @@ import SalesPlanRowToggle from './SalesPlanRowToggle.vue';
 import { useLineAmounts } from '../../composables/useLineAmounts';
 import { proposalGap, remainderVariant } from '../../utils/salesPlanAmounts';
 import { exceedsBase, plannedCoverage } from '../../utils/salesPlanCount';
+import { isPinnedLine } from '../../utils/pinnedLine';
 import { SALES_PLAN_KIND_VARIANT, type SalesPlanLine } from '../../api/salesPlans';
 
 export interface TreeRowNode {
@@ -20,6 +21,7 @@ const props = defineProps<{
     editing: boolean;
     count: boolean;
     weight?: boolean;
+    pinnedAmount?: number | null;
 }>();
 const emit = defineEmits<{
     toggle: [];
@@ -58,6 +60,7 @@ const gap = (): number | null =>
     );
 const signed = (value: number): string => `${value > 0 ? '+' : ''}${amounts.show(value)}`;
 
+const pinned = (): boolean => props.pinnedAmount != null && isPinnedLine(props.node.line);
 const canExpand = props.node.line.kind !== 'partner';
 // Managers add partners under their line; heads and above set amounts only.
 const childKind = props.node.line.kind === 'manager' ? 'partner' : null;
@@ -135,7 +138,7 @@ function commit(field: Field): void {
         </td>
         <td class="sales-plan-row__num">
             <MvInput
-                v-if="editing && node.line.editable"
+                v-if="editing && node.line.editable && !pinned()"
                 class="sales-plan-row__field"
                 :model-value="shown('amount')"
                 :error="invalid.amount"
@@ -145,6 +148,9 @@ function commit(field: Field): void {
                 @change="commit('amount')"
             />
             <template v-else>{{ money(node.line.amount) }}</template>
+            <div v-if="pinned()" class="sales-plan-row__gap">
+                {{ t('salesPlansChain.pinned.hint', { amount: money(pinnedAmount) }) }}
+            </div>
         </td>
         <td v-if="count" class="sales-plan-row__num">{{ money(totalBase() ?? 0) }}</td>
         <td v-else class="sales-plan-row__num">{{ money(node.line.allocated) }}</td>

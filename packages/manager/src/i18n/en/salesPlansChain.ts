@@ -1,0 +1,33 @@
+export default {
+    level: {
+        title: 'Plan level',
+        hint: 'A plan is made for the whole company or for one territory; the department follows from the territory. The period is a month.',
+        company: 'Whole company',
+        territory: 'Territory',
+        companyNoRight: 'Needs the whole-company scope and the right to edit sales plans',
+        territoryNoRight: 'Needs the right to edit sales plans in the scope of a territory',
+        territoryPlaceholder: 'Choose a territory',
+        territoriesFailed: 'Could not load the territories. Reload the page.',
+        noTerritories: 'You have no active territory to plan for.',
+    },
+    assignments: {
+        title: 'Assignment to territory heads',
+        hint: 'Parts of the company target given to the head of each territory. The head splits the amount over managers and partners. The sums are for information and never block saving.',
+        territory: 'Territory',
+        head: 'Head',
+        assigned: 'Assigned',
+        notAssigned: 'Not assigned',
+        empty: 'There is no active territory.',
+        truncated: 'Only the first {count} territories are shown.',
+        loadFailed: 'Could not load the assignments. Reload the page.',
+        saveFailed: 'The assignments were not saved. Try again.',
+        badAmount: 'Enter amounts as positive numbers.',
+        save: 'Save assignments',
+        approvedReason: 'An approved plan changes only with a new edition',
+        noRight: 'Needs the whole-company scope, the right to edit sales plans and a draft',
+    },
+    pinned: {
+        hint: 'Set from above: {amount} assigned to this territory',
+        error: 'The amount assigned from the company plan ({amount}) cannot be changed here. It changes with a new edition of the company plan.',
+    },
+};

@@ -25,6 +25,8 @@ const props = defineProps<{
     count: boolean;
     weight?: boolean;
     points?: boolean;
+    // The amount assigned from the company plan for this KPI; pinned lines show it read-only.
+    pinnedAmount?: number | null;
 }>();
 const emit = defineEmits<{
     'edit-amount': [line: SalesPlanLine, minor: number];
@@ -151,6 +153,7 @@ watch(
                             :editing="editing"
                             :count="count"
                             :weight="weight"
+                            :pinned-amount="pinnedAmount ?? null"
                             @toggle="tree.toggle(row.node.line.id)"
                             @edit-amount="emit('edit-amount', row.node.line, $event)"
                             @edit-proposal="emit('edit-proposal', row.node.line, $event)"

@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { subjectLabel } from '../../utils/salesPlanSubjectLabel';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { MvErrorState, MvFilterChips, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
+import { MvErrorState, MvFilterChips, MvPanel, MvSkeleton } from '@mivend/ui-kit';
+import { usePlanPart } from '../../composables/usePlanPart';
+import { useMetricKinds } from '../../composables/useMetricKinds';
+import { usePlanChain, usePlanTotalPeriod } from '../../composables/usePlanChain';
+import { monthOf } from '../../utils/salesMonths';
+import SalesPlanAssignments from '../../components/sales-plans/SalesPlanAssignments.vue';
+import SalesPlanLineNotices from '../../components/sales-plans/SalesPlanLineNotices.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useSalesPlanCard } from '../../composables/useSalesPlanCard';
 import { useSalesPlanDiff } from '../../composables/useSalesPlanDiff';
@@ -11,10 +16,6 @@ import { useSalesPlanRangeChanges } from '../../composables/useSalesPlanRangeCha
 import { useSalesPlanEditing } from '../../composables/useSalesPlanEditing';
 import { useSalesPlanParts } from '../../composables/useSalesPlanParts';
 import SalesPlanParts from '../../components/sales-plans/SalesPlanParts.vue';
-import type { SalesPlanLine } from '../../api/salesPlans';
-import { metricLabel } from '../../utils/salesPlanMetric';
-import { isCountKpi, isPointsKpi } from '../../utils/salesPlanCount';
-import { isWeightKpi } from '../../utils/salesPlanWeight';
 import ManagerCardTabs from '../../components/team/ManagerCardTabs.vue';
 import SalesPlanPartnersTab from '../../components/sales-plans/SalesPlanPartnersTab.vue';
 import SalesPlanProductsTab from '../../components/sales-plans/SalesPlanProductsTab.vue';
@@ -39,12 +40,15 @@ const diff = useSalesPlanDiff();
 const composition = computed(() => Boolean(state.card.value?.plan.territoryId));
 const { tab, select: selectTab } = useSalesPlanTab(() => composition.value);
 
-const totalPeriod = computed(() => {
-    const plan = state.card.value?.plan;
-    const basis = state.version.value?.basis;
-    if (!plan || !basis || !authStore.hasPermission('ReadTerritories')) return null;
-    return { from: plan.periodStart.slice(0, 10), to: plan.periodEnd.slice(0, 10), basis };
-});
+const totalPeriod = usePlanTotalPeriod(
+    () => state.card.value?.plan,
+    () => state.version.value?.basis,
+    () => authStore.hasPermission('ReadTerritories'),
+);
+const { isCompanyPlan, pinnedAmount } = usePlanChain(
+    () => state.card.value?.plan,
+    () => state.metric.value,
+);
 
 const tree = ref<{ reload: () => Promise<void> } | null>(null);
 const editing = useSalesPlanEditing(
@@ -100,25 +104,11 @@ async function submit(): Promise<void> {
     await state.submit(rangeChanges.ticked.value);
     await tree.value?.reload();
 }
-const metricChips = computed(() =>
-    state.kpis.value.map(m => ({
-        key: m.code,
-        label: metricLabel(m.code, m.name),
-    })),
+const { metricChips, activeMetric, countMetric, weightMetric, pointsMetric } = useMetricKinds(
+    () => state.kpis.value,
+    () => state.metric.value,
 );
-const activeMetric = computed(
-    () => state.kpis.value.find(m => m.code === state.metric.value) ?? null,
-);
-const countMetric = computed(() => isCountKpi(activeMetric.value));
-const weightMetric = computed(() => isWeightKpi(activeMetric.value));
-const pointsMetric = computed(() => isPointsKpi(activeMetric.value));
-const topLines = ref<SalesPlanLine[]>([]);
-const part = computed(() => {
-    const only = topLines.value.length === 1 ? topLines.value[0] : null;
-    return only && only.kind !== 'department'
-        ? { kind: only.kind, name: subjectLabel(only) }
-        : null;
-});
+const { topLines, part } = usePlanPart();
 </script>
 
 <template>
@@ -235,12 +225,14 @@ const part = computed(() => {
             />
 
             <MvPanel :title="t('salesPlans.lines.title')">
-                <MvNotice v-if="editing.failed.value" variant="warning">{{
-                    t('salesPlans.lines.saveFailed')
-                }}</MvNotice>
-                <MvNotice v-if="state.kpisFailed.value" variant="warning">{{
-                    t('salesPlans.lines.kpisFailed')
-                }}</MvNotice>
+                <SalesPlanLineNotices
+                    :save-failed="editing.failed.value"
+                    :error-code="editing.errorCode.value"
+                    :kpis-failed="state.kpisFailed.value"
+                    :pinned-amount="pinnedAmount"
+                    :count="countMetric"
+                    :weight="weightMetric"
+                />
                 <SalesPlanLineTree
                     v-if="state.version.value && state.metric.value"
                     :key="composed"
@@ -250,12 +242,23 @@ const part = computed(() => {
                     :count="countMetric"
                     :weight="weightMetric"
                     :points="pointsMetric"
+                    :pinned-amount="pinnedAmount"
                     :editing="canWrite && !editing.saving.value"
                     @edit-amount="editing.editAmount"
                     @edit-proposal="editing.editProposal"
                     @roots="topLines = $event"
                 />
             </MvPanel>
+
+            <SalesPlanAssignments
+                v-if="isCompanyPlan && state.version.value"
+                :key="`${state.version.value.id}:${composed}`"
+                :version-id="state.version.value.id"
+                :month="monthOf(state.card.value.plan.periodStart)"
+                :kpis="state.kpis.value"
+                :editable="canWrite"
+                :approved="state.version.value.status === 'approved'"
+            />
 
             <SalesPlanKpiInfo v-if="activeMetric" :kpi="activeMetric" />
 

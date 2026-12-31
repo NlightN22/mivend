@@ -75,6 +75,8 @@ export default {
         noDepartments: 'No department plan covers this month.',
         company: 'Company plan',
         departments: 'Departments, approved',
+        assignedToHeads: 'Assigned to territory heads',
+        notAssigned: 'Not assigned to heads',
         left: 'Not distributed',
         surplus: 'Departments plan more',
         state: {

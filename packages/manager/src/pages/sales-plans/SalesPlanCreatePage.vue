@@ -3,7 +3,7 @@ import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import SalesPlanCreateForm from '../../components/sales-plans/SalesPlanCreateForm.vue';
+import SalesPlanCreateWizard from '../../components/sales-plans/SalesPlanCreateWizard.vue';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -24,7 +24,7 @@ const territoryId = computed(() =>
                 <GlossaryHint term="salesPlan" />
             </h1>
         </div>
-        <SalesPlanCreateForm :key="territoryId ?? ''" :territory-id="territoryId" />
+        <SalesPlanCreateWizard :territory-id="territoryId" />
     </div>
 </template>
 

@@ -37,6 +37,14 @@ const amount = (kpi: CompanyGapKpi, value: number | null): string => {
                     <dd>{{ amount(kpi, kpi.departmentsAmount) }}</dd>
                 </div>
                 <div>
+                    <dt>{{ t('planTotals.gap.assignedToHeads') }}</dt>
+                    <dd>{{ amount(kpi, Number(kpi.assignedToHeads)) }}</dd>
+                </div>
+                <div>
+                    <dt>{{ t('planTotals.gap.notAssigned') }}</dt>
+                    <dd>{{ amount(kpi, Number(kpi.notAssigned)) }}</dd>
+                </div>
+                <div>
                     <dt>
                         {{ kpi.gap < 0 ? t('planTotals.gap.surplus') : t('planTotals.gap.left') }}
                     </dt>
