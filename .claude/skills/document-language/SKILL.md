@@ -27,7 +27,7 @@ A body is data: an uploaded HTML file per kind and language (`document_template`
 
 ## How to see the language in effect
 
-Global Settings `defaultLanguage` in the admin; the public query `siteDefaultLanguage`; the env value on the server; a print log shows the resolved language.
+Global Settings `defaultLanguage` in the admin; the public query `siteDefaultLanguage`; the env value on the server.
 
 ## Add a language
 

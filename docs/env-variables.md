@@ -89,7 +89,7 @@ Values and contour rules: [environments.md](environments.md), [deployment.md](de
 | `DASHBOARD_PUBLIC_URL` | unset | yes | Admin dashboard URL shown in mails. |
 | `SITE_NAME` | `Shop` | yes | Mail sender name and page title. |
 | `SITE_FAVICON_URL` | built-in icon | yes | Favicon of the portals. |
-| `SITE_DEFAULT_LANGUAGE` | `en` | yes | Last-resort mail language, `en` or `ru`. |
+| `SITE_DEFAULT_LANGUAGE` | `en` | yes | Last-resort mail and document language, `en` or `ru`. |
 | `EMAIL_TRANSPORT` | `file` outside production, required in it | yes | `smtp` or `file`. |
 | `EMAIL_SMTP_HOST` | unset | yes | Required with `smtp`. |
 | `EMAIL_SMTP_PORT` | unset | yes | Required with `smtp`. |
