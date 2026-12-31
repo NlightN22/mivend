@@ -9,6 +9,7 @@ import {
 } from '@vendure/core';
 import { subscribeAndLog } from 'shared';
 
+import { defaultSiteLanguage, resolveSiteLanguage } from './resolve-language';
 import { asSiteLanguage, siteLanguageSnapshot } from './types';
 import type { SiteLanguage } from './types';
 
@@ -43,6 +44,12 @@ export class SiteLanguageService implements OnApplicationBootstrap, OnApplicatio
     async getDefault(): Promise<SiteLanguage | undefined> {
         if (Date.now() - this.loadedAt > TTL_MS) await this.refresh();
         return siteLanguageSnapshot.value;
+    }
+
+    // The one language chain for non-mail callers: request, Global Settings, SITE_DEFAULT_LANGUAGE.
+    async resolve(ctx: RequestContext): Promise<SiteLanguage> {
+        await this.getDefault();
+        return resolveSiteLanguage(ctx, defaultSiteLanguage(process.env));
     }
 
     private refreshLogged(): Promise<void> {

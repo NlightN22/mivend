@@ -15,6 +15,7 @@ import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { RebateDocumentRenderPort, RebatePlugin } from '@mivend/plugin-rebate';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
+import { SiteLanguagePlugin } from '@mivend/plugin-site-language';
 import {
     AcquiringPlugin,
     ProformaInvoice,
@@ -84,6 +85,7 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
         AcquiringPlugin,
         RebatePlugin,
         NumberingPlugin,
+        SiteLanguagePlugin,
     ],
     entities: [
         Document,

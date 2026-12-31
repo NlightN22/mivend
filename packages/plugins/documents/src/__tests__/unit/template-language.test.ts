@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseTemplateLanguage } from '../../templates/template-language';
+import { SITE_LANGUAGES } from '@mivend/plugin-site-language';
+
+import { TEMPLATE_LANGUAGES, parseTemplateLanguage } from '../../templates/template-language';
 
 describe('parseTemplateLanguage', () => {
     it('defaults to ru and accepts the two languages', () => {
@@ -18,5 +20,11 @@ describe('parseTemplateLanguage', () => {
                 }),
             );
         }
+    });
+});
+
+describe('template languages follow the site languages', () => {
+    it('has a template language for every site language and no other', () => {
+        expect([...TEMPLATE_LANGUAGES].sort()).toEqual([...SITE_LANGUAGES].sort());
     });
 });

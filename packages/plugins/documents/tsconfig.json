@@ -12,6 +12,7 @@
         { "path": "../acquiring" },
         { "path": "../numbering" },
         { "path": "../rebate" },
+        { "path": "../site-language" },
         { "path": "../../shared" }
     ]
 }

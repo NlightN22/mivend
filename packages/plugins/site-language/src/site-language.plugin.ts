@@ -9,6 +9,7 @@ import { SiteLanguageService } from './site-language.service';
 @VendurePlugin({
     imports: [PluginCommonModule],
     providers: [SiteLanguageService],
+    exports: [SiteLanguageService],
     adminApiExtensions: { schema: siteLanguageSchema, resolvers: [SiteLanguageResolver] },
     shopApiExtensions: { schema: siteLanguageSchema, resolvers: [SiteLanguageResolver] },
     configuration: (config: RuntimeVendureConfig) => {

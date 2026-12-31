@@ -17,6 +17,7 @@
         "@mivend/plugin-acquiring": "workspace:*",
         "@mivend/plugin-numbering": "workspace:*",
         "@mivend/plugin-rebate": "workspace:*",
+        "@mivend/plugin-site-language": "workspace:*",
         "@nestjs/common": "^11.0.0",
         "@nestjs/core": "^11.0.0",
         "@nestjs/graphql": "^13.0.0",

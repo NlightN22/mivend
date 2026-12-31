@@ -1168,6 +1168,9 @@ importers:
       '@mivend/plugin-rebate':
         specifier: workspace:*
         version: link:../rebate
+      '@mivend/plugin-site-language':
+        specifier: workspace:*
+        version: link:../site-language
       '@nestjs/common':
         specifier: ^11.0.0
         version: 11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)

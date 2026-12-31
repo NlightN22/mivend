@@ -1,6 +1,7 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, RequestContext } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
+import { SiteLanguageService } from '@mivend/plugin-site-language';
 
 import { CONTRACT_DOCUMENT_PATH, ContractDocumentService } from './contract-document.service';
 import type { ContractDocument } from './contract-document.entity';
@@ -21,7 +22,10 @@ function view(row: ContractDocument): Record<string, unknown> {
 
 @Resolver()
 export class ContractDocumentResolver {
-    constructor(private readonly documents: ContractDocumentService) {}
+    constructor(
+        private readonly documents: ContractDocumentService,
+        private readonly siteLanguage: SiteLanguageService,
+    ) {}
 
     @Query()
     @Allow(CustomPermission.ReadCounterparty.Permission)
@@ -50,7 +54,9 @@ export class ContractDocumentResolver {
                 args.contractId,
                 args.kind,
                 args.amendmentId ?? null,
-                parseTemplateLanguage(args.language),
+                args.language
+                    ? parseTemplateLanguage(args.language)
+                    : await this.siteLanguage.resolve(ctx),
             ),
         );
     }
