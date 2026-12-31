@@ -41,6 +41,9 @@ import { SalesClientTotalsService } from './sales-analytics/sales-client-totals.
 import { SalesMetricsClient } from './sales-analytics/sales-metrics.client';
 import { ANALYTICS_PLUGIN_OPTIONS } from './types';
 import { RebatePlugin } from '@mivend/plugin-rebate';
+import { SalesDynamicsCardResolver } from './sales-dynamics-card/sales-dynamics-card.resolver';
+import { salesDynamicsCardSchema } from './sales-dynamics-card/sales-dynamics-card.schema';
+import { SalesDynamicsCardService } from './sales-dynamics-card/sales-dynamics-card.service';
 import { ClientTurnoverSeriesService } from './client-turnover/client-turnover-series.service';
 import type { AnalyticsPluginOptions } from './types';
 
@@ -78,6 +81,7 @@ import type { AnalyticsPluginOptions } from './types';
         SalesAnalyticsService,
         SalesClientTotalsService,
         ClientTurnoverSeriesService,
+        SalesDynamicsCardService,
     ],
     exports: [
         WeightFactReader,
@@ -89,15 +93,17 @@ import type { AnalyticsPluginOptions } from './types';
         SalesAnalyticsService,
         SalesClientTotalsService,
         ClientTurnoverSeriesService,
+        SalesDynamicsCardService,
     ],
     adminApiExtensions: {
-        schema: concatAST([adminApiSchema, discountBonusReportSchema]),
+        schema: concatAST([adminApiSchema, discountBonusReportSchema, salesDynamicsCardSchema]),
         resolvers: [
             AnalyticsResolver,
             OrderAnalyticsResolver,
             OrderAnalyticsGroupsResolver,
             SalesAnalyticsResolver,
             DiscountBonusReportResolver,
+            SalesDynamicsCardResolver,
         ],
     },
     compatibility: '>0.0.0',

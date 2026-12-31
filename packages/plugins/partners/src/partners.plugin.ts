@@ -22,6 +22,9 @@ import { PartnerFinanceResolver } from './partner-finance.resolver';
 import { PartnerFinanceService } from './partner-finance.service';
 import { PartnerCommitmentSummaryResolver } from './partner-commitment-summary.resolver';
 import { PartnerCommitmentSummaryService } from './partner-commitment-summary.service';
+import { PartnerSalesDynamicsResolver } from './partner-sales-dynamics.resolver';
+import { PartnerSalesDynamicsService } from './partner-sales-dynamics.service';
+import { partnerSalesDynamicsApiExtensions } from './api/partner-sales-dynamics.schema';
 import { PartnerCandidateService } from './partner-candidate.service';
 import { CounterpartyPartnerLookupService } from './counterparty-partner-lookup.service';
 import { partnerSitesApiExtensions } from './api/partner-sites.schema';
@@ -199,6 +202,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         ReportPartnerAdapter,
         PartnerSearchProvider,
         PartnerCommitmentSummaryService,
+        PartnerSalesDynamicsService,
         PartnerFinanceService,
         PartnerPortalUsersService,
         PartnerTaxIdOverlapService,
@@ -322,6 +326,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerPortalUsersApiExtensions,
             partnerSyncSettingsApiExtensions,
             partnerCommitmentSummaryApiExtensions,
+            partnerSalesDynamicsApiExtensions,
             partnerFinanceApiExtensions,
             partnerLifecycleApiExtensions,
             partnerCommitmentApiExtensions,
@@ -343,6 +348,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerSyncSettingsResolver,
             PartnerDefectWorklistsResolver,
             PartnerCommitmentSummaryResolver,
+            PartnerSalesDynamicsResolver,
             PartnerFinanceResolver,
             LifecycleResolver,
             PartnerCommitmentResolver,

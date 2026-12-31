@@ -73,3 +73,9 @@ export {
     PaymentCycleClient,
     medianCycleByCounterparty,
 } from './src/payment-cycle/payment-cycle.client';
+export { SalesDynamicsCardService } from './src/sales-dynamics-card/sales-dynamics-card.service';
+export type {
+    SalesDynamicsCard,
+    SalesDynamicsCardInput,
+} from './src/sales-dynamics-card/sales-dynamics-card.service';
+export { toGraphqlCard } from './src/sales-dynamics-card/sales-dynamics-card-graphql';
