@@ -1,5 +1,7 @@
 # Health endpoints
 
+Status: proposed standard (issue #477), not yet agreed by the owner.
+
 One small contract for every service, so a balancer and monitoring behave the same everywhere. The shop server
 implements it in `apps/server/src/health/`; the other services (analytics, approvals, integration) adopt the same
 three rules in their own repositories.
