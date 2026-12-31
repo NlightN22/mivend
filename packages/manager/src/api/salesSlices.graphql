@@ -64,6 +64,8 @@ query SalesSliceSubjectOptions($dimension: SalesSliceDimension!, $search: String
     salesSliceSubjectOptions(dimension: $dimension, search: $search, take: 20) {
         subjectId
         name
+        path
+        depth
     }
 }
 

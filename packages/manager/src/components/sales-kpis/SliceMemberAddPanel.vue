@@ -42,7 +42,14 @@ async function submit(): Promise<void> {
             >
             <ul v-if="form.matches.value.length" class="member-add__list">
                 <li v-for="option in form.matches.value" :key="option.subjectId">
-                    <button type="button" @click="form.pick(option)">{{ option.name }}</button>
+                    <button
+                        type="button"
+                        :style="{ paddingInlineStart: `${10 + option.depth * 16}px` }"
+                        @click="form.pick(option)"
+                    >
+                        <span>{{ option.name }}</span>
+                        <span v-if="option.path" class="member-add__path">{{ option.path }}</span>
+                    </button>
                 </li>
             </ul>
             <div v-if="form.picked.value.length" class="member-add__picked">
@@ -51,7 +58,12 @@ async function submit(): Promise<void> {
                 }}</span>
                 <ul>
                     <li v-for="option in form.picked.value" :key="option.subjectId">
-                        <span>{{ option.name }}</span>
+                        <span
+                            >{{ option.name }}
+                            <span v-if="option.path" class="member-add__path"
+                                >({{ option.path }})</span
+                            ></span
+                        >
                         <MvButton
                             variant="ghost"
                             size="sm"
@@ -101,6 +113,15 @@ async function submit(): Promise<void> {
     color: var(--app-text-body2);
     text-align: left;
     cursor: pointer;
+}
+.member-add__list button {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.member-add__path {
+    color: var(--app-text-grey);
+    font-size: 12px;
 }
 .member-add__picked-title {
     color: var(--app-text-grey);

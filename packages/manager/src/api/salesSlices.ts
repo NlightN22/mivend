@@ -103,6 +103,8 @@ export async function fetchSliceMembers(
 export interface SubjectOption {
     subjectId: string;
     name: string;
+    path: string;
+    depth: number;
 }
 
 export async function searchSliceSubjects(

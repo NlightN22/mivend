@@ -204,9 +204,9 @@ describe('adding slice members', () => {
         );
         expect(await form.submit()).toBe(false);
         expect(form.pickedError.value).toBe('none');
-        form.pick({ subjectId: 'b1', name: 'Brand 1' });
-        form.pick({ subjectId: 'b1', name: 'Brand 1' });
-        form.pick({ subjectId: 'b2', name: 'Brand 2' });
+        form.pick({ subjectId: 'b1', name: 'Brand 1', path: '', depth: 0 });
+        form.pick({ subjectId: 'b1', name: 'Brand 1', path: '', depth: 0 });
+        form.pick({ subjectId: 'b2', name: 'Brand 2', path: '', depth: 0 });
         expect(form.picked.value).toHaveLength(2);
         vi.useFakeTimers().setSystemTime(new Date('2026-12-15T10:00:00Z'));
         expect(await form.submit()).toBe(true);
@@ -225,7 +225,7 @@ describe('adding slice members', () => {
                 () => 'brand',
             ),
         );
-        form.pick({ subjectId: 'b1', name: 'Brand 1' });
+        form.pick({ subjectId: 'b1', name: 'Brand 1', path: '', depth: 0 });
         const zone = process.env.TZ;
         process.env.TZ = 'Asia/Bangkok';
         vi.useFakeTimers().setSystemTime(new Date('2026-11-30T20:00:00Z'));
@@ -249,7 +249,7 @@ describe('adding slice members', () => {
                 () => 'brand',
             ),
         );
-        form.pick({ subjectId: 'b1', name: 'Brand 1' });
+        form.pick({ subjectId: 'b1', name: 'Brand 1', path: '', depth: 0 });
         expect(await form.submit()).toBe(false);
         expect(form.failed.value).toBe(true);
         expect(form.picked.value).toHaveLength(1);

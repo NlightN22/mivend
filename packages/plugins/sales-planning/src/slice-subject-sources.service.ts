@@ -2,11 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CATEGORY_SLUG_PREFIX, ctxQueryBounded } from 'shared';
 
+import { searchProductGroups } from './product-group-options';
 import type { MemberDimension } from './types';
 
 export interface SubjectOption {
     subjectId: string;
     name: string;
+    path: string;
+    depth: number;
 }
 
 const MAX_TAKE = 20;
@@ -66,6 +69,16 @@ export class SliceSubjectSourcesService {
         take: number | null | undefined,
     ): Promise<SubjectOption[]> {
         const limit = Math.min(Math.max(Math.trunc(take ?? MAX_TAKE), 1), MAX_TAKE);
+        const like = likeTerm(term?.trim() ?? '');
+        if (dimension === 'productGroup') {
+            const groups = await searchProductGroups(this.connection, ctx, like, limit);
+            return groups.map(g => ({
+                subjectId: g.id,
+                name: g.name,
+                path: g.path,
+                depth: g.depth,
+            }));
+        }
         const s = SOURCES[dimension];
         const rows = await ctxQueryBounded<{ id: string; name: string }>(
             this.connection,
@@ -75,10 +88,10 @@ export class SliceSubjectSourcesService {
                   FROM ${s.from} WHERE ${s.where} AND ${s.name} ILIKE $1 ESCAPE '\\'
                  ORDER BY ${s.distinct ? s.id + ', ' : ''}${s.name} ASC LIMIT $2) AS page
               ORDER BY name ASC`,
-            [likeTerm(term?.trim() ?? ''), limit],
+            [like, limit],
             PAGE_CEILING,
         );
-        return rows.map(row => ({ subjectId: row.id, name: row.name }));
+        return rows.map(row => ({ subjectId: row.id, name: row.name, path: '', depth: 0 }));
     }
 
     // Names of known ids; an id the master does not hold is absent from the map.

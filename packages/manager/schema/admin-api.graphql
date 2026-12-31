@@ -18001,7 +18001,14 @@ type SalesSliceSetPage {
 }
 
 type SalesSliceSubjectOption {
+  """Number of ancestor groups."""
+  depth: Int!
   name: String!
+
+  """
+  Names of the ancestor groups, outermost first, joined by a slash; empty for a top-level member or a flat dimension.
+  """
+  path: String!
   subjectId: String!
 }
 

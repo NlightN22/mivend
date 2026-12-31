@@ -22,7 +22,7 @@ export default {
             name: 'Название',
             dimension: 'Измерение',
             state: 'Состояние',
-            members: 'Состав сейчас',
+            members: 'Участников сейчас',
             createdAt: 'Создан',
         },
         form: {
@@ -77,7 +77,13 @@ export default {
         actionFailed: 'Изменение не применено. Проверьте месяц и повторите.',
         open: 'без конца',
         remove: 'Убрать',
-        columns: { name: 'Участник', subjectId: 'Код', from: 'С', to: 'По', state: 'Состояние' },
+        columns: {
+            name: 'Участник',
+            subjectId: 'Код',
+            from: 'С',
+            to: 'По',
+            state: 'Участие в наборе',
+        },
         state: { active: 'Действует', ended: 'Закончил', notStarted: 'Ещё не начал' },
         end: {
             open: 'Завершить',

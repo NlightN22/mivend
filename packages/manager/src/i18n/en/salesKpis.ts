@@ -22,7 +22,7 @@ export default {
             name: 'Name',
             dimension: 'Dimension',
             state: 'State',
-            members: 'Contents now',
+            members: 'Members now',
             createdAt: 'Created',
         },
         form: {
@@ -77,7 +77,7 @@ export default {
         actionFailed: 'The change was not applied. Check the month and try again.',
         open: 'open',
         remove: 'Remove',
-        columns: { name: 'Member', subjectId: 'Id', from: 'From', to: 'To', state: 'State' },
+        columns: { name: 'Member', subjectId: 'Id', from: 'From', to: 'To', state: 'In the set' },
         state: { active: 'Active', ended: 'Ended', notStarted: 'Not started' },
         end: {
             open: 'End',

@@ -60,6 +60,10 @@ export const kpisSdl = `
     type SalesSliceSubjectOption {
         subjectId: String!
         name: String!
+        "Names of the ancestor groups, outermost first, joined by a slash; empty for a top-level member or a flat dimension."
+        path: String!
+        "Number of ancestor groups."
+        depth: Int!
     }
 
     input SalesSliceSetListOptions {
