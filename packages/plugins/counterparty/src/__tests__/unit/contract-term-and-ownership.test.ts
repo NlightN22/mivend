@@ -43,6 +43,8 @@ describe('CONTRACT_FIELD_OWNERS', () => {
                 'settlementMode',
                 'autoRenewal',
                 'renewalNoticeDays',
+                'equipmentValueMinor',
+                'equipmentWriteOffPercent',
             ].sort(),
         );
     });
