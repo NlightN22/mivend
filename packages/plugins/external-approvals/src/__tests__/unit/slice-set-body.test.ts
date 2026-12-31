@@ -58,6 +58,25 @@ describe('slice-set.approval body', () => {
         expect(approvalBodyViolations({ ...body, sliceSet: unnamed })).not.toEqual([]);
     });
 
+    it('accepts 5000 members and 1000 rules and refuses one more of each', () => {
+        const many = (n: number): SliceSetFacts => ({
+            ...facts,
+            members: Array.from({ length: n }, (_, i) => ({
+                name: `M${i}`,
+                validFrom: null,
+                validTo: null,
+            })),
+            rules: Array.from({ length: n / 5 }, (_, i) => ({
+                text: `R${i}`,
+                validFrom: null,
+                validTo: null,
+            })),
+        });
+        expect(approvalBodyViolations(buildSliceSetBody(many(5000), options))).toEqual([]);
+        const over = buildSliceSetBody(many(5005), options);
+        expect(approvalBodyViolations(over)).not.toEqual([]);
+    });
+
     it('omits the links when no https manager URL is configured', () => {
         const body = buildSliceSetBody(facts, { sourceId: 'mivend' });
         expect(approvalBodyViolations(body)).toEqual([]);

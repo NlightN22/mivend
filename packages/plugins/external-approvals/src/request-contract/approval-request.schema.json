@@ -1956,7 +1956,7 @@
                 "activeRuleCount": { "$ref": "#/$defs/count" },
                 "members": {
                     "type": "array",
-                    "maxItems": 500,
+                    "maxItems": 5000,
                     "items": {
                         "type": "object",
                         "required": ["name"],
@@ -1970,7 +1970,7 @@
                 },
                 "rules": {
                     "type": "array",
-                    "maxItems": 200,
+                    "maxItems": 1000,
                     "items": {
                         "type": "object",
                         "required": ["text"],

@@ -9,8 +9,8 @@ import { fit, ruleText } from './slice-set-rule-text';
 import type { RuleNames } from './slice-set-rule-text';
 import type { SliceSetMemberFact, SliceSetRuleFact } from './slice-set-body';
 
-export const MAX_MEMBERS = 500;
-export const MAX_RULES = 200;
+export const MAX_MEMBERS = 5000;
+export const MAX_RULES = 1000;
 const NAME_CEILING = 5_000;
 const NO_NAME = 'Без названия';
 
