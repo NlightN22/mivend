@@ -1,3 +1,4 @@
+import { SalesPlanCompanyAssignment } from '../../entities/sales-plan-company-assignment.entity';
 import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
 import { DataSource } from 'typeorm';
 import {
@@ -66,6 +67,7 @@ export const ENTITIES = [
     ContactPerson,
     SalesPlan,
     ...PLANNING_MODEL_ENTITIES,
+    SalesPlanCompanyAssignment,
     SalesPlanVersion,
     SalesPlanVersionRange,
     SalesPlanVersionRule,

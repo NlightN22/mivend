@@ -361,6 +361,10 @@ department both are listed and added.
 
 - **Access.** Only the company-wide plan scope reads it (the scope that reads company plans); every other caller,
   heads, managers and marketers included, is refused with a forbidden error and the page shows no panel.
+- **Assigned to heads.** The company plan also carries the part of its target given to the head of each territory per KPI
+  (`sales_plan_company_assignment`, see `docs/sales-planning-company-plan.md`). The gap rows add `assignedToHeads` and
+  `notAssigned` per KPI (company amount less the assignments of the approved company plan of the month); like the rest
+  they are information and never block.
 - **Head view.** How much of a head's own line is distributed and how much remains is already the per-line
   `allocated` and `remainder` of the plan card, limited to the lines the caller sees by the reporting hierarchy.
 

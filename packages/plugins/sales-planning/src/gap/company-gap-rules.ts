@@ -1,3 +1,5 @@
+import { assignmentTotals } from '../assignment/company-assignment-rules';
+
 // counted: added to the departments' sum; every other state is shown with its reason and never added.
 export type GapDepartmentState = 'counted' | 'notApproved' | 'otherPeriod' | 'otherBasis';
 
@@ -20,6 +22,9 @@ export interface CompanyGapKpi {
     departmentsAmount: number;
     // Company minus departments: positive is a part of the company plan nobody distributed, negative is a surplus.
     gap: number;
+    // Given to the heads of territories by the company plan, and what is not given yet (information only).
+    assignedToHeads: number;
+    notAssigned: number;
     departments: GapDepartmentRow[];
 }
 
@@ -29,6 +34,7 @@ export function companyGapKpi(
     unit: string,
     companyAmount: number,
     departments: readonly GapDepartmentRow[],
+    assignedToHeads = 0,
 ): CompanyGapKpi {
     const departmentsAmount = departments.reduce(
         (sum, row) => (row.state === 'counted' ? sum + (row.amount ?? 0) : sum),
@@ -41,6 +47,7 @@ export function companyGapKpi(
         companyAmount,
         departmentsAmount,
         gap: companyAmount - departmentsAmount,
+        ...assignmentTotals(companyAmount, [assignedToHeads]),
         departments: [...departments],
     };
 }

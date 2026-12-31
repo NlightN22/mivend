@@ -9,6 +9,7 @@ import {
 import { findBounded, withAggregateLock } from 'shared';
 
 import { assertPartnersOnce, assertMembersOnly } from './composition-rules';
+import { amountsOf, enforcePins } from './assignment/pinned-heads';
 import { assertCountLines } from './count-kpi';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
@@ -231,7 +232,9 @@ export class SalesPlanLineWriterService {
                 accessOf(scope, plan),
             );
             const locked = await this.parts.lockedLineIds(txCtx, versionId, lines);
+            const before = amountsOf(lines);
             await work({ version, lines, access, locked, repo, ctx: txCtx });
+            await enforcePins(this.connection, txCtx, plan, versionId, before, locked, repo);
         });
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)

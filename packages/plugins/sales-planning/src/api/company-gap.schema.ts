@@ -21,6 +21,9 @@ export const companyGapSdl = `
         departmentsAmount: Money!
         "Company minus departments: positive is not distributed yet, negative is a surplus."
         gap: Money!
+        "Given to the heads of territories by the company plan, and the part not given yet (information only)."
+        assignedToHeads: Money!
+        notAssigned: Money!
         departments: [SalesPlanCompanyGapDepartment!]!
     }
 

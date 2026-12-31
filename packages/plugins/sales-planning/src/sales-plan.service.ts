@@ -19,6 +19,7 @@ import { validateLineTree, type LineDraft } from './line-tree';
 import { planModelKindCode } from './plan-model-kind';
 import { newPlanTopLines } from './new-plan-lines';
 import { copyAllocations } from './allocation-copy';
+import { copyAssignments } from './assignment/assignment-copy';
 import { rewriteLines } from './allocation-rewrite';
 import { insertLevels, loadDrafts } from './line-writer';
 import { insertDraftVersion } from './plan-version-insert';
@@ -257,6 +258,14 @@ export class SalesPlanService {
                 next.id as number,
                 idByKey,
             );
+            if (plan.departmentErpId === null && plan.territoryId === null) {
+                await copyAssignments(
+                    this.connection,
+                    txCtx,
+                    source.id as number,
+                    next.id as number,
+                );
+            }
             return next;
         });
     }

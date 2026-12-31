@@ -69,6 +69,26 @@ no sales in a complete answer shows 0. The figure is null with a typed reason wh
   organization, and combinations of them) go through KPI slice sets, not through the company line.
 - All plans are by shipments (sales basis) and monthly; a yearly figure is a draft or the sum of months.
 
+## Assignment to territory heads (#471, owner 2026-12-31)
+
+One chain: the general director sets the company target and **assigns parts of it to the heads of territories**; each head
+splits the assigned amount over managers and partners in the territory plan.
+
+- **Storage.** `sales_plan_company_assignment` (version, territory, KPI, amount; unique per version, territory and KPI). It is
+  content of the company plan version: written only in a draft, copied by a revision (an approved edition stays immutable),
+  approved with the plan; no new approval kind. Territory plans have no row here and company plans never do.
+- **Write.** `setSalesPlanCompanyAssignments(versionId, items)` replaces the set under the plan lock; needs `EditSalesPlans`
+  and the company-wide scope. Territories must be active, KPIs additive in the plan. The sum is never checked: the gap is information.
+- **Read.** `salesPlanCompanyAssignments(month, versionId?)`: the company-wide scope reads every row (and any version with
+  `versionId`); anyone else gets only the rows of the territories they head, from the approved company plan of the month; a peer
+  sees nothing and a draft is never shown to a head.
+- **Pinned amount.** A territory plan for exactly that month takes the assigned amount of its territory as the amount and target
+  of its top (department) line and its head line, per KPI. The first draft write after the company plan is approved sets them; a
+  write that changes either to anything else is refused with `PLAN_AMOUNT_PINNED`. The head splits below (the remainder and the
+  distributed part are the per-line figures of the plan card). The pin changes only with a new edition of the company plan, which a
+  head's next draft write follows. A territory plan with no assignment behaves as before.
+- **Gap.** `salesPlanCompanyGap` per KPI: `assignedToHeads` and `notAssigned` next to the departments' figures.
+
 ## Gaps
 
 - Brand is a KPI slice, not a column; a financial plan by brand needs one KPI per brand.

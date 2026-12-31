@@ -7,6 +7,7 @@ import { changesSdl } from './changes.schema';
 import { countSplitSdl } from './count-split.schema';
 import { coverageSdl } from './coverage.schema';
 import { companyGapSdl } from './company-gap.schema';
+import { companyAssignmentSdl } from './company-assignment.schema';
 import { managerPerformanceSdl } from './manager-performance.schema';
 import { partnerTotalSdl } from './partner-total.schema';
 import { frozenSdl } from './frozen.schema';
@@ -35,6 +36,7 @@ export const adminApiExtensions: DocumentNode = gql`
     ${coverageSdl}
     ${partnerTotalSdl}
     ${companyGapSdl}
+    ${companyAssignmentSdl}
     ${managerPerformanceSdl}
     ${countSplitSdl}
 `;

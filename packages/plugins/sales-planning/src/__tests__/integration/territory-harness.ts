@@ -18,6 +18,7 @@ import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.en
 import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismissal.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanAllocation } from '../../entities/sales-plan-allocation.entity';
+import { SalesPlanCompanyAssignment } from '../../entities/sales-plan-company-assignment.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
@@ -48,6 +49,7 @@ const ENTITIES = [
     SalesPlanVersion,
     SalesPlanLine,
     SalesPlanAllocation,
+    SalesPlanCompanyAssignment,
     SalesPlanMetric,
     SalesPlanPart,
     SalesSliceSet,

@@ -19,6 +19,9 @@ import { PlanningModelResolver } from './planning-model/planning-model.resolver'
 import { PlanningModelService } from './planning-model/planning-model.service';
 import { PartnerTotalPeopleService } from './totals/partner-total-people.service';
 import { PartnerTotalScopeService } from './totals/partner-total-scope.service';
+import { CompanyAssignmentResolver } from './assignment/company-assignment.resolver';
+import { CompanyAssignmentService } from './assignment/company-assignment.service';
+import { SalesPlanCompanyAssignment } from './entities/sales-plan-company-assignment.entity';
 import { CompanyGapResolver } from './gap/company-gap.resolver';
 import { CompanyGapService } from './gap/company-gap.service';
 import { ManagerPerformanceResolver } from './manager-card/manager-performance.resolver';
@@ -125,6 +128,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanMetric,
         SalesPlanPart,
         SalesPlanAllocation,
+        SalesPlanCompanyAssignment,
         SalesPlanCancellation,
         SalesPlanRangeDismissal,
         SalesSliceSet,
@@ -154,6 +158,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         PartnerTotalPeopleService,
         PartnerTotalService,
         CompanyGapService,
+        CompanyAssignmentService,
         ManagerPerformanceService,
         SalesPlanFrozenPartnersService,
         SalesPlanFrozenPairsService,
@@ -233,6 +238,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
             PlanCoverageResolver,
             PartnerTotalResolver,
             CompanyGapResolver,
+            CompanyAssignmentResolver,
             ManagerPerformanceResolver,
             SalesPlanFrozenResolver,
         ],

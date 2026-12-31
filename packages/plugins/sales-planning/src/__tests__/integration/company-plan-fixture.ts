@@ -27,6 +27,8 @@ import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
 import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismissal.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
+import { SalesChannel, Territory } from '@mivend/plugin-territories';
+import { SalesPlanCompanyAssignment } from '../../entities/sales-plan-company-assignment.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
@@ -83,6 +85,9 @@ const ENTITIES = [
     SalesSliceSetRule,
     Department,
     EmployeeManager,
+    SalesPlanCompanyAssignment,
+    Territory,
+    SalesChannel,
 ];
 
 let financialId: number;

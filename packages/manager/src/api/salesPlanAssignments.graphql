@@ -1,0 +1,22 @@
+query SalesPlanCompanyAssignments($month: String!, $versionId: ID) {
+    salesPlanCompanyAssignments(month: $month, versionId: $versionId) {
+        versionId
+        territoryId
+        territoryName
+        metric
+        amount
+    }
+}
+
+mutation SetSalesPlanCompanyAssignments(
+    $versionId: ID!
+    $items: [SalesPlanCompanyAssignmentInput!]!
+) {
+    setSalesPlanCompanyAssignments(versionId: $versionId, items: $items) {
+        versionId
+        territoryId
+        territoryName
+        metric
+        amount
+    }
+}

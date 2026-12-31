@@ -9,6 +9,8 @@ query SalesPlanCompanyGap($month: String!) {
             companyAmount
             departmentsAmount
             gap
+            assignedToHeads
+            notAssigned
             departments {
                 departmentErpId
                 departmentName

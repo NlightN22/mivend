@@ -86,7 +86,30 @@ export class CompanyGapService {
             [from, to],
             DEPARTMENT_CEILING,
         );
-        return this.compose(month, from, to, company, departments);
+        const assigned = await this.assigned(ctx, from, to);
+        return this.compose(month, from, to, company, departments, assigned);
+    }
+
+    private async assigned(
+        ctx: RequestContext,
+        from: string,
+        to: string,
+    ): Promise<Map<string, number>> {
+        const rows = await ctxQueryBounded<{ metric: string; amount: string }>(
+            this.connection,
+            ctx,
+            `SELECT a."metric", SUM(a."amount")::text AS "amount"
+               FROM "sales_plan" p
+               JOIN "planning_model" m ON m."id" = p."modelId"
+               JOIN "planning_model_kind" k ON k."id" = m."kindId" AND k."code" = $3
+               JOIN "sales_plan_version" v ON v."id" = p."effectiveVersionId" AND v."status" = 'approved'
+               JOIN "sales_plan_company_assignment" a ON a."versionId" = v."id"
+              WHERE p."periodStart" = $1 AND p."periodEnd" = $2
+              GROUP BY a."metric"`,
+            [from, to, COMPANY_KIND],
+            COMPANY_CEILING,
+        );
+        return new Map(rows.map(row => [row.metric, Number(row.amount)]));
     }
 
     private compose(
@@ -95,6 +118,7 @@ export class CompanyGapService {
         to: string,
         company: CompanyRow[],
         plans: DepartmentPlanRow[],
+        assigned: ReadonlyMap<string, number>,
     ): CompanyGapDto {
         const basis = company[0]?.basis ?? null;
         const additive = additiveKpis(company[0]?.snapshot ?? null);
@@ -120,7 +144,14 @@ export class CompanyGapService {
                     });
                 const name = company[0]?.snapshot?.kpis[row.metric]?.name ?? row.metric;
                 const unit = company[0]?.snapshot?.kpis[row.metric]?.unit ?? 'money';
-                return companyGapKpi(row.metric, name, unit, Number(row.amount), dedupe(rows));
+                return companyGapKpi(
+                    row.metric,
+                    name,
+                    unit,
+                    Number(row.amount),
+                    dedupe(rows),
+                    assigned.get(row.metric) ?? 0,
+                );
             });
         return {
             month,

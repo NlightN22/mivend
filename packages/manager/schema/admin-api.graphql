@@ -8712,6 +8712,11 @@ type Mutation {
   setRebateParticipationRecipient(counterpartyId: ID!, partnerUuid: String!, programUuid: String!): RebateProgramParticipation!
   setRoleAccessScopeConfig(accessScopeConfig: String!, roleCode: String!): Boolean!
   setSalesChannelActive(active: Boolean!, id: ID!): SalesChannel!
+
+  """
+  Replaces the assignments of a company plan draft. Needs EditSalesPlans and the company-wide plan scope; never blocks on the sum.
+  """
+  setSalesPlanCompanyAssignments(items: [SalesPlanCompanyAssignmentInput!]!, versionId: ID!): [SalesPlanCompanyAssignment!]!
   setSalesPlanKpiActive(active: Boolean!, code: String!): SalesPlanKpi!
 
   """
@@ -15190,6 +15195,11 @@ type Query {
   salesPlanCapabilities: SalesPlanCapabilities!
 
   """
+  The company-wide scope reads every row (of a draft too with versionId); a head reads only the rows of the own territories of the approved company plan.
+  """
+  salesPlanCompanyAssignments(month: String!, versionId: ID): [SalesPlanCompanyAssignment!]!
+
+  """
   Information only. Needs ReadSalesPlans and the company-wide plan scope; anyone else is refused.
   """
   salesPlanCompanyGap(month: String!): SalesPlanCompanyGap!
@@ -17092,6 +17102,24 @@ enum SalesPlanChangeKind {
   transferOut
 }
 
+"""
+A part of the company target given to the head of one territory, per KPI.
+"""
+type SalesPlanCompanyAssignment {
+  """Minor units of money, or grams for a weight KPI."""
+  amount: Money!
+  metric: String!
+  territoryId: ID!
+  territoryName: String!
+  versionId: ID!
+}
+
+input SalesPlanCompanyAssignmentInput {
+  amount: Money!
+  metric: String!
+  territoryId: ID!
+}
+
 type SalesPlanCompanyGap {
   """Null when no approved company plan covers the month."""
   companyPlanNumber: String
@@ -17117,6 +17145,10 @@ type SalesPlanCompanyGapDepartment {
 }
 
 type SalesPlanCompanyGapKpi {
+  """
+  Given to the heads of territories by the company plan, and the part not given yet (information only).
+  """
+  assignedToHeads: Money!
   companyAmount: Money!
   departments: [SalesPlanCompanyGapDepartment!]!
   departmentsAmount: Money!
@@ -17127,6 +17159,7 @@ type SalesPlanCompanyGapKpi {
   gap: Money!
   metric: String!
   metricName: String!
+  notAssigned: Money!
 
   """money (minor units) or weight_kg (grams)."""
   unit: String!
