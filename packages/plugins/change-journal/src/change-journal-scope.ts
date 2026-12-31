@@ -157,6 +157,7 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     CustomerHistoryEntry: HISTORY,
     OrderHistoryEntry: HISTORY,
     OrderStatusHistoryEntry: HISTORY,
+    OrderErpTraceEntry: HISTORY,
     EntityVersion: HISTORY,
     CheckPolicyHistory: HISTORY,
 };
