@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { MvNotImplemented } from '@mivend/ui-kit';
 import { useI18n } from 'vue-i18n';
 import AccountSidebar from '../account/AccountSidebar.vue';
@@ -11,7 +12,9 @@ const { t } = useI18n();
         <AccountSidebar />
 
         <section class="acts-page__content">
-            <h1 class="acts-page__title">{{ t('settlements.acts.title') }}</h1>
+            <h1 class="acts-page__title">
+                {{ t('settlements.acts.title') }}<GlossaryHint term="reconciliationActs" />
+            </h1>
             <MvNotImplemented
                 :title="t('common.notImplemented.title')"
                 :message="t('common.notImplemented.message')"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { MvCheckbox, stockVariantFromLevel, useUrlState } from '@mivend/ui-kit';
 import { computed, toRef } from 'vue';
 import ProductListView from '../../components/ProductListView.vue';
@@ -65,7 +66,9 @@ function handleClearUnavailable(): void {
         <section class="favorites-page__content">
             <div class="favorites-page__head">
                 <div>
-                    <h1 class="favorites-page__title">{{ $t('favorites.title') }}</h1>
+                    <h1 class="favorites-page__title">
+                        {{ $t('favorites.title') }}<GlossaryHint term="favorites" />
+                    </h1>
                     <p class="favorites-page__subtitle">
                         {{ $t('favorites.subtitle') }}
                     </p>

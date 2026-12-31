@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvPagination, useUrlState } from '@mivend/ui-kit';
@@ -31,7 +32,9 @@ onMounted(reload);
         <AccountSidebar />
 
         <section class="contracts-page__content">
-            <h1 class="contracts-page__title">{{ t('contracts.title') }}</h1>
+            <h1 class="contracts-page__title">
+                {{ t('contracts.title') }}<GlossaryHint term="contracts" />
+            </h1>
             <p class="contracts-page__subtitle">{{ t('contracts.subtitle') }}</p>
 
             <div v-if="loading" class="contracts-page__state">{{ t('common.loading') }}</div>

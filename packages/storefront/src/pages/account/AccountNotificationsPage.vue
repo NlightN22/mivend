@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { formatDate } from '../../i18n/format';
 import { ref, toRef, watch } from 'vue';
 import type { Ref } from 'vue';
@@ -79,6 +80,7 @@ void load();
             <div class="account-notifications-page__head">
                 <h1 class="account-notifications-page__title">
                     {{ $t('notifications.title') }}
+                    <GlossaryHint term="notifications" />
                 </h1>
                 <p class="account-notifications-page__subtitle">
                     {{ $t('notifications.subtitle') }}

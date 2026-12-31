@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useDemoMode } from '../../composables/useDemoMode';
 import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -32,6 +33,7 @@ const { demoAllowed } = useDemoMode();
         <section v-if="!demoAllowed" class="requests-page__content">
             <h1 class="requests-page__title requests-page__title--stub">
                 {{ t('requests.title') }}
+                <GlossaryHint term="requests" />
             </h1>
             <MvNotImplemented
                 :title="t('common.notImplemented.title')"
@@ -41,7 +43,9 @@ const { demoAllowed } = useDemoMode();
         <section v-else class="requests-page__content">
             <div class="requests-page__head">
                 <div>
-                    <h1 class="requests-page__title">{{ t('requests.title') }}</h1>
+                    <h1 class="requests-page__title">
+                        {{ t('requests.title') }}<GlossaryHint term="requests" />
+                    </h1>
                     <p class="requests-page__subtitle">{{ t('requests.subtitle') }}</p>
                 </div>
                 <div class="requests-page__head-actions">

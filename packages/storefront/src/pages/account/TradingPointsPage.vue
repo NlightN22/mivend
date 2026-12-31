@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { IconMapPin } from '@tabler/icons-vue';
@@ -55,7 +56,9 @@ onMounted(loadPoints);
         <section class="tp-content">
             <div class="tp-head">
                 <div>
-                    <h1 class="tp-title">{{ $t('tradingPoints.title') }}</h1>
+                    <h1 class="tp-title">
+                        {{ $t('tradingPoints.title') }}<GlossaryHint term="tradingPoints" />
+                    </h1>
                     <p class="tp-subtitle">
                         {{ $t('tradingPoints.subtitle') }}
                     </p>

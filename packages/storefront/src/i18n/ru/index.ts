@@ -16,6 +16,7 @@ import requests from './requests';
 import demo from './demo';
 import legal from './legal';
 import terms from './terms';
+import glossary from './glossary';
 import twoFactor from './twoFactor';
 
 export default {
@@ -38,4 +39,5 @@ export default {
     ...legal,
     ...acting,
     ...twoFactor,
+    ...glossary,
 };

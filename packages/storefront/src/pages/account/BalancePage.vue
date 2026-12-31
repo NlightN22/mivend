@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState } from '@mivend/ui-kit';
@@ -46,7 +47,9 @@ onMounted(load);
         <section class="bal-content">
             <div class="bal-head">
                 <div>
-                    <h1 class="bal-title">{{ t('balance.title') }}</h1>
+                    <h1 class="bal-title">
+                        {{ t('balance.title') }}<GlossaryHint term="balance" />
+                    </h1>
                     <p class="bal-subtitle">{{ t('balance.subtitle') }}</p>
                 </div>
                 <div v-if="demoAllowed" class="bal-head-actions">

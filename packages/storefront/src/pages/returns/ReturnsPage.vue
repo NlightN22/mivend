@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvPagination, useUrlState } from '@mivend/ui-kit';
@@ -32,7 +33,9 @@ onMounted(reload);
         <section class="returns-page__content">
             <div class="returns-page__head">
                 <div>
-                    <h1 class="returns-page__title">{{ t('returns.title') }}</h1>
+                    <h1 class="returns-page__title">
+                        {{ t('returns.title') }}<GlossaryHint term="returns" />
+                    </h1>
                     <p class="returns-page__subtitle">{{ t('returns.subtitle') }}</p>
                 </div>
             </div>

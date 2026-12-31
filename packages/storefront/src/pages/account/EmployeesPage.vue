@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { MvNotImplemented } from '@mivend/ui-kit';
 import { useDemoMode } from '../../composables/useDemoMode';
 import { ref, computed, toRef } from 'vue';
@@ -33,7 +34,9 @@ const { demoAllowed } = useDemoMode();
         <AccountSidebar />
 
         <section v-if="!demoAllowed" class="emp-content">
-            <h1 class="emp-title emp-title--stub">{{ $t('employees.title') }}</h1>
+            <h1 class="emp-title emp-title--stub">
+                {{ $t('employees.title') }}<GlossaryHint term="employees" />
+            </h1>
             <MvNotImplemented
                 :title="$t('common.notImplemented.title')"
                 :message="$t('common.notImplemented.message')"
@@ -42,7 +45,9 @@ const { demoAllowed } = useDemoMode();
         <section v-else class="emp-content">
             <div class="emp-head">
                 <div class="emp-head__left">
-                    <h1 class="emp-title">{{ $t('employees.title') }}</h1>
+                    <h1 class="emp-title">
+                        {{ $t('employees.title') }}<GlossaryHint term="employees" />
+                    </h1>
                     <button
                         class="emp-roles-btn"
                         :class="{ 'emp-roles-btn--active': showRolesHelp }"

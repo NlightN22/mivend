@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvPagination, useUrlState } from '@mivend/ui-kit';
@@ -48,6 +49,7 @@ onMounted(reload);
                 <div>
                     <h1 class="proforma-invoices-page__title">
                         {{ t('proformaInvoices.list.title') }}
+                        <GlossaryHint term="proformaInvoices" />
                     </h1>
                     <p class="proforma-invoices-page__subtitle">
                         {{ t('proformaInvoices.list.subtitle') }}

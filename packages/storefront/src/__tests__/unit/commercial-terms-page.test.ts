@@ -31,6 +31,14 @@ const mountPage = (): ReturnType<typeof mount> =>
 
 describe('My terms page', () => {
     beforeEach(async () => {
+        vi.stubGlobal(
+            'matchMedia',
+            vi.fn(() => ({
+                matches: false,
+                addEventListener: vi.fn(),
+                removeEventListener: vi.fn(),
+            })),
+        );
         await setLocale('en');
         api.shopApi.mockReset();
     });

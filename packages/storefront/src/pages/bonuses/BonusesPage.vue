@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState } from '@mivend/ui-kit';
@@ -32,7 +33,7 @@ onMounted(() => {
         <AccountSidebar />
 
         <section class="bon-content">
-            <h1 class="bon-title">{{ t('bonuses.title') }}</h1>
+            <h1 class="bon-title">{{ t('bonuses.title') }}<GlossaryHint term="bonuses" /></h1>
             <p class="bon-subtitle">{{ t('bonuses.subtitle') }}</p>
 
             <ProgramProgressBlock

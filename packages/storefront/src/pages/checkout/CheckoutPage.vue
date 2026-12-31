@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted } from 'vue';
 import { useCartStore } from '../../stores/cart';
 import { useCheckoutStore } from '../../stores/checkout';
@@ -25,7 +26,9 @@ onMounted(() => Promise.all([cartStore.fetchCart(), checkoutStore.loadDeliveryMe
         />
 
         <div class="checkout-page__head">
-            <h1 class="checkout-page__title">{{ $t('checkout.title') }}</h1>
+            <h1 class="checkout-page__title">
+                {{ $t('checkout.title') }}<GlossaryHint term="checkout" />
+            </h1>
         </div>
 
         <EmptyCartState v-if="cartStore.loaded && cartStore.isEmpty" />

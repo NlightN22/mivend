@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, ref, toRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -169,7 +170,9 @@ onMounted(() => {
                 class="catalog-page__crumbs"
                 :items="breadcrumbItems"
             />
-            <h1 class="catalog-page__heading">{{ catalogHeading }}</h1>
+            <h1 class="catalog-page__heading">
+                {{ catalogHeading }}<GlossaryHint term="catalog" />
+            </h1>
         </template>
 
         <div class="catalog-page__inner">

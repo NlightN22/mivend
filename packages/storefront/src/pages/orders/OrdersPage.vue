@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, toRef, watch, onMounted } from 'vue';
 import { MvPagination, useUrlState } from '@mivend/ui-kit';
 import AccountSidebar from '../account/AccountSidebar.vue';
@@ -64,7 +65,9 @@ onMounted(() => void reload());
         <section class="orders-content">
             <div class="orders-toolbar">
                 <div>
-                    <h1 class="orders-title">{{ $t('orders.myOrders') }}</h1>
+                    <h1 class="orders-title">
+                        {{ $t('orders.myOrders') }}<GlossaryHint term="orders" />
+                    </h1>
                     <p class="orders-subtitle">
                         {{ $t('orders.subtitle') }}
                     </p>

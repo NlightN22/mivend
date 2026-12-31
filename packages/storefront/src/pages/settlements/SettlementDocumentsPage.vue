@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvPagination, useUrlState } from '@mivend/ui-kit';
@@ -107,7 +108,9 @@ onMounted(() => {
 
         <section class="settlement-page__content">
             <div>
-                <h1 class="settlement-page__title">{{ t('settlements.title') }}</h1>
+                <h1 class="settlement-page__title">
+                    {{ t('settlements.title') }}<GlossaryHint term="settlements" />
+                </h1>
                 <p class="settlement-page__subtitle">{{ t('settlements.subtitle') }}</p>
             </div>
 

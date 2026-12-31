@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useActingMode } from '../../composables/useActingMode';
 import { useDemoMode } from '../../composables/useDemoMode';
@@ -29,7 +30,9 @@ async function signOutAll() {
         <section class="set-content">
             <div class="set-head">
                 <div>
-                    <h1 class="set-title">{{ $t('settings.title') }}</h1>
+                    <h1 class="set-title">
+                        {{ $t('settings.title') }}<GlossaryHint term="accountSettings" />
+                    </h1>
                     <p class="set-subtitle">
                         {{ $t('settings.subtitle') }}
                     </p>

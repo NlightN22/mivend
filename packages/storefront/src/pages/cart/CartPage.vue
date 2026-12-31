@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, watch } from 'vue';
 import { useCartStore } from '../../stores/cart';
 import { useCartBenefitsStore } from '../../stores/cartBenefits';
@@ -37,6 +38,7 @@ watch(linesSignature, () => void benefitsStore.refresh(), { immediate: true });
                 <span v-if="cartStore.loaded" class="cart-page__count">
                     {{ $t('cart.items', cartStore.lines.length) }}
                 </span>
+                <GlossaryHint term="cart" />
             </h1>
             <p class="cart-page__hint">
                 {{ $t('cart.hint') }}
