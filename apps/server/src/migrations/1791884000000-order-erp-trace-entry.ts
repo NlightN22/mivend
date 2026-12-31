@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class OrderErpTraceEntry1791883000000 implements MigrationInterface {
-    name = 'OrderErpTraceEntry1791883000000';
+export class OrderErpTraceEntry1791884000000 implements MigrationInterface {
+    name = 'OrderErpTraceEntry1791884000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
