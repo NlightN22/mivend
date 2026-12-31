@@ -22,6 +22,11 @@ const NAME_MATCH_CEILING = 1_000;
 const day = (value: Date): string => value.toISOString().slice(0, 10);
 const asDate = (value: string): Date => new Date(`${value}T00:00:00.000Z`);
 
+interface MemberLabels {
+    names: ReadonlyMap<string, string>;
+    paths: ReadonlyMap<string, { path: string; depth: number }>;
+}
+
 // The dated members of a slice set: whole months, one membership per subject at a time.
 @Injectable()
 export class SliceMemberService {
@@ -66,13 +71,13 @@ export class SliceMemberService {
             clampTake(options.take ?? undefined),
             clampSkip(options.skip ?? undefined),
         );
-        const names = await this.sources.names(
+        const labels = await this.labels(
             ctx,
             dimension,
             page.items.map(item => item.subjectId),
         );
         return {
-            items: page.items.map(item => this.memberDto(item, names)),
+            items: page.items.map(item => this.memberDto(item, labels)),
             totalItems: page.totalItems,
         };
     }
@@ -146,12 +151,12 @@ export class SliceMemberService {
                 ),
                 { chunk: 1000 },
             );
-            const names = await this.sources.names(
+            const labels = await this.labels(
                 txCtx,
                 dimension,
                 wanted.map(m => m.subjectId),
             );
-            return saved.map(row => this.memberDto(row, names));
+            return saved.map(row => this.memberDto(row, labels));
         });
     }
 
@@ -177,10 +182,10 @@ export class SliceMemberService {
             row.validTo = to;
             await markSetEdited(this.connection, txCtx, row.setId);
             const set = await this.set(txCtx, row.setId);
-            const names = await this.sources.names(txCtx, set.dimension as MemberDimension, [
+            const labels = await this.labels(txCtx, set.dimension as MemberDimension, [
                 row.subjectId,
             ]);
-            return this.memberDto(await repo.save(row), names);
+            return this.memberDto(await repo.save(row), labels);
         });
     }
 
@@ -224,15 +229,26 @@ export class SliceMemberService {
         return found.map(option => option.subjectId);
     }
 
-    private memberDto(
-        row: SalesSliceSetMember,
-        names: ReadonlyMap<string, string>,
-    ): SliceMemberDto {
+    private async labels(
+        ctx: RequestContext,
+        dimension: MemberDimension,
+        ids: readonly string[],
+    ): Promise<MemberLabels> {
+        const [names, paths] = await Promise.all([
+            this.sources.names(ctx, dimension, ids),
+            this.sources.paths(ctx, dimension, ids),
+        ]);
+        return { names, paths };
+    }
+
+    private memberDto(row: SalesSliceSetMember, { names, paths }: MemberLabels): SliceMemberDto {
         return {
             id: String(row.id),
             setId: String(row.setId),
             subjectId: row.subjectId,
             subjectName: names.get(row.subjectId) ?? null,
+            subjectPath: paths.get(row.subjectId)?.path ?? '',
+            subjectDepth: paths.get(row.subjectId)?.depth ?? 0,
             validFrom: asDate(row.validFrom),
             validTo: row.validTo === null ? null : asDate(row.validTo),
         };

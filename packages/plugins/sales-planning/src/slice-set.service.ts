@@ -46,6 +46,8 @@ export interface SliceMemberDto {
     setId: string;
     subjectId: string;
     subjectName: string | null;
+    subjectPath: string;
+    subjectDepth: number;
     validFrom: Date;
     validTo: Date | null;
 }

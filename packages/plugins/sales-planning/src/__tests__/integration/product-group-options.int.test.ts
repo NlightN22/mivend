@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
+import { productGroupsByIds } from '../../product-group-options';
 import { SliceSubjectSourcesService } from '../../slice-subject-sources.service';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
@@ -49,5 +50,15 @@ describe('product group options', () => {
         expect(found).toEqual([
             { subjectId: '7', name: 'Deep % one', path: 'Oils / Filters / L2', depth: 3 },
         ]);
+    });
+
+    it('resolves the path of the groups a set already holds, ignoring ids that are no group', async () => {
+        const paths = await sources.paths(f.ctx, 'productGroup', ['3', '2', '999', 'x']);
+        expect([...paths]).toEqual([
+            ['3', { path: 'Parts', depth: 1 }],
+            ['2', { path: '', depth: 0 }],
+        ]);
+        expect(await productGroupsByIds(f.connection, f.ctx, [])).toEqual([]);
+        expect((await sources.paths(f.ctx, 'brand', ['3'])).size).toBe(0);
     });
 });

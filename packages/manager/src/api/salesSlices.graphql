@@ -20,6 +20,8 @@ fragment SalesSliceMemberFields on SalesSliceMember {
     setId
     subjectId
     subjectName
+    subjectPath
+    subjectDepth
     validFrom
     validTo
 }

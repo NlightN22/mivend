@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CATEGORY_SLUG_PREFIX, ctxQueryBounded } from 'shared';
 
-import { searchProductGroups } from './product-group-options';
+import { productGroupsByIds, searchProductGroups } from './product-group-options';
 import type { MemberDimension } from './types';
 
 export interface SubjectOption {
@@ -115,6 +115,20 @@ export class SliceSubjectSourcesService {
             NAMES_CEILING,
         );
         for (const row of rows) result.set(row.id, row.name);
+        return result;
+    }
+
+    // Ancestor path and depth of product groups; other dimensions are flat and have none.
+    async paths(
+        ctx: RequestContext,
+        dimension: MemberDimension,
+        ids: readonly string[],
+    ): Promise<Map<string, { path: string; depth: number }>> {
+        const result = new Map<string, { path: string; depth: number }>();
+        if (dimension !== 'productGroup' || ids.length === 0) return result;
+        for (const g of await productGroupsByIds(this.connection, ctx, [...new Set(ids)])) {
+            result.set(g.id, { path: g.path, depth: g.depth });
+        }
         return result;
     }
 

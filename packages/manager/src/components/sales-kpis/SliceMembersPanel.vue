@@ -18,6 +18,7 @@ import { formatMonth } from '../../utils/salesMonths';
 import { memberState, type MemberState } from '../../utils/sliceMembers';
 import type { SliceSetCard } from '../../composables/useSliceSetCard';
 import type { SliceMember } from '../../api/salesSlices';
+import GroupName from '../pickers/GroupName.vue';
 import SliceMemberEndModal from './SliceMemberEndModal.vue';
 
 const props = defineProps<{ card: SliceSetCard; editable: boolean }>();
@@ -206,6 +207,13 @@ async function confirmEnd(month: string): Promise<void> {
                 @click="card.asOfMonth.value = ''"
                 >{{ t('salesKpis.members.asOfAll') }}</MvButton
             >
+        </template>
+        <template #cell-name="{ data }">
+            <GroupName
+                :name="(data as Row).name"
+                :path="(data as Row).member.subjectPath"
+                :depth="(data as Row).member.subjectDepth"
+            />
         </template>
         <template #cell-state="{ data }">
             <MvStatusBadge :variant="VARIANT[(data as Row).state]">{{

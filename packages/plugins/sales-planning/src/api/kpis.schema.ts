@@ -48,6 +48,10 @@ export const kpisSdl = `
         subjectId: String!
         "Name from the master (brand, product group, customer group, price type, organization); null when the master has no name."
         subjectName: String
+        "Names of the ancestor groups, outermost first, joined by a slash; empty for a top-level member or a flat dimension."
+        subjectPath: String!
+        "Number of ancestor groups."
+        subjectDepth: Int!
         validFrom: DateTime!
         validTo: DateTime
     }
