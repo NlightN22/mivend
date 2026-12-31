@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvNotice, MvStatusBadge } from '@mivend/ui-kit';
+import { MvNotice, MvPanel, MvStatusBadge } from '@mivend/ui-kit';
 import type { ManagerPerformanceRow } from '../../api/managerPerformance';
 import { useCurrency } from '../../composables/useCurrency';
 import { formatKilograms, formatPercent } from '../../i18n/format';
@@ -29,8 +29,8 @@ const attained = (row: ManagerPerformanceRow) =>
 </script>
 
 <template>
-    <section class="manager-panel">
-        <h3 class="manager-panel__title">{{ t(`managerCard.${kind}.title`) }}</h3>
+    <MvPanel class="manager-panel">
+        <h2 class="manager-panel__title">{{ t(`managerCard.${kind}.title`) }}</h2>
         <MvNotice v-if="failed" variant="warning">{{ t('managerCard.planFact.failed') }}</MvNotice>
         <p v-else-if="!shown.length" class="manager-panel__empty">
             {{ t(`managerCard.${kind}.empty`) }}
@@ -67,7 +67,7 @@ const attained = (row: ManagerPerformanceRow) =>
                 }}</span>
             </li>
         </ul>
-    </section>
+    </MvPanel>
 </template>
 
 <style scoped>
