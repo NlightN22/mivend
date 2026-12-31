@@ -60,10 +60,19 @@ export default {
         prevYear: 'A year ago',
         noHistory: 'Comparison is incomplete: sales history starts {date}',
     },
-    plan: { title: 'Plan against fact', message: 'The ERP sends no manager plans yet.' },
+    plan: {
+        title: 'Plan against fact',
+        empty: 'No approved plan of this manager for the current month.',
+    },
     brands: {
         title: 'Sales by key brands',
-        message: 'Needs plans and sales lines by manufacturer.',
+        empty: 'No approved brand plan of this manager for the current month.',
+    },
+    planFact: {
+        failed: 'The plan against fact could not be loaded.',
+        plan: 'Plan',
+        fact: 'Fact',
+        unavailable: 'No fact',
     },
     notImplemented: 'Not implemented yet',
     calculated: 'Calculated {date}',

@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { MvNotImplemented, MvNotice } from '@mivend/ui-kit';
+import { MvNotice } from '@mivend/ui-kit';
 import type { ManagerCard } from '../../api/managerCard';
+import { useManagerPerformance } from '../../composables/useManagerPerformance';
 import { formatDateTime } from '../../i18n/format';
 import ManagerCardKpis from './ManagerCardKpis.vue';
 import ManagerDynamicsPanel from './ManagerDynamicsPanel.vue';
 import ManagerLostPanel from './ManagerLostPanel.vue';
+import ManagerPlanFactPanel from './ManagerPlanFactPanel.vue';
 import ManagerReceivablesPanel from './ManagerReceivablesPanel.vue';
 
-defineProps<{ card: ManagerCard }>();
+const props = defineProps<{ card: ManagerCard; administratorId: string }>();
 const emit = defineEmits<{ 'update:threshold': [days: number] }>();
 
 const { t } = useI18n();
+const { rows, failed } = useManagerPerformance(() => props.administratorId);
 </script>
 
 <template>
@@ -30,16 +33,8 @@ const { t } = useI18n();
             <ManagerDynamicsPanel :card="card" />
             <ManagerLostPanel :card="card" @update:threshold="emit('update:threshold', $event)" />
             <div class="manager-overview__placeholders">
-                <MvNotImplemented
-                    size="widget"
-                    :title="t('managerCard.plan.title')"
-                    :message="`${t('managerCard.notImplemented')}. ${t('managerCard.plan.message')}`"
-                />
-                <MvNotImplemented
-                    size="widget"
-                    :title="t('managerCard.brands.title')"
-                    :message="`${t('managerCard.notImplemented')}. ${t('managerCard.brands.message')}`"
-                />
+                <ManagerPlanFactPanel kind="plan" :rows="rows" :failed="failed" />
+                <ManagerPlanFactPanel kind="brands" :rows="rows" :failed="failed" />
             </div>
         </div>
         <p class="manager-overview__note">

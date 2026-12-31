@@ -21,6 +21,8 @@ import { PartnerTotalPeopleService } from './totals/partner-total-people.service
 import { PartnerTotalScopeService } from './totals/partner-total-scope.service';
 import { CompanyGapResolver } from './gap/company-gap.resolver';
 import { CompanyGapService } from './gap/company-gap.service';
+import { ManagerPerformanceResolver } from './manager-card/manager-performance.resolver';
+import { ManagerPerformanceService } from './manager-card/manager-performance.service';
 import { PartnerTotalResolver } from './totals/partner-total.resolver';
 import { PartnerTotalService } from './totals/partner-total.service';
 import { SalesPlanCancellation } from './entities/sales-plan-cancellation.entity';
@@ -152,6 +154,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         PartnerTotalPeopleService,
         PartnerTotalService,
         CompanyGapService,
+        ManagerPerformanceService,
         SalesPlanFrozenPartnersService,
         SalesPlanFrozenPairsService,
         KpiFactSourceService,
@@ -229,6 +232,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
             PlanCoverageResolver,
             PartnerTotalResolver,
             CompanyGapResolver,
+            ManagerPerformanceResolver,
             SalesPlanFrozenResolver,
         ],
     },

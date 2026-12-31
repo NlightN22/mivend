@@ -1,11 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import {
-    ForbiddenError,
-    RequestContext,
-    TransactionalConnection,
-    UserInputError,
-} from '@vendure/core';
+import { ForbiddenError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQueryBounded } from 'shared';
+import { monthBounds } from './month-bounds';
 
 import { COMPANY_MODEL_KIND as COMPANY_KIND } from '../company-plan-rules';
 import { additiveKpis } from '../plan-kpi-lines';
@@ -48,13 +44,6 @@ interface DepartmentPlanRow {
     metric: string | null;
     amount: string | null;
 }
-
-const monthBounds = (month: string): { from: string; to: string } => {
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new UserInputError('Invalid month');
-    const [year, mon] = month.split('-').map(Number);
-    const last = new Date(Date.UTC(year, mon, 0)).getUTCDate();
-    return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
-};
 
 // The company plan of a month against the departments' plans: information only, for the company-wide scope.
 @Injectable()

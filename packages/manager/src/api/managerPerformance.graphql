@@ -1,0 +1,14 @@
+query SalesPlanManagerPerformance($administratorId: ID!, $month: String!) {
+    salesPlanManagerPerformance(administratorId: $administratorId, month: $month) {
+        planNumber
+        metric
+        name
+        unit
+        brands
+        periodStart
+        periodEnd
+        plan
+        fact
+        unavailableReason
+    }
+}

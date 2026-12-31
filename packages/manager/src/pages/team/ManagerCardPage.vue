@@ -84,6 +84,7 @@ watch([administratorId, lostAfterDays], load, { immediate: true });
             <ManagerCardOverview
                 v-if="activeTab === 'overview'"
                 :card="card"
+                :administrator-id="administratorId"
                 @update:threshold="lostAfterDays = $event"
             />
             <ManagerPartnersList

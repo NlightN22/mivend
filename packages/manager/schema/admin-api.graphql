@@ -15151,6 +15151,11 @@ type Query {
   Lines of one version and one metric, only those inside the caller's scope; a parent outside the scope is shown as a read-only total.
   """
   salesPlanLines(metric: String!, parentLineId: ID, skip: Int, take: Int, versionId: ID!): [SalesPlanLine!]!
+
+  """
+  The manager's own lines of the approved plans overlapping the month (YYYY-MM), only those in the caller's plan scope.
+  """
+  salesPlanManagerPerformance(administratorId: ID!, month: String!): [SalesPlanManagerPerformance!]!
   salesPlanMetrics: [SalesPlanMetric!]!
 
   """
@@ -17542,6 +17547,31 @@ input SalesPlanListOptions {
   """
   status: SalesPlanVersionStatus
   take: Int
+}
+
+"""
+One line of a manager in an approved plan of a month: plan against fact, with the brands the KPI is counted over.
+"""
+type SalesPlanManagerPerformance {
+  """Brand sets of the KPI; empty for a plain plan."""
+  brands: [String!]!
+
+  """
+  Null, never zero, when analytics does not answer or the caller may not read it.
+  """
+  fact: Money
+  metric: String!
+  name: String!
+  periodEnd: String!
+  periodStart: String!
+
+  """Minor units, or grams for a weight KPI."""
+  plan: Money!
+  planNumber: String!
+  unavailableReason: String
+
+  """money or the physical unit of the KPI (for example weight_kg)."""
+  unit: String!
 }
 
 type SalesPlanMetric {
