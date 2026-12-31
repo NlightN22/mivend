@@ -6,7 +6,7 @@ export class SalesPlanMetricSemantics1791880000000 implements MigrationInterface
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
-            `ALTER TABLE "sales_plan_metric" ADD COLUMN IF NOT EXISTS "timeSemantics" character varying NOT NULL DEFAULT 'business_date', ADD COLUMN IF NOT EXISTS "attributionPolicy" character varying NOT NULL DEFAULT 'primary_owner_by_date', ADD COLUMN IF NOT EXISTS "supportedDimensions" jsonb NOT NULL DEFAULT '["partner","territory","manager"]'::jsonb`,
+            `ALTER TABLE "sales_plan_metric" ADD COLUMN IF NOT EXISTS "timeSemantics" character varying NOT NULL DEFAULT 'business_date', ADD COLUMN IF NOT EXISTS "attributionPolicy" character varying NOT NULL DEFAULT 'primary_owner_by_date', ADD COLUMN IF NOT EXISTS "supportedDimensions" jsonb NOT NULL DEFAULT '["partner","territory","manager"]'`,
         );
     }
 

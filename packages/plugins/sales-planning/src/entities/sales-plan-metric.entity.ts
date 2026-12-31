@@ -55,6 +55,6 @@ export class SalesPlanMetric extends VendureEntity {
     @Column({ type: 'varchar', default: 'primary_owner_by_date' })
     attributionPolicy!: string;
 
-    @Column({ type: 'jsonb', default: () => `'["partner","territory","manager"]'` })
+    @Column({ type: 'jsonb', default: () => `'["partner", "territory", "manager"]'` })
     supportedDimensions!: string[];
 }
