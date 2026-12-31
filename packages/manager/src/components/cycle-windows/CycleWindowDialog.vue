@@ -148,7 +148,6 @@ async function remove(): Promise<void> {
                 :reason="reason"
             />
             <MvNotice v-if="errorText" variant="error">{{ errorText }}</MvNotice>
-            <hr class="cycle-dialog__divider" />
             <div class="cycle-dialog__actions">
                 <MvPermissionButton
                     :allowed="canEdit"
@@ -203,6 +202,8 @@ async function remove(): Promise<void> {
     border-top: 1px solid var(--app-nav-border);
 }
 .cycle-dialog__actions {
+    padding-top: 16px;
+    border-top: 1px solid var(--app-nav-border);
     display: flex;
     gap: var(--space-2);
     justify-content: flex-end;

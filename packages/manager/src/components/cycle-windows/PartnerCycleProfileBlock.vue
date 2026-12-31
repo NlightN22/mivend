@@ -27,25 +27,27 @@ const options = computed(() => [
                 :disabled="!canEdit || !profile.loaded.value"
             />
         </MvFormField>
-        <MvSwitch
-            class="cycle-profile__switch"
-            v-model="profile.tender.value"
-            :disabled="!canEdit || !profile.loaded.value"
-            :label="t('cycleWindows.profile.tender')"
-        />
+        <div class="cycle-profile__switch">
+            <MvSwitch
+                v-model="profile.tender.value"
+                :disabled="!canEdit || !profile.loaded.value"
+                :label="t('cycleWindows.profile.tender')"
+            />
+        </div>
         <MvNotice v-if="profile.errorCode.value" variant="error">{{
             t('cycleWindows.profile.saveFailed')
         }}</MvNotice>
-        <MvPermissionButton
-            class="cycle-profile__save"
-            :allowed="canEdit"
-            :reason="reason"
-            size="sm"
-            variant="secondary"
-            :disabled="profile.busy.value"
-            @click="profile.save()"
-            >{{ t('cycleWindows.profile.save') }}</MvPermissionButton
-        >
+        <div class="cycle-profile__save">
+            <MvPermissionButton
+                :allowed="canEdit"
+                :reason="reason"
+                size="sm"
+                variant="secondary"
+                :disabled="profile.busy.value"
+                @click="profile.save()"
+                >{{ t('cycleWindows.profile.save') }}</MvPermissionButton
+            >
+        </div>
     </div>
 </template>
 
@@ -55,10 +57,9 @@ const options = computed(() => [
     gap: var(--space-2);
 }
 .cycle-profile__switch {
-    margin-bottom: var(--space-2);
+    padding-bottom: 16px;
 }
 .cycle-profile__save {
-    justify-self: start;
-    margin-top: var(--space-3);
+    padding-bottom: 16px;
 }
 </style>
