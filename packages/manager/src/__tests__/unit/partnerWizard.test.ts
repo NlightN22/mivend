@@ -156,6 +156,38 @@ describe('wizard state', () => {
         });
     });
 
+    describe('the responsible manager by right', () => {
+        const signIn = async (permissions: string[]): Promise<void> => {
+            const { useAuthStore } = await import('../../stores/auth');
+            useAuthStore().administrator = {
+                id: '9',
+                firstName: 'Own',
+                lastName: 'Manager',
+                user: { roles: [{ code: 'manager', permissions }] },
+            } as never;
+        };
+
+        it('makes a person with only CreatePartner the owner of the partner', async () => {
+            await signIn(['CreatePartner']);
+            const { wizard } = await ready();
+            expect(wizard.lacksEditPartners).toBe(true);
+            expect(wizard.managerId.value).toBe('9');
+            created.mockResolvedValueOnce('42');
+            expect(await wizard.submit()).toBe('42');
+            expect(created).toHaveBeenLastCalledWith(
+                expect.objectContaining({ responsibleAdministratorId: '9' }),
+            );
+        });
+
+        it('leaves the owner to be chosen for a person with EditPartners', async () => {
+            await signIn(['CreatePartner', 'EditPartners']);
+            const { wizard } = await ready();
+            expect(wizard.lacksEditPartners).toBe(false);
+            expect(wizard.managerId.value).toBe('');
+            expect(await wizard.submit()).toBeNull();
+        });
+    });
+
     it('ignores a second submit while the first is running', async () => {
         const { wizard } = await ready();
         wizard.managerId.value = '7';

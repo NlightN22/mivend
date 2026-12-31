@@ -15,6 +15,7 @@ async function createPartnerAs(
     actor: 'head-a' | 'manager-a',
     client: 'a-free' | 'a-spare',
     owner: string,
+    chooseOwner: boolean,
 ): Promise<string> {
     const s = await openManagerAs(browser, actor);
     try {
@@ -29,7 +30,14 @@ async function createPartnerAs(
         await main.getByRole('button', { name: 'Next' }).click();
         await main.getByRole('button', { name: 'Next' }).click();
         await field(main, 'Name').getByRole('textbox').fill(name);
-        await choose(page, field(main, 'Account owner'), owner);
+        if (chooseOwner) {
+            await choose(page, field(main, 'Account owner'), owner);
+        } else {
+            await expect(
+                main.getByText('You become the responsible manager of this partner.'),
+            ).toBeVisible();
+            await expect(field(main, 'Account owner')).toHaveCount(0);
+        }
         await clickAndAwait(
             page,
             main.getByRole('button', { name: 'Create partner' }),
@@ -37,6 +45,7 @@ async function createPartnerAs(
         );
         await expect(page).toHaveURL(/\/partners\/\d+$/);
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+        await expect(page.getByTestId('partner-owner')).toContainText(owner);
         return name;
     } finally {
         await s.context.close();
@@ -54,10 +63,14 @@ test.describe('partner creation for a subordinate of another department', () => 
     test('a department head creates a partner owned by a subordinate from another department', async ({
         browser,
     }) => {
-        created.push(await createPartnerAs(browser, 'head-a', 'a-free', SUBORDINATE));
+        created.push(await createPartnerAs(browser, 'head-a', 'a-free', SUBORDINATE, true));
     });
 
-    test('a manager creates a partner of an own client', async ({ browser }) => {
-        created.push(await createPartnerAs(browser, 'manager-a', 'a-spare', 'E2E Vis manager-a'));
+    test('a manager without the edit right owns the partner they create and cannot pick another owner', async ({
+        browser,
+    }) => {
+        created.push(
+            await createPartnerAs(browser, 'manager-a', 'a-spare', 'E2E Vis manager-a', false),
+        );
     });
 });
