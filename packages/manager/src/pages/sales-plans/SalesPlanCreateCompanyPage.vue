@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
+import { MvNotice } from '@mivend/ui-kit';
+import { useSalesPlanCapabilities } from '../../composables/useSalesPlanCapabilities';
 import SalesPlanCompanyForm from '../../components/sales-plans/SalesPlanCompanyForm.vue';
 
 const { t } = useI18n();
+const { canCreateCompany, loaded } = useSalesPlanCapabilities();
 </script>
 
 <template>
@@ -18,7 +21,10 @@ const { t } = useI18n();
                 <GlossaryHint term="salesPlan" />
             </h1>
         </div>
-        <SalesPlanCompanyForm />
+        <SalesPlanCompanyForm v-if="canCreateCompany" />
+        <MvNotice v-else-if="loaded" variant="warning">{{
+            t('salesPlans.companyCreate.noRight')
+        }}</MvNotice>
     </div>
 </template>
 

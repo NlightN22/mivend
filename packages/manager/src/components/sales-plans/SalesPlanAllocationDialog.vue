@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectLabel } from '../../utils/salesPlanSubjectLabel';
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -65,7 +66,7 @@ async function save(): Promise<void> {
 
 <template>
     <MvModal
-        :title="t('salesAllocation.title', { name: parent.subjectName ?? parent.subjectId })"
+        :title="t('salesAllocation.title', { name: subjectLabel(parent) })"
         @close="emit('close')"
     >
         <MvSkeleton v-if="dialog.loading.value" />
@@ -108,7 +109,7 @@ async function save(): Promise<void> {
             </div>
             <ul v-if="dialog.needsFigures.value" class="allocation__rows">
                 <li v-for="child in dialog.children.value" :key="child.id" class="allocation__row">
-                    <span class="allocation__name">{{ child.subjectName ?? child.subjectId }}</span>
+                    <span class="allocation__name">{{ subjectLabel(child) }}</span>
                     <MvInput
                         class="allocation__figure"
                         size="sm"
@@ -150,7 +151,7 @@ async function save(): Promise<void> {
                     </thead>
                     <tbody>
                         <tr v-for="row in dialog.preview.value.rows" :key="row.lineId">
-                            <td>{{ row.subjectName ?? row.subjectId }}</td>
+                            <td>{{ subjectLabel(row) }}</td>
                             <td class="allocation__num">
                                 {{ formatMinorExact(Number(row.currentAmount)) }}
                             </td>

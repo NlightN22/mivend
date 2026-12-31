@@ -1,3 +1,4 @@
+import { subjectLabel } from '../utils/salesPlanSubjectLabel';
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
 import { AdminApiError } from '../api/client';
 import { useDebouncedSearch } from './useDebouncedSearch';
@@ -73,7 +74,7 @@ export function useChildrenEditor(
                 key: line.id,
                 stored: true,
                 subjectId: line.subjectId,
-                name: line.subjectName ?? line.subjectId,
+                name: subjectLabel(line),
                 amount: edited.value.get(line.id) ?? num(line.amount),
             })),
         ...added.value,

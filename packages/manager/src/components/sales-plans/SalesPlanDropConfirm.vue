@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectLabel } from '../../utils/salesPlanSubjectLabel';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvModal } from '@mivend/ui-kit';
 import { useCurrency } from '../../composables/useCurrency';
@@ -45,8 +46,7 @@ function amounts(line: DroppedPlanLine): string {
                 :key="`${line.metric}:${line.kind}:${line.subjectId}`"
             >
                 <strong
-                    >{{ t(`salesPlans.lines.kind.${line.kind}`) }}
-                    {{ line.subjectName ?? line.subjectId }}</strong
+                    >{{ t(`salesPlans.lines.kind.${line.kind}`) }} {{ subjectLabel(line) }}</strong
                 >
                 <span>{{ metricName(line.metric) }}: {{ amounts(line) }}</span>
             </li>

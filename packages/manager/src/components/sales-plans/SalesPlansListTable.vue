@@ -188,8 +188,10 @@ function applyView(state: TableViewState): void {
 
         <template #toolbar-end>
             <MvButton
-                v-if="canCreateCompany"
+                v-if="canCreate || canCreateCompany"
                 variant="secondary"
+                :disabled="!canCreateCompany"
+                :title="canCreateCompany ? undefined : t('salesPlans.list.createCompanyNoRight')"
                 @click="router.push('/sales-plans/new-company')"
                 >{{ t('salesPlans.list.createCompany') }}</MvButton
             >

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectLabel } from '../../utils/salesPlanSubjectLabel';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvCheckbox, MvNotice, MvPanel } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
@@ -83,7 +84,7 @@ const changeText = (change: SalesPlanRangeChange): string =>
                 <li v-for="hint in suggestions" :key="hint.lineId">
                     <span>{{
                         t('salesPlans.rangeChanges.suggestion', {
-                            customer: hint.subjectName ?? hint.subjectId,
+                            customer: subjectLabel(hint),
                             previous: formatMinorExact(Number(hint.previousAmount)),
                             suggested: formatMinorExact(Number(hint.suggestedAmount)),
                         })

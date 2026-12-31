@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectLabel } from '../../utils/salesPlanSubjectLabel';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -48,7 +49,7 @@ async function save(): Promise<void> {
     <MvModal
         :title="
             t(`salesPlans.editor.title.${childKind}`, {
-                name: parent.subjectName ?? parent.subjectId,
+                name: subjectLabel(parent),
             })
         "
         @close="emit('close')"

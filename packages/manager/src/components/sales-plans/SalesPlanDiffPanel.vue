@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectLabel } from '../../utils/salesPlanSubjectLabel';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvErrorState, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { useCurrency } from '../../composables/useCurrency';
@@ -60,7 +61,7 @@ const delta = (row: SalesPlanDiffRow): string =>
                 <tbody>
                     <tr v-for="row in rows" :key="row.lineId">
                         <td>
-                            {{ t(`salesPlans.lines.kind.${row.kind}`) }} {{ row.subjectId }} ·
+                            {{ t(`salesPlans.lines.kind.${row.kind}`) }} {{ subjectLabel(row) }} ·
                             {{ row.metric }}
                         </td>
                         <td class="sales-plan-diff__num">{{ shown(row, row.before) }}</td>

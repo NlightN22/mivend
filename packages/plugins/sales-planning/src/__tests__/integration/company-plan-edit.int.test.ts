@@ -33,6 +33,12 @@ describe('editing a company plan', () => {
         await expect(
             f.write.saveLines(ctx, versionId, [draft('org-off', 'company', 1)]),
         ).rejects.toThrow(/org-off/);
+        await expect(
+            f.write.saveLines(ctx, versionId, [
+                draft('all-companies', 'company', 5),
+                draft('org-2', 'company', 1),
+            ]),
+        ).rejects.toThrow(/all companies/);
         await f.write.saveLines(ctx, versionId, [draft('org-2', 'company', 700)]);
         await f.writer.updateLines(ctx, versionId, [
             { lineId: String(await lineIdOf('org-2')), amount: 800 },

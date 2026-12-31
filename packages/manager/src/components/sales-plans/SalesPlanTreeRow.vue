@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectLabel } from '../../utils/salesPlanSubjectLabel';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvInput, MvStatusBadge } from '@mivend/ui-kit';
@@ -95,9 +96,7 @@ function commit(field: Field): void {
                 <MvStatusBadge :variant="SALES_PLAN_KIND_VARIANT[node.line.kind]">{{
                     t(`salesPlans.lines.kind.${node.line.kind}`)
                 }}</MvStatusBadge>
-                <span class="sales-plan-row__label">{{
-                    node.line.subjectName ?? node.line.subjectId
-                }}</span>
+                <span class="sales-plan-row__label">{{ subjectLabel(node.line) }}</span>
                 <MvButton
                     v-if="editing && node.line.canAddChildren && childKind"
                     variant="ghost"

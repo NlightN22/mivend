@@ -46,12 +46,7 @@ export async function companyDraftsOf(
         }),
     );
     if (drafts.length === 0) return drafts;
-    const whole = new Set(drafts.filter(d => d.subjectId === ALL_COMPANIES).map(d => d.metric));
-    if (drafts.some(d => d.subjectId !== ALL_COMPANIES && whole.has(d.metric))) {
-        throw new UserInputError(
-            'A KPI planned for all companies has no lines of single companies',
-        );
-    }
+    assertNoMixedCompanies(drafts);
     validateLineTree(drafts);
     assertKnownKpis({ method: 'manual', filters: {}, baseline: null, ...input.frozen }, drafts);
     await companies.assertActive(
@@ -61,11 +56,24 @@ export async function companyDraftsOf(
     return drafts;
 }
 
+export function assertNoMixedCompanies(
+    lines: ReadonlyArray<{ kind: string; subjectId: string; metric: string }>,
+): void {
+    const company = lines.filter(line => line.kind === 'company');
+    const whole = new Set(company.filter(l => l.subjectId === ALL_COMPANIES).map(l => l.metric));
+    if (company.some(l => l.subjectId !== ALL_COMPANIES && whole.has(l.metric))) {
+        throw new UserInputError(
+            'A KPI planned for all companies has no lines of single companies',
+        );
+    }
+}
+
 export async function assertCompaniesActive(
     companies: CompanyDirectoryService,
     ctx: RequestContext,
-    lines: ReadonlyArray<{ kind: string; subjectId: string }>,
+    lines: ReadonlyArray<{ kind: string; subjectId: string; metric: string }>,
 ): Promise<void> {
+    assertNoMixedCompanies(lines);
     const ids = lines.filter(line => line.kind === 'company').map(line => line.subjectId);
     if (ids.length > 0) await companies.assertActive(ctx, ids);
 }

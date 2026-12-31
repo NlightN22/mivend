@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectLabel } from '../../utils/salesPlanSubjectLabel';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
@@ -101,7 +102,7 @@ const rows = computed(() => [
                             t(`salesPlans.lines.kind.${row.line.kind}`)
                         }}</MvStatusBadge>
                     </template>
-                    <span>{{ row.line.subjectName ?? row.line.subjectId }}</span>
+                    <span>{{ subjectLabel(row.line) }}</span>
                 </div>
             </td>
             <td class="sales-plan-fact__num">{{ money(row.figures.plan) }}</td>

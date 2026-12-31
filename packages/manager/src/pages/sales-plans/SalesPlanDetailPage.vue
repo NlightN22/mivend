@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { subjectLabel } from '../../utils/salesPlanSubjectLabel';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -115,7 +116,7 @@ const topLines = ref<SalesPlanLine[]>([]);
 const part = computed(() => {
     const only = topLines.value.length === 1 ? topLines.value[0] : null;
     return only && only.kind !== 'department'
-        ? { kind: only.kind, name: only.subjectName ?? only.subjectId }
+        ? { kind: only.kind, name: subjectLabel(only) }
         : null;
 });
 </script>

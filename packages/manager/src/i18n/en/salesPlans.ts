@@ -11,6 +11,7 @@ export default {
         loadFailedTitle: 'Could not load sales plans',
         loadFailedMessage: 'Check the connection and try again.',
         create: 'Create plan',
+        createCompanyNoRight: 'Needs whole-company scope and the right to edit sales plans',
         createCompany: 'Create company plan',
         all: 'All',
         columns: {
@@ -28,7 +29,12 @@ export default {
             'Plan {number} ({period}) of this territory already covers part of this period. A second plan cannot be created: make a revision of that plan.',
         open: 'Open the plan and create a revision',
     },
+    subjects: {
+        'all-companies': 'All companies',
+    },
     companyCreate: {
+        noRight:
+            'Creating a company plan needs whole-company scope and the right to edit sales plans.',
         allHint: 'One figure per KPI for the whole company, all organizations together',
         byCompany: 'Plan by single organizations (additional setting)',
         companies: 'Companies',
