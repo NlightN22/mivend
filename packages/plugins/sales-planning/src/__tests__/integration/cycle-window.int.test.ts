@@ -325,4 +325,10 @@ describe('cycle windows', () => {
         expect(await spreadRows()).toEqual([100, 100]);
         expect(await lineAmounts(P1)).toEqual([334, 100, 100]);
     });
+
+    it('never lets an own scope pass, even as the territory head', async () => {
+        state.scope = { ...scopes.manager(), teamAdministratorIds: ['9', '8'] };
+        expect(await codeOf(windows.upsert(ctx, input()))).toBe('FORBIDDEN');
+        expect(await spreadRows()).toEqual([]);
+    });
 });

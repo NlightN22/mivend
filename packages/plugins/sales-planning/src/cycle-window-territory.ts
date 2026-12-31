@@ -12,6 +12,7 @@ export async function assertMayPlanTerritory(
 ): Promise<void> {
     const territory = await territories.getUnscoped(ctx, territoryId);
     if (!territory) throw new EntityNotFoundError('Territory', String(territoryId));
+    if (scope.kind === 'own') throw new ForbiddenError();
     if (scope.kind === 'all') return;
     if (
         territory.headAdministratorId === undefined ||
