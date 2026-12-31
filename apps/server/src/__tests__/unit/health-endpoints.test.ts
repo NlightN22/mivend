@@ -24,7 +24,7 @@ function call(
         },
     };
     const next = vi.fn();
-    return handler({ path, method }, res, next).then(() => ({
+    return handler({ originalUrl: path, method }, res, next).then(() => ({
         res,
         next,
     }));
@@ -95,6 +95,12 @@ describe('health endpoints', () => {
         ok = true;
         t = 3001;
         expect(await probe.isReady()).toBe(true);
+    });
+
+    it('matches with a query string and a trailing slash', async () => {
+        const handler = createHealthMiddleware(new ReadinessProbe(up));
+        expect((await call(handler, '/health/live?x=1')).res.statusCode).toBe(200);
+        expect((await call(handler, '/health/ready/')).res.statusCode).toBe(200);
     });
 
     it('passes other paths and methods through', async () => {

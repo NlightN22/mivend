@@ -1,7 +1,7 @@
 import type { ReadinessProbe } from './readiness-probe';
 
 interface HealthRequest {
-    path: string;
+    originalUrl: string;
     method: string;
 }
 
@@ -13,7 +13,8 @@ interface HealthResponse {
 // `live` never touches the database, so a database outage cannot restart every instance.
 export function createHealthMiddleware(probe: ReadinessProbe) {
     return async (req: HealthRequest, res: HealthResponse, next: () => void): Promise<void> => {
-        const path = req.path.replace(/\/+$/, '');
+        // Nest mounts the middleware on its route, so `req.path` is relative; the full URL is the stable key.
+        const path = req.originalUrl.split('?')[0].replace(/\/+$/, '');
         if (
             (req.method !== 'GET' && req.method !== 'HEAD') ||
             !/\/health\/(live|ready)$/.test(path)
