@@ -399,8 +399,30 @@ The stored pool and delay days follow on the next run of the credit limit job. I
 contract (the command always carries `contract_type`), with a translated label by code in the portal and a filter on the
 expiring contracts list.
 
-Not covered: the ERP credit balance still includes debt of such contracts; the value, written-off and
-remaining block, write-off by brand turnover, the printable form and the required signed copy are later stages.
+Not covered: the ERP credit balance still includes debt of such contracts; the printable form, the required signed copy
+and the shortfall notices are later stages.
+
+### Equipment block
+
+Portal-owned columns of a contract of a non-credit type, never written by the ERP stream: `equipmentValueMinor` (whole minor
+units of the contract currency), `equipmentWriteOffPercent` (0 to 100, up to two decimals) and the existing
+`brandManufacturerId`. Edited through `updateContract` like the renewal flag (right, scope, lock, version, `terms-change`
+amendment with reason, change journal); a credit type refuses them. A value needs a brand and a percent, a percent needs a value.
+
+The block is computed on read, nothing running is stored:
+
+- **Brand turnover** = shipped sales net of returns of the counterparty, all its contracts, for the brand, in the contract
+  currency, from the contract start to today (to the term end once it passed). It is read through `ContractConsumptionPort`
+  with a request that names no contract (the port's `contractErpId` may be null: all contracts of the counterparty), so the
+  equipment contract, which has no ERP id, does not need one.
+- **Written off** = percent of that turnover, whole minor units rounded down, never above the value; **remaining** = value
+  minus written off; **term end** = `validTo`; **shortfall** = remaining once the term has ended, otherwise empty.
+- A turnover that cannot be read gives state `UNAVAILABLE` with empty figures, never zeros.
+
+It is its own section: the partner and counterparty credit state and the credit-change approval show it apart from the goods
+figures and it is never added to a pool, a term or an exposure. The pinned approval contract has no field for it, so the
+approval carries it as a bilingual line at the start of `justification`, like the funding shares of a grant
+(`docs/external-approvals.md`).
 
 ## Renewal flag (#497, slice 1)
 

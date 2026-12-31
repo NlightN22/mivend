@@ -560,6 +560,8 @@ and the entry become `expired` with the reason stored.
 
 `discountGrant.facts` of the pinned contract has no funding field, so a request that states `fundingOwnPercent` and/or `fundingSupplierPercent` gets a bilingual funding line at the start of `justification` (after the benefit note). Absent shares add nothing. They are information only and the route never reads them.
 
+A `partner.credit-change` and a `contract.credit-change` request whose counterparties hold a non-credit equipment contract (`docs/contract-ownership.md` "Equipment block") get one bilingual `EQUIPMENT` line per contract at the start of `justification`: value, written off, remaining, term end and shortfall, apart from the goods figures. The pinned contract has no field for it; a turnover that cannot be read says so in the line and does not stop the filing.
+
 ### Below the floor price (#487)
 
 A grant may ask to sell under the purchase floor (`allowsBelowFloor`): only for a named list of 1 to 200 counterparties (the most one Work approval lists) and one value of a product group (a company-wide
