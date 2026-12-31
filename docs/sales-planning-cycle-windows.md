@@ -29,17 +29,17 @@ that cannot be read refuses the whole write (`HISTORY_UNAVAILABLE`); a history o
 
 ## Feeding the monthly lines
 
-Window writes (create, update, remove) take the plan lock of every affected monthly plan of the territory, in plan
+Window create and update take the plan lock of every affected monthly plan of the territory, in plan
 id order, and inside the same transaction refresh the partner line (target and amount) of the window metric in the
-DRAFT version of each month's plan. A line is also refreshed when it is added to a draft (`changeUnder`) through the
-same service. Rules:
+DRAFT version of each month's plan. The spread reaches lines in exactly two cases: on a window write (the drafts that
+exist at that moment) and when a partner line is added to a draft (`feedNewLines` in `changeUnder`, which replaces the
+typed target and amount of that new line). Nothing refreshes a draft when it is opened.
 
-- An approved or submitted version is never touched. A window change reaches only drafts that exist now and the
-  next editions made from the effective version later (the next draft copies the approved amounts, and the window
-  refresh then applies when the draft is opened for edit).
-- A month with no plan yet gets its amount when its draft is created, from the stored spread row.
-- A removed window leaves the amounts already on drafts as they are (they become plain manual amounts); only the
-  spread rows go.
+- An approved or submitted version is never touched. A window changed after approval does not reach the next edition
+  (a draft copied from the approved version) until the window is saved again.
+- A month with no plan yet keeps only its spread row; it applies when a partner line is added to that month's draft.
+- Shrinking or removing a window leaves the amounts already on drafts of months that left the window as they are
+  (plain manual amounts); only the spread rows go.
 - The parent lines are not rewritten: the partner line changes and the reconciliation gap of the parent shows the
   difference, the same signal as for any hand edit. Heads see the gap, no silent redistribution.
 
@@ -54,7 +54,7 @@ month. A month whose fact cannot be read gives null and stops the running fact t
 
 A window is visible to the caller only when a month line of that partner is visible to the caller (line access of
 the plan: owner of the line or above it, or a whole-plan reader). A head never sees windows of partners that are
-not under the head's own lines. Writes need `EditSalesPlans`, the partner in the caller's partner scope and write
+not under the head's own lines. Writes need `EditSalesPlans`, the authority to plan for the territory (the company scope, or the territory head in the caller's reporting team, the same rule as creating a territory plan; an unknown territory is refused, a window outside that authority is not found for update and remove), the partner in the caller's partner scope and write
 access on the partner line of every touched draft month; a month without a plan yet takes the spread row only.
 
 ## Order cycle default
