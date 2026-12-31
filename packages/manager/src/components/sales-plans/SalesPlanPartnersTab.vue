@@ -16,6 +16,8 @@ import PlanTotalPartsDialog from '../plan-totals/PlanTotalPartsDialog.vue';
 import { useCurrency } from '../../composables/useCurrency';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
 import { customerRowFigures } from '../../utils/salesPlanRowFact';
+import CycleWindowCell from '../cycle-windows/CycleWindowCell.vue';
+import { fetchCycleWindows, type CycleWindow } from '../../api/cycleWindows';
 import SalesPlanFrozenTable from './SalesPlanFrozenTable.vue';
 import { buildFrozenPartnerColumns } from './salesPlanFrozenColumns';
 
@@ -27,11 +29,13 @@ const props = defineProps<{
     // A count KPI: the partners are its total base, without targets or facts of their own.
     count: boolean;
     weight?: boolean;
+    // A territory plan: the partner lines open a cycle window of this territory.
+    cycle?: { territoryId: string; planMonth: string; draft: boolean } | null;
 }>();
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
 const withTotal = props.totalPeriod !== null && !props.count;
-const columns = buildFrozenPartnerColumns(withTotal, props.count);
+const columns = buildFrozenPartnerColumns(withTotal, props.count, Boolean(props.cycle));
 const list = useFrozenList({
     urlPrefix: 'fc',
     columns,
@@ -62,6 +66,19 @@ watch(items, () => {
     facts.value = new Map();
     void runFacts();
 });
+
+const windows = ref<CycleWindow[]>([]);
+async function loadWindows(): Promise<void> {
+    if (!props.cycle) return;
+    try {
+        windows.value = await fetchCycleWindows({ territoryId: props.cycle.territoryId });
+    } catch (e) {
+        console.warn('[sales-plans] could not load the cycle windows:', e);
+    }
+}
+void loadWindows();
+const windowOf = (partnerId: string | null): CycleWindow | null =>
+    windows.value.find(w => w.partnerId === partnerId && w.metric === props.metric) ?? null;
 
 const linesWithoutVat = computed(() => [...facts.value.values()].some(f => f.linesWithoutVat));
 
@@ -134,6 +151,19 @@ type Row = (typeof rows.value)[number];
         </template>
         <template #cell-fact="{ data }">
             <span :title="(data as Row).reason ?? undefined">{{ (data as Row).fact }}</span>
+        </template>
+        <template v-if="cycle" #cell-cycle="{ data }">
+            <CycleWindowCell
+                v-if="(data as Row).partnerId"
+                :territory-id="cycle.territoryId"
+                :partner-id="(data as Row).partnerId!"
+                :partner-name="(data as Row).partner"
+                :metric="metric"
+                :plan-month="cycle.planMonth"
+                :existing="windowOf((data as Row).partnerId)"
+                :draft="cycle.draft"
+                @saved="loadWindows"
+            />
         </template>
         <template #cell-partnerTotal="{ data }">
             <button

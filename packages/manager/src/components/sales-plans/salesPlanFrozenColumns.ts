@@ -33,6 +33,7 @@ const money = (field: string, priority: number, width: number): AdvancedDataTabl
 export function buildFrozenPartnerColumns(
     withTotal = false,
     count = false,
+    withCycle = false,
 ): AdvancedDataTableColumn[] {
     const columns: AdvancedDataTableColumn[] = [
         partner(220),
@@ -62,6 +63,15 @@ export function buildFrozenPartnerColumns(
         money('fact', 8, 120),
         money('gap', 7, 195),
         ...(withTotal ? [money('partnerTotal', 8, 175)] : []),
+        ...(withCycle
+            ? [
+                  {
+                      ...money('cycle', 4, 200),
+                      header: tr('cycleWindows.column'),
+                      align: 'start' as const,
+                  },
+              ]
+            : []),
     ];
     return count ? columns.slice(0, 2) : columns;
 }

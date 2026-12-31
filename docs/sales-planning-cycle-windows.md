@@ -68,3 +68,19 @@ cycle is entered by hand on the profile.
 All writes of a partner+metric are serialised by the plan locks of the months (always taken in id order) and by the
 unique spread index as a last line of defence; two concurrent creates of overlapping windows yield one success and
 one `CYCLE_WINDOW_OVERLAP`.
+
+## Manager portal (UI notes)
+
+- Entry: the partners tab of a territory plan has an "Order cycle" column; its button opens the window dialog of that
+  partner line and KPI (the existing window shows its months). Without `EditSalesPlans` or outside a draft the button
+  is disabled with a reason (`MvPermissionButton`), never hidden; an existing window can still be opened read only.
+- Dialog: first month, length 1 to 12, one target, method, expected month (method `expected`), a spread preview, the
+  progress table of an existing window and the partner's order cycle block (cycle months, tender flag).
+- The backend has no preview query, so the preview is computed in `utils/cycleWindowSpread.ts` with the server's
+  largest remainder rule (sum preserved, ties to the earlier month). The `history` method has no client preview: it needs
+  the year-earlier fact, so the spread is shown after the save.
+- Progress shows plan, fact and running totals per month; an unreadable fact is "No data" and stops the running
+  fact total, never a zero.
+- Typed errors (`CYCLE_WINDOW_OVERLAP`, `CYCLE_WINDOW_RANGE`, `CYCLE_WINDOW_EXPECTED_MONTH`, `HISTORY_UNAVAILABLE`,
+  `NO_BASIS`, forbidden) are translated by code. The dialog hint states that a change after approval reaches the next
+  edition only after the window is saved again, and that removing or shrinking keeps earlier draft amounts.

@@ -50,6 +50,16 @@ const { isCompanyPlan, pinnedAmount } = usePlanChain(
     () => state.metric.value,
 );
 
+const cycle = computed(() => {
+    const plan = state.card.value?.plan;
+    if (!plan?.territoryId) return null;
+    return {
+        territoryId: String(plan.territoryId),
+        planMonth: plan.periodStart.slice(0, 7) + '-01',
+        draft: state.version.value?.status === 'draft',
+    };
+});
+
 const tree = ref<{ reload: () => Promise<void> } | null>(null);
 const editing = useSalesPlanEditing(
     () => state.version.value?.id ?? null,
@@ -197,6 +207,7 @@ const { topLines, part } = usePlanPart();
                 :count="countMetric"
                 :weight="weightMetric"
                 :total-period="totalPeriod"
+                :cycle="cycle"
             />
         </template>
         <SalesPlanProductsTab
