@@ -50,3 +50,30 @@ export async function createSalesPlan(
     });
     return data.createSalesPlan;
 }
+
+export interface CompanyLine {
+    companyErpId: string;
+    metric: string;
+    amount: number;
+}
+
+// A company plan is a plan of the financial model for one calendar month, its amounts are company lines.
+export async function createCompanyPlan(
+    period: PlanPeriod,
+    basis: SalesPlanBasis,
+    kpiCodes: string[],
+    modelId: string,
+    companyLines: CompanyLine[],
+): Promise<CreatedPlan> {
+    const data = await adminApi(CreateSalesPlanDocument, {
+        input: {
+            modelId,
+            periodStart: asDateTime(period.start),
+            periodEnd: asDateTime(period.end),
+            basis,
+            kpiCodes,
+            companyLines,
+        },
+    });
+    return data.createSalesPlan;
+}

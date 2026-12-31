@@ -262,6 +262,7 @@ mutation ChangeSalesPlanLinesUnder(
 query SalesPlanCapabilities {
     salesPlanCapabilities {
         canCreate
+        canCreateCompany
     }
 }
 

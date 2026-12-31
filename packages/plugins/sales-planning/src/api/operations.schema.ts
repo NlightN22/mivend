@@ -4,6 +4,8 @@ export const operationsSdl = `
     type SalesPlanCapabilities {
         "True for a department head with a department, the general director and a superadmin; false for a manager."
         canCreate: Boolean!
+        "True for the company-wide scope with the right to edit plans: the only callers that may create a company plan."
+        canCreateCompany: Boolean!
     }
 
     extend type Query {

@@ -110,7 +110,7 @@ watch(
 const openedWithLink = Object.keys(SALES_PLANS_URL_DEFAULTS).some(k => k in useRoute().query);
 
 const router = useRouter();
-const { canCreate } = useSalesPlanCapabilities();
+const { canCreate, canCreateCompany } = useSalesPlanCapabilities();
 function onRowClick(event: AdvancedDataTableRowClickPayload<SalesPlanRow>): void {
     const target = event.originalEvent.target;
     if (target instanceof Element && target.closest('a, button')) return;
@@ -187,6 +187,12 @@ function applyView(state: TableViewState): void {
         </template>
 
         <template #toolbar-end>
+            <MvButton
+                v-if="canCreateCompany"
+                variant="secondary"
+                @click="router.push('/sales-plans/new-company')"
+                >{{ t('salesPlans.list.createCompany') }}</MvButton
+            >
             <MvButton v-if="canCreate" @click="router.push('/sales-plans/new')">{{
                 t('salesPlans.list.create')
             }}</MvButton>

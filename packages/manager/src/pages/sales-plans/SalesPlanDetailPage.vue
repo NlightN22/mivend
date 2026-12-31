@@ -216,14 +216,24 @@ const part = computed(() => {
 
         <!-- Kept mounted: the header reads the caller's own line from the tree. -->
         <div v-show="tab === 'lines'" class="sales-plan-page">
+            <MvFilterChips
+                :chips="metricChips"
+                :active="state.metric.value ?? ''"
+                @select="state.selectMetric"
+            />
+
+            <SalesPlanFactPanel
+                v-if="state.version.value && activeMetric"
+                :key="composed"
+                :plan-id="state.card.value.plan.id"
+                :version-id="state.version.value.id"
+                :metric="activeMetric"
+                :lines="topLines"
+                :expandable="!composition"
+                :period-end="state.card.value.plan.periodEnd"
+            />
+
             <MvPanel :title="t('salesPlans.lines.title')">
-                <template #header-actions>
-                    <MvFilterChips
-                        :chips="metricChips"
-                        :active="state.metric.value ?? ''"
-                        @select="state.selectMetric"
-                    />
-                </template>
                 <MvNotice v-if="editing.failed.value" variant="warning">{{
                     t('salesPlans.lines.saveFailed')
                 }}</MvNotice>
@@ -246,25 +256,7 @@ const part = computed(() => {
                 />
             </MvPanel>
 
-            <SalesPlanParts
-                :parts="parts.shown.value"
-                :failed="parts.failed.value"
-                :busy="state.busy.value"
-                @submit="id => state.submitPart(id, rangeChanges.ticked.value)"
-            />
-
             <SalesPlanKpiInfo v-if="activeMetric" :kpi="activeMetric" />
-
-            <SalesPlanFactPanel
-                v-if="state.version.value && activeMetric"
-                :key="composed"
-                :plan-id="state.card.value.plan.id"
-                :version-id="state.version.value.id"
-                :metric="activeMetric"
-                :lines="topLines"
-                :expandable="!composition"
-                :period-end="state.card.value.plan.periodEnd"
-            />
 
             <SalesPlanDiffPanel
                 v-if="diff.rows.value !== null"
@@ -274,6 +266,13 @@ const part = computed(() => {
                 :failed="diff.failed.value"
                 @close="diff.close"
                 @retry="state.reload"
+            />
+
+            <SalesPlanParts
+                :parts="parts.shown.value"
+                :failed="parts.failed.value"
+                :busy="state.busy.value"
+                @submit="id => state.submitPart(id, rangeChanges.ticked.value)"
             />
 
             <SalesPlanVersions

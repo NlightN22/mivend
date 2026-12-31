@@ -100,3 +100,26 @@ describe('canCreate', () => {
         expect(await departments(scopeOf({})).canCreate(ctx, false)).toBe(false);
     });
 });
+
+describe('canCreateCompany', () => {
+    const departments = (scope: PlanScope): SalesPlanDepartmentsService =>
+        new SalesPlanDepartmentsService(
+            {} as never,
+            { resolve: async () => scope } as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        );
+
+    it('is true only for the company-wide scope with the right to edit plans', async () => {
+        const all = scopeOf({ kind: 'all', teamErpIds: new Set(), teamAdministratorIds: [] });
+        expect(await departments(all).canCreateCompany(ctx, true)).toBe(true);
+        expect(await departments(all).canCreateCompany(ctx, false)).toBe(false);
+        expect(await departments(scopeOf({})).canCreateCompany(ctx, true)).toBe(false);
+        expect(
+            await departments(
+                scopeOf({ kind: 'own', teamErpIds: new Set(), teamAdministratorIds: [] }),
+            ).canCreateCompany(ctx, true),
+        ).toBe(false);
+    });
+});

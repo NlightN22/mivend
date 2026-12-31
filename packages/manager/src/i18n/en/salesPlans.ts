@@ -11,6 +11,7 @@ export default {
         loadFailedTitle: 'Could not load sales plans',
         loadFailedMessage: 'Check the connection and try again.',
         create: 'Create plan',
+        createCompany: 'Create company plan',
         all: 'All',
         columns: {
             number: 'Number',
@@ -26,6 +27,19 @@ export default {
         message:
             'Plan {number} ({period}) of this territory already covers part of this period. A second plan cannot be created: make a revision of that plan.',
         open: 'Open the plan and create a revision',
+    },
+    companyCreate: {
+        title: 'Create company plan',
+        loadFailed: 'Could not load the form. Reload the page.',
+        noModel:
+            'No active company planning model is set up. Ask the owner to add one in the planning models.',
+        kpisEmpty:
+            'No money KPI is valid for this month. Ask the owner to set one up in the settings.',
+        amounts: 'Amounts by company',
+        amountsHint:
+            'Targets of the whole company for the month; leave a field empty to plan nothing for it. Departments are planned separately and compared with these amounts for information.',
+        badAmount: 'Enter amounts as positive numbers with up to two decimals.',
+        linesRequired: 'Enter at least one amount.',
     },
     create: {
         title: 'Create sales plan',
@@ -129,6 +143,8 @@ export default {
         copyNumber: 'Copy plan number',
         copyLink: 'Copy link to the plan',
         withdraw: 'Withdraw draft',
+        withdrawBlocked:
+            'A part of the plan waits for a decision of the approvals service: the draft can be withdrawn after it.',
         submit: 'Send for approval',
         revise: 'Revise',
         createVersion: 'Create new version',

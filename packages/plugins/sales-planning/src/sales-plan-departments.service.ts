@@ -47,6 +47,11 @@ export class SalesPlanDepartmentsService {
         return scope.kind === 'team' && scope.teamErpIds.size > 0;
     }
 
+    // The company-wide plan is made only by the company-wide scope, the rule createSalesPlan enforces for the company model.
+    async canCreateCompany(ctx: RequestContext, mayEdit: boolean): Promise<boolean> {
+        return mayEdit && (await this.scopes.resolve(ctx)).kind === 'all';
+    }
+
     async creatable(
         ctx: RequestContext,
         periodStart: Date,

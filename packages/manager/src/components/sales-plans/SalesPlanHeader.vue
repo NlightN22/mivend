@@ -133,6 +133,7 @@ function confirmRevise(): void {
                     v-if="isDraft && mayEdit"
                     variant="secondary"
                     :disabled="busy || partsPending"
+                    :title="partsPending ? t('salesPlans.card.withdrawBlocked') : undefined"
                     @click="emit('withdraw')"
                     >{{ t('salesPlans.card.withdraw') }}</MvButton
                 >

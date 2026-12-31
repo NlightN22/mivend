@@ -98,8 +98,14 @@ export class SalesPlanningResolver {
 
     @Query()
     @Allow(READ)
-    async salesPlanCapabilities(@Ctx() ctx: RequestContext): Promise<{ canCreate: boolean }> {
-        return { canCreate: await this.departments.canCreate(ctx, ctx.userHasPermissions([EDIT])) };
+    async salesPlanCapabilities(
+        @Ctx() ctx: RequestContext,
+    ): Promise<{ canCreate: boolean; canCreateCompany: boolean }> {
+        const mayEdit = ctx.userHasPermissions([EDIT]);
+        return {
+            canCreate: await this.departments.canCreate(ctx, mayEdit),
+            canCreateCompany: await this.departments.canCreateCompany(ctx, mayEdit),
+        };
     }
 
     @Query()
