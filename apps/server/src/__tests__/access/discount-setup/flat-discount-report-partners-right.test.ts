@@ -8,7 +8,7 @@ const REPORT = `{ flatDiscountReport(options: { take: 100 }) { totalItems items 
 const baseUrl = (): string => inject('accessBaseUrl');
 const created: { roleId: string; adminId: string }[] = [];
 
-async function actor(code: string, permissions: string[]): Promise<string> {
+async function actor(code: string, permissions: string[], scoped = false): Promise<string> {
     const superadmin = await staffToken('superadmin');
     const role = await gqlOk<{ createRole: { id: string } }>(
         baseUrl(),
@@ -17,6 +17,15 @@ async function actor(code: string, permissions: string[]): Promise<string> {
         { i: { code, description: code, permissions } },
         superadmin,
     );
+    if (scoped) {
+        await gqlOk(
+            baseUrl(),
+            'admin-api',
+            `mutation($r: String!, $c: String!) { setRoleAccessScopeConfig(roleCode: $r, accessScopeConfig: $c) }`,
+            { r: code, c: JSON.stringify({ counterparty: 'all' }) },
+            superadmin,
+        );
+    }
     const email = `${code}@access.test`;
     const account = await gqlOk<{ createAdministrator: { id: string } }>(
         baseUrl(),
@@ -42,7 +51,7 @@ describe('the flat discounts report and the partners right', () => {
     let withoutNames: string;
 
     beforeAll(async () => {
-        withNames = await actor('probe-flat-names', ['ReadCatalog', 'ReadCounterparty']);
+        withNames = await actor('probe-flat-names', ['ReadCatalog', 'ReadCounterparty'], true);
         withoutNames = await actor('probe-flat-nonames', ['ReadCatalog']);
     });
 
@@ -65,7 +74,12 @@ describe('the flat discounts report and the partners right', () => {
             flatDiscountReport: { items: Record<string, unknown>[] };
         }>(withNames, REPORT);
         expect(result.errors).toEqual([]);
-        for (const item of result.data!.flatDiscountReport.items) {
+        const { items } = result.data!.flatDiscountReport;
+        expect(items.length).toBeGreaterThan(0);
+        expect(items.reduce((n, i) => n + Number(i.counterpartyCount), 0)).toBeGreaterThanOrEqual(
+            3,
+        );
+        for (const item of items) {
             expect(item).toMatchObject({ partnerId: null, partnerNumber: null, partnerName: null });
         }
     });

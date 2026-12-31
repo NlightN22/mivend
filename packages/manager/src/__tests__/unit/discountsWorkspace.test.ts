@@ -57,6 +57,8 @@ describe('the flat discounts chip', () => {
 
     it('is disabled with the missing right named when the client-names right is absent', () => {
         allowed.value = false;
+        const wrapper = shallowMount(DiscountsWorkspace, { global: { plugins: [i18n] } });
+        expect(wrapper.find('[data-testid="flat-reason"]').exists()).toBe(true);
         const flat = chips().find(c => c.key === 'flat');
         expect(flat).toMatchObject({
             disabled: true,

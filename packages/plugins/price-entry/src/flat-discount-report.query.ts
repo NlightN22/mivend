@@ -11,7 +11,8 @@ import type { DiscountSetup } from './discount-setup.entity';
 import type { VisibleCounterparties } from './discount-setup-list.query';
 
 // Without the partners right every counterparty falls under the one nameless group and no partner table is read.
-export const partnerKey = (partners: boolean): string => (partners ? 'COALESCE(p."id", 0)' : '0');
+export const partnerKey = (partners: boolean): string =>
+    partners ? 'COALESCE(p."id", 0)' : '0::int';
 
 // No condition (or a condition that always holds), no end date, a positive percent, running now.
 const UNCONDITIONAL = `(s."conditionName" = '' OR EXISTS (SELECT 1 FROM discount_condition_kind k

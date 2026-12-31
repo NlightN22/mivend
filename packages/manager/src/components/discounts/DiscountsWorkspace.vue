@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { MvFilterChips, type FilterChip } from '@mivend/ui-kit';
+import { MvFilterChips, MvNotice, type FilterChip } from '@mivend/ui-kit';
 import { usePermissionGate } from '../../composables/usePermissionGate';
 import { DISCOUNTS_SOURCES, useDiscountsSource } from '../../composables/useDiscountsSource';
 import DiscountsList from './DiscountsList.vue';
@@ -28,6 +28,7 @@ const sources = computed<FilterChip[]>(() =>
         reason: s.key === 'flat' ? flatGate.reason.value : undefined,
     })),
 );
+const flatBlocked = computed(() => !props.counterpartyId && !flatGate.allowed.value);
 const showFlat = computed(
     () => source.value === 'flat' && !props.counterpartyId && flatGate.allowed.value,
 );
@@ -48,6 +49,10 @@ function renew(row: DiscountRow): void {
             :active="showFlat || source !== 'flat' ? source : 'erp'"
             @select="source = $event as typeof source"
         />
+
+        <MvNotice v-if="flatBlocked" data-testid="flat-reason">{{
+            flatGate.reason.value
+        }}</MvNotice>
 
         <DiscountsList
             v-if="source === 'requests'"

@@ -80,7 +80,7 @@ export class FlatDiscountReportService {
             .addSelect('MAX(s."percent")', 'maxPercent')
             .groupBy(PARTNER_KEY)
             .orderBy('MAX(s."percent")', 'DESC')
-            .addOrderBy(withPartners ? 'MAX(p."name")' : '0', 'ASC', 'NULLS LAST')
+            .addOrderBy(withPartners ? 'MAX(p."name")' : PARTNER_KEY, 'ASC', 'NULLS LAST')
             .addOrderBy(PARTNER_KEY, 'ASC')
             .offset(clampSkip(options.skip ?? undefined))
             .limit(take)
