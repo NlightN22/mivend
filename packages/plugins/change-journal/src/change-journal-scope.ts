@@ -87,6 +87,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'derived detection findings, rewritten by every detection run and resolved on their own',
     TerritoryCounterpartyProduct:
         'derived uniqueness slices of members and the range, rebuilt on every change',
+    SalesPartnerCycleWindowMonth:
+        'derived spread of the journaled cycle window, rewritten on every window write',
     SalesPlanVersionRange:
         'frozen copy of the territory ranges, written with the version that is journaled',
     SalesPlanVersionRule:
@@ -369,6 +371,9 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'SalesSliceSet',
     'SalesSliceSetMember',
     'SalesSliceSetRule',
+    'SalesPlanCompanyAssignment',
+    'SalesPartnerCycleWindow',
+    'SalesPartnerCycleProfile',
     'PlanningModel',
     'PlanningModelDimension',
     'SalesChannel',
