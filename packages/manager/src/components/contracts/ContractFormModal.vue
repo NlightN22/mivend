@@ -11,12 +11,11 @@ import {
     MvSelect,
     MvSwitch,
 } from '@mivend/ui-kit';
-import { adminApi } from '../../api/client';
-import { ContractDefaultPriceTypeDocument } from '../../api/generated/graphql';
 import type { ContractSettings, ContractView } from '../../api/contracts';
 import { SETTLEMENT_MODES } from '../../api/contractRules';
 import { formOptions, useContractForm } from '../../composables/useContractForm';
 import type { ContractLookups } from '../../composables/useContractLookups';
+import { useContractChoices, useDefaultPriceType } from '../../composables/useContractChoices';
 import { useContractRelatedTerms } from '../../composables/useContractRelatedTerms';
 import { contractTermsLink } from '../../utils/partnerTermsLinks';
 import BrandPicker from './BrandPicker.vue';
@@ -45,37 +44,13 @@ const typeSuggestions = computed(() => [
     ...new Set([...options.contractTypes, ...nonCreditTypes.value]),
 ]);
 onMounted(loadNonCreditTypes);
-onMounted(async () => {
-    if (editing.value || fields.value.priceTypeId) return;
-    const result = await adminApi(ContractDefaultPriceTypeDocument, {
-        counterpartyId: props.counterpartyId,
-    }).catch(() => null);
-    if (result?.contractDefaultPriceType && !fields.value.priceTypeId)
-        fields.value.priceTypeId = result.contractDefaultPriceType;
-});
+useDefaultPriceType(props.counterpartyId, editing, fields);
 const related = useContractRelatedTerms(props.contract?.number ?? null, props.counterpartyId);
 
-// The dictionary first, then what the customer's other contracts and this form already carry, so a picker is never blank.
-function choices(
-    listed: { value: string; label: string }[],
-    field: 'organizationId' | 'priceTypeId',
-    name: (id: string) => string,
-): { value: string; label: string }[] {
-    const ids = [...props.siblings.map(c => c[field]), fields.value[field]].filter(Boolean);
-    const extra = [...new Set(ids)]
-        .filter(id => !listed.some(o => o.value === id))
-        .map(id => ({ value: id, label: name(id) }));
-    return [...listed, ...extra];
-}
-const organizationChoices = computed(() =>
-    choices(
-        props.lookups.organizationOptions.value,
-        'organizationId',
-        props.lookups.organizationName,
-    ),
-);
-const priceTypeChoices = computed(() =>
-    choices(props.lookups.priceTypeOptions.value, 'priceTypeId', props.lookups.priceTypeName),
+const { organizationChoices, priceTypeChoices } = useContractChoices(
+    props.siblings,
+    props.lookups,
+    fields,
 );
 const modes = SETTLEMENT_MODES.map(m => ({
     value: m,
