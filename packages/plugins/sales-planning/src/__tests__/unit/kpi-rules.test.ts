@@ -14,6 +14,7 @@ import {
     monthsOf,
     overlaps,
     planFactFilters,
+    salesSliceNeedsLines,
     type FactSegment,
 } from '../../kpi-rules';
 import type { FrozenKpi, FrozenSet, SliceDimension } from '../../types';
@@ -187,6 +188,50 @@ describe('planFactFilters', () => {
                 segment({ s: ['w'] }),
             ),
         ).toEqual({ ok: false, reason: 'unsupported filter' });
+    });
+
+    it('reads brand, product group and organization slices of a sales KPI over lines, with the customer group', () => {
+        const sets = {
+            b: frozen('brand', []),
+            o: frozen('organization', []),
+            p: frozen('productGroup', []),
+            c: frozen('customerGroup', []),
+        };
+        const members = { b: ['m1'], o: ['o1', 'o2'], p: ['3'], c: ['7'] };
+        expect(salesSliceNeedsLines(kpi(['b', 'o']), sets)).toBe(true);
+        expect(salesSliceNeedsLines(kpi(['p']), sets)).toBe(true);
+        expect(salesSliceNeedsLines(kpi(['b', 'c']), sets)).toBe(false);
+        expect(
+            planFactFilters(kpi(['b', 'o', 'p', 'c']), sets, 'sales', segment(members), true),
+        ).toEqual({
+            ok: true,
+            plan: {
+                manufacturerIds: ['m1'],
+                organizationIds: ['o1', 'o2'],
+                groupFilters: [
+                    { kind: 'PRODUCT_CATEGORY', ids: ['3'] },
+                    { kind: 'CUSTOMER_GROUP', ids: ['7'] },
+                ],
+                lineMode: true,
+                productRules: null,
+            },
+        });
+    });
+
+    it('gives no sales figure for an empty or unknown slice set over lines, and keeps the plain sales call narrow', () => {
+        const sets = { o: frozen('organization', []), x: frozen('priceType', []) };
+        expect(planFactFilters(kpi(['o']), sets, 'sales', segment({ o: [] }), true)).toEqual({
+            ok: false,
+            reason: 'empty slice set',
+        });
+        expect(planFactFilters(kpi(['x']), sets, 'sales', segment({ x: ['w'] }), true)).toEqual({
+            ok: false,
+            reason: 'unsupported filter',
+        });
+        expect(planFactFilters(kpi(['o']), sets, 'sales', segment({ o: ['o1'] }))).toEqual({
+            ok: false,
+            reason: 'unsupported filter',
+        });
     });
 
     it('has no figure for an empty set, a set the snapshot lost or a KPI without a source, never zero', () => {

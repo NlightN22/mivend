@@ -20,7 +20,13 @@ import {
 } from '@mivend/plugin-analytics';
 import { factOutcomes, noFact, type FactOutcome, type Outcomes } from './kpi-fact-outcome';
 import { salesWindows, segmentSelection } from './kpi-product-selection';
-import { MAX_FACT_CALLS, factSegments, planFactFilters, productRulesOf } from './kpi-rules';
+import {
+    MAX_FACT_CALLS,
+    factSegments,
+    planFactFilters,
+    productRulesOf,
+    salesSliceNeedsLines,
+} from './kpi-rules';
 import { windowReads } from './membership-days';
 import { levelOf } from './line-scope';
 import { PartnerLinksService } from './partner-links.service';
@@ -187,9 +193,13 @@ export class SalesPlanFactService {
         const customerIds = [...member.keys()];
         const rules = productRulesOf(kpi, sets);
         // Product ranges and rules are read over lines; a product plan always is, an empty range counting nothing.
-        const overLines =
-            gross || rules !== null || ranges?.mode === 'product' || !!ranges?.rows.length;
         const sales = version.basis === 'sales';
+        const overLines =
+            gross ||
+            rules !== null ||
+            ranges?.mode === 'product' ||
+            !!ranges?.rows.length ||
+            (sales && salesSliceNeedsLines(kpi, sets));
         const segments = factSegments(kpi, sets, plan.periodStart, plan.periodEnd).flatMap(
             segment => (overLines && sales ? salesWindows(segment) : [segment]),
         );

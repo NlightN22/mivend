@@ -230,6 +230,17 @@ export function productRulesOf(
     return set ? (set.rules ?? []) : null;
 }
 
+// On the sales basis a product group or an organization slice is read over lines by the slices call; the plain sales call has neither.
+export function salesSliceNeedsLines(
+    kpi: FrozenKpi,
+    sets: Readonly<Record<string, FrozenSet>>,
+): boolean {
+    return kpi.filters.some(({ setCode }) => {
+        const dimension = sets[setCode]?.dimension;
+        return dimension === 'productGroup' || dimension === 'organization';
+    });
+}
+
 // A dimension or a basis the analytics service cannot filter by gives no figure at all, never zero.
 export function planFactFilters(
     kpi: FrozenKpi,
