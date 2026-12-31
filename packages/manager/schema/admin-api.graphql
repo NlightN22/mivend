@@ -17560,6 +17560,7 @@ type SalesPlanManagerPerformance {
   Null, never zero, when analytics does not answer or the caller may not read it.
   """
   fact: Money
+  lineId: ID!
   metric: String!
   name: String!
   periodEnd: String!

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvNotice, MvPanel, MvStatusBadge } from '@mivend/ui-kit';
 import type { ManagerPerformanceRow } from '../../api/managerPerformance';
 import { useCurrency } from '../../composables/useCurrency';
+import { factReasonKey } from '../../utils/salesPlanFactReason';
 import { formatKilograms, formatPercent } from '../../i18n/format';
 import { planAttainment, periodEnded } from '../../utils/salesPlanAttainment';
 import { WEIGHT_UNIT } from '../../utils/salesPlanWeight';
@@ -36,11 +37,7 @@ const attained = (row: ManagerPerformanceRow) =>
             {{ t(`managerCard.${kind}.empty`) }}
         </p>
         <ul v-else class="manager-panel__list">
-            <li
-                v-for="row in shown"
-                :key="`${row.planNumber}-${row.metric}`"
-                class="plan-fact__row"
-            >
+            <li v-for="row in shown" :key="row.lineId" class="plan-fact__row">
                 <span class="plan-fact__name">
                     {{ row.name }}
                     <small v-if="row.brands.length">{{ row.brands.join(', ') }}</small>
@@ -63,7 +60,9 @@ const attained = (row: ManagerPerformanceRow) =>
                     >
                 </span>
                 <span v-else class="manager-panel__label">{{
-                    t('managerCard.planFact.unavailable')
+                    row.unavailableReason
+                        ? t(factReasonKey(row.unavailableReason))
+                        : t('managerCard.planFact.unavailable')
                 }}</span>
             </li>
         </ul>

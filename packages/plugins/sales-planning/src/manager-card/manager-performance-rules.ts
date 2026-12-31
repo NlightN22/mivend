@@ -1,6 +1,7 @@
 import type { FrozenKpi, FrozenSet } from '../types';
 
 export interface ManagerPerformanceRow {
+    lineId: string;
     planNumber: string;
     metric: string;
     name: string;

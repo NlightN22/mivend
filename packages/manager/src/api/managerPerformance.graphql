@@ -1,5 +1,6 @@
 query SalesPlanManagerPerformance($administratorId: ID!, $month: String!) {
     salesPlanManagerPerformance(administratorId: $administratorId, month: $month) {
+        lineId
         planNumber
         metric
         name

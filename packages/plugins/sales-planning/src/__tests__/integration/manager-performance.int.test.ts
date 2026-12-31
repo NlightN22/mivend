@@ -87,6 +87,23 @@ describe('the manager card: plan against fact', () => {
         expect(await service().read(reader, administratorId, '2026-12')).toEqual([]);
     });
 
+    it('does not ask for the fact when the caller has no analytics right', async () => {
+        const administratorId = await withAdministrator('mgr-1');
+        await approveDepartment(await departmentPlan('dept-1', 600));
+        f.scope = director();
+        let asked: boolean | null = null;
+        const spy = {
+            fact: async (_c: unknown, _v: number, _p: null, may: boolean, ids: number[]) => {
+                asked = may;
+                return factRows(600, null).fact(_c, _v, _p, may, ids);
+            },
+        };
+        const noAnalytics = { ...ctx, userHasPermissions: () => false } as unknown as typeof ctx;
+        const [row] = await service(spy as never).read(noAnalytics, administratorId, '2026-12');
+        expect(asked).toBe(false);
+        expect(row.fact).toBeNull();
+    });
+
     it('refuses a malformed month', async () => {
         await expect(service().read(reader, '1', '2026-13')).rejects.toThrow(/Invalid month/);
     });

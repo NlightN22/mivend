@@ -25,6 +25,7 @@ const row = (over: Partial<ManagerPerformanceRow>): ManagerPerformanceRow => ({
     name: 'Turnover',
     unit: 'money',
     brands: [],
+    lineId: '1',
     periodStart: '2020-12-01',
     periodEnd: '2020-12-31',
     plan: 100_000,
