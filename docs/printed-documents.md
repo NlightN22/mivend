@@ -19,6 +19,9 @@ Payload `mv1:<uuid>:<number>:<hash8>`: `hash8` is the first eight characters of 
 personal data. The code (17 mm) is the footer of the browser print: it repeats on every page inside a 24 mm bottom
 margin reserved for it, so it never covers the body. Only `DocumentTemplatePdfService.renderIssued` adds it.
 
+The QR number is always the number of the record row. The special-terms form prints `<terms number>-<form number>` as
+its document number; the QR carries only the form number (the row's), which a scan looks up.
+
 ## Decisions
 
 - No template history: a reprint after a template change is a new document with its own uuid and number; the old one
