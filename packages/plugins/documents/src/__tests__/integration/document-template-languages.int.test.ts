@@ -49,7 +49,8 @@ const upload = (html: string, language?: TemplateLanguage): Promise<DocumentTemp
 const approved = async (html: string, language?: TemplateLanguage): Promise<DocumentTemplate> =>
     templates.approve(ctx, KIND, (await upload(html, language)).bodySha256, language);
 const print = async (language: TemplateLanguage): Promise<string> => {
-    await pdf.renderPdf(ctx, KIND, { documentNumber: '77' }, language);
+    const effective = await pdf.printLanguage(ctx, KIND, language);
+    await pdf.renderPdf(ctx, KIND, { documentNumber: '77' }, effective);
     return rendered[rendered.length - 1];
 };
 const code = (work: Promise<unknown>): Promise<string> =>
@@ -155,6 +156,15 @@ describe('printing in a language', () => {
         await upload(body('English draft'), 'en');
         expect(await print('en')).toContain('Russian 77');
         expect(rendered.join('')).not.toContain('English draft');
+    });
+
+    it('renders exactly the language it is given and refuses an unapproved body without falling back', async () => {
+        await approved(body('Russian'));
+        await upload(body('English draft'), 'en');
+        expect(await code(pdf.renderPdf(ctx, KIND, { documentNumber: '77' }, 'en'))).toBe(
+            'TEMPLATE_NOT_APPROVED',
+        );
+        expect(rendered).toEqual([]);
     });
 
     it('is refused when neither language has an approved body', async () => {

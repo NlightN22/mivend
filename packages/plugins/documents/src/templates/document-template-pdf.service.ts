@@ -23,7 +23,7 @@ export class DocumentTemplatePdfService implements RebateDocumentRenderer {
         return this.templates.printLanguage(ctx, kind, requested);
     }
 
-    // Refuses a missing or unapproved template and any placeholder without a value, before the browser starts.
+    // Prints exactly this language (see printLanguage); refuses a missing or unapproved body and any value gap before the browser starts.
     async renderPdf(
         ctx: RequestContext,
         kind: string,

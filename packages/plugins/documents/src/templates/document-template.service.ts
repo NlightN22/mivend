@@ -89,13 +89,12 @@ export class DocumentTemplateService {
         return FALLBACK_TEMPLATE_LANGUAGE;
     }
 
-    // The one door for printing: only an approved body is returned.
+    // The one door for printing: exactly this language's body, and only when approved; the ru fallback is printLanguage's job.
     async approvedBody(
         ctx: RequestContext,
         kind: string,
-        requested: TemplateLanguage = FALLBACK_TEMPLATE_LANGUAGE,
+        language: TemplateLanguage = FALLBACK_TEMPLATE_LANGUAGE,
     ): Promise<string> {
-        const language = await this.printLanguage(ctx, kind, requested);
         const { row, html } = await this.body(ctx, kind, language);
         if (!row.approved) throw new TemplateError('notApproved', [kind]);
         return html;
