@@ -76,12 +76,32 @@ export const adminApiSchema = gql`
         customerVisible: Boolean!
     }
 
+    "A reversal the ERP stated about the order: cancelled it, or later moved it back to an active status."
+    type OrderErpTraceEntry {
+        uuid: String!
+        kind: String!
+        occurredAt: DateTime!
+        "Facts of the ERP state that cancelled the order; null on a restore entry."
+        statusCode: String
+        posted: Boolean
+        cancelledLines: Int
+        totalLines: Int
+        dismissedAt: DateTime
+        dismissedByName: String
+    }
+
     extend type Order {
         statusHistory: [OrderStatusHistoryEntry!]!
+        "Cancelled and restored by the ERP, oldest first. The order itself stays as mivend cancelled it."
+        erpTrace: [OrderErpTraceEntry!]!
+        "True while the ERP restored an order it had cancelled and nobody dismissed the note."
+        erpRestoredNoteActive: Boolean!
     }
 
     extend type Mutation {
         "Staff pick one of the order client's trading points on a draft order; null means self-pickup."
         setDraftOrderTradingPoint(orderId: ID!, tradingPointId: ID): Boolean!
+        "Closes the note that the ERP restored a cancelled order; false when no note was open. Needs ConfirmOrder."
+        dismissErpRestoredNote(orderId: ID!): Boolean!
     }
 `;

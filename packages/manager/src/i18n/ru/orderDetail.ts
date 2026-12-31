@@ -241,6 +241,24 @@ const orderDetail: typeof en = {
             other: 'Изменение количества',
         },
     },
+    erpTrace: {
+        title: 'След ERP',
+        cancelled: 'Отменён в ERP',
+        restored: 'Восстановлен в ERP',
+        cancelledFacts:
+            'Статус ERP {status}; проведён: {posted}; отменённых строк: {cancelled} из {total}. Причину ERP не назвала.',
+        restoredFacts: 'ERP вернула заказ в активный статус {status}.',
+        noteTitle: 'ERP восстановила этот отменённый заказ.',
+        noteText:
+            'Здесь он остаётся отменённым, товар заново не резервировался. Проверьте заказ в ERP и решите, что делать.',
+        dismiss: 'Снять заметку',
+        dismissNeedsRight: 'Снять заметку может сотрудник с правом подтверждать заказы.',
+        dismissFailed: 'Не удалось снять заметку.',
+        dismissedBy: 'Заметку снял {name}, {date}',
+        yes: 'да',
+        no: 'нет',
+        unknown: 'неизвестно',
+    },
     history: {
         title: 'История',
     },

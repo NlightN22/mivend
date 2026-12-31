@@ -1,4 +1,4 @@
-import { testOrderStatusDictionary } from '@mivend/plugin-erp-order';
+import { OrderErpTraceService, testOrderStatusDictionary } from '@mivend/plugin-erp-order';
 import { randomUUID } from 'crypto';
 import type { RequestContext } from '@vendure/core';
 
@@ -120,6 +120,7 @@ export function buildCancellationFixture(h: ReserveOrderHarness): CancellationFi
             fixture.results,
             { record: async () => undefined } as never,
             statuses,
+            new OrderErpTraceService(h.connection),
         ),
         statuses,
         { record: async () => undefined } as never,

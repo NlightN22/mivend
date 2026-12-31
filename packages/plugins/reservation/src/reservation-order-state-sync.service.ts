@@ -62,6 +62,7 @@ export class ReservationOrderStateSyncService {
             order,
             input.derivedStatus,
             input.derivedStatusAt ?? null,
+            input.cancelFacts ?? null,
         );
         await this.erpReserve.record(
             ctx,

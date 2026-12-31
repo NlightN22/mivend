@@ -75,6 +75,18 @@ query OrderDetail($code: String!) {
                     documentNumber
                 }
             }
+            erpRestoredNoteActive
+            erpTrace {
+                uuid
+                kind
+                occurredAt
+                statusCode
+                posted
+                cancelledLines
+                totalLines
+                dismissedAt
+                dismissedByName
+            }
             statusHistory {
                 uuid
                 status

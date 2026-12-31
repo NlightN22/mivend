@@ -39,6 +39,13 @@ export interface OrderChangedInput {
     reserveUntil?: Date | null;
 }
 
+// What an order-state message stated about a cancel: the posting flag and how many lines the ERP cancelled.
+export interface OrderStateCancelFacts {
+    posted: boolean | null;
+    cancelledLines: number;
+    totalLines: number;
+}
+
 // erp.order-state.events.v1 `changed`: values derived from the order's linked documents and register sets.
 export interface OrderStateInput {
     orderEntityId: string;
@@ -49,6 +56,7 @@ export interface OrderStateInput {
     derivedStatus: string | null;
     // ERP time of the status change; null falls back to now.
     derivedStatusAt?: Date | null;
+    cancelFacts?: OrderStateCancelFacts;
     // Minor units; null or absent never overwrites.
     paidAmountMinor?: number | null;
     // Accounting flags and shipped-in-settlements as received; an absent one never clears a stored value.

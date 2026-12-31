@@ -8194,6 +8194,11 @@ type Mutation {
   deleteZones(ids: [ID!]!): [DeletionResponse!]!
 
   """
+  Closes the note that the ERP restored a cancelled order; false when no note was open. Needs ConfirmOrder.
+  """
+  dismissErpRestoredNote(orderId: ID!): Boolean!
+
+  """
   Resolves a failed inbox row that can never be replayed (e.g. undecodable, no entity id) with a required reason; the row leaves the failures list permanently. Needs RecoverIntegrationEvents.
   """
   dismissFailedIntegrationInbox(id: ID!, reason: String!): Boolean!
@@ -9278,6 +9283,16 @@ type Order implements Node {
   customFields: OrderCustomFields
   customer: Customer
   discounts: [Discount!]!
+
+  """
+  True while the ERP restored an order it had cancelled and nobody dismissed the note.
+  """
+  erpRestoredNoteActive: Boolean!
+
+  """
+  Cancelled and restored by the ERP, oldest first. The order itself stays as mivend cancelled it.
+  """
+  erpTrace: [OrderErpTraceEntry!]!
   fulfillments: [Fulfillment!]
   history(options: HistoryEntryListOptions): HistoryEntryList!
   id: ID!
@@ -9674,6 +9689,25 @@ enum OrderDeliveryMethod {
   PICKUP
 }
 
+"""
+A reversal the ERP stated about the order: cancelled it, or later moved it back to an active status.
+"""
+type OrderErpTraceEntry {
+  cancelledLines: Int
+  dismissedAt: DateTime
+  dismissedByName: String
+  kind: String!
+  occurredAt: DateTime!
+  posted: Boolean
+
+  """
+  Facts of the ERP state that cancelled the order; null on a restore entry.
+  """
+  statusCode: String
+  totalLines: Int
+  uuid: String!
+}
+
 input OrderFilterParameter {
   _and: [OrderFilterParameter!]
   _or: [OrderFilterParameter!]
@@ -9727,6 +9761,11 @@ input OrderFilterParameter {
   erpRejectionReasonCode: StringOperators
   erpRejectionReasonText: StringOperators
   erpReserveUntil: DateOperators
+
+  """
+  True while the ERP restored an order it had cancelled and nobody dismissed the note.
+  """
+  erpRestoredNoteActive: BooleanOperators
   erpShippedInSettlements: StringOperators
   erpStateVersion: StringOperators
   erpStatus: StringOperators

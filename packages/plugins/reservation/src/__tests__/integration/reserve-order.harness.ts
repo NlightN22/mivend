@@ -157,6 +157,19 @@ export class TestReservation {
     @Column({ type: 'timestamp', nullable: true }) erpHandedOverAt!: Date | null;
 }
 
+@Entity('order_erp_trace_entry')
+@Index(['orderId', 'id'])
+export class TestErpTraceEntry {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'uuid' }) uuid!: string;
+    @Column({ type: 'varchar' }) orderId!: string;
+    @Column({ type: 'varchar' }) kind!: string;
+    @Column({ type: 'jsonb', nullable: true }) facts!: object | null;
+    @Column({ type: 'timestamp' }) occurredAt!: Date;
+    @Column({ type: 'timestamp', nullable: true }) dismissedAt!: Date | null;
+    @Column({ type: 'int', nullable: true }) dismissedByAdministratorId!: number | null;
+}
+
 const entityMap = {
     Order: TestOrder,
     OrderLine: TestOrderLine,
@@ -164,6 +177,7 @@ const entityMap = {
     StockLevel: TestStockLevel,
     StockLocation: TestStockLocation,
     Payment: TestPayment,
+    OrderErpTraceEntry: TestErpTraceEntry,
 } as const;
 
 export const mockCtx = { activeUserId: 'user-1' } as unknown as RequestContext;
@@ -212,6 +226,7 @@ export function useReserveOrderHarness(
                 TestStockLevel,
                 TestReservation,
                 TestPayment,
+                TestErpTraceEntry,
                 ...extras.entities,
             ],
             synchronize: true,

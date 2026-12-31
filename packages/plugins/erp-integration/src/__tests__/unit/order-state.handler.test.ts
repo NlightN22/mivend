@@ -85,6 +85,7 @@ describe('OrderStateStreamHandler', () => {
             linesDiscarded: false,
             derivedStatus: 'PICKING',
             derivedStatusAt: new Date('2026-11-02T10:00:00Z'),
+            cancelFacts: { posted: null, cancelledLines: 0, totalLines: 1 },
             paidAmountMinor: 1250,
             erpFacts: {
                 erpLinkedDocuments:

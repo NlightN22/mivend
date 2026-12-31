@@ -643,7 +643,7 @@ Return structured errors, not a generic "confirmation failed" message: error cod
 `ERP_SYNC_FAILED`, `CONCURRENT_RESERVATION_CONFLICT`) plus line/SKU/required-qty/available-
 qty/location context, so the manager-portal UI can show exactly what's wrong per line.
 
-## ERP cancel trace (#526, design, not built)
+## ERP cancel trace (#526, phase A built)
 
 Prod case 2026-12-22: the order showed Cancelled, then Shipping, with no reason. The root cause was on the Integration
 Service side (an unposted draft read as cancelled); this section is only the trace the portal should keep.
@@ -653,20 +653,18 @@ as `erpRejectionReasonCode/Text` and shown on the order card); `OrderState` carr
 `isPosted`, `isDeleted`, per-line `cancelledQuantity`), never a reason. So a cancel that arrives as a state is a fact,
 not a stated reason, and the portal must not invent a reason text.
 
-Design:
-1. When a state derives `cancelled`, store the facts that produced it on the order (`erpCancelFacts`: posted, deleted,
-   cancelled lines, the ERP time) and write one history entry "Cancelled by the ERP" with them; no free text.
-2. When a later state derives an active status for an order that the ERP had cancelled, write one history entry
-   "Restored by the ERP" and set a note flag on the order card until a person dismisses it; the state follows the
-   ERP status again (today a cancelled order ignores later statuses, check `OrderErpStatusService.apply`).
-   Cancelled is terminal today, so this is a state-machine change: decide what the local cancel already released
-   (reservations, stock, discount grants and limits, the ERP cancel event already published) before building it.
-   Dismissing the note needs a named right and an audit entry; without the right the control is disabled with a note.
-3. The order card shows both entries and the facts in ru and en (i18n keys on both portals); the refusal reason from a result event stays as it is.
-4. Tests on real Postgres: cancel by state stores the facts and one entry; the same state twice stays one entry;
-   restore writes one entry; a cancel result with a reason keeps its reason; concurrent state and cancel request.
+Built (phase A, table `order_erp_trace_entry`, plugin `erp-order`): when a state derives `cancelled`, one entry
+`cancelled` stores the facts (status code, posted flag, cancelled and total lines, the ERP time), no free text; the same
+state again adds nothing. When a later state derives an active status for an order the ERP itself cancelled (the latest
+entry is `cancelled`), one entry `restored` is written and the card shows a note until a person with the right
+`ConfirmOrder` dismisses it (`dismissErpRestoredNote`; who and when are kept on the entry; without the right the control
+is disabled with a note). A person's own cancel followed by lagging ERP statuses writes no entry. The order stays
+Cancelled and nothing is reserved again (phase B, reviving the order, is an owner decision, recommended: stay cancelled
+with the note). The ERP "deleted" payload is skipped before this point, so no deleted fact is stored. The storefront
+shows nothing new; the manager order card shows the entries and facts in ru and en. A cancel result with a refusal
+reason keeps it as before (`erpRejectionReasonCode/Text`).
 
-Open before building: whether the Integration Service will add a reason to `OrderState` (then item 1 stores it as a
+Open: whether the Integration Service will add a reason to `OrderState` (then the cancelled entry stores it as a
 code); the contract owner decides, mivend adapts in the same window.
 
 ## Deferred (not stage 1)

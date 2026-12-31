@@ -28,6 +28,9 @@ export type {
     ExternalOrderResult,
 } from './src/external-order.types';
 export { OrderStatusHistoryService } from './src/order-status-history.service';
+export { OrderErpTraceService } from './src/order-erp-trace.service';
+export type { ErpCancelFacts } from './src/entities/order-erp-trace-entry.entity';
+export { OrderErpTraceEntry } from './src/entities/order-erp-trace-entry.entity';
 export { OrderStatusReferenceService } from './src/order-status-reference.service';
 export type {
     OrderStatusReferenceInput,

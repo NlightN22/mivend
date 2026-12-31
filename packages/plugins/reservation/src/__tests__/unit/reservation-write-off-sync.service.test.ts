@@ -1521,6 +1521,7 @@ describe('ReservationWriteOffSyncService.handleOrderChanged', () => {
                 expect.objectContaining({ id: 'order-1' }),
                 'PICKING',
                 null,
+                null,
             );
         });
     });

@@ -1,0 +1,3 @@
+mutation DismissErpRestoredNote($orderId: ID!) {
+    dismissErpRestoredNote(orderId: $orderId)
+}

@@ -9,6 +9,10 @@ describe('OrderErpStatusService.apply', () => {
     const orderRepo = { findOne: vi.fn(), update: vi.fn(async () => undefined) };
     const cancelResult = { apply: vi.fn(async () => 'cancelled') };
     const statusHistory = { record: vi.fn(async () => undefined) };
+    const erpTrace = {
+        recordCancelled: vi.fn(async () => true),
+        recordRestored: vi.fn(async () => true),
+    };
     let service: OrderErpStatusService;
 
     const order = (customFields: Record<string, unknown>): never =>
@@ -27,6 +31,7 @@ describe('OrderErpStatusService.apply', () => {
             cancelResult as never,
             statusHistory as never,
             { dictionary: async () => testOrderStatusDictionary() } as never,
+            erpTrace as never,
         );
     });
 
@@ -84,5 +89,53 @@ describe('OrderErpStatusService.apply', () => {
     it('skips a cancelled status for an order without a uuid', async () => {
         await service.apply(ctx, order({}), 'CANCELLED');
         expect(cancelResult.apply).not.toHaveBeenCalled();
+    });
+
+    it('records the facts of an ERP cancel next to the cancel-result path', async () => {
+        const at = new Date('2027-01-05T07:44:00Z');
+        await service.apply(ctx, order({ uuid: 'u-1' }), 'CANCELLED', at, {
+            posted: false,
+            cancelledLines: 1,
+            totalLines: 2,
+        });
+        expect(erpTrace.recordCancelled).toHaveBeenCalledWith(
+            ctx,
+            'order-1',
+            { statusCode: 'CANCELLED', posted: false, cancelledLines: 1, totalLines: 2 },
+            at,
+        );
+    });
+
+    it('traces an active status of a cancelled order as restored and leaves the order alone', async () => {
+        orderRepo.findOne.mockResolvedValue({
+            id: 'order-1',
+            state: 'Cancelled',
+            customFields: {},
+        });
+        await service.apply(ctx, order({}), 'SHIPPING');
+        expect(erpTrace.recordRestored).toHaveBeenCalledWith(ctx, 'order-1', 'SHIPPING', null);
+        expect(statusWrites()).toHaveLength(0);
+        expect(statusHistory.record).not.toHaveBeenCalled();
+    });
+
+    it('does not trace a rejected status of a cancelled order as restored', async () => {
+        orderRepo.findOne.mockResolvedValue({
+            id: 'order-1',
+            state: 'Cancelled',
+            customFields: {},
+        });
+        await service.apply(ctx, order({}), 'REJECTED');
+        expect(erpTrace.recordRestored).not.toHaveBeenCalled();
+    });
+
+    it('traces nothing for an order that is not cancelled', async () => {
+        orderRepo.findOne.mockResolvedValue({
+            id: 'order-1',
+            state: 'ArrangingPayment',
+            customFields: { erpStatus: 'SENT_TO_ERP' },
+        });
+        await service.apply(ctx, order({}), 'PICKING');
+        expect(erpTrace.recordRestored).not.toHaveBeenCalled();
+        expect(erpTrace.recordCancelled).not.toHaveBeenCalled();
     });
 });

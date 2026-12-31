@@ -31,6 +31,7 @@ import OrderReservationTerm from '../../components/order-detail/OrderReservation
 import OrderApprovalCauses from '../../components/order-detail/OrderApprovalCauses.vue';
 import OrderRightsNote from '../../components/order-detail/OrderRightsNote.vue';
 import OrderPriceNotes from '../../components/order-detail/OrderPriceNotes.vue';
+import OrderErpTrace from '../../components/order-detail/OrderErpTrace.vue';
 import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
 import OrderPrepaymentRequest from '../../components/order-detail/OrderPrepaymentRequest.vue';
 import OrderCustomerSummary from '../../components/order-detail/OrderCustomerSummary.vue';
@@ -295,6 +296,12 @@ watch([orderId, reservations], () => {
         <OrderChangesPanel :order="order" />
 
         <div class="order-detail__below">
+            <OrderErpTrace
+                :order-id="order.id"
+                :entries="order.erpTrace"
+                :note-active="order.erpRestoredNoteActive"
+                @changed="data.reload"
+            />
             <OrderHistory :history="order.statusHistory" />
         </div>
     </div>

@@ -44,6 +44,9 @@ import { placementDenormalizeProcess } from './placement-denormalize.process';
 import { ERP_DOCUMENT_ENTITIES } from './erp-documents/erp-document-entities';
 import { ErpDocumentWriter } from './erp-documents/erp-document-writer.service';
 import { AdminOrderStatusHistoryResolver } from './admin-order-status-history.resolver';
+import { AdminOrderErpTraceResolver } from './admin-order-erp-trace.resolver';
+import { OrderErpTraceEntry } from './entities/order-erp-trace-entry.entity';
+import { OrderErpTraceService } from './order-erp-trace.service';
 import { OrderStatusHistoryEntry } from './entities/order-status-history-entry.entity';
 import { OrderStatusHistoryResolver } from './order-status-history.resolver';
 import { OrderStatusHistoryService } from './order-status-history.service';
@@ -107,6 +110,7 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
         ExternalOrderRetentionService,
         ErpOrderService,
         OrderStatusHistoryService,
+        OrderErpTraceService,
         OrderLineChangesService,
         SalesDocumentSourcesService,
         ClientProductPurchasesService,
@@ -134,12 +138,18 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
         ErpOrderService,
         ClientProductPurchasesService,
         OrderStatusHistoryService,
+        OrderErpTraceService,
         OrderStatusReferenceService,
         OrderVisibilityService,
         ExternalOrderService,
         OrderEventVersionService,
     ],
-    entities: [OrderStatusHistoryEntry, OrderStatusReference, ...ERP_DOCUMENT_ENTITIES],
+    entities: [
+        OrderStatusHistoryEntry,
+        OrderErpTraceEntry,
+        OrderStatusReference,
+        ...ERP_DOCUMENT_ENTITIES,
+    ],
     shopApiExtensions: {
         schema: concatAST([shopApiExtensions, shopLineChangesSchema]),
         resolvers: [
@@ -162,6 +172,7 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
             AdminOrderVisibilityResolver,
             ErpDocumentListResolver,
             AdminOrderStatusHistoryResolver,
+            AdminOrderErpTraceResolver,
             AdminOrderLineChangesResolver,
             AdminOrderCounterpartyResolver,
             OrderStatusReferenceResolver,

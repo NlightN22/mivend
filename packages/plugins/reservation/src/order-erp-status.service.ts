@@ -1,9 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Order, RequestContext, TransactionalConnection } from '@vendure/core';
-import { OrderStatusHistoryService, OrderStatusReferenceService } from '@mivend/plugin-erp-order';
+import {
+    OrderErpTraceService,
+    OrderStatusHistoryService,
+    OrderStatusReferenceService,
+} from '@mivend/plugin-erp-order';
 import { withAggregateLock } from 'shared';
 
 import { OrderCancelResultService } from './order-cancel-result.service';
+import type { OrderStateCancelFacts } from './reservation-write-off-sync.types';
 import { loggerCtx } from './types';
 
 // Fresh read under the order lock; write only changed keys so concurrent updates aren't clobbered.
@@ -15,6 +20,7 @@ export class OrderErpStatusService {
         private orderCancelResult: OrderCancelResultService,
         private statusHistory: OrderStatusHistoryService,
         private statusReference: OrderStatusReferenceService,
+        private erpTrace: OrderErpTraceService,
     ) {}
 
     async apply(
@@ -22,17 +28,37 @@ export class OrderErpStatusService {
         order: Order,
         derived: string | null,
         occurredAt: Date | null = null,
+        cancelFacts: OrderStateCancelFacts | null = null,
     ): Promise<void> {
         if (derived === null) return;
         if ((await this.statusReference.dictionary(ctx)).has(derived, 'cancelled')) {
             await this.cancel(ctx, order);
+            await this.erpTrace.recordCancelled(
+                ctx,
+                order.id,
+                {
+                    statusCode: derived,
+                    posted: null,
+                    cancelledLines: 0,
+                    totalLines: 0,
+                    ...cancelFacts,
+                },
+                occurredAt,
+            );
             return;
         }
         await withAggregateLock(this.connection, ctx, `reserve-order:${order.id}`, async txCtx => {
             const repo = this.connection.getRepository(txCtx, Order);
             const fresh = await repo.findOne({ where: { id: order.id } });
-            if (!fresh || fresh.state === 'Cancelled') return;
+            if (!fresh) return;
             const dictionary = await this.statusReference.dictionary(txCtx);
+            if (fresh.state === 'Cancelled') {
+                // A cancelled order never follows the ERP status again; only an ERP-made cancel is traced as restored.
+                if (!dictionary.has(derived, 'rejected')) {
+                    await this.erpTrace.recordRestored(txCtx, order.id, derived, occurredAt);
+                }
+                return;
+            }
             if (!dictionary.canAdvance(fresh.customFields.erpStatus, derived)) return;
             await repo.update(order.id, {
                 customFields: { erpStatus: derived, erpStatusAt: new Date() },

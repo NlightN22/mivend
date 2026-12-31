@@ -242,6 +242,24 @@ export default {
             other: 'Quantity changed',
         },
     },
+    erpTrace: {
+        title: 'ERP trace',
+        cancelled: 'Cancelled by the ERP',
+        restored: 'Restored by the ERP',
+        cancelledFacts:
+            'ERP status {status}; posted: {posted}; cancelled lines: {cancelled} of {total}. The ERP stated no reason.',
+        restoredFacts: 'The ERP moved the order back to the active status {status}.',
+        noteTitle: 'The ERP restored this cancelled order.',
+        noteText:
+            'It stays cancelled here and nothing was reserved again. Check the order in the ERP and decide what to do.',
+        dismiss: 'Dismiss the note',
+        dismissNeedsRight: 'Dismissing needs the right to confirm orders.',
+        dismissFailed: 'Could not dismiss the note.',
+        dismissedBy: 'Note dismissed by {name}, {date}',
+        yes: 'yes',
+        no: 'no',
+        unknown: 'unknown',
+    },
     history: {
         title: 'History',
     },

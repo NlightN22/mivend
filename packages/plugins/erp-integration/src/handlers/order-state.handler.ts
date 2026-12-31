@@ -181,6 +181,13 @@ export class OrderStateStreamHandler implements BatchInboundStreamHandler {
                 resolved.withoutProductId > 0 || computed.length < resolved.lines.length,
             derivedStatus,
             derivedStatusAt,
+            cancelFacts: {
+                posted: typeof payload.isPosted === 'boolean' ? payload.isPosted : null,
+                cancelledLines: resolved.lines.filter(
+                    line => Number(line.raw.cancelledQuantity ?? 0) > 0,
+                ).length,
+                totalLines: resolved.lines.length,
+            },
             paidAmountMinor: paidAmountMinor(payload),
             erpFacts: orderStateFacts(payload),
         });
