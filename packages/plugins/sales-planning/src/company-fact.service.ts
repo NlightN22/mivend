@@ -40,10 +40,12 @@ export class CompanyFactService {
         const sets = version.snapshot?.sets ?? {};
         const timeZone = businessTimeZone();
         const tables: Array<FactTable | null> = [];
+        let lineSums = false;
         for (const segment of factSegments(kpi, sets, plan.periodStart, plan.periodEnd)) {
             const verdict = planFactFilters(kpi, sets, version.basis, segment);
             if (!verdict.ok) return noFact(verdict.reason);
             if (verdict.plan.productRules) return noFact('unsupported filter');
+            lineSums ||= version.basis === 'sales' && verdict.plan.lineMode;
             tables.push(
                 await this.source.fetch(
                     ctx,
@@ -70,6 +72,7 @@ export class CompanyFactService {
                     : (total.values.get(companyOf.get(lineId) ?? '') ?? 0),
             reason: null,
             outside: null,
+            linesWithoutVat: lineSums,
         });
     }
 }

@@ -181,12 +181,20 @@ describe('salesPlanFact', () => {
             kpis: { turnover: kpi(['focus']) },
             sets: { focus: brands([run('2026-12', '2026-12', ['m-1'])]) },
         });
-        await service.fact(ctx, 1, 1, true);
+        const { rows } = await service.fact(ctx, 1, 1, true);
+        expect(rows.some(r => r.fact !== null)).toBe(true);
+        expect(rows.every(r => r.fact === null || r.linesWithoutVat)).toBe(true);
         expect(fetch.mock.calls[0][1]).toBe('sales');
         expect(fetch.mock.calls[0].at(-1)).toMatchObject({
             manufacturerIds: ['m-1'],
             lineMode: true,
         });
+    });
+
+    it('does not mark a plain turnover on the sales basis as line sums', async () => {
+        const { service } = make({ basis: 'sales', kpis: { turnover: kpi() } });
+        const { rows } = await service.fact(ctx, 1, 1, true);
+        expect(rows.some(r => r.linesWithoutVat)).toBe(false);
     });
 
     it('gives no figure for a set that had no members in the plan period, nor for a KPI without a source', async () => {

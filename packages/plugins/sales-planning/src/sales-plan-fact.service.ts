@@ -267,7 +267,7 @@ export class SalesPlanFactService {
             managers: tables.managers,
             customers: partnerTable(tables.customers),
             territory,
-            linesWithoutVat: overLines && sales,
+            linesWithoutVat: sales && (overLines || plans.some(plan => plan.filters.lineMode)),
         });
     }
 }

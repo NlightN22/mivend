@@ -112,7 +112,7 @@ describe('fact of a company line', () => {
         );
         expect(fetch.mock.calls[0][1]).toBe('sales');
         expect(fetch.mock.calls[0][4]).toMatchObject({ manufacturerIds: ['brand-1'] });
-        expect(outcomes(1)).toMatchObject({ fact: 40, reason: null });
+        expect(outcomes(1)).toMatchObject({ fact: 40, reason: null, linesWithoutVat: true });
     });
 
     it('is not available, with a reason, when the analytics service gives nothing', async () => {
