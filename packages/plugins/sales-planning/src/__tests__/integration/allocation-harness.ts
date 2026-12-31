@@ -14,6 +14,9 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { SalesPartnerCycleProfile } from '../../entities/sales-partner-cycle-profile.entity';
+import { SalesPartnerCycleWindow } from '../../entities/sales-partner-cycle-window.entity';
+import { SalesPartnerCycleWindowMonth } from '../../entities/sales-partner-cycle-window-month.entity';
 import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
 import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismissal.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
@@ -71,6 +74,9 @@ const ENTITIES = [
     SalesSliceSet,
     SalesSliceSetMember,
     SalesSliceSetRule,
+    SalesPartnerCycleWindow,
+    SalesPartnerCycleWindowMonth,
+    SalesPartnerCycleProfile,
     Department,
     EmployeeManager,
 ];
@@ -172,7 +178,7 @@ export async function resetHarness(): Promise<void> {
     state.historyFigures = new Map();
     state.scope = scopes.owner();
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, department, employee_manager RESTART IDENTITY',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, sales_partner_cycle_window, sales_partner_cycle_window_month, sales_partner_cycle_profile, department, employee_manager RESTART IDENTITY',
     );
     await dataSource.query(`UPDATE planning_model SET "reserveAllowed" = ("code" = $1)`, [
         SYSTEM_MODEL_CODE,

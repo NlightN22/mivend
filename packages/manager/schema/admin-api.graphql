@@ -3877,6 +3877,69 @@ input CustomerSortParameter {
   updatedAt: SortOrder
 }
 
+type CycleWindow {
+  endMonth: String!
+  expectedMonth: String
+  id: ID!
+  method: CycleWindowMethod!
+  metric: String!
+  months: [CycleWindowMonth!]!
+  partnerId: ID!
+  startMonth: String!
+  target: Money!
+  territoryId: ID!
+}
+
+input CycleWindowInput {
+  """First day of the last month, at most 12 months in all."""
+  endMonth: String!
+
+  """
+  First day of the month the order is expected; the expected method only.
+  """
+  expectedMonth: String
+
+  """
+  Set to change an existing window; its territory, partner and KPI do not change.
+  """
+  id: ID
+  method: CycleWindowMethod!
+  metric: String!
+  partnerId: ID!
+
+  """First day of the first month (YYYY-MM-01)."""
+  startMonth: String!
+  target: Money!
+  territoryId: ID!
+}
+
+enum CycleWindowMethod {
+  even
+  expected
+  history
+}
+
+type CycleWindowMonth {
+  amount: Money!
+  month: String!
+}
+
+type CycleWindowProgress {
+  months: [CycleWindowProgressMonth!]!
+  target: Money!
+  window: CycleWindow!
+}
+
+type CycleWindowProgressMonth {
+  cumulativeFact: Money
+  cumulativePlan: Money!
+
+  """Null when the figure cannot be read; never zero for a gap."""
+  fact: Money
+  month: String!
+  plan: Money!
+}
+
 type DashboardMetricSummary {
   entries: [DashboardMetricSummaryEntry!]!
   title: String!
@@ -8425,6 +8488,7 @@ type Mutation {
 
   """Remove Customers from a CustomerGroup"""
   removeCustomersFromGroup(customerGroupId: ID!, customerIds: [ID!]!): CustomerGroup!
+  removeCycleWindow(id: ID!): Boolean!
 
   """Remove an OrderLine from the draft Order"""
   removeDraftOrderLine(orderId: ID!, orderLineId: ID!): RemoveOrderItemsResult!
@@ -8587,6 +8651,7 @@ type Mutation {
   runScheduledTask(id: String!): Success!
   saveApplicabilityScope(input: SaveApplicabilityScopeInput!): ApplicabilityScope!
   saveCommercialPolicyDraft(input: SaveCommercialPolicyDraftInput!): CommercialPolicy!
+  saveCycleWindow(input: CycleWindowInput!): CycleWindow!
 
   """
   Saves an unfinished request without sending it. id updates that draft; uuid (a new v4 per form) makes creating it repeatable.
@@ -8666,6 +8731,7 @@ type Mutation {
   setOrganizationContractFacts(email: String, erpId: String!, signerBasis: String): OrganizationRequisites!
   setOrganizationEdoId(edoId: String, erpId: String!): OrganizationRequisites!
   setOrganizationLogo(assetId: ID!, erpId: String!): Boolean!
+  setPartnerCycleProfile(input: PartnerCycleProfileInput!): PartnerCycleProfile!
 
   """
   Assigns the individual account owner from validFrom (today or later); the target must be in the caller's reporting scope.
@@ -11088,6 +11154,18 @@ type PartnerCreditViolation {
   """amount or days."""
   figure: String!
   message: String!
+}
+
+type PartnerCycleProfile {
+  orderCycleMonths: Int
+  partnerId: ID!
+  tenderDriven: Boolean!
+}
+
+input PartnerCycleProfileInput {
+  orderCycleMonths: Int
+  partnerId: ID!
+  tenderDriven: Boolean!
 }
 
 input PartnerFilterParameter {
@@ -14554,6 +14632,8 @@ type Query {
   """
   customerOrdersByPaymentView(customerId: ID!, options: OrderListOptions, paymentView: String!): OrderList!
   customers(options: CustomerListOptions): CustomerList!
+  cycleWindowProgress(id: ID!): CycleWindowProgress
+  cycleWindows(partnerId: ID, territoryId: ID): [CycleWindow!]!
 
   """Get metrics for the given date range and metric types."""
   dashboardMetricSummary(input: DashboardMetricSummaryInput): [DashboardMetricSummary!]!
@@ -14877,6 +14957,7 @@ type Query {
   The figures the order check uses for a partner (needs ReadPartners and ReadCounterpartyCredit).
   """
   partnerCreditSummary(partnerId: ID!): CreditSummary
+  partnerCycleProfile(partnerId: ID!): PartnerCycleProfile!
 
   """
   Equipment blocks of the open counterparties of a partner, apart from the goods credit figures
