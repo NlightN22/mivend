@@ -79,6 +79,7 @@ import { BulkOperationsPlugin } from '@mivend/plugin-bulk-operations';
 import { ChecksPlugin } from '@mivend/plugin-checks';
 import { ExternalApprovalsPlugin } from '@mivend/plugin-external-approvals';
 import { ChangeJournalPlugin } from '@mivend/plugin-change-journal';
+import { HealthPlugin } from './health/health.plugin';
 import { SystemHealthDashboardPlugin } from './system-health-dashboard.plugin';
 import { DefaultSuperadminAlertDashboardPlugin } from './default-superadmin-alert-dashboard.plugin';
 import { BranchConsolidationAlertDashboardPlugin } from './branch-consolidation-alert-dashboard.plugin';
@@ -636,6 +637,7 @@ export const config: VendureConfig = {
         DashboardPlugin,
         // Not in packages/plugins: @vendure/dashboard can't find extensions in pnpm-symlinked packages.
         // Discovery only works through a relative import reachable from vendure-config.ts.
+        HealthPlugin,
         SystemHealthDashboardPlugin,
         // Not in packages/plugins: pnpm-symlinked packages' dashboard extensions aren't discovered.
         DefaultSuperadminAlertDashboardPlugin,

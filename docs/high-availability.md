@@ -76,7 +76,7 @@ hub to branch sync is removed.
 
 1. All files in the object store, no file volumes.
 2. No RabbitMQ in the production stack; hub to branch sync moves to Kafka later.
-3. Add a health endpoint that proves the database accepts writes; confirm with a two-worker test that scheduled tasks and outbox claims run once.
+3. Add a health endpoint that proves the database accepts writes (`/health/live` and `/health/ready` exist, `docs/health-endpoints.md`; the write proof is a separate check still to add); confirm with a two-worker test that scheduled tasks and outbox claims run once.
 4. WAL archiving and a restore drill.
 5. Second site with a replica, local HAProxy, application and web, manual failover rehearsed first.
 6. Witness site, etcd, Patroni, then automatic failover with the DNS health checker.
