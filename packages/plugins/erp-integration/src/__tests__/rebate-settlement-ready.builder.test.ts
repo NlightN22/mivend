@@ -225,4 +225,74 @@ describe('RebateSettlementReadyBuilder', () => {
         const headers = result.events.map(e => e.payload).filter(p => p.type === 'recovery');
         expect(headers.map(h => h.linkedSettlementUuid)).toEqual(['doc-of-org-1', 'doc-of-org-2']);
     });
+    it('carries per document the organization, the contract, the lines count and an amount equal to its lines', async () => {
+        const part = (n: number, count: number) => {
+            const lines = Array.from({ length: count }, (_, k) => ({
+                ...saleLine(n * 10 + k),
+                rebateAmount: 5,
+            }));
+            return {
+                uuid: `5000000${n}-0000-5000-8000-000000000000`,
+                number: `1000000001-0${n}`,
+                organizationId: `org-${n}`,
+                amount: 5 * count,
+                lines,
+            };
+        };
+        const result = await builder(
+            settlement({ organizationIds: ['org-1', 'org-2'], amount: 25 }),
+            false,
+            [saleLine(1)],
+            {
+                partsOf: async () => [part(1, 2), part(2, 3)],
+                recipientContract: async (_c: unknown, _r: string, org: string) => `k-${org}`,
+                linkedDocumentUuid: async (_c: unknown, uuid: string) => uuid,
+            },
+        ).build(ctx, 'x');
+        if (result.kind !== 'send') throw new Error('expected send');
+        const payloads = result.events.map(e => e.payload);
+        for (const header of payloads.filter(p => p.type === 'ready')) {
+            const own = payloads.filter(
+                p => p.type === 'lines' && p.settlementUuid === header.settlementUuid,
+            );
+            const lines = own.flatMap(p => p.lines as OutboundLine[]);
+            expect(header.lineCount).toBe(lines.length);
+            expect(lines.reduce((t, l) => t + l.rebateAmount, 0)).toBe(header.amount);
+            expect(header.recipientContractId).toBe(`k-${header.organizationId}`);
+            expect(header.currencyCode).toBe('RUB');
+        }
+    });
+
+    it('sends a single-organization header with the organization and contract of the settlement', async () => {
+        const result = await builder(settlement()).build(ctx, 'x');
+        if (result.kind !== 'send') throw new Error('expected send');
+        expect(result.events[1].payload).toMatchObject({
+            organizationId: 'org-1',
+            recipientContractId: 'k9',
+            amount: 20_000,
+            lineCount: 1,
+        });
+    });
+
+    it('skips when the recipient has no contract with the organization', async () => {
+        const result = await builder(
+            settlement({ organizationIds: ['org-1', 'org-2'] }),
+            false,
+            [saleLine(1)],
+            {
+                partsOf: async () => [
+                    {
+                        uuid: 'u',
+                        number: 'n',
+                        organizationId: 'org-1',
+                        amount: 2,
+                        lines: [saleLine(1)],
+                    },
+                ],
+                recipientContract: async () => null,
+                linkedDocumentUuid: async () => null,
+            },
+        ).build(ctx, 'x');
+        expect(result.kind).toBe('skip');
+    });
 });

@@ -69,6 +69,9 @@ describe('a recovery goes to the ERP without approval', () => {
             linkedSettlementUuid: original,
             amount: -20_000,
         });
+        const lines = await f.outbound.loadLines(ctx, recovery);
+        expect(lines.reduce((total, l) => total + l.rebateAmount, 0)).toBe(-20_000);
+        expect(lines.every(l => l.documentType === 'return' && l.rebateAmount < 0)).toBe(true);
         expect(await f.settlements.settleDue(ctx, AGREEMENT, '2027-04-21')).toEqual([]);
         expect(f.published).toEqual([recovery]);
     });

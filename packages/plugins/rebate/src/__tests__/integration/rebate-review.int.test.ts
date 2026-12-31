@@ -89,6 +89,18 @@ describe('approval of a settlement', () => {
         expect((await f.outbound.load(ctx, uuid))?.amount).toBe(15_000);
     });
 
+    it('sends an adjusted amount that equals the sum of the lines the ERP receives', async () => {
+        const uuid = await firstQuarter();
+        await f.review.adjust(ctx, uuid, 0, -5_001, 'excluded goods');
+        await approve(uuid);
+        const sent = await f.outbound.load(ctx, uuid);
+        const lines = await f.outbound.loadLines(ctx, uuid);
+        expect(sent?.amount).toBe(14_999);
+        expect(lines.length).toBeGreaterThan(0);
+        expect(lines.reduce((total, l) => total + l.rebateAmount, 0)).toBe(sent?.amount);
+        expect(lines.every(l => l.documentType === 'sale')).toBe(true);
+    });
+
     it('keeps an adjustment out of the next period and refuses a negative result', async () => {
         const uuid = await firstQuarter();
         expect(await code(f.review.adjust(ctx, uuid, 0, -20_001, 'x'))).toBe('ADJUSTMENT_NEGATIVE');
