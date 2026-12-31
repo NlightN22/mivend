@@ -60,6 +60,7 @@ describe('MvTrendChart', () => {
         const wrapper = mount(MvTrendChart, { props: { ...props, kind: 'line' } });
         expect(wrapper.findAll('path')).toHaveLength(2);
         expect(wrapper.findAll('rect')).toHaveLength(0);
+        expect(wrapper.findAll('circle')).toHaveLength(5);
     });
 
     it('shows the empty label when nothing has a value', () => {

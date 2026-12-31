@@ -48,6 +48,20 @@ const barWidth = computed(() => Math.max(2, (band.value * 0.7) / Math.max(props.
 const labelStep = computed(() => Math.ceil(props.categories.length / 8));
 const colorOf = (index: number): string => `var(--app-chart-${(index % 6) + 1})`;
 
+function dots(series: ChartSeries): Array<{ x: number; y: number; title: string }> {
+    return series.values.flatMap((value, index) =>
+        value === null
+            ? []
+            : [
+                  {
+                      x: bandX(index, props.categories.length, box.value),
+                      y: scaleY(value, range.value, box.value),
+                      title: `${series.label}, ${props.categories[index]}: ${props.formatValue(value)}`,
+                  },
+              ],
+    );
+}
+
 function bars(
     series: ChartSeries,
     seriesIndex: number,
@@ -110,6 +124,11 @@ function bars(
                     </g>
                 </template>
                 <template v-else>
+                    <g v-for="(s, si) in series" :key="s.key" :fill="colorOf(si)">
+                        <circle v-for="dot in dots(s)" :key="dot.x" :cx="dot.x" :cy="dot.y" r="3">
+                            <title>{{ dot.title }}</title>
+                        </circle>
+                    </g>
                     <path
                         v-for="(s, si) in series"
                         :key="s.key"
@@ -144,7 +163,7 @@ function bars(
                 </caption>
                 <thead>
                     <tr>
-                        <th />
+                        <td />
                         <th v-for="s in series" :key="s.key">{{ s.label }}</th>
                     </tr>
                 </thead>
@@ -163,6 +182,7 @@ function bars(
 
 <style scoped>
 .mv-trend-chart {
+    position: relative;
     margin: 0;
 }
 .mv-trend-chart__svg {
