@@ -13,6 +13,7 @@ vi.mock('../../components/contracts/contractTypes', () => ({
     contractTypeLabel: (v: string) => v,
     loadNonCreditTypes: vi.fn(),
     nonCreditTypes: ref<string[]>([]),
+    noAutoRenewalTypes: ref<string[]>([]),
 }));
 
 import ContractFormModal from '../../components/contracts/ContractFormModal.vue';
