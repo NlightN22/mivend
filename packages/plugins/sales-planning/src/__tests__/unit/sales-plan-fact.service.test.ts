@@ -161,13 +161,32 @@ describe('salesPlanFact', () => {
         const { service, fetch } = make({
             basis: 'sales',
             kpis: { turnover: kpi(['focus']) },
-            sets: { focus: brands([run('2026-12', '2026-12', ['m-1'])]) },
+            sets: {
+                focus: {
+                    ...brands([run('2026-12', '2026-12', ['g-1'])]),
+                    dimension: 'productGroup',
+                },
+            },
         });
         const { rows } = await service.fact(ctx, 1, 1, true);
         expect(fetch).not.toHaveBeenCalled();
         expect(
             rows.every(r => r.fact === null && r.unavailableReason === 'unsupported filter'),
         ).toBe(true);
+    });
+
+    it('reads a brand KPI on the sales basis with the brand as a filter', async () => {
+        const { service, fetch } = make({
+            basis: 'sales',
+            kpis: { turnover: kpi(['focus']) },
+            sets: { focus: brands([run('2026-12', '2026-12', ['m-1'])]) },
+        });
+        await service.fact(ctx, 1, 1, true);
+        expect(fetch.mock.calls[0][1]).toBe('sales');
+        expect(fetch.mock.calls[0].at(-1)).toMatchObject({
+            manufacturerIds: ['m-1'],
+            lineMode: true,
+        });
     });
 
     it('gives no figure for a set that had no members in the plan period, nor for a KPI without a source', async () => {
