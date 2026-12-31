@@ -148,7 +148,9 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
             minWidth: 160,
             filterConfig: NOT_FILTERED,
             filterType: 'select',
-            filterOptions: DISCOUNT_STATUS_OPTIONS.map(o => ({ ...o })),
+            filterOptions: DISCOUNT_STATUS_OPTIONS.filter(o => o.value !== 'frozen').map(o => ({
+                ...o,
+            })),
             mobile: { badge: true },
         },
         {

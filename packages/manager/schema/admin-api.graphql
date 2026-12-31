@@ -4313,6 +4313,11 @@ type DiscountRegistryEntry {
   fixedPrice: Int
 
   """
+  Set while the commitment it was given against is being judged as not fulfilled; the discount does not apply.
+  """
+  frozenAt: DateTime
+
+  """
   Who pays, in percent; information only (own and supplier shares make 100 when both are given).
   """
   fundingOwnPercent: Float

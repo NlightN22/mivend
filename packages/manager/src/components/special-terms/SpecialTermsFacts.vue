@@ -64,6 +64,13 @@ const dateOrDash = (value: string | null): string => (value ? formatDate(value) 
             <dt>{{ t('specialTerms.detail.status') }}</dt>
             <dd>
                 <MvStatusBadge :variant="row.statusVariant">{{ row.statusLabel }}</MvStatusBadge>
+                <p v-if="detail.entry.frozenAt" data-testid="special-terms-frozen">
+                    {{
+                        t('specialTerms.detail.frozenSince', {
+                            date: formatDate(detail.entry.frozenAt),
+                        })
+                    }}
+                </p>
             </dd>
         </div>
         <div v-if="detail.entry.template">

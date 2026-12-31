@@ -197,6 +197,8 @@ export default {
         approvalPending: 'Waiting for the approvals service',
         approvalApproved: 'Approved, the discount applies',
         approvalStopped: 'Approved, stopped early',
+        frozenSince:
+            'Frozen since {date}: the commitment is being judged as not fulfilled, the discount does not apply',
         approvalRejected: 'Rejected',
         approvalReturned: 'Returned for changes',
         approvalCancelled: 'Cancelled',

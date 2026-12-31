@@ -197,6 +197,8 @@ export default {
         approvalPending: 'Ждёт сервиса согласований',
         approvalApproved: 'Согласовано, скидка действует',
         approvalStopped: 'Согласовано, действие остановлено досрочно',
+        frozenSince:
+            'Заморожена с {date}: обязательство рассматривается как невыполненное, скидка не действует',
         approvalRejected: 'Отклонено',
         approvalReturned: 'Возвращено на доработку',
         approvalCancelled: 'Отменено',

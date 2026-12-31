@@ -46,6 +46,8 @@ export const discountRegistrySchema = gql`
         stoppedAt: DateTime
         stopReason: String
         stoppedByName: String
+        "Set while the commitment it was given against is being judged as not fulfilled; the discount does not apply."
+        frozenAt: DateTime
         "The request asked to sell under the floor price."
         allowsBelowFloor: Boolean!
         "Who pays, in percent; information only (own and supplier shares make 100 when both are given)."

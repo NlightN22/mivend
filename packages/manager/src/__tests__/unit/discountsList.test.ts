@@ -167,6 +167,7 @@ describe('toDiscountRows', () => {
         fundingSupplierPercent: null,
         publishedToClient: false,
         stoppedAt: null,
+        frozenAt: null,
         stopReason: null,
         stoppedByName: null,
         initiatorAdministratorId: null,
@@ -180,6 +181,13 @@ describe('toDiscountRows', () => {
     it('shows a materialized row that was stopped as stopped', () => {
         const stopped = item({ status: 'materialized', validTo: day(30), stoppedAt: day(-1) });
         expect(toDiscountRows([stopped], new Map(), NOW)[0].status).toBe('stopped');
+    });
+
+    it('shows a frozen discount as frozen, and a stopped one as stopped', () => {
+        const frozen = item({ status: 'materialized', validTo: day(30), frozenAt: day(-1) });
+        expect(toDiscountRows([frozen], new Map(), NOW)[0].status).toBe('frozen');
+        const both = item({ status: 'materialized', stoppedAt: day(-1), frozenAt: day(-2) });
+        expect(toDiscountRows([both], new Map(), NOW)[0].status).toBe('stopped');
     });
 
     it('carries the special terms card of an entry into the row', () => {

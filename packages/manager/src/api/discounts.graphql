@@ -26,6 +26,7 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     stoppedAt
     stopReason
     stoppedByName
+    frozenAt
     justification
     counterpartyIds
     title

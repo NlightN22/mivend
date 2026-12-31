@@ -32,6 +32,7 @@ export default {
         returned: 'Returned for rework',
         cancelled: 'Cancelled',
         stopped: 'Stopped',
+        frozen: 'Frozen',
     },
     views: {
         all: 'All',

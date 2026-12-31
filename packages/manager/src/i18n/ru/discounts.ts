@@ -34,6 +34,7 @@ const discounts: typeof en = {
         returned: 'Возвращена на доработку',
         cancelled: 'Отменена',
         stopped: 'Остановлена',
+        frozen: 'Заморожена',
     },
     views: {
         all: 'Все',

@@ -20,6 +20,7 @@ export type DiscountStatus =
     | 'expiring-soon'
     | 'expired'
     | 'stopped'
+    | 'frozen'
     | 'pending'
     | 'rejected'
     | 'returned'
@@ -37,6 +38,7 @@ export const DISCOUNT_STATUS_OPTIONS: { value: DiscountStatus; readonly label: s
         'expiring-soon',
         'expired',
         'stopped',
+        'frozen',
         'pending',
         'rejected',
         'returned',
@@ -56,6 +58,7 @@ export const DISCOUNT_STATUS_BADGE_VARIANT: Record<DiscountStatus, StatusBadgeVa
     'expiring-soon': 'warning',
     expired: 'neutral',
     stopped: 'danger',
+    frozen: 'warning',
     pending: 'info',
     rejected: 'danger',
     returned: 'warning',
