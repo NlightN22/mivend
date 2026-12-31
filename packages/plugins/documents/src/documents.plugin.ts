@@ -48,6 +48,7 @@ import { LegalNameAbbreviationService } from './legal-name-abbreviation.service'
 import { LegalNameAbbreviationAdminResolver } from './legal-name-abbreviation.resolver';
 import { DocumentsService } from './documents.service';
 import { ProformaInvoiceHtmlBuilder } from './pdf/proforma-invoice-html.builder';
+import { SiteLanguageRenderer } from './templates/site-language-renderer.service';
 import { SupersededProformaRerenderService } from './superseded-proforma-rerender.service';
 import { OrganizationEventService } from './organization-event.service';
 import { ProformaPrintFormsService } from './proforma-print-forms.service';
@@ -129,6 +130,7 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
         DocumentTemplatePdfService,
         LegalNameAbbreviationService,
         SupersededProformaRerenderService,
+        SiteLanguageRenderer,
         PdfBrowserService,
         PdfGeneratorService,
         ProformaInvoiceHtmlBuilder,
@@ -171,11 +173,11 @@ export class DocumentsPlugin implements OnApplicationBootstrap {
         private proformaInvoiceService: ProformaInvoiceService,
         private supersededRerender: SupersededProformaRerenderService,
         private rebateRenderPort: RebateDocumentRenderPort,
-        private templatePdf: DocumentTemplatePdfService,
+        private siteLanguageRenderer: SiteLanguageRenderer,
     ) {}
 
     onApplicationBootstrap(): void {
-        this.rebateRenderPort.register(this.templatePdf);
+        this.rebateRenderPort.register(this.siteLanguageRenderer);
         subscribeAndLog(
             this.eventBus,
             OrderStateTransitionEvent,
