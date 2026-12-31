@@ -36,3 +36,8 @@ export function sumAssigned(
 ): number {
     return territoryIds.reduce((sum, id) => sum + (cells[assignmentKey(id, metric)] ?? 0), 0);
 }
+
+// The sum of the root lines of one KPI; null when a full page may hide more roots.
+export function rootsTotal(roots: { amount: unknown }[], page: number): number | null {
+    return roots.length >= page ? null : roots.reduce((sum, line) => sum + Number(line.amount), 0);
+}

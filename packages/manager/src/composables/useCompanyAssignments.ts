@@ -1,9 +1,10 @@
-import { computed, onMounted, ref, type ComputedRef, type Ref } from 'vue';
+import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { fetchCompanyAssignments, saveCompanyAssignments } from '../api/salesPlanAssignments';
 import { fetchSalesPlanLines, SALES_PLAN_LINES_PAGE } from '../api/salesPlans';
 import { fetchTerritories, type TerritoryListItem } from '../api/territoriesList';
 import { useLineAmounts } from './useLineAmounts';
 import {
+    rootsTotal,
     amountsByCell,
     assignmentKey,
     buildAssignmentItems,
@@ -67,12 +68,14 @@ export function useCompanyAssignments(
     }
 
     async function companyAmount(metric: string): Promise<number | null> {
-        const roots = await fetchSalesPlanLines(versionId(), metric, null, 0);
-        if (roots.length >= SALES_PLAN_LINES_PAGE) return null;
-        return roots.reduce((sum, line) => sum + Number(line.amount), 0);
+        return rootsTotal(
+            await fetchSalesPlanLines(versionId(), metric, null, 0),
+            SALES_PLAN_LINES_PAGE,
+        );
     }
 
     async function load(): Promise<void> {
+        if (metrics.value.length === 0) return;
         loading.value = true;
         failed.value = false;
         try {
@@ -141,7 +144,8 @@ export function useCompanyAssignments(
         return total === null || total === undefined ? null : total - assigned(metric);
     };
 
-    onMounted(load);
+    // The KPIs of the version arrive after the card; the table is read once they are known.
+    watch(() => metrics.value.map(m => m.code).join(','), load, { immediate: true });
     return {
         territories,
         truncated,

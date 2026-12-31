@@ -3,6 +3,7 @@ import {
     amountsByCell,
     assignmentKey,
     buildAssignmentItems,
+    rootsTotal,
     sumAssigned,
 } from '../../utils/companyAssignments';
 import { isPinnedLine } from '../../utils/pinnedLine';
@@ -57,5 +58,16 @@ describe('company assignments', () => {
         expect(isPinnedLine({ kind: 'department', parentLineId: null })).toBe(true);
         expect(isPinnedLine({ kind: 'manager', parentLineId: '1' })).toBe(false);
         expect(isPinnedLine({ kind: 'department', parentLineId: '2' })).toBe(false);
+    });
+
+    it('reads the company amount from one root line and refuses a full page', () => {
+        expect(rootsTotal([{ amount: '1200000000' }], 100)).toBe(1200000000);
+        expect(rootsTotal([], 100)).toBe(0);
+        expect(
+            rootsTotal(
+                Array.from({ length: 100 }, () => ({ amount: 1 })),
+                100,
+            ),
+        ).toBeNull();
     });
 });
