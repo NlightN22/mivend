@@ -5,7 +5,7 @@ import { SliceSubjectSourcesService } from '@mivend/plugin-sales-planning';
 import { ctxQueryBounded } from 'shared';
 import type { ProductRuleFilter } from 'shared';
 
-import { ruleText } from './slice-set-rule-text';
+import { fit, ruleText } from './slice-set-rule-text';
 import type { RuleNames } from './slice-set-rule-text';
 import type { SliceSetMemberFact, SliceSetRuleFact } from './slice-set-body';
 
@@ -58,7 +58,7 @@ export class SliceSetContentsService {
             rows.map(r => r.subjectId),
         );
         return rows.map(r => ({
-            name: (names.get(r.subjectId) ?? NO_NAME).slice(0, 300),
+            name: fit(names.get(r.subjectId) ?? '', 300, NO_NAME),
             validFrom: r.validFrom,
             validTo: r.validTo,
         }));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ruleText, type RuleNames } from '../../slice-set/slice-set-rule-text';
+import { fit, ruleText, type RuleNames } from '../../slice-set/slice-set-rule-text';
 
 const names: RuleNames = {
     collections: new Map([
@@ -37,6 +37,9 @@ describe('slice set rule text', () => {
 
     it('drops an id the masters no longer hold and caps the length', () => {
         expect(ruleText(false, { collectionIds: [404] }, names)).toBe('Включить: Все товары');
-        expect(ruleText(false, { namePart: 'x'.repeat(900) }, names)).toHaveLength(500);
+        const long = ruleText(false, { namePart: 'x'.repeat(900) }, names);
+        expect(long).toHaveLength(500);
+        expect(long.endsWith('…')).toBe(true);
+        expect(fit('   ', 300, 'none')).toBe('none');
     });
 });

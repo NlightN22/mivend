@@ -8,6 +8,14 @@ export interface RuleNames {
 }
 
 const MAX_TEXT = 500;
+
+// Cuts to the contract length with an ellipsis; a blank text becomes the fallback.
+export function fit(text: string, max: number, fallback: string): string {
+    const t = text.trim();
+    if (t === '') return fallback;
+    return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
 const named = (ids: number[] | undefined, names: Map<number, string>): string[] =>
     (ids ?? []).flatMap(id => names.get(id) ?? []);
 
@@ -32,5 +40,5 @@ export function ruleText(exclude: boolean, filter: ProductRuleFilter, names: Rul
     for (const c of filter.characteristics ?? []) parts.push(characteristic(c));
     add('Товар', named(filter.productIds, names.products));
     const body = parts.length > 0 ? parts.join('; ') : 'Все товары';
-    return `${exclude ? 'Исключить' : 'Включить'}: ${body}`.slice(0, MAX_TEXT);
+    return fit(`${exclude ? 'Исключить' : 'Включить'}: ${body}`, MAX_TEXT, 'Правило');
 }
