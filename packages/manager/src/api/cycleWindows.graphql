@@ -1,0 +1,63 @@
+fragment CycleWindowFields on CycleWindow {
+    id
+    territoryId
+    partnerId
+    metric
+    startMonth
+    endMonth
+    target
+    method
+    expectedMonth
+    months {
+        month
+        amount
+    }
+}
+
+query CycleWindows($territoryId: ID, $partnerId: ID) {
+    cycleWindows(territoryId: $territoryId, partnerId: $partnerId) {
+        ...CycleWindowFields
+    }
+}
+
+query CycleWindowProgress($id: ID!) {
+    cycleWindowProgress(id: $id) {
+        target
+        window {
+            ...CycleWindowFields
+        }
+        months {
+            month
+            plan
+            fact
+            cumulativePlan
+            cumulativeFact
+        }
+    }
+}
+
+query PartnerCycleProfile($partnerId: ID!) {
+    partnerCycleProfile(partnerId: $partnerId) {
+        partnerId
+        orderCycleMonths
+        tenderDriven
+    }
+}
+
+mutation SaveCycleWindow($input: CycleWindowInput!) {
+    saveCycleWindow(input: $input) {
+        ...CycleWindowFields
+    }
+}
+
+mutation RemoveCycleWindow($id: ID!) {
+    removeCycleWindow(id: $id)
+}
+
+mutation SetPartnerCycleProfile($input: PartnerCycleProfileInput!) {
+    setPartnerCycleProfile(input: $input) {
+        partnerId
+        orderCycleMonths
+        tenderDriven
+    }
+}
