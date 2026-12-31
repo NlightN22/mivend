@@ -32,4 +32,14 @@ export class ContractDocument extends UuidEntity {
 
     @Column({ type: 'varchar' })
     issuedByName!: string;
+
+    // What was printed: the body language and the SHA-256 of the body and of the issued PDF; null only for prints before the QR.
+    @Column({ type: 'varchar', nullable: true })
+    language!: string | null;
+
+    @Column({ type: 'varchar', length: 64, nullable: true })
+    bodySha256!: string | null;
+
+    @Column({ type: 'varchar', length: 64, nullable: true })
+    contentSha256!: string | null;
 }

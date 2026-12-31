@@ -116,6 +116,8 @@ export {
 } from './src/documents/rebate-document-render.port';
 export type {
     RebateDocumentRenderer,
+    IssuedPdf,
+    IssuedPrintIdentity,
     RebateDocumentValue,
 } from './src/documents/rebate-document-render.port';
 export { RebateAgreementDocumentService } from './src/documents/rebate-agreement-document.service';

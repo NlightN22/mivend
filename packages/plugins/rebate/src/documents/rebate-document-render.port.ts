@@ -32,12 +32,27 @@ export const SPECIAL_TERMS_FORM_CODES = [
 
 export type RebateDocumentValue = string | { rows: string[][] } | null | undefined;
 
+// The identity a print is issued under; it goes into the QR of every page.
+export interface IssuedPrintIdentity {
+    uuid: string;
+    number: string;
+}
+
+// The PDF and what the issued-document record keeps about it.
+export interface IssuedPdf {
+    pdf: Buffer;
+    language: string;
+    bodySha256: string;
+    contentSha256: string;
+}
+
 export interface RebateDocumentRenderer {
-    renderPdf(
+    renderIssued(
         ctx: RequestContext,
         kind: string,
         values: Record<string, RebateDocumentValue>,
-    ): Promise<Buffer>;
+        identity: IssuedPrintIdentity,
+    ): Promise<IssuedPdf>;
 }
 
 // The documents plugin registers itself here (it sits above rebate in the plugin graph); without one a print is refused.
@@ -48,12 +63,13 @@ export class RebateDocumentRenderPort {
         this.renderer = renderer;
     }
 
-    renderPdf(
+    renderIssued(
         ctx: RequestContext,
         kind: string,
         values: Record<string, RebateDocumentValue>,
-    ): Promise<Buffer> {
+        identity: IssuedPrintIdentity,
+    ): Promise<IssuedPdf> {
         if (!this.renderer) throw new Error('No document renderer is registered');
-        return this.renderer.renderPdf(ctx, kind, values);
+        return this.renderer.renderIssued(ctx, kind, values, identity);
     }
 }

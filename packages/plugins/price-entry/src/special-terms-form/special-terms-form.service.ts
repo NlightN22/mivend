@@ -101,13 +101,15 @@ export class SpecialTermsFormService {
         termsNumber: string | null,
     ): Promise<SpecialTermsForm> {
         const number = await this.numbering.next(ctx, 'special-terms-form');
-        const pdf = await this.renderer.renderPdf(ctx, SPECIAL_TERMS_COMMITMENT_FORM_KIND, {
-            ...values,
-            documentNumber: termsNumber ? `${termsNumber}-${number}` : number,
-        });
         const uuid = randomUUID();
+        const issued = await this.renderer.renderIssued(
+            ctx,
+            SPECIAL_TERMS_COMMITMENT_FORM_KIND,
+            { ...values, documentNumber: termsNumber ? `${termsNumber}-${number}` : number },
+            { uuid, number },
+        );
         const fileKey = `${KEY_PREFIX}${uuid}.pdf`;
-        await this.store.put(fileKey, pdf, 'application/pdf');
+        await this.store.put(fileKey, issued.pdf, 'application/pdf');
         try {
             const repo = this.connection.getRepository(ctx, SpecialTermsForm);
             return await repo.save(
@@ -116,6 +118,9 @@ export class SpecialTermsFormService {
                     entryId,
                     number,
                     fileKey,
+                    language: issued.language,
+                    bodySha256: issued.bodySha256,
+                    contentSha256: issued.contentSha256,
                     issuedAt: new Date(),
                     issuedByName: await administratorName(this.connection, ctx),
                 }),

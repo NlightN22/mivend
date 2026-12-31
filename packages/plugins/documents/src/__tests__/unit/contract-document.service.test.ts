@@ -13,7 +13,7 @@ const ctx = { activeUserId: 7, userHasPermissions: () => true } as unknown as Re
 function build(opts: { visible: boolean; amendments?: unknown[] }): {
     service: ContractDocumentService;
     numbering: { next: ReturnType<typeof vi.fn> };
-    renderer: { renderPdf: ReturnType<typeof vi.fn>; printLanguage: ReturnType<typeof vi.fn> };
+    renderer: { renderIssued: ReturnType<typeof vi.fn>; printLanguage: ReturnType<typeof vi.fn> };
 } {
     const edits = {
         findVisible: vi.fn(async () => (opts.visible ? { id: 5, number: '1' } : null)),
@@ -21,7 +21,12 @@ function build(opts: { visible: boolean; amendments?: unknown[] }): {
     const amendments = { listForContract: vi.fn(async () => opts.amendments ?? []) };
     const numbering = { next: vi.fn(async () => '1000000001') };
     const renderer = {
-        renderPdf: vi.fn(async () => Buffer.from('pdf')),
+        renderIssued: vi.fn(async (..._args: unknown[]) => ({
+            pdf: Buffer.from('pdf'),
+            language: 'ru',
+            bodySha256: 'a'.repeat(64),
+            contentSha256: 'b'.repeat(64),
+        })),
         printLanguage: vi.fn(async (_ctx: unknown, _kind: string, language: string) => language),
     };
     const service = new ContractDocumentService(

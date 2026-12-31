@@ -85,6 +85,7 @@ export class RebateAgreementDocumentService {
     ): Promise<RebateAgreementDocument> {
         const organization = await this.organization(ctx);
         const number = await this.numbering.next(ctx, 'rebate-document');
+        const uuid = randomUUID();
         const values = {
             ...supplementValues({
                 agreement,
@@ -95,10 +96,9 @@ export class RebateAgreementDocumentService {
             ...extra,
             documentNumber: number,
         };
-        const pdf = await this.renderer.renderPdf(ctx, kind, values);
-        const uuid = randomUUID();
+        const issued = await this.renderer.renderIssued(ctx, kind, values, { uuid, number });
         const fileKey = `${REBATE_DOCUMENT_KEY_PREFIX}${uuid}.pdf`;
-        await this.storage.write(fileKey, pdf);
+        await this.storage.write(fileKey, issued.pdf);
         try {
             const repo = this.connection.getRepository(ctx, RebateAgreementDocument);
             return await repo.save(
@@ -109,6 +109,9 @@ export class RebateAgreementDocumentService {
                     number,
                     reportMonth,
                     fileKey,
+                    language: issued.language,
+                    bodySha256: issued.bodySha256,
+                    contentSha256: issued.contentSha256,
                     issuedAt: new Date(),
                     issuedByName: await administratorName(this.connection, ctx),
                     organizationName: organization?.legalName ?? null,

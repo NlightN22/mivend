@@ -4,6 +4,11 @@ import puppeteer, { Browser, Page } from 'puppeteer';
 
 import { loggerCtx } from '../constants';
 
+export interface PdfFooter {
+    template: string;
+    marginMm: number;
+}
+
 const DEFAULT_IDLE_MS = 5 * 60 * 1000;
 const DESTROY_DRAIN_MS = 10_000;
 
@@ -48,11 +53,12 @@ export class PdfBrowserService implements OnModuleDestroy {
     }
 
     // For uploaded bodies: no scripts, and only data: URLs load, so a template cannot reach a network address or a local file.
-    async renderUntrustedPdf(html: string): Promise<Buffer> {
-        return this.render(html, true);
+    // An optional footer repeats on every page inside a bottom margin of its own (the QR of an issued print).
+    async renderUntrustedPdf(html: string, footer?: PdfFooter): Promise<Buffer> {
+        return this.render(html, true, footer);
     }
 
-    private async render(html: string, untrusted: boolean): Promise<Buffer> {
+    private async render(html: string, untrusted: boolean, footer?: PdfFooter): Promise<Buffer> {
         this.clearIdleTimer();
         this.activeRenders++;
         try {
@@ -61,7 +67,18 @@ export class PdfBrowserService implements OnModuleDestroy {
             try {
                 if (untrusted) await lockDown(page);
                 await page.setContent(html, { waitUntil: 'load' });
-                const pdf = await page.pdf({ format: 'A4', printBackground: true });
+                const pdf = await page.pdf({
+                    format: 'A4',
+                    printBackground: true,
+                    ...(footer
+                        ? {
+                              displayHeaderFooter: true,
+                              headerTemplate: '<span></span>',
+                              footerTemplate: footer.template,
+                              margin: { bottom: `${footer.marginMm}mm` },
+                          }
+                        : {}),
+                });
                 return Buffer.from(pdf);
             } finally {
                 await page

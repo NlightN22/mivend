@@ -106,7 +106,10 @@ beforeAll(async () => {
     };
     const pdf = new DocumentTemplatePdfService(templates, browser as never);
     const port = new RebateDocumentRenderPort();
-    port.register(pdf);
+    port.register({
+        renderIssued: (c, kind, values, identity) =>
+            pdf.renderIssued(c, kind, values, 'ru', identity),
+    });
     prints = new RebateAgreementDocumentService(
         connection,
         { assertAgreement: async () => undefined } as never,

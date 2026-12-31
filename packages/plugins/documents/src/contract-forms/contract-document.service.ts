@@ -8,6 +8,7 @@ import {
     ContractEditService,
 } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
+import type { IssuedPdf } from '@mivend/plugin-rebate';
 import { randomUUID } from 'node:crypto';
 import { administratorName, findBounded, OBJECT_STORE, type ObjectStore } from 'shared';
 
@@ -75,6 +76,7 @@ export class ContractDocumentService {
             throw new ContractFormError('noChange');
         }
         const language = await this.renderer.printLanguage(ctx, kind, requestedLanguage);
+        const uuid = randomUUID();
         const number = await this.numbering.next(ctx, 'contract-document');
         const values = contractFormValues(
             kind,
@@ -90,16 +92,20 @@ export class ContractDocumentService {
             },
             language,
         );
-        const pdf = await this.renderer.renderPdf(ctx, kind, values, language);
+        const issued = await this.renderer.renderIssued(ctx, kind, values, language, {
+            uuid,
+            number,
+        });
         return this.keep(
             ctx,
             {
+                uuid,
                 contractId: Number(contract.id),
                 kind,
                 number,
                 amendmentId: amendment ? Number(amendment.id) : null,
             },
-            pdf,
+            issued,
         );
     }
 
@@ -153,12 +159,18 @@ export class ContractDocumentService {
 
     private async keep(
         ctx: RequestContext,
-        meta: { contractId: number; kind: string; number: string; amendmentId: number | null },
-        pdf: Buffer,
+        meta: {
+            uuid: string;
+            contractId: number;
+            kind: string;
+            number: string;
+            amendmentId: number | null;
+        },
+        issued: IssuedPdf,
     ): Promise<ContractDocument> {
-        const uuid = randomUUID();
+        const { uuid } = meta;
         const fileKey = `${KEY_PREFIX}${uuid}.pdf`;
-        await this.store.put(fileKey, pdf, 'application/pdf');
+        await this.store.put(fileKey, issued.pdf, 'application/pdf');
         try {
             const repo = this.connection.getRepository(ctx, ContractDocument);
             return await repo.save(
@@ -169,6 +181,9 @@ export class ContractDocumentService {
                     number: meta.number,
                     amendmentId: meta.amendmentId,
                     fileKey,
+                    language: issued.language,
+                    bodySha256: issued.bodySha256,
+                    contentSha256: issued.contentSha256,
                     issuedAt: new Date(),
                     issuedByName: await administratorName(this.connection, ctx),
                 }),

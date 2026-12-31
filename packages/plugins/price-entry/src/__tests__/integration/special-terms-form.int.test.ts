@@ -25,6 +25,9 @@ class TestForm {
     @Column({ type: 'int', nullable: true }) entryId!: number | null;
     @Column({ type: 'varchar' }) number!: string;
     @Column({ type: 'varchar' }) fileKey!: string;
+    @Column({ type: 'varchar', nullable: true }) language!: string | null;
+    @Column({ type: 'varchar', nullable: true }) bodySha256!: string | null;
+    @Column({ type: 'varchar', nullable: true }) contentSha256!: string | null;
     @Column({ type: 'timestamp' }) issuedAt!: Date;
     @Column({ type: 'varchar' }) issuedByName!: string;
 }
@@ -47,7 +50,11 @@ const UUID_OF = (path: string): string => path.split('/').pop() as string;
 let db: DataSource;
 let service: SpecialTermsFormService;
 let store: ReturnType<typeof createMemoryObjectStore>;
-let rendered: Array<{ kind: string; values: Record<string, unknown> }>;
+let rendered: Array<{
+    kind: string;
+    values: Record<string, unknown>;
+    identity: { uuid: string; number: string };
+}>;
 let visible: boolean;
 let allowed: boolean;
 let sequence: number;
@@ -105,9 +112,19 @@ beforeAll(async () => {
             findVisibleById: async () => (visible ? entry : null),
         } as never,
         {
-            renderPdf: async (_c: unknown, kind: string, values: Record<string, unknown>) => {
-                rendered.push({ kind, values });
-                return Buffer.from('%PDF-test');
+            renderIssued: async (
+                _c: unknown,
+                kind: string,
+                values: Record<string, unknown>,
+                identity: { uuid: string; number: string },
+            ) => {
+                rendered.push({ kind, values, identity });
+                return {
+                    pdf: Buffer.from('%PDF-test'),
+                    language: 'ru',
+                    bodySha256: 'a'.repeat(64),
+                    contentSha256: 'b'.repeat(64),
+                };
             },
         } as never,
         { next: async () => String(++sequence) } as never,
@@ -158,6 +175,12 @@ describe('special terms form', () => {
             consequenceTextEn: 'the terms stop',
         });
         expect(row).toMatchObject({ entryId: 7, number: '1', issuedByName: 'Ann Staff' });
+        expect(rendered[0].identity).toEqual({ uuid: row.uuid, number: row.number });
+        expect(row).toMatchObject({
+            language: 'ru',
+            bodySha256: 'a'.repeat(64),
+            contentSha256: 'b'.repeat(64),
+        });
         expect(store.keys()).toHaveLength(1);
         const file = await service.readForDownload(ctx(), row.uuid, VIEWER);
         expect(file?.data.toString()).toBe('%PDF-test');

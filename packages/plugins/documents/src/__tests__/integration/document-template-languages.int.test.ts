@@ -46,11 +46,12 @@ const upload = (html: string, language?: TemplateLanguage): Promise<DocumentTemp
         }),
         language,
     );
+const IDENTITY = { uuid: '11111111-1111-4111-8111-111111111111', number: '1000000001' };
 const approved = async (html: string, language?: TemplateLanguage): Promise<DocumentTemplate> =>
     templates.approve(ctx, KIND, (await upload(html, language)).bodySha256, language);
 const print = async (language: TemplateLanguage): Promise<string> => {
     const effective = await pdf.printLanguage(ctx, KIND, language);
-    await pdf.renderPdf(ctx, KIND, { documentNumber: '77' }, effective);
+    await pdf.renderIssued(ctx, KIND, { documentNumber: '77' }, effective, IDENTITY);
     return rendered[rendered.length - 1];
 };
 const code = (work: Promise<unknown>): Promise<string> =>
@@ -161,9 +162,9 @@ describe('printing in a language', () => {
     it('renders exactly the language it is given and refuses an unapproved body without falling back', async () => {
         await approved(body('Russian'));
         await upload(body('English draft'), 'en');
-        expect(await code(pdf.renderPdf(ctx, KIND, { documentNumber: '77' }, 'en'))).toBe(
-            'TEMPLATE_NOT_APPROVED',
-        );
+        expect(
+            await code(pdf.renderIssued(ctx, KIND, { documentNumber: '77' }, 'en', IDENTITY)),
+        ).toBe('TEMPLATE_NOT_APPROVED');
         expect(rendered).toEqual([]);
     });
 

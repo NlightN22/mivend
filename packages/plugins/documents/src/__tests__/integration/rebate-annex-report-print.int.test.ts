@@ -75,17 +75,19 @@ beforeAll(async () => {
         await db.query(sql);
     const connection = createTestConnection(db);
     const port = new RebateDocumentRenderPort();
-    port.register(
-        new DocumentTemplatePdfService(
-            { approvedBody: async (_: unknown, kind: string) => BODIES[kind] } as never,
-            {
-                renderUntrustedPdf: async (html: string) => {
-                    rendered.push(html);
-                    return Buffer.from('%PDF-1.4');
-                },
-            } as never,
-        ),
+    const pdf = new DocumentTemplatePdfService(
+        { approvedBody: async (_: unknown, kind: string) => BODIES[kind] } as never,
+        {
+            renderUntrustedPdf: async (html: string) => {
+                rendered.push(html);
+                return Buffer.from('%PDF-1.4');
+            },
+        } as never,
     );
+    port.register({
+        renderIssued: (c, kind, values, identity) =>
+            pdf.renderIssued(c, kind, values, 'ru', identity),
+    });
     const facts = new RebateFactPort();
     facts.registerFilter({
         filter: async () => scope,
@@ -132,6 +134,21 @@ describe('printing annex 1', () => {
         expect(rendered[0]).toContain('Settled quarterly');
         const next = await prints.printAnnex(ctx, AGREEMENT);
         expect(Number(next.number)).toBeGreaterThan(Number(doc.number));
+    });
+
+    it('records the language and both hashes of what it printed under the uuid of the row', async () => {
+        scope = { counterpartyIds: [1], include: [{ manufacturerIds: ['m1'] }], exclude: [] };
+        const doc = await prints.printAnnex(ctx, AGREEMENT);
+        expect(doc).toMatchObject({
+            language: 'ru',
+            bodySha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+            contentSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+        });
+        const [row] = await db.query(
+            `SELECT "bodySha256", "contentSha256", uuid FROM rebate_agreement_document WHERE uuid = $1`,
+            [doc.uuid],
+        );
+        expect(row.bodySha256).toBe(doc.bodySha256);
     });
 
     it('is refused when the goods or counterparties cannot be listed exactly', async () => {
