@@ -28,7 +28,7 @@ test.describe('Login page', () => {
     test('submitting empty fields does not navigate away', async ({ page }) => {
         await page.getByRole('button', { name: 'Sign in' }).click();
 
-        await page.waitForTimeout(500);
+        await expect(page.locator('.login-card__error')).toBeVisible();
         expect(page.url()).toContain('/login');
     });
 

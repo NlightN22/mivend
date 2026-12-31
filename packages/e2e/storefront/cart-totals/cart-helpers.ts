@@ -73,14 +73,20 @@ export async function addSku(page: Page, sku: string, quantity: number): Promise
 export async function settledCart(page: Page): Promise<Cart> {
     let previous = '';
     let cart = await fetchCart(page);
-    for (let attempt = 0; attempt < 10; attempt++) {
-        const snapshot = JSON.stringify(cart);
-        if (snapshot === previous) return cart;
-        previous = snapshot;
-        await page.waitForTimeout(300);
-        cart = await fetchCart(page);
-    }
-    throw new Error('Cart did not settle within the polling bound');
+    // Settled when two reads of the cart are identical; the poll interval is the only pause.
+    await expect
+        .poll(
+            async () => {
+                const snapshot = JSON.stringify(cart);
+                const same = snapshot === previous;
+                previous = snapshot;
+                if (!same) cart = await fetchCart(page);
+                return same;
+            },
+            { intervals: [300], timeout: 4000, message: 'Cart did not settle' },
+        )
+        .toBe(true);
+    return cart;
 }
 
 export function sumLines(cart: Cart): number {

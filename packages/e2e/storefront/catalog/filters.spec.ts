@@ -3,8 +3,19 @@ import { test, expect } from '@playwright/test';
 async function waitForProducts(page: import('@playwright/test').Page): Promise<void> {
     await page.waitForLoadState('networkidle');
     await expect(page.locator('.mv-product-row').first()).toBeVisible({ timeout: 10000 });
-    // wait for auto-loadMore to settle
-    await page.waitForTimeout(800);
+    // auto-loadMore has settled when the row count is the same on two reads
+    let previous = -1;
+    await expect
+        .poll(
+            async () => {
+                const count = await page.locator('.mv-product-row').count();
+                const same = count === previous;
+                previous = count;
+                return same;
+            },
+            { intervals: [250], timeout: 10000 },
+        )
+        .toBe(true);
     await page.waitForLoadState('networkidle');
 }
 

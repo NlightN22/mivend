@@ -33,11 +33,10 @@ test.describe('Catalog filtered list has no duplicate rows on cold navigation', 
 
         const rows = page.locator('.mv-product-row');
         await expect(rows.first()).toBeVisible({ timeout: 10000 });
-        // Give any stray loadMore() a moment to (incorrectly) append before counting.
-        await page.waitForTimeout(1000);
-
-        const rowCount = await rows.count();
-        expect(rowCount).toBe(expectedCount);
+        // A stray loadMore() would append after the first full count: the count must stay equal once the network is idle.
+        await expect(rows).toHaveCount(expectedCount);
+        await page.waitForLoadState('networkidle');
+        await expect(rows).toHaveCount(expectedCount);
 
         const names = await rows.locator('.mv-product-row__name').allTextContents();
         expect(new Set(names).size).toBe(names.length);
