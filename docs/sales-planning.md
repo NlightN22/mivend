@@ -70,6 +70,10 @@ manager line carries the manager's.
 Org units come from `Department.parentErpId`, managers from the customer's assigned manager, customers from the
 counterparty. Slices that overlap (brand and product group) are never summed as independent volumes: each KPI is its own measure with its own lines.
 
+## Chain, visibility and cycle windows (owner 2026-12-31)
+
+One chain: company target per KPI and slice, assigned by the general director to the heads of the territories; each head splits it over managers and partners. Every level shows the own amount, the distributed part and the remainder (information only). A person sees the own line and the lines below it, never a peer's plan. The assigned amount is pinned in the head's top line; it changes only by a new edition of the company plan. Territories give coverage (one primary territory per partner and channel); a department plan without a territory is not offered for new plans. A partner with a long order cycle or tenders is planned in the same monthly plan: its line may carry a cycle window (a run of months up to one year) with one target spread over the months, and the fact is shown per month and cumulative over the window. Decision record: `docs/architecture/spm/adr-004-planning.md` ("chain and cycles").
+
 ## Weight KPIs (#534)
 
 Unit `weight_kg`, fact source `sold-weight`, additive. A plan line holds the weight as an integer number of grams (kilograms x 1000), so allocation,
