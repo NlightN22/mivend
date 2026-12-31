@@ -19,6 +19,8 @@ export interface SalesMetricsFilters {
     // Held back from the wire unless the customer group filters are switched on.
     counterpartyGroupIds: string[];
     excludeCounterpartyGroupIds: string[];
+    // Product filter: the figures become line sums without VAT.
+    manufacturerIds: string[];
 }
 
 export interface SalesMetricsRequest extends SalesMetricsFilters {

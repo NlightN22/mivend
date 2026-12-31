@@ -22,6 +22,7 @@ const NO_FILTERS = {
     excludeCounterpartyManagerIds: [],
     counterpartyGroupIds: [],
     excludeCounterpartyGroupIds: [],
+    manufacturerIds: [],
 };
 
 // Not a viewer query: a system fact of an approval the user already placed, so the ReadAnalytics gate and scope do not apply.

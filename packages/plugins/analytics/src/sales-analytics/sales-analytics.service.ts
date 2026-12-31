@@ -30,6 +30,7 @@ export interface SalesAnalyticsInput {
     entityFilters?: EntityNameFilter[] | null;
     groupFilters?: GroupFilter[] | null;
     mainManagerOnly?: boolean | null;
+    manufacturerIds?: string[] | null;
 }
 
 export interface SalesAnalyticsRow extends SalesTurnoverRow {
@@ -81,6 +82,8 @@ export class SalesAnalyticsService {
 
     async query(ctx: RequestContext, input: SalesAnalyticsInput): Promise<SalesAnalyticsResult> {
         try {
+            if ((input.manufacturerIds?.length ?? 0) > MAX_FILTER_VALUES)
+                throw new QueryTooLargeError(MAX_FILTER_VALUES);
             const filters = input.entityFilters ?? [];
             if (filters.some(f => !SALES_KINDS.includes(f.kind))) {
                 throw new UserInputError('Sales cannot be filtered by this kind');
@@ -125,6 +128,7 @@ export class SalesAnalyticsService {
                 excludeCounterpartyManagerIds: named.excludeCounterpartyManagerIds,
                 counterpartyGroupIds: grouped.customerGroupIds,
                 excludeCounterpartyGroupIds: grouped.excludeCustomerGroupIds,
+                manufacturerIds: input.manufacturerIds ?? [],
             });
             const visibleRows =
                 input.dimension === 'COUNTERPARTY_MANAGER' && visibleManagers !== null
@@ -166,6 +170,7 @@ export class SalesAnalyticsService {
             excludeCounterpartyManagerIds: string[];
             counterpartyGroupIds: string[];
             excludeCounterpartyGroupIds: string[];
+            manufacturerIds: string[];
         },
     ): Promise<SalesTurnover> {
         const total: SalesTurnover = { ...EMPTY, rows: [] } as SalesTurnover;

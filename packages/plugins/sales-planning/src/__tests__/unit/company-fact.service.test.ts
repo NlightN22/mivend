@@ -103,6 +103,18 @@ describe('fact of a company line', () => {
         expect(outcomes(1).fact).toBe(150);
     });
 
+    it('reads a brand KPI on the sales basis with the brand as a filter, never the whole company', async () => {
+        const { fetch, outcomes } = await run(
+            table({ 'org-1': 40 }),
+            { sets: { brands: brandSet } },
+            'sales',
+            { filters: [{ setCode: 'brands' }] },
+        );
+        expect(fetch.mock.calls[0][1]).toBe('sales');
+        expect(fetch.mock.calls[0][4]).toMatchObject({ manufacturerIds: ['brand-1'] });
+        expect(outcomes(1)).toMatchObject({ fact: 40, reason: null });
+    });
+
     it('is not available, with a reason, when the analytics service gives nothing', async () => {
         expect((await run(null)).outcomes(1)).toMatchObject({
             fact: null,

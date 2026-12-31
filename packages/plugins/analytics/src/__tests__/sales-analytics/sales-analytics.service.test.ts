@@ -94,6 +94,32 @@ describe('SalesAnalyticsService scope and filters', () => {
         });
     });
 
+    it('sends the brands and keeps a scoped viewer to the visible counterparties in every part', async () => {
+        visibleCustomerErpIds.mockResolvedValue(Array.from({ length: 1500 }, (_, i) => `c${i}`));
+
+        await service.query(ctx, input({ manufacturerIds: ['b1'] }));
+
+        expect(getSalesTurnover).toHaveBeenCalledTimes(2);
+        for (const [request] of getSalesTurnover.mock.calls) {
+            expect(request.manufacturerIds).toEqual(['b1']);
+            expect(request.counterpartyIds.length).toBeGreaterThan(0);
+        }
+    });
+
+    it('sends no brands by default', async () => {
+        await service.query(ctx, input());
+        expect(getSalesTurnover.mock.calls[0][0].manufacturerIds).toEqual([]);
+    });
+
+    it('answers TOO_LARGE for more brands than the contract takes, without a call', async () => {
+        const result = await service.query(
+            ctx,
+            input({ manufacturerIds: Array.from({ length: 1001 }, (_, i) => `b${i}`) }),
+        );
+        expect(result.state).toBe('TOO_LARGE');
+        expect(getSalesTurnover).not.toHaveBeenCalled();
+    });
+
     it('answers no rows when a typed name matches nothing, never the unfiltered answer', async () => {
         const result = await service.query(
             ctx,

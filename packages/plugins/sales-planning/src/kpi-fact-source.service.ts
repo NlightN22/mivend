@@ -94,6 +94,7 @@ export class KpiFactSourceService {
         const result = await this.sales.query(ctx, {
             ...common,
             dimension: SALES_DIMENSION[by],
+            manufacturerIds: filters.manufacturerIds,
             groupFilters: filters.groupFilters,
         });
         if (result.state !== 'OK') return null;

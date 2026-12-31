@@ -28,6 +28,7 @@ const request: SalesMetricsRequest = {
     excludeCounterpartyManagerIds: [],
     counterpartyGroupIds: [],
     excludeCounterpartyGroupIds: [],
+    manufacturerIds: [],
 };
 
 let echo: EchoOrderMetricsServer;
@@ -96,6 +97,16 @@ describe('SalesMetricsClient', () => {
             excludeCounterpartyManagerIds: ['m9'],
             counterpartyGroupIds: ['g1'],
             excludeCounterpartyGroupIds: ['g2'],
+        });
+    });
+
+    it('sends the manufacturers, which turn the figures into line sums', async () => {
+        const sent = await clientFor().getSalesTurnover({
+            ...request,
+            manufacturerIds: ['b1', 'b2'],
+        });
+        expect(JSON.parse(sent.rows[0].dimensionId)).toMatchObject({
+            manufacturerIds: ['b1', 'b2'],
         });
     });
 

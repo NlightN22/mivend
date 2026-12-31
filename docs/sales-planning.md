@@ -129,7 +129,7 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   answer must be the same, otherwise the figure is `null` with `mixed currencies`.
 - **Fact filters** (checked against the real analytics requests): on the orders basis a brand set goes to `manufacturer_ids`, a product group set to the
   product category group filter, a customer group set to the customer group filter, an organization set to `organization_ids`; brand and product group put
-  the call in line mode (the amount is the sum of the matching lines). On the sales basis only the customer group filter exists. A price type, and any
+  the call in line mode (the amount is the sum of the matching lines). On the sales basis the customer group filter and the brand exist (a brand goes to `manufacturer_ids` of `GetSalesTurnover`, v0.35.0; the figure is then the sum of the matching lines of sale and return documents WITHOUT VAT, not the document totals, and corrections are not part of it); a product group, an organization or a product rule set is `unsupported filter` there. A price type, and any
   dimension the basis cannot take, gives no figure and the row says `unsupported filter`; a set with no members in the period says `empty slice set`; a KPI
   without a source `no fact source`. Never zero.
 

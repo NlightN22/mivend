@@ -220,7 +220,7 @@ const ORDER_DIMENSIONS: readonly SliceDimension[] = [
     'customerGroup',
     'organization',
 ];
-const SALES_DIMENSIONS: readonly SliceDimension[] = ['customerGroup'];
+const SALES_DIMENSIONS: readonly SliceDimension[] = ['customerGroup', 'brand'];
 
 export function productRulesOf(
     kpi: FrozenKpi,

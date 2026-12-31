@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 sales_metrics.proto (contract v0.8.1, go_package option dropped).
+// The consumer's copy of analytics.v1 sales_metrics.proto (contract v0.35.0, go_package option dropped; fields not consumed are left out).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const SALES_METRICS_PROTO = `
 syntax = "proto3";
@@ -62,8 +62,7 @@ message GetSalesTurnoverRequest {
   // a document is dropped when any of its counterparty's managers is listed
   // (main_manager_only applies); with it only the listed managers' rows are
   // dropped. Documents of counterparties without a known manager are never
-  // dropped. Sales documents have no product lines, so product, manufacturer
-  // and product category filters are not offered here.
+  // dropped. Product category filters are not offered here.
   repeated string exclude_counterparty_ids = 11;
   repeated string exclude_organization_ids = 12;
   repeated string exclude_contract_ids = 13;
@@ -83,6 +82,14 @@ message GetSalesTurnoverRequest {
   // deleted group excludes nothing, and a counterparty without a known group is
   // never excluded by it. At most 1000 values.
   repeated string exclude_counterparty_group_ids = 16;
+
+  // Manufacturers (brands) of the products, at most 1000 values each. The
+  // figures become line sums: the revenue WITHOUT VAT of the matching lines of
+  // sale and return documents, corrections are zero. A line matches when the
+  // latest manufacturer of its product is listed; an excluded manufacturer drops
+  // its lines, and a product without a known manufacturer is never excluded.
+  repeated string manufacturer_ids = 21;
+  repeated string exclude_manufacturer_ids = 22;
 }
 
 // One measure of a bucket. Document totals are summed as the source reports

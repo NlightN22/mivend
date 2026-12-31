@@ -152,7 +152,7 @@ describe('planFactFilters', () => {
         expect(planFactFilters(kpi([]), {}, 'sales', segment({}))).toMatchObject({ ok: true });
     });
 
-    it('supports only the customer group on the sales basis and no price types at all', () => {
+    it('supports the customer group and the brand on the sales basis, no price types at all', () => {
         expect(
             planFactFilters(
                 kpi(['c']),
@@ -161,7 +161,15 @@ describe('planFactFilters', () => {
                 segment({ c: ['7'] }),
             ),
         ).toMatchObject({ ok: true });
-        for (const dimension of ['brand', 'productGroup', 'organization'] as const) {
+        expect(
+            planFactFilters(
+                kpi(['b']),
+                { b: frozen('brand', []) },
+                'sales',
+                segment({ b: ['m1', 'm2'] }),
+            ),
+        ).toMatchObject({ ok: true, plan: { manufacturerIds: ['m1', 'm2'], lineMode: true } });
+        for (const dimension of ['productGroup', 'organization'] as const) {
             expect(
                 planFactFilters(
                     kpi(['s']),

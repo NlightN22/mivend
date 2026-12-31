@@ -123,6 +123,7 @@ export class SalesMetricsClient {
                     excludeCounterpartyManagerIds: request.excludeCounterpartyManagerIds,
                     counterpartyGroupIds: request.counterpartyGroupIds,
                     excludeCounterpartyGroupIds: request.excludeCounterpartyGroupIds,
+                    manufacturerIds: request.manufacturerIds,
                 },
                 metadata,
                 { deadline: Date.now() + CALL_TIMEOUT_MS },
