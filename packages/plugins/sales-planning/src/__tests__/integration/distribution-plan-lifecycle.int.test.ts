@@ -72,7 +72,9 @@ describe('a distribution plan and approval', () => {
                 f.writer.updateLines(ctx, versionId, [{ lineId, amount, targetAmount: amount }]),
             ),
         );
-        expect(results.every(r => r.status === 'fulfilled')).toBe(true);
+        expect(results.flatMap(r => (r.status === 'rejected' ? [String(r.reason)] : []))).toEqual(
+            [],
+        );
         const rows = await f.dataSource.query(
             `SELECT amount, "targetAmount" FROM sales_plan_line WHERE "versionId" = $1 AND "subjectId" = '1:brand-a'`,
             [versionId],
