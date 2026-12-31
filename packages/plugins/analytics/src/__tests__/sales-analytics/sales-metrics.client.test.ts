@@ -54,6 +54,48 @@ afterAll(async () => {
     await rm(dir, { recursive: true, force: true });
 });
 
+describe('SalesMetricsClient dynamics and sets', () => {
+    it('sends counterparty sets and the brand dimension as the contract names them', async () => {
+        const result = await clientFor().getSalesTurnover({
+            ...request,
+            dimension: 'COUNTERPARTY_SET',
+            counterpartySets: [{ setId: 'partner-1', counterpartyIds: ['c1', 'c2'] }],
+        });
+
+        expect(JSON.parse(result.rows[0].dimensionId)).toMatchObject({
+            dimension: 'SALES_DIMENSION_COUNTERPARTY_SET',
+            counterpartySets: [{ setId: 'partner-1', counterpartyIds: ['c1', 'c2'] }],
+        });
+    });
+
+    it('wraps the sales request for GetSalesDynamics and maps current, previous and year ago', async () => {
+        const result = await clientFor().getSalesDynamics({
+            ...request,
+            dimension: 'MANUFACTURER',
+        });
+
+        expect(JSON.parse(result.rows[0].dimensionId)).toMatchObject({
+            granularity: 'GRANULARITY_MONTH',
+            dimension: 'SALES_DIMENSION_MANUFACTURER',
+        });
+        expect(result.rows[0]).toMatchObject({
+            currency: 'RUB',
+            amount: '120.00',
+            documentCount: 3,
+            previous: { amount: '100.00', delta: '20.00', percent: '20.00' },
+            yearAgo: { amount: '0.00', delta: '120.00', percent: '' },
+        });
+    });
+
+    it('refuses a wrong key on the dynamics service too', async () => {
+        const bad = join(dir, 'bad');
+        await writeFile(bad, 'wrong');
+        await expect(clientFor(bad).getSalesDynamics(request)).rejects.toMatchObject({
+            kind: 'UNAUTHENTICATED',
+        });
+    });
+});
+
 describe('SalesMetricsClient', () => {
     it('sends the filters as the contract names them and maps the row', async () => {
         const result = await clientFor().getSalesTurnover(request);

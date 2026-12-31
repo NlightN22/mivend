@@ -6,7 +6,9 @@ syntax = "proto3";
 package analytics.v1;
 
 import "analytics/v1/order_metrics.proto";
+import "analytics/v1/order_slices.proto";
 import "google/protobuf/timestamp.proto";
+
 
 service SalesMetricsService {
   // Real sales: realization documents (goods and services sales), customer
@@ -33,6 +35,27 @@ enum SalesDimension {
   // managers); main_manager_only limits it to the main manager. A counterparty
   // without a link has an empty dimension_id.
   SALES_DIMENSION_COUNTERPARTY_MANAGER = 5;
+  // One row per set of GetSalesTurnoverRequest.counterparty_sets, dimension_id is
+  // its set_id. Only documents and correction entries of the listed
+  // counterparties are counted; a set without documents has no rows.
+  SALES_DIMENSION_COUNTERPARTY_SET = 6;
+  // One row per product manufacturer (brand) of
+  // GetSalesTurnoverRequest.manufacturer_ids, dimension_id is its id. Requires 1
+  // to 50 manufacturer_ids (INVALID_ARGUMENT). The figures are line figures as
+  // with any product filter; a document with several of the brands is counted
+  // in each of their rows. A brand without documents has no rows. Also valid in
+  // GetSalesDynamics.
+  SALES_DIMENSION_MANUFACTURER = 7;
+}
+
+// A named set of counterparties chosen by the caller, for example one partner.
+message CounterpartySet {
+  // Echoed as dimension_id; required, unique in the request, at most 128
+  // characters (runes).
+  string set_id = 1;
+  // 1 to 10000 counterparty ids, none empty (INVALID_ARGUMENT). A counterparty
+  // may be listed in one set only.
+  repeated string counterparty_ids = 2;
 }
 
 message GetSalesTurnoverRequest {
@@ -62,7 +85,8 @@ message GetSalesTurnoverRequest {
   // a document is dropped when any of its counterparty's managers is listed
   // (main_manager_only applies); with it only the listed managers' rows are
   // dropped. Documents of counterparties without a known manager are never
-  // dropped. Product category filters are not offered here.
+  // dropped. For the product and manufacturer filters see product_ids and
+  // manufacturer_ids below; product category filters are not offered here.
   repeated string exclude_counterparty_ids = 11;
   repeated string exclude_organization_ids = 12;
   repeated string exclude_contract_ids = 13;
@@ -83,10 +107,30 @@ message GetSalesTurnoverRequest {
   // never excluded by it. At most 1000 values.
   repeated string exclude_counterparty_group_ids = 16;
 
-  // Manufacturers (brands) of the products, at most 1000 values each. The
-  // figures become line sums: the revenue WITHOUT VAT of the matching lines of
-  // sale and return documents, corrections are zero. A line matches when the
-  // latest manufacturer of its product is listed; an excluded manufacturer drops
+  // Product filters (each at most 1000 values or 50 property entries,
+  // INVALID_ARGUMENT above); semantics as in GetGrossProfitRequest.product_ids,
+  // exclude_product_ids and property_filters. When any of them is set the figures
+  // are NOT the document totals but the sums of the matching lines of sale and
+  // return documents (the lines GetGrossProfit counts, which also have the same
+  // counterparty, organization and contract filters here): amount is the revenue
+  // WITHOUT VAT of those lines, so amount_excluding_vat_basis equals amount, a
+  // document is counted once however many lines match, documents_without_amount
+  // are documents none of whose matching lines has a revenue. Corrections are
+  // documents without lines and are not part of such figures: corrections is
+  // zero, net_sales is sales - returns and corrections_without_effect is 0.
+  repeated string product_ids = 17;
+  repeated string exclude_product_ids = 18;
+  repeated PropertyFilter property_filters = 19;
+  // Required with SALES_DIMENSION_COUNTERPARTY_SET and rejected with any other
+  // dimension (INVALID_ARGUMENT): 1 to 10000 sets with at most 50000 ids in all
+  // (RESOURCE_EXHAUSTED above). Combined with every other filter by AND,
+  // corrections_without_effect included. The 5000 result rows limit counts set,
+  // period and currency rows.
+  repeated CounterpartySet counterparty_sets = 20;
+  // Manufacturers (brands) of the products, at most 1000 values each. Product
+  // filters like product_ids: the figures become line sums (see above). A line
+  // matches when the latest manufacturer of its product is listed, combined
+  // with product_ids and property_filters by AND; an excluded manufacturer drops
   // its lines, and a product without a known manufacturer is never excluded.
   repeated string manufacturer_ids = 21;
   repeated string exclude_manufacturer_ids = 22;

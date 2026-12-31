@@ -6,6 +6,7 @@ import { ORDER_METRICS_PROTO, TIMESTAMP_PROTO } from '../order-analytics/order-m
 import { ORDER_SLICES_PROTO } from '../order-slices/order-slices.proto';
 import { CUSTOMER_BASE_PROTO } from '../customer-base/customer-base.proto';
 import { GROSS_PROFIT_PROTO } from '../gross-profit/gross-profit.proto';
+import { SALES_DYNAMICS_PROTO } from '../sales-analytics/sales-dynamics.proto';
 import { SALES_METRICS_PROTO } from '../sales-analytics/sales-metrics.proto';
 import { sliceRows } from './sales-slices-ledger';
 
@@ -26,8 +27,9 @@ export async function startEchoOrderMetricsServer(
     const root = new protobuf.Root();
     protobuf.parse(TIMESTAMP_PROTO, root);
     protobuf.parse(ORDER_METRICS_PROTO, root);
-    protobuf.parse(SALES_METRICS_PROTO, root);
     protobuf.parse(ORDER_SLICES_PROTO, root);
+    protobuf.parse(SALES_METRICS_PROTO, root);
+    protobuf.parse(SALES_DYNAMICS_PROTO, root);
     protobuf.parse(GROSS_PROFIT_PROTO, root);
     protobuf.parse(CUSTOMER_BASE_PROTO, root);
     const loaded = grpc.loadPackageDefinition(
@@ -37,6 +39,7 @@ export async function startEchoOrderMetricsServer(
             v1: {
                 OrderMetricsService: grpc.ServiceClientConstructor;
                 SalesMetricsService: grpc.ServiceClientConstructor;
+                SalesDynamicsService: grpc.ServiceClientConstructor;
                 OrderSliceMetricsService: grpc.ServiceClientConstructor;
                 GrossProfitService: grpc.ServiceClientConstructor;
                 CustomerBaseService: grpc.ServiceClientConstructor;
@@ -116,6 +119,34 @@ export async function startEchoOrderMetricsServer(
                         returns: zero,
                         corrections: zero,
                         netSales: zero,
+                    },
+                ],
+                correctionsWithoutEffect: '0',
+                unresolvedCurrencies: [],
+            });
+        },
+    });
+    server.addService(loaded.analytics.v1.SalesDynamicsService.service, {
+        GetSalesDynamics: (
+            call: grpc.ServerUnaryCall<{ query: Record<string, unknown> }, unknown>,
+            cb: grpc.sendUnaryData<object>,
+        ) => {
+            if (call.metadata.get('authorization')[0] !== `Bearer ${key}`) {
+                cb({ code: grpc.status.UNAUTHENTICATED, name: 'Unauthenticated', message: '' });
+                return;
+            }
+            const asked = { ...call.request.query };
+            delete asked.from;
+            delete asked.to;
+            cb(null, {
+                rows: [
+                    {
+                        dimensionId: JSON.stringify(asked),
+                        currency: 'RUB',
+                        amount: '120.00',
+                        documentCount: '3',
+                        previous: { amount: '100.00', delta: '20.00', percent: '20.00' },
+                        yearAgo: { amount: '0.00', delta: '120.00', percent: '' },
                     },
                 ],
                 correctionsWithoutEffect: '0',

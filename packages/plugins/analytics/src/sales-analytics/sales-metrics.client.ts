@@ -9,8 +9,16 @@ import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import type { OrderMetricsErrorKind } from '../order-analytics/order-metrics.types';
 import { ANALYTICS_PLUGIN_OPTIONS } from '../types';
 import type { AnalyticsPluginOptions } from '../types';
+import { ORDER_SLICES_PROTO } from '../order-slices/order-slices.proto';
+import { SALES_DYNAMICS_PROTO } from './sales-dynamics.proto';
 import { SALES_METRICS_PROTO } from './sales-metrics.proto';
-import type { SalesAmount, SalesMetricsRequest, SalesTurnover } from './sales-metrics.types';
+import type {
+    SalesAmount,
+    SalesChange,
+    SalesDynamics,
+    SalesMetricsRequest,
+    SalesTurnover,
+} from './sales-metrics.types';
 
 const CALL_TIMEOUT_MS = 20_000;
 
@@ -42,14 +50,41 @@ interface WireResponse {
     unresolvedCurrencies: string[];
 }
 
-type SalesCall = (
+interface WireChange {
+    amount: string;
+    delta: string;
+    percent: string;
+}
+
+interface WireDynamicsRow {
+    periodStart?: WireTimestamp | null;
+    dimensionId: string;
+    currency: string;
+    amount: string;
+    documentCount: string | number;
+    previous?: WireChange | null;
+    yearAgo?: WireChange | null;
+}
+
+interface WireDynamicsResponse {
+    rows: WireDynamicsRow[];
+    previousFrom?: WireTimestamp | null;
+    previousTo?: WireTimestamp | null;
+    yearAgoFrom?: WireTimestamp | null;
+    yearAgoTo?: WireTimestamp | null;
+    correctionsWithoutEffect: string | number;
+    unresolvedCurrencies: string[];
+}
+
+type SalesCall<R> = (
     request: object,
     metadata: grpc.Metadata,
     options: grpc.CallOptions,
-    callback: (error: grpc.ServiceError | null, response?: WireResponse) => void,
+    callback: (error: grpc.ServiceError | null, response?: R) => void,
 ) => void;
 
-type SalesClient = grpc.Client & { GetSalesTurnover: SalesCall };
+type SalesClient = grpc.Client & { GetSalesTurnover: SalesCall<WireResponse> };
+type DynamicsClient = grpc.Client & { GetSalesDynamics: SalesCall<WireDynamicsResponse> };
 
 const ERROR_KINDS: Record<number, OrderMetricsErrorKind> = {
     [grpc.status.UNAUTHENTICATED]: 'UNAUTHENTICATED',
@@ -59,20 +94,33 @@ const ERROR_KINDS: Record<number, OrderMetricsErrorKind> = {
     [grpc.status.DEADLINE_EXCEEDED]: 'TIMEOUT',
 };
 
-function loadServiceConstructor(): grpc.ServiceClientConstructor {
+function loadServices(): {
+    sales: grpc.ServiceClientConstructor;
+    dynamics: grpc.ServiceClientConstructor;
+} {
     const root = new protobuf.Root();
     protobuf.parse(TIMESTAMP_PROTO, root);
     protobuf.parse(ORDER_METRICS_PROTO, root);
+    protobuf.parse(ORDER_SLICES_PROTO, root);
     protobuf.parse(SALES_METRICS_PROTO, root);
+    protobuf.parse(SALES_DYNAMICS_PROTO, root);
     const definition = protoLoader.fromJSON(root.toJSON(), {
         longs: String,
         enums: String,
         defaults: true,
     });
     const loaded = grpc.loadPackageDefinition(definition) as unknown as {
-        analytics: { v1: { SalesMetricsService: grpc.ServiceClientConstructor } };
+        analytics: {
+            v1: {
+                SalesMetricsService: grpc.ServiceClientConstructor;
+                SalesDynamicsService: grpc.ServiceClientConstructor;
+            };
+        };
     };
-    return loaded.analytics.v1.SalesMetricsService;
+    return {
+        sales: loaded.analytics.v1.SalesMetricsService,
+        dynamics: loaded.analytics.v1.SalesDynamicsService,
+    };
 }
 
 const toTimestamp = (date: Date): WireTimestamp => ({
@@ -90,60 +138,43 @@ const toAmount = (wire?: WireAmount | null): SalesAmount => ({
     documentsWithoutAmount: Number(wire?.documentsWithoutAmount ?? 0),
 });
 
+const toWireRequest = (request: SalesMetricsRequest): object => ({
+    from: toTimestamp(request.from),
+    to: toTimestamp(request.to),
+    granularity: `GRANULARITY_${request.granularity}`,
+    dimension: `SALES_DIMENSION_${request.dimension}`,
+    timeZone: request.timeZone,
+    counterpartyIds: request.counterpartyIds,
+    organizationIds: request.organizationIds,
+    contractIds: request.contractIds,
+    counterpartyManagerIds: request.counterpartyManagerIds,
+    mainManagerOnly: request.mainManagerOnly,
+    excludeCounterpartyIds: request.excludeCounterpartyIds,
+    excludeOrganizationIds: request.excludeOrganizationIds,
+    excludeContractIds: request.excludeContractIds,
+    excludeCounterpartyManagerIds: request.excludeCounterpartyManagerIds,
+    counterpartyGroupIds: request.counterpartyGroupIds,
+    excludeCounterpartyGroupIds: request.excludeCounterpartyGroupIds,
+    manufacturerIds: request.manufacturerIds,
+    counterpartySets: request.counterpartySets ?? [],
+});
+
 // Server-side only: the key file path comes from the environment and its content never leaves this class.
 @Injectable()
 export class SalesMetricsClient {
-    private client: SalesClient | null = null;
+    private clients: Partial<Record<'sales' | 'dynamics', grpc.Client>> = {};
 
     constructor(
         @Inject(ANALYTICS_PLUGIN_OPTIONS) private readonly options: AnalyticsPluginOptions,
     ) {}
 
     async getSalesTurnover(request: SalesMetricsRequest): Promise<SalesTurnover> {
-        const key = await this.readKey();
-        const metadata = new grpc.Metadata();
-        metadata.set('authorization', `Bearer ${key}`);
-        const client = this.connection();
-        const response = await new Promise<WireResponse>((resolve, reject) => {
-            client.GetSalesTurnover(
-                {
-                    from: toTimestamp(request.from),
-                    to: toTimestamp(request.to),
-                    granularity: `GRANULARITY_${request.granularity}`,
-                    dimension: `SALES_DIMENSION_${request.dimension}`,
-                    timeZone: request.timeZone,
-                    counterpartyIds: request.counterpartyIds,
-                    organizationIds: request.organizationIds,
-                    contractIds: request.contractIds,
-                    counterpartyManagerIds: request.counterpartyManagerIds,
-                    mainManagerOnly: request.mainManagerOnly,
-                    excludeCounterpartyIds: request.excludeCounterpartyIds,
-                    excludeOrganizationIds: request.excludeOrganizationIds,
-                    excludeContractIds: request.excludeContractIds,
-                    excludeCounterpartyManagerIds: request.excludeCounterpartyManagerIds,
-                    counterpartyGroupIds: request.counterpartyGroupIds,
-                    excludeCounterpartyGroupIds: request.excludeCounterpartyGroupIds,
-                    manufacturerIds: request.manufacturerIds,
-                },
-                metadata,
-                { deadline: Date.now() + CALL_TIMEOUT_MS },
-                (error, result) =>
-                    error
-                        ? reject(
-                              new OrderMetricsError(
-                                  ERROR_KINDS[error.code] ?? 'UNAVAILABLE',
-                                  `sales metrics call failed with status ${error.code}`,
-                              ),
-                          )
-                        : resolve(
-                              result ?? {
-                                  rows: [],
-                                  correctionsWithoutEffect: 0,
-                                  unresolvedCurrencies: [],
-                              },
-                          ),
-            );
-        });
+        const response = await this.call<WireResponse>(
+            client => (client as SalesClient).GetSalesTurnover.bind(client),
+            'sales',
+            toWireRequest(request),
+            { rows: [], correctionsWithoutEffect: 0, unresolvedCurrencies: [] },
+        );
         return {
             rows: response.rows.map(row => ({
                 periodStart: fromTimestamp(row.periodStart),
@@ -157,6 +188,65 @@ export class SalesMetricsClient {
             correctionsWithoutEffect: Number(response.correctionsWithoutEffect),
             unresolvedCurrencies: response.unresolvedCurrencies ?? [],
         };
+    }
+
+    async getSalesDynamics(request: SalesMetricsRequest): Promise<SalesDynamics> {
+        const response = await this.call<WireDynamicsResponse>(
+            client => (client as DynamicsClient).GetSalesDynamics.bind(client),
+            'dynamics',
+            { query: toWireRequest(request) },
+            { rows: [], correctionsWithoutEffect: 0, unresolvedCurrencies: [] },
+        );
+        const change = (wire?: WireChange | null): SalesChange => ({
+            amount: wire?.amount ?? '0.00',
+            delta: wire?.delta ?? '0.00',
+            percent: wire?.percent ?? '',
+        });
+        return {
+            rows: response.rows.map(row => ({
+                periodStart: fromTimestamp(row.periodStart),
+                dimensionId: row.dimensionId,
+                currency: row.currency,
+                amount: row.amount,
+                documentCount: Number(row.documentCount),
+                previous: change(row.previous),
+                yearAgo: change(row.yearAgo),
+            })),
+            previousFrom: fromTimestamp(response.previousFrom),
+            previousTo: fromTimestamp(response.previousTo),
+            yearAgoFrom: fromTimestamp(response.yearAgoFrom),
+            yearAgoTo: fromTimestamp(response.yearAgoTo),
+            correctionsWithoutEffect: Number(response.correctionsWithoutEffect),
+            unresolvedCurrencies: response.unresolvedCurrencies ?? [],
+        };
+    }
+
+    private async call<R>(
+        method: (client: grpc.Client) => SalesCall<R>,
+        service: 'sales' | 'dynamics',
+        payload: object,
+        empty: R,
+    ): Promise<R> {
+        const key = await this.readKey();
+        const metadata = new grpc.Metadata();
+        metadata.set('authorization', `Bearer ${key}`);
+        const client = this.connection(service);
+        return new Promise<R>((resolve, reject) => {
+            method(client)(
+                payload,
+                metadata,
+                { deadline: Date.now() + CALL_TIMEOUT_MS },
+                (error, result) =>
+                    error
+                        ? reject(
+                              new OrderMetricsError(
+                                  ERROR_KINDS[error.code] ?? 'UNAVAILABLE',
+                                  `sales metrics call failed with status ${error.code}`,
+                              ),
+                          )
+                        : resolve(result ?? empty),
+            );
+        });
     }
 
     private async readKey(): Promise<string> {
@@ -174,17 +264,18 @@ export class SalesMetricsClient {
         return key;
     }
 
-    private connection(): SalesClient {
-        if (!this.client) {
-            const Service = loadServiceConstructor();
-            this.client = new Service(
-                this.options.orderMetricsAddress as string,
-                this.options.orderMetricsCredentials ??
-                    (this.options.orderMetricsInsecure
-                        ? grpc.credentials.createInsecure()
-                        : grpc.credentials.createSsl()),
-            ) as unknown as SalesClient;
-        }
-        return this.client;
+    private connection(service: 'sales' | 'dynamics'): grpc.Client {
+        const cached = this.clients[service];
+        if (cached) return cached;
+        const Service = loadServices()[service];
+        const created = new Service(
+            this.options.orderMetricsAddress as string,
+            this.options.orderMetricsCredentials ??
+                (this.options.orderMetricsInsecure
+                    ? grpc.credentials.createInsecure()
+                    : grpc.credentials.createSsl()),
+        );
+        this.clients[service] = created;
+        return created;
     }
 }

@@ -5,7 +5,9 @@ export type SalesDimension =
     | 'COUNTERPARTY'
     | 'ORGANIZATION'
     | 'CONTRACT'
-    | 'COUNTERPARTY_MANAGER';
+    | 'COUNTERPARTY_MANAGER'
+    | 'COUNTERPARTY_SET'
+    | 'MANUFACTURER';
 
 export interface SalesMetricsFilters {
     counterpartyIds: string[];
@@ -23,7 +25,14 @@ export interface SalesMetricsFilters {
     manufacturerIds: string[];
 }
 
+export interface SalesCounterpartySet {
+    setId: string;
+    counterpartyIds: string[];
+}
+
 export interface SalesMetricsRequest extends SalesMetricsFilters {
+    // Required with the COUNTERPARTY_SET dimension, rejected with any other.
+    counterpartySets?: SalesCounterpartySet[];
     mainManagerOnly: boolean;
     from: Date;
     to: Date;
@@ -51,6 +60,33 @@ export interface SalesTurnoverRow {
 
 export interface SalesTurnover {
     rows: SalesTurnoverRow[];
+    correctionsWithoutEffect: number;
+    unresolvedCurrencies: string[];
+}
+
+export interface SalesChange {
+    amount: string;
+    delta: string;
+    // Empty when the compared bucket has no amount.
+    percent: string;
+}
+
+export interface SalesDynamicsRow {
+    periodStart: Date | null;
+    dimensionId: string;
+    currency: string;
+    amount: string;
+    documentCount: number;
+    previous: SalesChange;
+    yearAgo: SalesChange;
+}
+
+export interface SalesDynamics {
+    rows: SalesDynamicsRow[];
+    previousFrom: Date | null;
+    previousTo: Date | null;
+    yearAgoFrom: Date | null;
+    yearAgoTo: Date | null;
     correctionsWithoutEffect: number;
     unresolvedCurrencies: string[];
 }
