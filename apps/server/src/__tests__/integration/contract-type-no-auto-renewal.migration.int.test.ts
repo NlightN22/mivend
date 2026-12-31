@@ -49,6 +49,12 @@ afterAll(async () => {
 });
 
 describe('contract types that do not renew (#550)', () => {
+    it('refuses to run without the instance number code, so no amendment number lacks its prefix', async () => {
+        vi.stubEnv('INSTANCE_NUMBER_CODE', '');
+        await expect(run('up')).rejects.toThrow('INSTANCE_NUMBER_CODE');
+        vi.stubEnv('INSTANCE_NUMBER_CODE', '001');
+    });
+
     it('switches the flag off for the non-credit types only and leaves other types allowed', async () => {
         await run('up');
         expect(

@@ -7,7 +7,10 @@ export class ContractTypeNoAutoRenewal1791888000000 implements MigrationInterfac
     name = 'ContractTypeNoAutoRenewal1791888000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
-        const prefix = process.env.INSTANCE_NUMBER_CODE ?? '';
+        const prefix = process.env.INSTANCE_NUMBER_CODE;
+        if (!prefix || !/^\d{3}$/.test(prefix)) {
+            throw new Error('INSTANCE_NUMBER_CODE must be exactly 3 digits to number amendments');
+        }
         await queryRunner.query(
             `ALTER TABLE "contract_type_setting" ADD "autoRenewalAllowed" boolean NOT NULL DEFAULT true`,
         );
