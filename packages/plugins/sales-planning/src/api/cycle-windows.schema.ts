@@ -10,7 +10,7 @@ export const cycleWindowsSdl = `
         "Set to change an existing window; its territory, partner and KPI do not change."
         id: ID
         territoryId: ID!
-        partnerId: ID!
+        partnerId: String!
         metric: String!
         "First day of the first month (YYYY-MM-01)."
         startMonth: String!
@@ -30,7 +30,7 @@ export const cycleWindowsSdl = `
     type CycleWindow {
         id: ID!
         territoryId: ID!
-        partnerId: ID!
+        partnerId: String!
         metric: String!
         startMonth: String!
         endMonth: String!
@@ -56,21 +56,21 @@ export const cycleWindowsSdl = `
     }
 
     type PartnerCycleProfile {
-        partnerId: ID!
+        partnerId: String!
         orderCycleMonths: Int
         tenderDriven: Boolean!
     }
 
     input PartnerCycleProfileInput {
-        partnerId: ID!
+        partnerId: String!
         orderCycleMonths: Int
         tenderDriven: Boolean!
     }
 
     extend type Query {
-        cycleWindows(territoryId: ID, partnerId: ID): [CycleWindow!]!
+        cycleWindows(territoryId: ID, partnerId: String): [CycleWindow!]!
         cycleWindowProgress(id: ID!): CycleWindowProgress
-        partnerCycleProfile(partnerId: ID!): PartnerCycleProfile!
+        partnerCycleProfile(partnerId: String!): PartnerCycleProfile!
     }
 
     extend type Mutation {

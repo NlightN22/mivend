@@ -14,7 +14,7 @@ fragment CycleWindowFields on CycleWindow {
     }
 }
 
-query CycleWindows($territoryId: ID, $partnerId: ID) {
+query CycleWindows($territoryId: ID, $partnerId: String) {
     cycleWindows(territoryId: $territoryId, partnerId: $partnerId) {
         ...CycleWindowFields
     }
@@ -36,7 +36,7 @@ query CycleWindowProgress($id: ID!) {
     }
 }
 
-query PartnerCycleProfile($partnerId: ID!) {
+query PartnerCycleProfile($partnerId: String!) {
     partnerCycleProfile(partnerId: $partnerId) {
         partnerId
         orderCycleMonths

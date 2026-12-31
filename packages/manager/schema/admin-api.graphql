@@ -3884,7 +3884,7 @@ type CycleWindow {
   method: CycleWindowMethod!
   metric: String!
   months: [CycleWindowMonth!]!
-  partnerId: ID!
+  partnerId: String!
   startMonth: String!
   target: Money!
   territoryId: ID!
@@ -3905,7 +3905,7 @@ input CycleWindowInput {
   id: ID
   method: CycleWindowMethod!
   metric: String!
-  partnerId: ID!
+  partnerId: String!
 
   """First day of the first month (YYYY-MM-01)."""
   startMonth: String!
@@ -11158,13 +11158,13 @@ type PartnerCreditViolation {
 
 type PartnerCycleProfile {
   orderCycleMonths: Int
-  partnerId: ID!
+  partnerId: String!
   tenderDriven: Boolean!
 }
 
 input PartnerCycleProfileInput {
   orderCycleMonths: Int
-  partnerId: ID!
+  partnerId: String!
   tenderDriven: Boolean!
 }
 
@@ -14633,7 +14633,7 @@ type Query {
   customerOrdersByPaymentView(customerId: ID!, options: OrderListOptions, paymentView: String!): OrderList!
   customers(options: CustomerListOptions): CustomerList!
   cycleWindowProgress(id: ID!): CycleWindowProgress
-  cycleWindows(partnerId: ID, territoryId: ID): [CycleWindow!]!
+  cycleWindows(partnerId: String, territoryId: ID): [CycleWindow!]!
 
   """Get metrics for the given date range and metric types."""
   dashboardMetricSummary(input: DashboardMetricSummaryInput): [DashboardMetricSummary!]!
@@ -14957,7 +14957,7 @@ type Query {
   The figures the order check uses for a partner (needs ReadPartners and ReadCounterpartyCredit).
   """
   partnerCreditSummary(partnerId: ID!): CreditSummary
-  partnerCycleProfile(partnerId: ID!): PartnerCycleProfile!
+  partnerCycleProfile(partnerId: String!): PartnerCycleProfile!
 
   """
   Equipment blocks of the open counterparties of a partner, apart from the goods credit figures
