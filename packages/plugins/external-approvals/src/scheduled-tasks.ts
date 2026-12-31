@@ -6,6 +6,7 @@ import { createTradingPointApprovalTask } from './trading-point/trading-point-ta
 
 import { OrderApprovalFlowService } from './order-approval-flow.service';
 import { ResultRetentionService } from './result-retention';
+import { CommitmentWarningPlannerService } from './commitment-warning/commitment-warning-planner.service';
 import { CommitmentDecisionPlannerService } from './commitment-decision/commitment-decision-planner.service';
 import { NonFulfilmentPlannerService } from './commitment-non-fulfilment/non-fulfilment-planner.service';
 import { ContractTermPlannerService } from './contract-term/contract-term-planner.service';
@@ -85,6 +86,19 @@ export function createCommitmentDecisionPlanTask(options: ExternalApprovalsOptio
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             return injector.get(CommitmentDecisionPlannerService).planAll();
+        },
+    });
+}
+
+export function createCommitmentWarningPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-commitment-warning-plan',
+        description:
+            'Queues warning tasks for managers of commitments forecast to fall short and closes the ended ones (central only).',
+        schedule: cronEveryMs(PLAN_REVIEW_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(CommitmentWarningPlannerService).planAll();
         },
     });
 }
@@ -208,6 +222,7 @@ export function externalApprovalTasks(options: ExternalApprovalsOptions): Schedu
         createApprovedReleaseSweepTask(options),
         createPlanReviewPlanTask(options),
         createCommitmentDecisionPlanTask(options),
+        createCommitmentWarningPlanTask(options),
         createNonFulfilmentPlanTask(options),
         createContractTermPlanTask(options),
         createPartnerFollowupPlanTask(options),

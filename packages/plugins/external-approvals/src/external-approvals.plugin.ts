@@ -52,6 +52,7 @@ import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.s
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
 import { ExternalTerritoryTaskEpisode } from './entities/external-territory-task-episode.entity';
 import { ExternalCommitmentDecisionTask } from './entities/external-commitment-decision-task.entity';
+import { ExternalCommitmentWarningTask } from './entities/external-commitment-warning-task.entity';
 import { ExternalCommitmentNonFulfilmentRequest } from './entities/external-commitment-non-fulfilment-request.entity';
 import { NonFulfilmentFactsService } from './commitment-non-fulfilment/non-fulfilment-facts.service';
 import { NonFulfilmentPlannerService } from './commitment-non-fulfilment/non-fulfilment-planner.service';
@@ -73,6 +74,9 @@ import { CommitmentDecisionCloseHandler } from './commitment-decision/commitment
 import { CommitmentDecisionFactsService } from './commitment-decision/commitment-decision-facts.service';
 import { CommitmentDecisionPlannerService } from './commitment-decision/commitment-decision-planner.service';
 import { CommitmentDecisionSenderService } from './commitment-decision/commitment-decision-sender.service';
+import { CommitmentWarningFactsService } from './commitment-warning/commitment-warning-facts.service';
+import { CommitmentWarningPlannerService } from './commitment-warning/commitment-warning-planner.service';
+import { CommitmentWarningSenderService } from './commitment-warning/commitment-warning-sender.service';
 import { ContractTermCloseHandler } from './contract-term/contract-term-close.handler';
 import { ContractTermFactsService } from './contract-term/contract-term-facts.service';
 import { ContractTermPlannerService } from './contract-term/contract-term-planner.service';
@@ -219,6 +223,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalTerritoryTaskEpisode,
         ExternalPlanReviewTask,
         ExternalCommitmentDecisionTask,
+        ExternalCommitmentWarningTask,
         ExternalCommitmentNonFulfilmentRequest,
         ExternalPartnerFollowupTask,
         ExternalPartnerEmptyTask,
@@ -339,6 +344,9 @@ import type { ExternalApprovalsOptions } from './types';
         CommitmentDecisionPlannerService,
         CommitmentDecisionSenderService,
         CommitmentDecisionCloseHandler,
+        CommitmentWarningFactsService,
+        CommitmentWarningPlannerService,
+        CommitmentWarningSenderService,
         NonFulfilmentFactsService,
         NonFulfilmentPlannerService,
         NonFulfilmentSenderService,

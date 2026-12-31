@@ -200,7 +200,6 @@ export class CommitmentShortfallService {
                 stamps.lastForecastNoticeAt !== null,
             );
             if (warn && share !== null) {
-                const managers = await this.recipients.managers(txCtx, counterparty);
                 const clients = await this.recipients.clients(txCtx, Number(counterparty.id));
                 const note = {
                     sourceId: `${commitment.number}:forecast`,
@@ -211,14 +210,6 @@ export class CommitmentShortfallService {
                         when.to,
                     ),
                 };
-                forecast += await this.notify(
-                    txCtx,
-                    managers,
-                    'administrator',
-                    'managerForecast',
-                    'warning',
-                    note,
-                );
                 forecast += await this.notify(
                     txCtx,
                     clients,

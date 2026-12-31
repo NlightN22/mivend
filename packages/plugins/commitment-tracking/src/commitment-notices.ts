@@ -2,6 +2,7 @@ export const COMMITMENT_NOTIFICATION_TYPES = {
     managerShortfall: 'contract-commitment-shortfall',
     clientShortfall: 'contract-commitment-shortfall-client',
     managerDecision: 'contract-commitment-unreachable',
+    // No longer emitted: the manager warning is a Work task (#546); stored notices stay registered.
     managerForecast: 'contract-commitment-forecast',
     clientForecast: 'contract-commitment-forecast-client',
 } as const;
