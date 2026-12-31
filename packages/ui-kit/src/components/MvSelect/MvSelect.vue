@@ -17,11 +17,12 @@ const props = withDefaults(
         disabled?: boolean;
         title?: string;
         error?: boolean;
+        picker?: boolean;
     }>(),
-    { disabled: false, title: '', error: false },
+    { disabled: false, title: '', error: false, picker: false },
 );
 defineEmits<{ 'update:modelValue': [value: string] }>();
-const searchable = computed(() => props.options.length > SEARCHABLE_OPTION_COUNT);
+const searchable = computed(() => props.picker || props.options.length > SEARCHABLE_OPTION_COUNT);
 </script>
 
 <template>

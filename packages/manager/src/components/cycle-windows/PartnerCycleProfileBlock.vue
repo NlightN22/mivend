@@ -28,6 +28,7 @@ const options = computed(() => [
             />
         </MvFormField>
         <MvSwitch
+            class="cycle-profile__switch"
             v-model="profile.tender.value"
             :disabled="!canEdit || !profile.loaded.value"
             :label="t('cycleWindows.profile.tender')"
@@ -53,8 +54,11 @@ const options = computed(() => [
     display: grid;
     gap: var(--space-2);
 }
+.cycle-profile__switch {
+    margin-bottom: var(--space-2);
+}
 .cycle-profile__save {
     justify-self: start;
-    margin-top: var(--space-2);
+    margin-top: var(--space-3);
 }
 </style>

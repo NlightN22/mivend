@@ -106,6 +106,7 @@ async function remove(): Promise<void> {
             <MvFormField :label="t('cycleWindows.dialog.method')">
                 <MvSelect
                     v-model="dialog.method.value"
+                    picker
                     :options="methodOptions"
                     :disabled="!canEdit"
                 />
@@ -147,6 +148,7 @@ async function remove(): Promise<void> {
                 :reason="reason"
             />
             <MvNotice v-if="errorText" variant="error">{{ errorText }}</MvNotice>
+            <hr class="cycle-dialog__divider" />
             <div class="cycle-dialog__actions">
                 <MvPermissionButton
                     :allowed="canEdit"
