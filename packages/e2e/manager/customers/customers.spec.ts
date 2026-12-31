@@ -91,7 +91,9 @@ test('customer card shows the balance and turnover tiles to every role that sees
     await openE2eCustomerDetail(page);
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByText('Turnover, 30 days')).toBeVisible();
+    await expect(
+        page.locator('.mv-kpi-card__label', { hasText: 'Turnover, 30 days' }),
+    ).toBeVisible();
     await expect(page.getByText('Open orders')).toBeVisible();
 });
 

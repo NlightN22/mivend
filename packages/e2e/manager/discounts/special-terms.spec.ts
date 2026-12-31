@@ -98,7 +98,7 @@ async function fillForm(page: Page, title: string): Promise<void> {
     await field(page, 'justification').locator('textarea').fill('e2e special terms');
 }
 
-test('a filing with neither a commitment nor a reason is refused with the reason in words @on:manager-general-director', async ({
+test('a filing without a commitment level is refused with the reason in words @on:manager-general-director', async ({
     page,
 }) => {
     await page.goto('/discounts?source=requests');
@@ -106,7 +106,9 @@ test('a filing with neither a commitment nor a reason is refused with the reason
     const before = await page.locator(ROWS).count();
     await fillForm(page, 'e2e-no-link');
     await page.getByRole('button', { name: 'Send for approval' }).click();
-    await expect(page.getByText(/commitment link or a reason/i)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Choose the commitment level').first()).toBeVisible({
+        timeout: 15000,
+    });
     await expect(page).toHaveURL(/\/special-terms\/new\?/);
     await page.goto('/discounts?source=requests');
     await expect(page.locator(ROWS)).toHaveCount(before);
@@ -119,7 +121,8 @@ test('a filing with a commitment of the picked counterparty is accepted and open
     const contractSelect = selectOf(page, 'Contract');
     const option = contractSelect.getByRole('option', { name: new RegExp(`· ${contractName}$`) });
     await contractSelect.selectOption({ label: (await option.textContent()) ?? '' });
-    const commitments = selectOf(page, 'Commitment');
+    await selectOf(page, 'Commitment level').selectOption('customer-signed');
+    const commitments = selectOf(page, 'Commitment(?! level)');
     await expect(commitments).toBeVisible({ timeout: 15000 });
     await commitments.selectOption(commitmentId);
     await page.getByRole('button', { name: 'Send for approval' }).click();
