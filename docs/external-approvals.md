@@ -346,7 +346,8 @@ transaction under the set lock, one `external_slice_set_request` row. Asking aga
 
 Body: `documentId` the uuid of the set, `documentVersion` the revision, `documentNumber` the request number, `initiator`,
 optional https `documentUrl` (the set card, `/planning/slice-sets/<code>`), `sliceSet`: `code`, `name`, `dimension`, `activeMemberCount`, `activeRuleCount`,
-optional `setUrl`. Sender, retry and result routing are the plan cancellation ones.
+`members` (`name`, optional `validFrom`/`validTo`; at most 500) and `rules` (`text`, optional dates; at most 200) valid today, names only, never ids,
+both counts equal the list lengths (a set over a cap cannot be submitted), optional `setUrl`. Sender, retry and result routing are the plan cancellation ones.
 
 `approved` makes the set `approved`; `rejected` keeps it a draft with the comment; `returned`, `cancelled` and a terminal send
 error mark the request `returned`. An approval for a set whose content changed after the request (`contentVersion` differs) is

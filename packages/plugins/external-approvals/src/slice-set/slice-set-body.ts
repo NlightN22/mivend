@@ -3,6 +3,18 @@ import type { UserRef } from '../types';
 
 export const SLICE_SET_APPROVAL_TYPE = 'slice-set.approval';
 
+export interface SliceSetMemberFact {
+    name: string;
+    validFrom: string | null;
+    validTo: string | null;
+}
+
+export interface SliceSetRuleFact {
+    text: string;
+    validFrom: string | null;
+    validTo: string | null;
+}
+
 export interface SliceSetFacts {
     approvalRequestId: number;
     requestNumber: string;
@@ -11,10 +23,21 @@ export interface SliceSetFacts {
     setCode: string;
     setName: string;
     dimension: string;
-    activeMemberCount: number;
-    activeRuleCount: number;
+    members: SliceSetMemberFact[];
+    rules: SliceSetRuleFact[];
     initiatorErpId: string;
 }
+
+type SliceSetMemberBody = { name: string; validFrom?: string; validTo?: string };
+type SliceSetRuleBody = { text: string; validFrom?: string; validTo?: string };
+
+const dated = (
+    from: string | null,
+    to: string | null,
+): { validFrom?: string; validTo?: string } => ({
+    ...(from && { validFrom: from }),
+    ...(to && { validTo: to }),
+});
 
 export interface SliceSetBody {
     source: string;
@@ -30,6 +53,8 @@ export interface SliceSetBody {
         dimension: string;
         activeMemberCount: number;
         activeRuleCount: number;
+        members: SliceSetMemberBody[];
+        rules: SliceSetRuleBody[];
         setUrl?: string;
     };
 }
@@ -52,8 +77,10 @@ export function buildSliceSetBody(
             code: facts.setCode,
             name: facts.setName.slice(0, 200),
             dimension: facts.dimension,
-            activeMemberCount: facts.activeMemberCount,
-            activeRuleCount: facts.activeRuleCount,
+            activeMemberCount: facts.members.length,
+            activeRuleCount: facts.rules.length,
+            members: facts.members.map(m => ({ name: m.name, ...dated(m.validFrom, m.validTo) })),
+            rules: facts.rules.map(r => ({ text: r.text, ...dated(r.validFrom, r.validTo) })),
             ...(setUrl && { setUrl }),
         },
     };

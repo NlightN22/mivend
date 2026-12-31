@@ -21,6 +21,8 @@ import {
 import type { ApprovalsClient } from '../../approvals.client';
 import { ExternalApprovalResult } from '../../entities/external-approval-result.entity';
 import { ExternalSliceSetRequest } from '../../entities/external-slice-set-request.entity';
+import { SliceSubjectSourcesService } from '@mivend/plugin-sales-planning';
+import { SliceSetContentsService } from '../../slice-set/slice-set-contents.service';
 import { SliceSetFactsService } from '../../slice-set/slice-set-facts.service';
 import { SliceSetRequestService } from '../../slice-set/slice-set-request.service';
 import { SliceSetResultHandler } from '../../slice-set/slice-set-result.handler';
@@ -42,7 +44,7 @@ export interface SliceSetHarness {
     results: SliceSetResultHandler;
     sender: SliceSetSenderService;
     createApproval: ReturnType<typeof vi.fn>;
-    seedSet(status?: string): Promise<number>;
+    seedSet(status?: string, dimension?: string): Promise<number>;
     one<T>(sql: string, params?: unknown[]): Promise<T>;
     message(over?: Parameters<typeof approvalEvent>[0]): Promise<string>;
 }
@@ -66,18 +68,27 @@ export function useSliceSetHarness(name: string): SliceSetHarness {
         await h.dataSource.initialize();
         for (const table of [
             `administrator (id serial PRIMARY KEY, "customFieldsErpid" varchar)`,
-            `sales_slice_set_member (id serial PRIMARY KEY, "setId" int, "validFrom" date, "validTo" date)`,
-            `sales_slice_set_rule (id serial PRIMARY KEY, "setId" int, "validFrom" date, "validTo" date)`,
+            `sales_slice_set_member (id serial PRIMARY KEY, "setId" int, "subjectId" varchar, "validFrom" date, "validTo" date)`,
+            `sales_slice_set_rule (id serial PRIMARY KEY, "setId" int, exclude boolean, filter jsonb, "validFrom" date, "validTo" date)`,
+            `manufacturer (id serial PRIMARY KEY, "externalId" varchar, name varchar, "isActive" boolean)`,
         ]) {
             await h.dataSource.query(`CREATE TABLE ${table}`);
         }
         const connection = createTestConnection(h.dataSource);
         const port = new SliceSetApprovalRequestPort();
-        new SliceSetRequestService(connection, new SliceSetFactsService(connection), port, {
-            instanceType: 'central',
-            sourceId: 'mivend',
-            managerPublicUrl: 'https://manager.example.com',
-        }).onApplicationBootstrap();
+        new SliceSetRequestService(
+            connection,
+            new SliceSetFactsService(
+                connection,
+                new SliceSetContentsService(connection, new SliceSubjectSourcesService(connection)),
+            ),
+            port,
+            {
+                instanceType: 'central',
+                sourceId: 'mivend',
+                managerPublicUrl: 'https://manager.example.com',
+            },
+        ).onApplicationBootstrap();
         const decisions = new SliceSetApprovalDecisionService(connection);
         h.service = new SliceSetApprovalService(
             connection,
@@ -103,7 +114,7 @@ export function useSliceSetHarness(name: string): SliceSetHarness {
         h.createApproval.mockReset();
         await h.dataSource.query(
             `TRUNCATE sales_slice_set, sales_slice_set_approval, external_slice_set_request,
-             external_approval_result, administrator, sales_slice_set_member, sales_slice_set_rule RESTART IDENTITY`,
+             external_approval_result, administrator, sales_slice_set_member, sales_slice_set_rule, manufacturer RESTART IDENTITY`,
         );
         await h.dataSource.query(
             `INSERT INTO administrator ("customFieldsErpid") VALUES ('head-1')`,
@@ -113,12 +124,12 @@ export function useSliceSetHarness(name: string): SliceSetHarness {
     h.one = async <T>(sql: string, params: unknown[] = []) =>
         (await h.dataSource.query(sql, params))[0] as T;
 
-    h.seedSet = async (status = 'draft') =>
+    h.seedSet = async (status = 'draft', dimension = 'brand') =>
         (
             await h.one<{ id: number }>(
                 `INSERT INTO sales_slice_set (uuid, code, name, dimension, status)
-                 VALUES (gen_random_uuid(), 'focus-brands', 'Focus brands', 'brand', $1) RETURNING id`,
-                [status],
+                 VALUES (gen_random_uuid(), 'focus-brands', 'Focus brands', $2, $1) RETURNING id`,
+                [status, dimension],
             )
         ).id;
 

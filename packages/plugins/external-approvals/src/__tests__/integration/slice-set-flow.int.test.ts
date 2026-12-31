@@ -39,6 +39,56 @@ describe('asking to approve a slice set', () => {
         expect((await state()).status).toBe('draft');
     });
 
+    it('lists the names of the members and rules valid today, never ids', async () => {
+        const id = await h.seedSet();
+        await h.dataSource.query(
+            `INSERT INTO manufacturer ("externalId", name, "isActive") VALUES ('m-1', 'Maker One', true), ('m-2', 'Maker Two', true)`,
+        );
+        await h.dataSource.query(
+            `INSERT INTO sales_slice_set_member ("setId", "subjectId", "validFrom", "validTo") VALUES
+             ($1, 'm-1', current_date - 5, NULL), ($1, 'm-2', current_date - 5, current_date - 1),
+             ($1, 'm-3', current_date + 3, NULL)`,
+            [id],
+        );
+        await h.service.request(ctx, id);
+        const { requestBody } = await h.one<{ requestBody: { sliceSet: Record<string, unknown> } }>(
+            `SELECT "requestBody" FROM external_slice_set_request`,
+        );
+        expect(requestBody.sliceSet).toMatchObject({
+            activeMemberCount: 1,
+            activeRuleCount: 0,
+            rules: [],
+        });
+        expect(requestBody.sliceSet.members).toEqual([
+            { name: 'Maker One', validFrom: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
+        ]);
+        expect(approvalBodyViolations(requestBody)).toEqual([]);
+    });
+
+    it('describes a product rule by names, skipping a closed one', async () => {
+        const id = await h.seedSet('draft', 'product');
+        await h.dataSource.query(
+            `INSERT INTO manufacturer ("externalId", name, "isActive") VALUES ('m-1', 'Maker One', true)`,
+        );
+        await h.dataSource.query(
+            `INSERT INTO sales_slice_set_rule ("setId", exclude, filter, "validFrom", "validTo") VALUES
+             ($1, false, '{"manufacturerIds":[1]}', current_date - 5, NULL),
+             ($1, true, '{"manufacturerIds":[1]}', current_date - 9, current_date)`,
+            [id],
+        );
+        await h.service.request(ctx, id);
+        const { requestBody } = await h.one<{ requestBody: { sliceSet: Record<string, unknown> } }>(
+            `SELECT "requestBody" FROM external_slice_set_request`,
+        );
+        expect(requestBody.sliceSet).toMatchObject({
+            activeMemberCount: 0,
+            activeRuleCount: 1,
+            members: [],
+            rules: [{ text: 'Включить: Бренд: Maker One' }],
+        });
+        expect(approvalBodyViolations(requestBody)).toEqual([]);
+    });
+
     it('refuses an approved set and a requester without an ERP user id', async () => {
         const id = await h.seedSet('approved');
         await expect(h.service.request(ctx, id)).rejects.toThrow('already approved');

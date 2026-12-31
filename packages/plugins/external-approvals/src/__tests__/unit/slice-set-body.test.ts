@@ -11,8 +11,8 @@ const facts: SliceSetFacts = {
     setCode: 'focus-brands',
     setName: 'Focus brands',
     dimension: 'brand',
-    activeMemberCount: 4,
-    activeRuleCount: 0,
+    members: ['A', 'B', 'C', 'D'].map(name => ({ name, validFrom: '2027-01-01', validTo: null })),
+    rules: [],
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
@@ -27,8 +27,35 @@ describe('slice-set.approval body', () => {
             documentVersion: 2,
             documentNumber: '0010000003',
             initiator: { system: 'erp', id: 'staff-1' },
-            sliceSet: { code: 'focus-brands', activeMemberCount: 4 },
+            sliceSet: { code: 'focus-brands', activeMemberCount: 4, activeRuleCount: 0, rules: [] },
         });
+    });
+
+    it('lists the member names with their dates and the rule texts, counts equal the lists', () => {
+        const body = buildSliceSetBody(
+            {
+                ...facts,
+                rules: [
+                    { text: 'Включить: Бренд: X', validFrom: '2027-01-01', validTo: '2027-06-01' },
+                ],
+            },
+            options,
+        );
+        expect(approvalBodyViolations(body)).toEqual([]);
+        expect(body.sliceSet.members[0]).toEqual({ name: 'A', validFrom: '2027-01-01' });
+        expect(body.sliceSet.rules).toEqual([
+            { text: 'Включить: Бренд: X', validFrom: '2027-01-01', validTo: '2027-06-01' },
+        ]);
+        expect(body.sliceSet.activeRuleCount).toBe(1);
+    });
+
+    it('is refused by the contract when a list is missing or a member has no name', () => {
+        const body = buildSliceSetBody(facts, options);
+        const noMembers: Record<string, unknown> = { ...body.sliceSet };
+        delete noMembers.members;
+        expect(approvalBodyViolations({ ...body, sliceSet: noMembers })).not.toEqual([]);
+        const unnamed = { ...body.sliceSet, members: [{ name: '' }] };
+        expect(approvalBodyViolations({ ...body, sliceSet: unnamed })).not.toEqual([]);
     });
 
     it('omits the links when no https manager URL is configured', () => {

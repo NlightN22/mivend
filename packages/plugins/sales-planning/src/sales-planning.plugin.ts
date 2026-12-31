@@ -216,6 +216,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         PlanCancellationRequestPort,
         SliceSetApprovalDecisionService,
         SliceSetApprovalRequestPort,
+        SliceSubjectSourcesService,
     ],
     adminApiExtensions: {
         schema: adminApiExtensions,

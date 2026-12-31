@@ -43,6 +43,7 @@ export {
     type PendingPlanChange,
 } from './src/sales-plan-transfer-review.service';
 export { SalesPlanRangeDismissal } from './src/entities/sales-plan-range-dismissal.entity';
+export { SliceSubjectSourcesService } from './src/slice-subject-sources.service';
 export {
     SliceSetApprovalRequestPort,
     type SliceSetApprovalEnqueuer,

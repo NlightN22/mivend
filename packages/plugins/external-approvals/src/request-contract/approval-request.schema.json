@@ -1938,7 +1938,15 @@
         },
         "sliceSet": {
             "type": "object",
-            "required": ["code", "name", "dimension", "activeMemberCount", "activeRuleCount"],
+            "required": [
+                "code",
+                "name",
+                "dimension",
+                "activeMemberCount",
+                "activeRuleCount",
+                "members",
+                "rules"
+            ],
             "additionalProperties": false,
             "properties": {
                 "code": { "$ref": "#/$defs/t100" },
@@ -1946,6 +1954,34 @@
                 "dimension": { "$ref": "#/$defs/t64" },
                 "activeMemberCount": { "$ref": "#/$defs/count" },
                 "activeRuleCount": { "$ref": "#/$defs/count" },
+                "members": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                        "type": "object",
+                        "required": ["name"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "name": { "type": "string", "minLength": 1, "maxLength": 300 },
+                            "validFrom": { "$ref": "#/$defs/date" },
+                            "validTo": { "$ref": "#/$defs/date" }
+                        }
+                    }
+                },
+                "rules": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                        "type": "object",
+                        "required": ["text"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+                            "validFrom": { "$ref": "#/$defs/date" },
+                            "validTo": { "$ref": "#/$defs/date" }
+                        }
+                    }
+                },
                 "setUrl": { "$ref": "#/$defs/link" }
             }
         },
