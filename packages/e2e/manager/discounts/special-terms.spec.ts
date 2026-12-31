@@ -121,7 +121,7 @@ test('a filing with a commitment of the picked counterparty is accepted and open
     const contractSelect = selectOf(page, 'Contract');
     const option = contractSelect.getByRole('option', { name: new RegExp(`· ${contractName}$`) });
     await contractSelect.selectOption({ label: (await option.textContent()) ?? '' });
-    await selectOf(page, 'Commitment level').selectOption('customer-signed');
+    await selectOf(page, 'Commitment level').selectOption('own');
     const commitments = selectOf(page, 'Commitment(?! level)');
     await expect(commitments).toBeVisible({ timeout: 15000 });
     await commitments.selectOption(commitmentId);
