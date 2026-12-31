@@ -65,7 +65,7 @@ export function useCreateSalesPlan(
     const index = ref(String(now.getMonth() + 1));
     const from = ref('');
     const to = ref('');
-    const basis = ref<SalesPlanBasis>('orders');
+    const basis = ref<SalesPlanBasis>('sales');
     const allKpis = ref<SalesPlanKpi[]>([]);
     const kpiCodes = ref<string[]>([]);
     const kpisFailed = ref(false);
