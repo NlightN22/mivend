@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #547: a print template body per kind and language; the existing bodies are the Russian ones.
-export class DocumentTemplateLanguage1791880000000 implements MigrationInterface {
-    name = 'DocumentTemplateLanguage1791880000000';
+export class DocumentTemplateLanguage1791881000000 implements MigrationInterface {
+    name = 'DocumentTemplateLanguage1791881000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         const run = (sql: string): Promise<unknown> => queryRunner.query(sql);
