@@ -16,6 +16,7 @@ three rules in their own repositories.
   outage degrades a feature and must not remove every instance.
 - The port opens only after migrations and initialisation finished (`withBootstrapLock` boots first), so a ready answer
   at start needs no extra flag.
+- A failed result is cached 3 s too, so recovery shows up to 3 s late; a probe that timed out leaves its query on the pool (at most one per 3 s).
 - Bodies are a status word only (`{"status":"ok"}` / `{"status":"unavailable"}`), no details, no credentials, `Cache-Control: no-store`.
 - Processes without an HTTP port (workers, consumers) leave a last-successful-cycle mark in shared storage that the
   nearest service shows in the deep check (not built yet).
