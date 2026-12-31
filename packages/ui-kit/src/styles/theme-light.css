@@ -161,4 +161,11 @@
     --app-cat-7-fg: var(--palette-olive-800);
     --app-cat-8-bg: var(--palette-stone-100);
     --app-cat-8-fg: var(--palette-stone-800);
+    --app-chart-1: var(--palette-brand-600);
+    --app-chart-2: var(--palette-blue-400);
+    --app-chart-3: var(--palette-amber-500);
+    --app-chart-4: var(--palette-violet-350);
+    --app-chart-5: var(--palette-red-500);
+    --app-chart-6: var(--palette-ink-500);
+    --app-chart-grid: var(--palette-ink-150);
 }

@@ -163,4 +163,11 @@ html[data-theme='dark'] {
     --app-cat-7-fg: var(--palette-olive-300);
     --app-cat-8-bg: var(--palette-stone-950);
     --app-cat-8-fg: var(--palette-stone-300);
+    --app-chart-1: var(--palette-brand-400);
+    --app-chart-2: var(--palette-blue-300);
+    --app-chart-3: var(--palette-amber-400);
+    --app-chart-4: var(--palette-violet-300);
+    --app-chart-5: var(--palette-red-400);
+    --app-chart-6: var(--palette-ink-400);
+    --app-chart-grid: var(--palette-night-700);
 }

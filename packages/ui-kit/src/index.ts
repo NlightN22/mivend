@@ -197,6 +197,8 @@ export type { TierLadder } from './components/MvTierLadder/MvTierLadder.vue';
 export type { ProgressBarVariant } from './components/MvProgressBar/MvProgressBar.vue';
 
 export { default as MvKpiCard } from './components/MvKpiCard/MvKpiCard.vue';
+export { default as MvTrendChart } from './components/MvTrendChart/MvTrendChart.vue';
+export type { ChartSeries } from './components/MvTrendChart/chartGeometry';
 export { default as MvSkeleton } from './components/MvSkeleton/MvSkeleton.vue';
 export { default as MvFilterChips } from './components/MvFilterChips/MvFilterChips.vue';
 export type { FilterChip } from './components/MvFilterChips/MvFilterChips.vue';
