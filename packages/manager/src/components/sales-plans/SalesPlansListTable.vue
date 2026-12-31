@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import {
     MvAdvancedDataTable,
     MvButton,
+    MvPermissionButton,
     type AdvancedDataTableRowClickPayload,
     MvDateTimeCell,
     MvErrorState,
@@ -187,13 +188,13 @@ function applyView(state: TableViewState): void {
         </template>
 
         <template #toolbar-end>
-            <MvButton
+            <MvPermissionButton
                 v-if="canCreate || canCreateCompany"
                 variant="secondary"
-                :disabled="!canCreateCompany"
-                :title="canCreateCompany ? undefined : t('salesPlans.list.createCompanyNoRight')"
+                :allowed="canCreateCompany"
+                :reason="t('salesPlans.list.createCompanyNoRight')"
                 @click="router.push('/sales-plans/new-company')"
-                >{{ t('salesPlans.list.createCompany') }}</MvButton
+                >{{ t('salesPlans.list.createCompany') }}</MvPermissionButton
             >
             <MvButton v-if="canCreate" @click="router.push('/sales-plans/new')">{{
                 t('salesPlans.list.create')
