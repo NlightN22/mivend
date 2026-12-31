@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 8.5.0, commit cd80994)",
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 9.0.0, commit 4ec028d)",
         "sha256": "66307c2f4cbcebe5a14c61c742809c817b80b22dd9d554ff294957fd65610108"
     },
     "title": "ApprovalRequestContract",
