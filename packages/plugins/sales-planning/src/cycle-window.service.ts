@@ -1,10 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
+import {
+    EntityNotFoundError,
+    ForbiddenError,
+    RequestContext,
+    TransactionalConnection,
+} from '@vendure/core';
 import { findBounded, withAggregateLock } from 'shared';
 import { In } from 'typeorm';
 
+import { TerritoryReadService } from '@mivend/plugin-territories';
 import { AllocationHistoryService } from './allocation-history.service';
 import { allocationRefusal, asRefusal, HISTORY_UNAVAILABLE } from './allocation-errors';
+import { assertMayPlanTerritory } from './cycle-window-territory';
 import { applySpreadToDrafts } from './cycle-window-apply';
 import {
     CycleWindowError,
@@ -19,7 +26,7 @@ import {
 } from './entities/sales-partner-cycle-window.entity';
 import { SalesPartnerCycleWindowMonth } from './entities/sales-partner-cycle-window-month.entity';
 import { SalesPlanPartnerAccessService } from './sales-plan-partner-access.service';
-import { SalesPlanScopeService } from './sales-plan-scope.service';
+import { SalesPlanScopeService, type PlanScope } from './sales-plan-scope.service';
 
 export interface CycleWindowInput {
     id?: string;
@@ -57,6 +64,7 @@ export class CycleWindowService {
         private readonly scopes: SalesPlanScopeService,
         private readonly partners: SalesPlanPartnerAccessService,
         private readonly history: AllocationHistoryService,
+        private readonly territories: TerritoryReadService,
     ) {}
 
     async upsert(ctx: RequestContext, input: CycleWindowInput): Promise<CycleWindowDto> {
@@ -70,6 +78,9 @@ export class CycleWindowService {
 
     private async write(ctx: RequestContext, input: CycleWindowInput): Promise<CycleWindowDto> {
         const months = monthsBetween(input.startMonth, input.endMonth);
+        const scope = await this.scopes.resolve(ctx);
+        await assertMayPlanTerritory(this.territories, ctx, scope, input.territoryId);
+        if (input.id) await this.ownWindow(ctx, scope, input.id);
         await this.partners.assertVisible(ctx, [input.partnerId]);
         const history =
             input.method === 'history' ? await this.historyOf(ctx, input, months) : undefined;
@@ -80,7 +91,6 @@ export class CycleWindowService {
             expectedMonth: input.expectedMonth ?? null,
             history,
         });
-        const scope = await this.scopes.resolve(ctx);
         const key = {
             territoryId: input.territoryId,
             partnerUuid: input.partnerId,
@@ -165,6 +175,7 @@ export class CycleWindowService {
             .getRepository(ctx, SalesPartnerCycleWindow)
             .findOneBy({ uuid });
         if (!window) return false;
+        await this.ownWindow(ctx, await this.scopes.resolve(ctx), uuid);
         await this.partners.assertVisible(ctx, [window.partnerUuid]);
         await withAggregateLock(
             this.connection,
@@ -180,6 +191,20 @@ export class CycleWindowService {
             },
         );
         return true;
+    }
+
+    // A window outside the caller's territories is not found for the caller.
+    private async ownWindow(ctx: RequestContext, scope: PlanScope, uuid: string): Promise<void> {
+        const window = await this.connection
+            .getRepository(ctx, SalesPartnerCycleWindow)
+            .findOneBy({ uuid });
+        if (!window) throw new EntityNotFoundError('CycleWindow', uuid);
+        try {
+            await assertMayPlanTerritory(this.territories, ctx, scope, window.territoryId);
+        } catch (error) {
+            if (error instanceof ForbiddenError) throw new EntityNotFoundError('CycleWindow', uuid);
+            throw error;
+        }
     }
 
     private async historyOf(

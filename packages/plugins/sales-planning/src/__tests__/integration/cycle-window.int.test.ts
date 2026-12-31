@@ -86,7 +86,15 @@ beforeAll(async () => {
             rows: [{ lineId: String(ids[0]), fact: monthFacts.get(versionId) ?? null }],
         }),
     } as never;
-    windows = new CycleWindowService(connection, scopeService, guard, history);
+    const territories = {
+        getUnscoped: async (_c: unknown, id: number) =>
+            id === TERRITORY
+                ? { headAdministratorId: '8' }
+                : id === 6
+                  ? { headAdministratorId: '50' }
+                  : null,
+    } as never;
+    windows = new CycleWindowService(connection, scopeService, guard, history, territories);
     reads = new CycleWindowReadService(connection, scopeService, facts);
     feed = new CycleWindowFeedService(connection);
     const names = {
@@ -293,5 +301,28 @@ describe('cycle windows', () => {
         monthFacts.set(versions[1], null);
         const gap = await reads.progress(ctx, made.id, true);
         expect(gap?.months.map(m => m.cumulativeFact)).toEqual([0, null, null]);
+    });
+
+    it('refuses a foreign or missing territory and a window outside the caller', async () => {
+        expect(await codeOf(windows.upsert(ctx, input({ territoryId: 6 })))).toBe('FORBIDDEN');
+        expect(await codeOf(windows.upsert(ctx, input({ territoryId: 77 })))).toBe(
+            'ENTITY_NOT_FOUND',
+        );
+        const made = await windows.upsert(ctx, input());
+        state.scope = scopes.manager();
+        expect(await codeOf(windows.upsert(ctx, input()))).toBe('FORBIDDEN');
+        expect(await codeOf(windows.upsert(ctx, { ...input(), id: made.id }))).toBe('FORBIDDEN');
+        state.scope = scopes.stranger();
+        expect(await codeOf(windows.remove(ctx, made.id))).toBe('ENTITY_NOT_FOUND');
+        expect(await spreadRows()).toEqual([334, 333, 333]);
+        state.scope = { ...scopes.owner(), kind: 'all' };
+        expect(await windows.remove(ctx, made.id)).toBe(true);
+    });
+
+    it('keeps old draft amounts on months that leave the window', async () => {
+        const made = await windows.upsert(ctx, input());
+        await windows.upsert(ctx, input({ id: made.id, startMonth: '2027-04-01', target: 200 }));
+        expect(await spreadRows()).toEqual([100, 100]);
+        expect(await lineAmounts(P1)).toEqual([334, 100, 100]);
     });
 });

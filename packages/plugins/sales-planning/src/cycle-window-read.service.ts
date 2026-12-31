@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { findBounded, MAX_TAKE } from 'shared';
 
@@ -20,6 +20,8 @@ export interface CycleWindowProgressDto {
 // A window shows only to a caller who sees the partner line of one of its months; never through the partner alone.
 @Injectable()
 export class CycleWindowReadService {
+    private readonly logger = new Logger(CycleWindowReadService.name);
+
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: SalesPlanScopeService,
@@ -100,7 +102,10 @@ export class CycleWindowReadService {
                 line.id as number,
             ]);
             return dto.rows.find(row => row.lineId === String(line.id))?.fact ?? null;
-        } catch {
+        } catch (error) {
+            this.logger.warn(
+                `Fact of window ${window.uuid} month ${plan.periodStart} unavailable: ${String(error)}`,
+            );
             return null;
         }
     }
