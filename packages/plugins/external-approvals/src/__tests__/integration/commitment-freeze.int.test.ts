@@ -118,6 +118,7 @@ beforeAll(async () => {
         { createApproval } as unknown as ApprovalsClient,
         requestContextService,
         freezes,
+        { onFailed: async () => 'kept' } as never,
     );
     results = new NonFulfilmentResultHandler(connection, freezes);
 });

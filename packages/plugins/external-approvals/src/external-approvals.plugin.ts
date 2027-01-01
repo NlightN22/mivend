@@ -60,6 +60,7 @@ import {
     EquipmentSettlementWithdrawResolver,
     equipmentSettlementWithdrawSchema,
 } from './equipment-settlement/equipment-settlement-withdraw.resolver';
+import { EquipmentSettlementFailureService } from './equipment-settlement/equipment-settlement-failure.service';
 import { EquipmentSettlementWithdrawService } from './equipment-settlement/equipment-settlement-withdraw.service';
 import { EquipmentSettlementResultHandler } from './equipment-settlement/equipment-settlement-result.handler';
 import { NonFulfilmentFactsService } from './commitment-non-fulfilment/non-fulfilment-facts.service';
@@ -365,6 +366,7 @@ import type { ExternalApprovalsOptions } from './types';
         EquipmentSettlementPlannerService,
         EquipmentSettlementResultHandler,
         EquipmentSettlementWithdrawService,
+        EquipmentSettlementFailureService,
         ContractTermFactsService,
         ContractTermTaskStore,
         ContractTermPlannerService,

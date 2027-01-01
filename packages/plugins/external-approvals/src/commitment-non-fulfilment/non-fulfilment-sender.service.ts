@@ -10,6 +10,10 @@ import { planPlanOutcome } from '../plan/plan-request-sender.service';
 import { mapResponse } from '../response-mapping';
 import type { ApprovalsOutcome } from '../response-mapping';
 import { loggerCtx } from '../types';
+import {
+    EquipmentSettlementFailureService,
+    isEquipmentSettlementBody,
+} from '../equipment-settlement/equipment-settlement-failure.service';
 import { nonFulfilmentLockKey } from './non-fulfilment-body';
 
 const BATCH_SIZE = 10;
@@ -34,15 +38,29 @@ export class NonFulfilmentSenderService {
         private readonly client: ApprovalsClient,
         private readonly requestContextService: RequestContextService,
         private readonly freezes: SpecialTermsFreezeService,
+        private readonly equipmentFailures: EquipmentSettlementFailureService,
     ) {}
 
     async processDue(): Promise<{ claimed: number }> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
         const rows = await this.claimDue(ctx, new Date());
         for (const row of rows) {
-            await this.record(ctx, row, planPlanOutcome(row, await this.send(row), new Date()));
+            const plan = planPlanOutcome(row, await this.send(row), new Date());
+            await this.record(ctx, row, this.refuseNotRequired(row, plan));
         }
         return { claimed: rows.length };
+    }
+
+    // Work never answers not-required for an equipment settlement: keep it visible as failed instead of completing it as approved.
+    private refuseNotRequired(row: ClaimedRequest, plan: Plan): Plan {
+        if (plan.status !== 'completed' || !isEquipmentSettlementBody(row.requestBody)) return plan;
+        return {
+            ...plan,
+            status: 'failed',
+            decision: 'returned',
+            httpStatus: 200,
+            lastError: 'Work answered not-required for equipment.settlement, which it never does',
+        };
     }
 
     private claimDue(ctx: RequestContext, now: Date): Promise<ClaimedRequest[]> {
@@ -130,6 +148,14 @@ export class NonFulfilmentSenderService {
                         `Non-fulfilment request of ${row.documentUuid} failed: ${plan.lastError}`,
                         loggerCtx,
                     );
+                    if (updated.length > 0 && isEquipmentSettlementBody(row.requestBody)) {
+                        await this.equipmentFailures.onFailed(
+                            txCtx,
+                            row.documentUuid,
+                            plan.httpStatus,
+                            plan.lastError,
+                        );
+                    }
                 }
             },
         );

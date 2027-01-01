@@ -4,9 +4,10 @@ import type { RequestContext } from '@vendure/core';
 import { ContractFormError, EquipmentSettlementApplyService } from '@mivend/plugin-documents';
 import { ctxQuery, withAggregateLock } from 'shared';
 
+import { isTerminalFailure } from './equipment-settlement-failure.service';
 import { nonFulfilmentLockKey } from '../commitment-non-fulfilment/non-fulfilment-body';
 
-// A request not yet claimed by the sender ends locally; a sent one cannot be cancelled here (no cancel path for this table).
+// A queued request ends locally, as does a terminally failed one (Work holds no approval); a sent or retry-exhausted one cannot (no cancel path).
 const END_QUEUED = `WITH upd AS (UPDATE external_commitment_non_fulfilment_request
     SET status = 'completed', outcome = 'cancelled', "completedAt" = now(), "updatedAt" = now()
     WHERE "documentUuid" = $1 AND status = 'queued' RETURNING id) SELECT id FROM upd`;
@@ -26,13 +27,15 @@ export class EquipmentSettlementWithdrawService {
                 uuid,
             ]);
             if (ended.length === 0) {
-                const [row] = await ctxQuery<Array<{ id: number }>>(
+                const [row] = await ctxQuery<Array<{ status: string; httpStatus: number | null }>>(
                     this.connection,
                     tx,
-                    `SELECT id FROM external_commitment_non_fulfilment_request WHERE "documentUuid" = $1 LIMIT 1`,
+                    `SELECT status, "httpStatus" FROM external_commitment_non_fulfilment_request WHERE "documentUuid" = $1 LIMIT 1`,
                     [uuid],
                 );
-                if (row) throw new ContractFormError('actAlreadySent');
+                if (row && !isTerminalFailure(row.status, row.httpStatus)) {
+                    throw new ContractFormError('actAlreadySent');
+                }
             }
             const applied = await this.settlement.applyResult(tx, uuid, 'cancelled');
             if (applied.kind !== 'cancelled') throw new ContractFormError('actNotPending');

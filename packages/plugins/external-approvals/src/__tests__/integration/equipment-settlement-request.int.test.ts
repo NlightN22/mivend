@@ -17,6 +17,8 @@ import {
 import { EquipmentSettlementPlannerService } from '../../equipment-settlement/equipment-settlement-planner.service';
 import { EquipmentSettlementResultHandler } from '../../equipment-settlement/equipment-settlement-result.handler';
 import { EquipmentSettlementWithdrawService } from '../../equipment-settlement/equipment-settlement-withdraw.service';
+import { EquipmentSettlementFailureService } from '../../equipment-settlement/equipment-settlement-failure.service';
+import { NonFulfilmentSenderService } from '../../commitment-non-fulfilment/non-fulfilment-sender.service';
 import { NonFulfilmentResultHandler } from '../../commitment-non-fulfilment/non-fulfilment-result.handler';
 import { ExternalApprovalResult } from '../../entities/external-approval-result.entity';
 import { ExternalCommitmentNonFulfilmentRequest } from '../../entities/external-commitment-non-fulfilment-request.entity';
@@ -42,6 +44,8 @@ let planner: EquipmentSettlementPlannerService;
 let results: EquipmentSettlementResultHandler;
 let withdrawal: EquipmentSettlementWithdrawService;
 let actUuid: string;
+let sender: NonFulfilmentSenderService;
+const createApproval = vi.fn();
 
 const rows = (): Promise<Array<Record<string, unknown>>> =>
     db.query(`SELECT * FROM external_commitment_non_fulfilment_request ORDER BY id`);
@@ -119,6 +123,13 @@ beforeAll(async () => {
         },
     );
     results = new EquipmentSettlementResultHandler(connection, { applyResult } as never);
+    sender = new NonFulfilmentSenderService(
+        connection,
+        { createApproval } as never,
+        { create: async () => ctx } as never,
+        { freeze: async () => 0 } as never,
+        new EquipmentSettlementFailureService({ applyResult } as never),
+    );
     withdrawal = new EquipmentSettlementWithdrawService(connection, {
         applyResult,
         assertWithdrawable,
@@ -134,6 +145,7 @@ beforeEach(async () => {
     applyResult.mockReset();
     applyResult.mockResolvedValue({ kind: 'settled' });
     assertWithdrawable.mockReset();
+    createApproval.mockReset();
     await db.query(
         `TRUNCATE external_commitment_non_fulfilment_request, external_approval_result, contract_document, contract, partner_counterparty, partner, counterparty, administrator RESTART IDENTITY CASCADE`,
     );
@@ -284,5 +296,53 @@ describe('equipment settlement withdrawal', () => {
     it('refuses when the act is not pending any more', async () => {
         applyResult.mockResolvedValue({ kind: 'ignored', reason: 'The act is already voided' });
         await expect(withdrawal.withdraw(ctx, actUuid)).rejects.toThrow(/not waiting/);
+    });
+});
+
+describe('equipment settlement sender outcomes', () => {
+    beforeEach(() => planner.planAll());
+
+    const send = async (): Promise<Record<string, unknown>> => {
+        await sender.processDue();
+        return (await rows())[0];
+    };
+
+    it('cancels the act when Work refuses the body (terminal 4xx), keeping the reason on the request', async () => {
+        createApproval.mockResolvedValue({ status: 400, body: { message: 'bad body' } });
+        applyResult.mockResolvedValue({ kind: 'cancelled' });
+        expect(await send()).toMatchObject({ status: 'failed', httpStatus: 400 });
+        expect((await rows())[0].lastError).toMatch(/bad body/);
+        expect(applyResult).toHaveBeenCalledTimes(1);
+        expect(applyResult).toHaveBeenCalledWith(expect.anything(), actUuid, 'cancelled');
+    });
+
+    it('a terminally failed act can still be withdrawn when the void was missed, and the row is kept', async () => {
+        await db.query(
+            `UPDATE external_commitment_non_fulfilment_request SET status = 'failed', "httpStatus" = 422`,
+        );
+        applyResult.mockResolvedValue({ kind: 'cancelled' });
+        expect(await withdrawal.withdraw(ctx, actUuid)).toBe(true);
+        expect((await rows())[0]).toMatchObject({ status: 'failed' });
+    });
+
+    it('keeps the act pending and the request retriable when the retry budget is used up (Work may have accepted)', async () => {
+        await db.query(
+            `UPDATE external_commitment_non_fulfilment_request SET "retryCount" = 1000, "firstFailedAt" = now() - interval '30 days'`,
+        );
+        createApproval.mockResolvedValue({ status: 503, body: {} });
+        expect(await send()).toMatchObject({ status: 'failed', httpStatus: 503 });
+        expect(applyResult).not.toHaveBeenCalled();
+        await expect(withdrawal.withdraw(ctx, actUuid)).rejects.toThrow(/already sent/);
+    });
+
+    it('never completes the act as approved on a not-required answer: the request fails visibly and the act stays', async () => {
+        createApproval.mockResolvedValue({ status: 201, body: { state: 'not-required' } });
+        const row = await send();
+        expect(row).toMatchObject({ status: 'failed', httpStatus: 200 });
+        expect(row.lastError).toMatch(/not-required/);
+        expect(row.outcome).toBeNull();
+        expect(applyResult).not.toHaveBeenCalled();
+        applyResult.mockResolvedValue({ kind: 'cancelled' });
+        expect(await withdrawal.withdraw(ctx, actUuid)).toBe(true);
     });
 });
