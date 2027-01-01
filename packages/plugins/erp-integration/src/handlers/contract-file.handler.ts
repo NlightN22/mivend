@@ -10,6 +10,9 @@ import { MissingReferenceError } from '../types';
 import { inboundApplied, inboundNoop } from './inbound-stream-handler';
 import type { InboundOutcome, InboundStreamHandler } from './inbound-stream-handler';
 
+const EMPTY_ERP_REF = '00000000-0000-0000-0000-000000000000';
+const NO_CONTRACT_REFERENCE = 'no contract reference in the source system';
+
 const date = (value: string | undefined): Date | null => (value ? new Date(value) : null);
 
 // Stores `contract-file` metadata; ContractFileSyncService fetches the binary.
@@ -57,7 +60,8 @@ export class ContractFileStreamHandler implements InboundStreamHandler {
         if (!contractErpId || !contentHash || !fileName) {
             return inboundNoop(`contract-file ${entityId}: incomplete payload, skipping`);
         }
-        if ((await this.files.findContractId(ctx, contractErpId)) === null) {
+        const noContract = contractErpId === EMPTY_ERP_REF;
+        if (!noContract && (await this.files.findContractId(ctx, contractErpId)) === null) {
             throw new MissingReferenceError(
                 `contract-file ${entityId}: contract erpId=${contractErpId} not synced yet`,
             );
@@ -73,12 +77,13 @@ export class ContractFileStreamHandler implements InboundStreamHandler {
             // A portal upload or delete may have removed the scan; the same content then comes back.
             existing.contractFileUuid !== null &&
             (await this.files.exists(ctx, existing.contractFileUuid));
-        const refusal =
-            sizeBytes > MAX_CONTRACT_FILE_BYTES
-                ? 'file exceeds the size limit'
-                : downloadUrl
-                  ? null
-                  : 'no download reference in the event';
+        const refusal = noContract
+            ? NO_CONTRACT_REFERENCE
+            : sizeBytes > MAX_CONTRACT_FILE_BYTES
+              ? 'file exceeds the size limit'
+              : downloadUrl
+                ? null
+                : 'no download reference in the event';
         const status = unchanged ? 'downloaded' : refusal ? 'failed' : 'pending';
         await repo.save(
             repo.create({

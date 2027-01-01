@@ -296,6 +296,18 @@ describe('contract-file stream against real Postgres', () => {
         expect(await mirror()).toBeNull();
     });
 
+    it('keeps a file with an empty contract reference as failed and never retries it', async () => {
+        const empty = '00000000-0000-0000-0000-000000000000';
+        expect(await deliver(event({ contractId: empty }))).toBe('noop');
+        expect(await mirror()).toMatchObject({
+            status: 'failed',
+            contractErpId: empty,
+            lastError: 'no contract reference in the source system',
+        });
+        expect(await deliver(event({ contractId: empty }))).toBe('noop');
+        expect(await files()).toHaveLength(0);
+    });
+
     it('fails an expired link until a later event brings a fresh one', async () => {
         await download(event({ downloadUrlExpiresAt: '2000-01-01T00:00:00Z' }));
         expect(await mirror()).toMatchObject({
