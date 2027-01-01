@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { isMissingPermission, missingRightsQuery } from './permissions';
 import { counterpartyCardRoutes } from './counterpartyCardRoutes';
 import { counterpartyRegistryGuard } from './counterpartyRegistryGuard';
+import { expiringRedirect } from './expiringRedirect';
 import { useAuthStore } from '../stores/auth';
 import {
     ERP_DOCUMENT_KINDS,
@@ -464,10 +465,15 @@ export const router = createRouter({
                 },
                 ...counterpartyCardRoutes,
                 {
+                    path: 'contracts',
+                    name: 'contracts-register',
+                    component: () => import('../pages/contracts/ContractsRegisterPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadCounterparty'] },
+                },
+                {
                     path: 'contracts/expiring',
                     name: 'contracts-expiring',
-                    component: () => import('../pages/contracts/ExpiringContractsPage.vue'),
-                    meta: { requiresAuth: true, requiresAnyPermission: ['ManageContracts'] },
+                    redirect: to => expiringRedirect(to),
                 },
                 {
                     path: 'contracts/:id',

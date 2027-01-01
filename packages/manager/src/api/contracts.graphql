@@ -237,3 +237,31 @@ mutation DecideCommitment($commitmentId: ID!, $resolution: String!, $reason: Str
         decidedAt
     }
 }
+
+query ContractsRegister($options: RegisterContractListOptions) {
+    contractsRegister(options: $options) {
+        items {
+            id
+            number
+            name
+            counterpartyId
+            counterpartyName
+            managerErpId
+            managerName
+            organizationId
+            contractType
+            currency
+            isActive
+            status
+            contractDate
+            validFrom
+            validTo
+            creditLimit
+            debtDaysLimit
+            scanPresent
+            scanConfirmed
+            debt
+        }
+        totalItems
+    }
+}

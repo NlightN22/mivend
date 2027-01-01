@@ -203,7 +203,13 @@ no totals, remainder or partner fact, so hidden parts are not given away beyond 
   search over the `cat-` category collections (name search, 30 results, never the whole tree; the stored value is the ERP id,
   the slug without its prefix); a stored category shows its path. `AWAITING_ERP`, `NO_TERM`, `INACTIVE`, `NOT_READ` and an unavailable consumption
   are text, never a zero.
-- **Worklist** `/contracts/expiring` (`ManageContracts`): `contractsExpiring` on the shared filter engine with the Renew action.
+- **Register** `/contracts` (`ReadCounterparty`, #553): `contractsRegister(options)` lists every contract, of any status, of the
+  counterparties the caller may see (the same visibility scope as the counterparty contracts tab), on the shared filter engine:
+  number, counterparty, manager, organization, type, kind, payment kind, currency, active, term (contract date, valid from/to,
+  "no term"), scan present and scan confirmed, credit limit, debt days limit, payment delay and `debt`. `debt` is the settled
+  balance of the contract in the settlement ledger; an overdue amount per contract is not stored, so there is no overdue
+  filter. Renew is a row action for `ManageContracts`. The old `/contracts/expiring` link redirects to the register with the
+  term filter (ends within 30 days) and the soonest end first; the bulk renewal select step keeps `contractsExpiring`.
   The bulk operation `renewContracts` (right `BulkRenewContracts`) reuses the same table as its select step.
 - **Request limit change** (`ManageContracts` and `ReadCounterpartyCredit`; active contract that the ERP already holds): a
   button on the card opens a modal with the current limit and days, the new limit and days (prefilled with the current

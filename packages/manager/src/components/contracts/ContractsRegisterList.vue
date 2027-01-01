@@ -10,15 +10,15 @@ import {
     type ContractSettings,
     type ContractView,
 } from '../../api/contracts';
-import { useExpiringContracts } from '../../composables/useExpiringContracts';
+import { useContractsRegister } from '../../composables/useContractsRegister';
 import ContractRenewModal from './ContractRenewModal.vue';
-import ExpiringContractsTable from './ExpiringContractsTable.vue';
+import ContractsRegisterTable from './ContractsRegisterTable.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
 const canManage = computed(() => auth.hasPermission('ManageContracts'));
 const canBulk = computed(() => auth.hasPermission('BulkRenewContracts'));
-const list = useExpiringContracts('');
+const list = useContractsRegister('');
 const renewing = ref<{ contract: ContractView; settings: ContractSettings } | null>(null);
 
 async function startRenew(id: string): Promise<void> {
@@ -33,16 +33,16 @@ function renewed(): void {
 </script>
 
 <template>
-    <div class="expiring">
-        <div v-if="canBulk" class="expiring__bulk">
+    <div class="register">
+        <div v-if="canBulk" class="register__bulk">
             <RouterLink to="/bulk-operations/renewContracts">
                 <MvButton variant="secondary">{{ t('contracts.expiring.bulk') }}</MvButton>
             </RouterLink>
         </div>
-        <ExpiringContractsTable
+        <ContractsRegisterTable
             :list="list"
             :administrator-id="auth.administrator?.id ?? 'anonymous'"
-            views-key="expiring-contracts"
+            views-key="contracts-register"
             url-prefix=""
             :can-renew="canManage"
             @renew="startRenew"
@@ -58,13 +58,13 @@ function renewed(): void {
 </template>
 
 <style scoped>
-.expiring {
+.register {
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
 
-.expiring__bulk {
+.register__bulk {
     display: flex;
     justify-content: flex-end;
 }

@@ -46,10 +46,10 @@ export function documentNavItems(
             path: '/documents/term-requests',
             icon: 'approvals',
         });
-    if (has('ManageContracts'))
+    if (has('ReadCounterparty'))
         documents.push({
-            label: t('contracts.expiring.nav'),
-            path: '/contracts/expiring',
+            label: t('contracts.register.nav'),
+            path: '/contracts',
             icon: 'documents',
         });
     return documents;
