@@ -157,14 +157,14 @@ describe('salesPlanFact', () => {
         );
     });
 
-    it('gives no figure, with a reason, for a filter analytics cannot take on that basis', async () => {
+    it('gives no figure, with a reason, for a slice dimension no call can filter by', async () => {
         const { service, fetch } = make({
             basis: 'sales',
             kpis: { turnover: kpi(['focus']) },
             sets: {
                 focus: {
                     ...brands([run('2026-12', '2026-12', ['g-1'])]),
-                    dimension: 'productGroup',
+                    dimension: 'retired' as FrozenSet['dimension'],
                 },
             },
         });
