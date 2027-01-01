@@ -278,4 +278,19 @@ describe('registration sheet values', () => {
         );
         expect(values).not.toHaveProperty('signerName');
     });
+
+    it('prints a dash, not a refusal, when the contract date or a party detail is missing', () => {
+        const values = contractFormValues(
+            CONTRACT_REGISTRATION_SHEET_KIND,
+            source({ file, contract: { ...contract, contractDate: null } as never }),
+        );
+        expect(values.contractDate).toBeNull();
+        const placeholders = CONTRACT_FORM_PLACEHOLDERS[CONTRACT_REGISTRATION_SHEET_KIND];
+        const required = placeholders.filter(p => !p.optional).map(p => p.code);
+        expect(required).toEqual(
+            expect.arrayContaining(['documentNumber', 'issueDate', 'contractNumber']),
+        );
+        expect(placeholders.find(p => p.code === 'contractDate')?.optional).toBe(true);
+        expect(placeholders.find(p => p.code === 'counterpartyName')?.optional).toBe(true);
+    });
 });

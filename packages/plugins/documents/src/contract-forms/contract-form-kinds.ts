@@ -90,6 +90,9 @@ const SHEET_COMMON: readonly string[] = [
     'contractDate',
 ];
 
+// Only the number, the date and the contract number must exist; a missing party or contract detail prints a dash, never blocks the record.
+const SHEET_REQUIRED: readonly string[] = ['documentNumber', 'issueDate', 'contractNumber'];
+
 // The placeholders of each contract form; the print builds exactly these values (a test keeps both in step).
 export const CONTRACT_FORM_PLACEHOLDERS: Record<
     ContractFormKind,
@@ -130,7 +133,10 @@ export const CONTRACT_FORM_PLACEHOLDERS: Record<
         ),
     ],
     [CONTRACT_REGISTRATION_SHEET_KIND]: [
-        ...COMMON.filter(p => SHEET_COMMON.includes(p.code)),
+        ...COMMON.filter(p => SHEET_COMMON.includes(p.code)).map(p => ({
+            ...p,
+            optional: !SHEET_REQUIRED.includes(p.code),
+        })),
         text('fileName', 'Name of the registered file', 'contract'),
         text('fileSha256', 'SHA-256 fingerprint of the registered file', 'contract'),
         text('fileOrigin', 'Form the file was signed on (own form or client form)', 'contract'),
