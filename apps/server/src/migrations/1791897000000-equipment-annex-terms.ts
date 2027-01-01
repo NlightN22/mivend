@@ -5,6 +5,7 @@ export class EquipmentAnnexTerms1791897000000 implements MigrationInterface {
     name = 'EquipmentAnnexTerms1791897000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
+        // previousAnnexUuid and its index have no writer until the settlement act slice (carry-over).
         await queryRunner.query(`ALTER TABLE "contract_document"
             ADD COLUMN IF NOT EXISTS "annexValueMinor" character varying,
             ADD COLUMN IF NOT EXISTS "annexWriteOffPercent" character varying,
