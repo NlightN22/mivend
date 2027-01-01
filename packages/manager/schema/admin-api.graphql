@@ -1675,6 +1675,8 @@ type ContractFile {
   Set on a file of an amendment (kind amendment); the contract's own file list leaves such files out
   """
   amendmentId: ID
+  confirmedAt: DateTime
+  confirmedBy: String
   contractId: ID!
   createdAt: DateTime!
   downloadUrl: String!
@@ -1685,6 +1687,17 @@ type ContractFile {
   scan | power-of-attorney-scan | other | amendment | supplementary-agreement
   """
   kind: String!
+
+  """own-form | client-form, set when a staff member confirms the signature"""
+  origin: String
+
+  """
+  SHA-256 of the received bytes, computed by the server; null for a file stored before it existed
+  """
+  sha256: String
+
+  """The signing day the staff member confirmed (YYYY-MM-DD)"""
+  signedOn: String
   sizeBytes: Int!
 
   """
@@ -2050,6 +2063,9 @@ type CounterpartyContract {
   erpId: String
   files: [ContractFile!]!
   hasScan: Boolean!
+
+  """A confirmed scan exists; origin and QR never count"""
+  hasVerifiedSignedCopy: Boolean!
   id: ID!
   isActive: Boolean!
   name: String
@@ -8034,6 +8050,11 @@ type Mutation {
   completeTwoFactorRecovery(password: String!, token: String!): CompleteTwoFactorRecoveryResult!
 
   """
+  First confirmation of the signature of a stored scan or amendment file (origin own-form | client-form, signing day YYYY-MM-DD, not in the future).
+  """
+  confirmContractFile(origin: String!, signedOn: String!, uuid: String!): ContractFile!
+
+  """
   Files the typed term for approval; the order is reserved once approved. An already reserved order is only stamped and returned.
   """
   confirmOrder(justification: String, orderId: ID!, reservationDays: Int!): [Reservation!]!
@@ -8043,6 +8064,11 @@ type Mutation {
   """
   confirmPaymentReceived(orderId: ID!, paymentId: ID): Order!
   confirmTwoFactorEnrolment(code: String!): ConfirmTwoFactorEnrolmentResult!
+
+  """
+  Changes origin and signing day of an already confirmed file; the journal keeps both values.
+  """
+  correctContractFileConfirmation(origin: String!, signedOn: String!, uuid: String!): ContractFile!
 
   """Create a new Administrator"""
   createAdministrator(input: CreateAdministratorInput!): Administrator!

@@ -19,6 +19,7 @@ query CounterpartyContracts(
             isActive
             currency
             hasScan
+            hasVerifiedSignedCopy
             files {
                 id
                 uuid
@@ -27,6 +28,11 @@ query CounterpartyContracts(
                 uploadedBy
                 createdAt
                 downloadUrl
+                sha256
+                origin
+                signedOn
+                confirmedAt
+                confirmedBy
             }
         }
         totalItems
@@ -68,5 +74,19 @@ query ContractAmendmentFiles($contractId: ID!) {
             createdAt
             downloadUrl
         }
+    }
+}
+
+mutation ConfirmContractFile($uuid: String!, $origin: String!, $signedOn: String!) {
+    confirmContractFile(uuid: $uuid, origin: $origin, signedOn: $signedOn) {
+        id
+        uuid
+    }
+}
+
+mutation CorrectContractFileConfirmation($uuid: String!, $origin: String!, $signedOn: String!) {
+    correctContractFileConfirmation(uuid: $uuid, origin: $origin, signedOn: $signedOn) {
+        id
+        uuid
     }
 }

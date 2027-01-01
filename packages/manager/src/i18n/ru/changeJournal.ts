@@ -43,6 +43,7 @@ const changeJournal: typeof en = {
     },
     entityType: {
         Counterparty: 'Контрагент',
+        ContractFile: 'Файл договора',
         TradingPoint: 'Площадка',
         Customer: 'Профиль пользователя портала',
         Administrator: 'Администратор',

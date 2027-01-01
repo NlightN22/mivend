@@ -5,6 +5,8 @@ import { i18n } from '../i18n';
 import { adminApi, AdminApiError } from './client';
 import {
     CounterpartyContractsDocument,
+    ConfirmContractFileDocument,
+    CorrectContractFileConfirmationDocument,
     DeleteContractFileDocument,
     UploadAmendmentFileDocument,
     UploadContractFileDocument,
@@ -44,6 +46,19 @@ export async function countContractsWithoutScan(counterpartyId: string): Promise
         take: 0,
     });
     return result.counterpartyContracts.totalItems;
+}
+
+export const CONTRACT_FILE_ORIGINS = ['own-form', 'client-form'] as const;
+
+export async function confirmContractFile(
+    uuid: string,
+    origin: string,
+    signedOn: string,
+    correction: boolean,
+): Promise<void> {
+    const variables = { uuid, origin, signedOn };
+    if (correction) await adminApi(CorrectContractFileConfirmationDocument, variables);
+    else await adminApi(ConfirmContractFileDocument, variables);
 }
 
 export async function deleteContractFile(uuid: string): Promise<void> {

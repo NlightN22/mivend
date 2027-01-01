@@ -10,6 +10,7 @@ import {
     MvSelect,
     MvEntityActionButton,
 } from '@mivend/ui-kit';
+import ContractFileConfirmation from './ContractFileConfirmation.vue';
 import {
     CONTRACT_FILE_KINDS,
     deleteContractFile,
@@ -72,6 +73,12 @@ function upload(): void {
                             <template v-if="f.uploadedBy"> · {{ f.uploadedBy }}</template>
                             · <MvDateTimeCell :value="f.createdAt as string" />
                         </span>
+                        <ContractFileConfirmation
+                            v-if="f.sha256 && f.kind === 'scan'"
+                            :file="f"
+                            :can-manage="canManage"
+                            @changed="emit('changed')"
+                        />
                     </div>
                     <MvEntityActionButton
                         v-if="canManage"
@@ -94,7 +101,13 @@ function upload(): void {
                     @change="pick"
                 />
                 <p v-if="kind === 'scan' && contract.hasScan" class="contract-files__sub">
-                    {{ t('customers.contracts.replaceHint') }}
+                    {{
+                        t(
+                            contract.hasVerifiedSignedCopy
+                                ? 'customers.contracts.replaceConfirmedHint'
+                                : 'customers.contracts.replaceHint',
+                        )
+                    }}
                 </p>
                 <MvButton :disabled="!file || busy" @click="upload">
                     {{ t('customers.contracts.upload') }}

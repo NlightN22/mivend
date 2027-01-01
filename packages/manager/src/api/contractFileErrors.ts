@@ -12,6 +12,11 @@ const ERROR_KEYS: Record<string, string> = {
     CONTRACT_FILE_CONTRACT_NOT_FOUND: 'customers.contracts.errors.contractNotFound',
     CONTRACT_FILE_AMENDMENT_NOT_FOUND: 'customers.contracts.errors.amendmentNotFound',
     CONTRACT_FILE_NOT_FOUND: 'customers.contracts.errors.fileNotFound',
+    CONTRACT_FILE_NOT_CONFIRMABLE: 'customers.contracts.errors.notConfirmable',
+    CONTRACT_FILE_ALREADY_CONFIRMED: 'customers.contracts.errors.alreadyConfirmed',
+    CONTRACT_FILE_NOT_CONFIRMED: 'customers.contracts.errors.notConfirmed',
+    CONTRACT_FILE_INVALID_ORIGIN: 'customers.contracts.errors.invalidOrigin',
+    CONTRACT_FILE_INVALID_SIGNED_ON: 'customers.contracts.errors.invalidSignedOn',
 };
 
 const TOO_LARGE_NO_LIMIT_KEY = 'customers.contracts.errors.tooLargeNoLimit';

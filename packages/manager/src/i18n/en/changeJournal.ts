@@ -41,6 +41,7 @@ export default {
     },
     entityType: {
         Counterparty: 'Counterparty',
+        ContractFile: 'Contract file',
         TradingPoint: 'Site',
         Customer: 'Portal user profile',
         Administrator: 'Administrator',
