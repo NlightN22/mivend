@@ -170,6 +170,24 @@ describe('signed-copy reminder before the block', () => {
         expect(bodies[1]).toMatchObject({ signedCopyNotice: { contractCount: 1 } });
     });
 
+    it('plans nothing and reports an error when the manager address is not https', async () => {
+        await addContract('c1', 'manager-1');
+        const connection = createTestConnection(db);
+        const noUrl = new SignedCopyNoticePlannerService(
+            connection,
+            new SignedCopyNoticeFactsService(connection),
+            settings,
+            { create: async () => ctx } as never,
+            {
+                instanceType: 'central',
+                sourceId: 'mivend',
+                managerPublicUrl: 'http://plain.example.com',
+            },
+        );
+        expect(await noUrl.planAll('2027-01-20')).toMatchObject({ skipped: true });
+        expect(await rows()).toHaveLength(0);
+    });
+
     it('sends nothing before the window, on the block day, or without a schedule date', async () => {
         await addContract('c1', 'manager-1');
         await pass('2027-01-17');

@@ -40,7 +40,7 @@ export function buildSignedCopyNoticeBody(input: {
         businessKey: input.businessKey,
         revision: input.revision,
         assignee: { system: 'erp', id: input.ownerErpId },
-        ...linksField([['contract', unconfirmedRegisterUrl(input.managerPublicUrl)]]),
+        ...linksField([['contract-register', unconfirmedRegisterUrl(input.managerPublicUrl)]]),
         signedCopyNotice: { blockFrom: input.blockFrom, contractCount: input.contractCount },
     };
 }

@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 9.2.0, commit 867452a)",
-        "sha256": "6ff39332837a32f7d3cd9b456c775e9b2b2b5815ea1b0afcea8456ee8593e225"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 9.3.0, commit d4209e2)",
+        "sha256": "c5d842981bc37b2787f4930b1b021de6148a7fd4ff704c850fbc040ac025b397"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -2173,7 +2173,8 @@
                         "partner.no-counterparties",
                         "contract.expiry",
                         "contract.closing-blocked",
-                        "exchange.stuck-row"
+                        "exchange.stuck-row",
+                        "contract.signed-copy-block-soon"
                     ]
                 },
                 "businessKey": { "$ref": "#/$defs/t128" },
@@ -2223,6 +2224,7 @@
                 "partnerNoCounterparties": { "$ref": "#/$defs/partnerNoCounterparties" },
                 "exchangeStuckRow": { "$ref": "#/$defs/exchangeStuckRow" },
                 "commitmentWarning": { "$ref": "#/$defs/commitmentWarning" },
+                "signedCopyNotice": { "$ref": "#/$defs/signedCopyNotice" },
                 "resolution": {
                     "enum": [
                         "revised",
@@ -2341,6 +2343,44 @@
                         ]
                     },
                     "else": { "not": { "required": ["commitmentWarning"] } }
+                },
+                {
+                    "if": {
+                        "properties": { "kind": { "const": "contract.signed-copy-block-soon" } }
+                    },
+                    "then": {
+                        "required": ["assignee"],
+                        "properties": { "items": { "maxItems": 0 } },
+                        "not": {
+                            "anyOf": [
+                                { "required": ["department"] },
+                                { "required": ["documentUrl"] },
+                                { "required": ["resolution"] },
+                                { "required": ["reason"] }
+                            ]
+                        },
+                        "anyOf": [
+                            {
+                                "required": ["signedCopyNotice", "links"],
+                                "properties": {
+                                    "links": {
+                                        "minItems": 1,
+                                        "maxItems": 1,
+                                        "items": {
+                                            "properties": {
+                                                "kind": { "const": "contract-register" }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            {
+                                "required": ["closed"],
+                                "properties": { "closed": { "const": true } }
+                            }
+                        ]
+                    },
+                    "else": { "not": { "required": ["signedCopyNotice"] } }
                 },
                 {
                     "if": { "properties": { "kind": { "const": "exchange.stuck-row" } } },
@@ -2602,6 +2642,16 @@
                 "projectedShortfallPercent": { "type": "number", "minimum": 0, "maximum": 100 },
                 "periodEnd": { "$ref": "#/$defs/date" },
                 "commitmentId": { "$ref": "#/$defs/uuid" }
+            }
+        },
+        "signedCopyNotice": {
+            "description": "Work 9.3.0: counts only; the key is the assignee id, a colon and blockFrom (the builder keeps it).",
+            "type": "object",
+            "required": ["blockFrom", "contractCount"],
+            "additionalProperties": false,
+            "properties": {
+                "blockFrom": { "$ref": "#/$defs/date" },
+                "contractCount": { "type": "integer", "minimum": 0, "maximum": 1000000 }
             }
         },
         "exchangeStuckRow": {

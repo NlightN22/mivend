@@ -38,6 +38,7 @@ export const contractUrlFor = (base: string | undefined, contractId: number): st
 export type LinkKind =
     | 'counterparty'
     | 'contract'
+    | 'contract-register'
     | 'partner'
     | 'order'
     | 'agreement'

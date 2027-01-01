@@ -15,6 +15,7 @@ import {
     SIGNED_COPY_NOTICE_KIND,
     signedCopyNoticeKey,
     signedCopyNoticeLockKey,
+    unconfirmedRegisterUrl,
 } from './signed-copy-notice-body';
 import { SignedCopyNoticeFactsService } from './signed-copy-notice-facts.service';
 
@@ -46,6 +47,13 @@ export class SignedCopyNoticePlannerService {
     ): Promise<{ pairs: number; queued: number; skipped?: boolean }> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
         if (!(await this.settings.isEnabled(ctx, SIGNED_COPY_NOTICE_KIND))) {
+            return { pairs: 0, queued: 0, skipped: true };
+        }
+        if (!unconfirmedRegisterUrl(this.options.managerPublicUrl)) {
+            Logger.error(
+                'Signed-copy reminders are not planned: MANAGER_PUBLIC_URL is missing or not https, and Work refuses the task without its register link',
+                loggerCtx,
+            );
             return { pairs: 0, queued: 0, skipped: true };
         }
         const windows = await this.facts.openWindows(ctx, today);

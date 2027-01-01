@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { actionTaskViolations } from '../../request-contract/request-contract';
+
 import {
     buildSignedCopyNoticeBody,
     buildSignedCopyNoticeCloseBody,
@@ -34,7 +36,7 @@ describe('signed-copy reminder body', () => {
             assignee: { system: 'erp', id: 'manager-1' },
             links: [
                 {
-                    kind: 'contract',
+                    kind: 'contract-register',
                     url: 'https://manager.example.com/contracts?filters=scanConfirmed%3AisFalse%3A',
                 },
             ],
@@ -56,5 +58,29 @@ describe('signed-copy reminder body', () => {
             assignee: { system: 'erp', id: 'manager-1' },
             closed: true,
         });
+    });
+
+    it('passes the pinned Work contract as opened and as closed, and fails without the one register link', () => {
+        const url = 'https://manager.example.com';
+        const open = buildSignedCopyNoticeBody({
+            ...base,
+            blockFrom: '2027-02-01',
+            contractCount: 3,
+            managerPublicUrl: url,
+        });
+        const closed = buildSignedCopyNoticeCloseBody({ ...base, revision: 2 });
+        expect(actionTaskViolations(open)).toEqual([]);
+        expect(actionTaskViolations(closed)).toEqual([]);
+        expect(actionTaskViolations({ ...open, links: undefined })).not.toEqual([]);
+        expect(
+            actionTaskViolations({
+                ...open,
+                links: [{ kind: 'contract', url: `${url}/contracts` }],
+            }),
+        ).not.toEqual([]);
+        expect(actionTaskViolations({ ...open, signedCopyNotice: undefined })).not.toEqual([]);
+        expect(actionTaskViolations({ ...open, department: { id: 'd', name: 'D' } })).not.toEqual(
+            [],
+        );
     });
 });
