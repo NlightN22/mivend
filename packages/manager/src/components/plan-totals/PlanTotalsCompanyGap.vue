@@ -5,6 +5,7 @@ import type { CompanyGap, CompanyGapKpi } from '../../api/salesPlanGap';
 import { useCurrency } from '../../composables/useCurrency';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { formatKilograms } from '../../i18n/format';
+import { COUNT_UNIT, formatCount } from '../../utils/salesPlanCount';
 import { WEIGHT_UNIT } from '../../utils/salesPlanWeight';
 
 defineProps<{ gap: CompanyGap }>();
@@ -12,6 +13,7 @@ const { t } = useI18n();
 const { formatMinor } = useCurrency();
 const amount = (kpi: CompanyGapKpi, value: number | null): string => {
     if (value === null) return '—';
+    if (kpi.unit === COUNT_UNIT) return formatCount(value);
     return kpi.unit === WEIGHT_UNIT ? formatKilograms(value / 1000) : formatMinor(value);
 };
 </script>

@@ -7,9 +7,7 @@ import { usePlanPart } from '../../composables/usePlanPart';
 import { useMetricKinds } from '../../composables/useMetricKinds';
 import { usePlanChain, usePlanCardFlags, usePlanTotalPeriod } from '../../composables/usePlanChain';
 import { monthOf } from '../../utils/salesMonths';
-import { isCountKpi } from '../../utils/salesPlanCount';
 import SalesPlanAssignments from '../../components/sales-plans/SalesPlanAssignments.vue';
-import SalesPlanCompanyCountChannels from '../../components/sales-plans/SalesPlanCompanyCountChannels.vue';
 import SalesPlanLineNotices from '../../components/sales-plans/SalesPlanLineNotices.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useSalesPlanCard } from '../../composables/useSalesPlanCard';
@@ -52,8 +50,6 @@ const { isCompanyPlan, pinnedAmount } = usePlanChain(
     () => state.metric.value,
 );
 
-const assignmentsSaved = ref(0);
-const hasCountKpi = computed(() => state.kpis.value.some(isCountKpi));
 const { cycle, canWrite, onLatest } = usePlanCardFlags(state);
 const tree = ref<{ reload: () => Promise<void> } | null>(null);
 const editing = useSalesPlanEditing(
@@ -250,13 +246,6 @@ const { topLines, part } = usePlanPart();
                 :kpis="state.kpis.value"
                 :editable="canWrite"
                 :approved="state.version.value.status === 'approved'"
-                @saved="assignmentsSaved += 1"
-            />
-
-            <SalesPlanCompanyCountChannels
-                v-if="isCompanyPlan && state.version.value && hasCountKpi"
-                :version-id="state.version.value.id"
-                :refresh="assignmentsSaved"
             />
 
             <SalesPlanKpiInfo v-if="activeMetric" :kpi="activeMetric" />

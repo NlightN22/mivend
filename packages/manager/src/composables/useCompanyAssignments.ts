@@ -91,13 +91,7 @@ export function useCompanyAssignments(
                 }),
                 fetchCompanyAssignments(month(), versionId()),
                 Promise.all(
-                    metrics.value.map(
-                        async m =>
-                            [
-                                m.code,
-                                m.unit === 'count' ? null : await companyAmount(m.code),
-                            ] as const,
-                    ),
+                    metrics.value.map(async m => [m.code, await companyAmount(m.code)] as const),
                 ),
             ]);
             territories.value = page.items;

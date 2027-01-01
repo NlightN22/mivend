@@ -17,7 +17,6 @@ import { amountKey, useCreateCompanyPlan } from '../../composables/useCreateComp
 import UnitInput from '../UnitInput.vue';
 import { useCurrency } from '../../composables/useCurrency';
 import { kpiUnitSuffix } from '../../utils/salesPlanKpiAmount';
-import { isCountKpi } from '../../utils/salesPlanCount';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { formatPeriod } from './salesPlansRows';
 
@@ -43,8 +42,6 @@ const suffixOf = (kpi: (typeof form.kpis.value)[number]): string =>
         points: t('salesPlanCount.pointsUnit'),
     });
 const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.includes(k.code)));
-const amountKpis = computed(() => chosen.value.filter(k => !isCountKpi(k)));
-const hasCount = computed(() => chosen.value.some(isCountKpi));
 </script>
 
 <template>
@@ -89,7 +86,7 @@ const hasCount = computed(() => chosen.value.some(isCountKpi));
                 <p class="company-plan__hint">{{ t('salesPlans.companyCreate.allHint') }}</p>
                 <div class="company-plan__amounts">
                     <MvFormField
-                        v-for="kpi in amountKpis"
+                        v-for="kpi in chosen"
                         :key="kpi.code"
                         :label="metricLabel(kpi.code, kpi.name)"
                     >
@@ -106,10 +103,6 @@ const hasCount = computed(() => chosen.value.some(isCountKpi));
                     t('salesPlans.companyCreate.badAmount')
                 }}</MvNotice>
             </template>
-
-            <MvNotice v-if="hasCount" variant="info">{{
-                t('salesPlans.companyCreate.countPerChannel')
-            }}</MvNotice>
 
             <MvCheckbox v-model="form.byCompany.value">{{
                 t('salesPlans.companyCreate.byCompany')
@@ -161,7 +154,7 @@ const hasCount = computed(() => chosen.value.some(isCountKpi));
                     </div>
                     <div class="company-plan__amounts">
                         <MvFormField
-                            v-for="kpi in amountKpis"
+                            v-for="kpi in chosen"
                             :key="kpi.code"
                             :label="metricLabel(kpi.code, kpi.name)"
                         >

@@ -6,7 +6,6 @@ import { searchSubjects, type SubjectOption } from '../api/salesPlanChildren';
 import { fetchKpis, kpiValidFor, type SalesPlanKpi } from '../api/salesPlanKpis';
 import { fetchPlanningModels } from '../api/planningModels';
 import { isSummableKpi, parseKpiAmount } from '../utils/salesPlanKpiAmount';
-import { isCountKpi } from '../utils/salesPlanCount';
 import { presetPeriod, type PlanPeriod } from '../utils/salesPlanPeriod';
 
 export interface CompanyPlanForm {
@@ -110,13 +109,10 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
     const kpiOf = (code: string): SalesPlanKpi | undefined =>
         allKpis.value.find(k => k.code === code);
 
-    // A count of active partners is given to the heads per channel, it has no company figure.
-    const hasCompanyLine = (code: string): boolean => !isCountKpi(kpiOf(code));
-
     function lines(): CompanyLine[] | null {
         const out: CompanyLine[] = [];
         if (!byCompany.value) {
-            for (const code of kpiCodes.value.filter(hasCompanyLine)) {
+            for (const code of kpiCodes.value) {
                 const text = (allAmounts.value[code] ?? '').trim();
                 if (text === '') continue;
                 const amount = parseKpiAmount(kpiOf(code) ?? { unit: 'money' }, text);
@@ -126,7 +122,7 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
             return out;
         }
         for (const company of companies.value) {
-            for (const code of kpiCodes.value.filter(hasCompanyLine)) {
+            for (const code of kpiCodes.value) {
                 const text = (amounts.value[amountKey(company.subjectId, code)] ?? '').trim();
                 if (text === '') continue;
                 const amount = parseKpiAmount(kpiOf(code) ?? { unit: 'money' }, text);

@@ -44,7 +44,6 @@ const nameOf = (code: string): string => {
     return metricLabel(code, kpi?.name ?? code);
 };
 const emit = defineEmits<{ saved: [] }>();
-const isCount = (m: AssignmentMetric): boolean => m.unit === 'count';
 const state = useCompanyAssignments(
     () => props.versionId,
     () => props.month,
@@ -113,14 +112,14 @@ const reason = computed(() =>
                         <tr>
                             <th colspan="2">{{ t('salesPlansChain.assignments.assigned') }}</th>
                             <td v-for="m in metrics" :key="m.code" class="assignments__num">
-                                {{ isCount(m) ? '—' : state.show(m.code, state.assigned(m.code)) }}
+                                {{ state.show(m.code, state.assigned(m.code)) }}
                             </td>
                         </tr>
                         <tr>
                             <th colspan="2">{{ t('salesPlansChain.assignments.notAssigned') }}</th>
                             <td v-for="m in metrics" :key="m.code" class="assignments__num">
                                 {{
-                                    isCount(m) || state.notAssigned(m.code) === null
+                                    state.notAssigned(m.code) === null
                                         ? '—'
                                         : state.show(m.code, state.notAssigned(m.code) as number)
                                 }}

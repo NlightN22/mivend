@@ -98,7 +98,7 @@ describe('create company plan form', () => {
         expect(push).toHaveBeenCalledWith('/sales-plans/9');
     });
 
-    it('types weight in kilograms and sends no company line for a count of partners', async () => {
+    it('types weight in kilograms and sends the company figure of a count of partners as a whole number', async () => {
         const form = mountForm();
         await settle();
         form.kpiCodes.value = ['weight', 'partners'];
@@ -107,16 +107,23 @@ describe('create company plan form', () => {
         await form.submit();
         expect(api.createCompanyPlan.mock.calls[0][4]).toEqual([
             { companyErpId: ALL_COMPANIES, metric: 'weight', amount: 1250500 },
+            { companyErpId: ALL_COMPANIES, metric: 'partners', amount: 40 },
         ]);
     });
 
-    it('sends nothing for a count alone: it is given to the heads per channel', async () => {
+    it('sends a count alone as one company line and refuses a decimal count', async () => {
         const form = mountForm();
         await settle();
         form.kpiCodes.value = ['partners'];
+        form.allAmounts.value.partners = '40,5';
+        await form.submit();
+        expect(form.badAmount.value).toBe(true);
+        expect(api.createCompanyPlan).not.toHaveBeenCalled();
         form.allAmounts.value.partners = '40';
         await form.submit();
-        expect(api.createCompanyPlan).not.toHaveBeenCalled();
+        expect(api.createCompanyPlan.mock.calls[0][4]).toEqual([
+            { companyErpId: ALL_COMPANIES, metric: 'partners', amount: 40 },
+        ]);
     });
 
     it('refuses a weight with four decimals', async () => {

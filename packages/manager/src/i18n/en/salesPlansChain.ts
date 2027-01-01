@@ -26,17 +26,6 @@ export default {
         approvedReason: 'An approved plan changes only with a new edition',
         noRight: 'Needs the whole-company scope, the right to edit sales plans and a draft',
     },
-    countChannels: {
-        title: 'Count per sales channel',
-        hint: 'The count of active partners is never added up across channels: the target is the sum given to the heads of the channel territories, the fact is the sum of the approved territory plans of the channel.',
-        channel: 'Sales channel',
-        kpi: 'KPI',
-        territories: 'Territories',
-        target: 'Target',
-        fact: 'Fact',
-        empty: 'No active territory has a channel yet.',
-        loadFailed: 'Could not load the count per channel. Reload the page.',
-    },
     pinned: {
         hint: 'Set from above: {amount} assigned to this territory',
         error: 'The amount assigned from the company plan ({amount}) cannot be changed here. It changes with a new edition of the company plan.',

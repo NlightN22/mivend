@@ -96,13 +96,14 @@ describe('company assignment table by KPI unit', () => {
         expect(inputs[2]).toBe('12');
     });
 
-    it('shows assigned and remainder for weight, and a dash for a count', async () => {
+    it('shows assigned and remainder for weight and for a count', async () => {
         const wrapper = await mountTable();
         const [assigned, rest] = wrapper
             .findAll('tfoot tr')
             .map(tr => tr.findAll('td').map(td => td.text()));
         expect(assigned[1]).toContain('4');
         expect(rest[1]).toContain('6');
-        expect([assigned[2], rest[2]]).toEqual(['—', '—']);
+        expect(assigned[2]).toContain('12');
+        expect(rest[2]).toContain('88');
     });
 });
