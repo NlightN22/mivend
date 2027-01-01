@@ -15,10 +15,12 @@ export default {
     empty: 'No equipment contracts',
     annex: {
         title: 'Equipment annex',
-        hint: 'An annex to this contract listing the equipment, its value, the write-off share, the term and the unrepaid part at the print date. Every print creates a new document.',
+        hint: 'An annex to this contract listing the equipment, its value, the write-off share, the term. Every print creates a new document.',
         issue: 'Issue equipment annex',
         dialogHint:
-            'The value, write-off share, brand and term come from the contract; the unrepaid part is calculated at the print date.',
+            'The value, write-off share, brand and term come from the contract; the equipment list is typed here.',
+        settlementActNote:
+            'The settlement act is prepared manually until the settlement act is available in the product.',
         description: 'Equipment description',
         language: 'Document language',
         languageHint: 'The interface language by default; the Russian text is binding.',

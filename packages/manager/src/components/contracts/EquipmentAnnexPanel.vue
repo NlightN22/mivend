@@ -75,6 +75,7 @@ async function submit(description: string, language: string): Promise<void> {
             v-if="open"
             :issuing="state.issuing.value"
             :error="state.error.value"
+            :term-end="contract.validTo ?? null"
             @close="open = false"
             @submit="submit"
         />

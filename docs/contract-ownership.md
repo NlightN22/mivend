@@ -569,9 +569,9 @@ numbered from the `contract-document` sequence, QR on every page, PDF in the pri
 
 - **Annex** (`contract-equipment-annex`), issued from the equipment block of the contract card (`issueEquipmentAnnex`,
   `ManageContracts`, contract visible to the caller). The equipment list is free text typed in the dialog; the value, share,
-  brand and term come from the contract equipment terms and the unrepaid part is computed at the print date. Refused without
+  brand and term come from the contract equipment terms and the annex prints no unrepaid amount. Refused without
   the equipment terms, without the description, or while the brand turnover cannot be read (never zeros). The printed terms
-  are kept on the row (`annex*` columns) so the unrepaid part at the term end can be computed later.
+  are kept on the row (`annex*` columns) so the unrepaid part at the term end can be computed later by the settlement act.
 - **Settlement act**: the next slice, built after Work 9.2.0 `equipment.settlement`; it settles the annex only by the approved result.
 - **Signed copy.** The signed paper is attached to the contract as the scan, and the contract-level predicate
   `hasVerifiedSignedCopy` (`docs/client-form-contracts.md`) counts it; there is no per-kind predicate and the

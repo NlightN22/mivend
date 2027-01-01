@@ -60,6 +60,13 @@ export function equipmentAnnexBlock(c: {
     return c.validTo ? null : 'noTerm';
 }
 
+export function settlementActNoteNeeded(termEnd: string | null, today: Date): boolean {
+    if (!termEnd) return false;
+    const [y, m, d] = termEnd.slice(0, 10).split('-').map(Number);
+    const threshold = new Date(today.getFullYear(), today.getMonth() + 3, today.getDate());
+    return new Date(y, m - 1, d) < threshold;
+}
+
 export type EquipmentDescriptionProblem = 'required' | 'tooLong' | null;
 
 export function equipmentDescriptionProblem(text: string): EquipmentDescriptionProblem {
