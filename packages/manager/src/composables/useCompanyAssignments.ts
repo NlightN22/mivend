@@ -15,7 +15,8 @@ export const TERRITORY_ROWS = 200;
 
 export interface AssignmentMetric {
     code: string;
-    weight: boolean;
+    unit: string;
+    count?: { countingUnit: string } | null;
 }
 
 export interface CompanyAssignments {
@@ -44,8 +45,11 @@ export function useCompanyAssignments(
         () => false,
         () => true,
     );
-    const unitOf = (metric: string): typeof money =>
-        metrics.value.find(m => m.code === metric)?.weight ? weight : money;
+    const counts = useLineAmounts(() => true);
+    const unitOf = (metric: string): typeof money => {
+        const unit = metrics.value.find(m => m.code === metric)?.unit;
+        return unit === 'weight_kg' ? weight : unit === 'count' ? counts : money;
+    };
     const territories = ref<TerritoryListItem[]>([]);
     const truncated = ref(false);
     const cells = ref<Record<string, number>>({});

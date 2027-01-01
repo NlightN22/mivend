@@ -40,12 +40,12 @@ export default {
         loadFailed: 'Could not load the form. Reload the page.',
         noModel:
             'No active company planning model is set up. Ask the owner to add one in the planning models.',
-        kpisEmpty:
-            'No money KPI is valid for this month. Ask the owner to set one up in the settings.',
+        kpisEmpty: 'No KPI is valid for this month. Ask the owner to set one up in the settings.',
         amounts: 'Amounts by company',
         amountsHint:
             'Targets of the whole company for the month; leave a field empty to plan nothing for it. Departments are planned separately and compared with these amounts for information.',
-        badAmount: 'Enter amounts as positive numbers with up to two decimals.',
+        badAmount:
+            'Enter positive amounts in the unit shown: money with up to two decimals, kilograms with up to three, partners as whole numbers.',
         linesRequired: 'Enter at least one amount.',
     },
     create: {

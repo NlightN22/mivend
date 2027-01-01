@@ -5,9 +5,7 @@ import { createCompanyPlan, type CompanyLine } from '../api/salesPlanCreate';
 import { searchSubjects, type SubjectOption } from '../api/salesPlanChildren';
 import { fetchKpis, kpiValidFor, type SalesPlanKpi } from '../api/salesPlanKpis';
 import { fetchPlanningModels } from '../api/planningModels';
-import { parseMajorToMinor } from '../utils/salesPlanAmounts';
-import { isCountKpi } from '../utils/salesPlanCount';
-import { isWeightKpi } from '../utils/salesPlanWeight';
+import { isSummableKpi, parseKpiAmount } from '../utils/salesPlanKpiAmount';
 import { presetPeriod, type PlanPeriod } from '../utils/salesPlanPeriod';
 
 export interface CompanyPlanForm {
@@ -25,7 +23,7 @@ export interface CompanyPlanForm {
     searching: Ref<boolean>;
     addCompany: (option: SubjectOption) => void;
     removeCompany: (subjectId: string) => void;
-    // Typed major units by `${companyErpId}|${kpiCode}`.
+    // Typed amounts in the KPI unit by `${companyErpId}|${kpiCode}`.
     amounts: Ref<Record<string, string>>;
     period: ComputedRef<PlanPeriod | null>;
     loadFailed: Ref<boolean>;
@@ -42,7 +40,7 @@ export const ALL_COMPANIES = 'all-companies';
 
 export const amountKey = (companyErpId: string, code: string): string => `${companyErpId}|${code}`;
 
-// A company plan covers one calendar month and holds one amount per company and money KPI; all plans are by shipments.
+// A company plan covers one calendar month and holds one amount per company and KPI, typed in the KPI unit; all plans are by shipments.
 export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
     const router = useRouter();
     const year = ref(String(now.getFullYear()));
@@ -86,12 +84,7 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
     const kpis = computed(() =>
         period.value
             ? allKpis.value.filter(
-                  k =>
-                      k.additive &&
-                      k.unit === 'money' &&
-                      !isCountKpi(k) &&
-                      !isWeightKpi(k) &&
-                      kpiValidFor(k, period.value as PlanPeriod),
+                  k => isSummableKpi(k) && kpiValidFor(k, period.value as PlanPeriod),
               )
             : [],
     );
@@ -113,13 +106,16 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
         }
     });
 
+    const kpiOf = (code: string): SalesPlanKpi | undefined =>
+        allKpis.value.find(k => k.code === code);
+
     function lines(): CompanyLine[] | null {
         const out: CompanyLine[] = [];
         if (!byCompany.value) {
             for (const code of kpiCodes.value) {
                 const text = (allAmounts.value[code] ?? '').trim();
                 if (text === '') continue;
-                const amount = parseMajorToMinor(text);
+                const amount = parseKpiAmount(kpiOf(code) ?? { unit: 'money' }, text);
                 if (amount === null || amount <= 0) return null;
                 out.push({ companyErpId: ALL_COMPANIES, metric: code, amount });
             }
@@ -129,7 +125,7 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
             for (const code of kpiCodes.value) {
                 const text = (amounts.value[amountKey(company.subjectId, code)] ?? '').trim();
                 if (text === '') continue;
-                const amount = parseMajorToMinor(text);
+                const amount = parseKpiAmount(kpiOf(code) ?? { unit: 'money' }, text);
                 if (amount === null || amount <= 0) return null;
                 out.push({ companyErpId: company.subjectId, metric: code, amount });
             }

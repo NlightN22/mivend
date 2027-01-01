@@ -8,14 +8,20 @@ import {
 } from '../../composables/useCompanyAssignments';
 import UnitInput from '../UnitInput.vue';
 import { useCurrency } from '../../composables/useCurrency';
-import { unitSuffix } from '../../utils/unitSuffix';
+import { isSummableKpi, kpiUnitSuffix } from '../../utils/salesPlanKpiAmount';
 import { assignmentKey } from '../../utils/companyAssignments';
 import { metricLabel } from '../../utils/salesPlanMetric';
 
 const props = defineProps<{
     versionId: string;
     month: string;
-    kpis: { code: string; name: string; unit: string; additive: boolean }[];
+    kpis: {
+        code: string;
+        name: string;
+        unit: string;
+        additive: boolean;
+        count?: { countingUnit: string } | null;
+    }[];
     // A draft the caller may change; otherwise the table is read-only.
     editable: boolean;
     approved: boolean;
@@ -24,10 +30,15 @@ const props = defineProps<{
 const { t } = useI18n();
 const { currencySymbol } = useCurrency();
 const metrics = computed<AssignmentMetric[]>(() =>
-    props.kpis
-        .filter(k => k.additive && (k.unit === 'money' || k.unit === 'weight_kg'))
-        .map(k => ({ code: k.code, weight: k.unit === 'weight_kg' })),
+    props.kpis.filter(isSummableKpi).map(k => ({ code: k.code, unit: k.unit, count: k.count })),
 );
+const suffixOf = (m: AssignmentMetric): string =>
+    kpiUnitSuffix(m, {
+        currency: currencySymbol(),
+        kg: t('salesPlanCount.kg'),
+        partners: t('salesPlanCount.partners'),
+        points: t('salesPlanCount.pointsUnit'),
+    });
 const nameOf = (code: string): string => {
     const kpi = props.kpis.find(k => k.code === code);
     return metricLabel(code, kpi?.name ?? code);
@@ -83,13 +94,7 @@ const reason = computed(() =>
                                     v-if="editable"
                                     v-model="state.typed.value[assignmentKey(row.id, m.code)]"
                                     size="sm"
-                                    :unit="
-                                        unitSuffix(
-                                            m.weight,
-                                            currencySymbol(),
-                                            t('salesPlanCount.kg'),
-                                        )
-                                    "
+                                    :unit="suffixOf(m)"
                                     :aria-label="`${row.name}, ${nameOf(m.code)}`"
                                 />
                                 <template v-else>{{

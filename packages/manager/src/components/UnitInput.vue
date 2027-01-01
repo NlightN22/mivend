@@ -7,6 +7,7 @@ defineProps<{
     ariaLabel?: string;
     size?: 'md' | 'sm';
     disabled?: boolean;
+    error?: boolean;
 }>();
 defineEmits<{ 'update:modelValue': [value: string] }>();
 </script>
@@ -17,6 +18,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>();
             :model-value="modelValue"
             :size="size"
             :disabled="disabled"
+            :error="error"
             :aria-label="ariaLabel"
             inputmode="decimal"
             @update:model-value="$emit('update:modelValue', $event)"

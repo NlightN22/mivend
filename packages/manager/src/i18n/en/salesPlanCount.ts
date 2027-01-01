@@ -1,5 +1,7 @@
 export default {
     kg: 'kg',
+    partners: 'partners',
+    pointsUnit: 'points',
     weightDefinition:
         'Kilograms of shipped goods net of returns, from the sold weight of the sale lines. Plan it on the sales basis in a territory plan; choose a brand or product group set to plan a brand.',
     unit: {
@@ -9,7 +11,7 @@ export default {
         weight_kg: 'Weight, kg (sold, sales basis)',
     },
     definition:
-        'Counts partners with a positive shipment net of returns (no VAT, no services) in a calendar month. Planned in territory plans only, on department, head and manager lines; never summed.',
+        'Counts partners with a positive shipment net of returns (no VAT, no services) in a calendar month. Planned on company, department, head and manager lines; added up the hierarchy inside one KPI, never across KPIs, brands or months.',
     threshold: {
         label: 'Amount threshold',
         hint: 'Empty: any positive net shipment makes a partner active.',

@@ -14,12 +14,16 @@ import {
     MvSelect,
 } from '@mivend/ui-kit';
 import { amountKey, useCreateCompanyPlan } from '../../composables/useCreateCompanyPlan';
+import UnitInput from '../UnitInput.vue';
+import { useCurrency } from '../../composables/useCurrency';
+import { kpiUnitSuffix } from '../../utils/salesPlanKpiAmount';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { formatPeriod } from './salesPlansRows';
 
 const { t } = useI18n();
 const router = useRouter();
 const form = useCreateCompanyPlan();
+const { currencySymbol } = useCurrency();
 
 const monthOptions = computed(() =>
     Array.from({ length: 12 }, (_, i) => ({
@@ -30,6 +34,13 @@ const monthOptions = computed(() =>
 const kpiOptions = computed(() =>
     form.kpis.value.map(k => ({ value: k.code, label: metricLabel(k.code, k.name) })),
 );
+const suffixOf = (kpi: (typeof form.kpis.value)[number]): string =>
+    kpiUnitSuffix(kpi, {
+        currency: currencySymbol(),
+        kg: t('salesPlanCount.kg'),
+        partners: t('salesPlanCount.partners'),
+        points: t('salesPlanCount.pointsUnit'),
+    });
 const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.includes(k.code)));
 </script>
 
@@ -79,14 +90,18 @@ const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.in
                         :key="kpi.code"
                         :label="metricLabel(kpi.code, kpi.name)"
                     >
-                        <MvInput
+                        <UnitInput
                             v-model="form.allAmounts.value[kpi.code]"
                             size="sm"
-                            inputmode="decimal"
+                            :unit="suffixOf(kpi)"
+                            :aria-label="metricLabel(kpi.code, kpi.name)"
                             :error="form.badAmount.value"
                         />
                     </MvFormField>
                 </div>
+                <MvNotice v-if="form.badAmount.value" variant="warning">{{
+                    t('salesPlans.companyCreate.badAmount')
+                }}</MvNotice>
             </template>
 
             <MvCheckbox v-model="form.byCompany.value">{{
@@ -143,10 +158,11 @@ const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.in
                             :key="kpi.code"
                             :label="metricLabel(kpi.code, kpi.name)"
                         >
-                            <MvInput
+                            <UnitInput
                                 v-model="form.amounts.value[amountKey(company.subjectId, kpi.code)]"
                                 size="sm"
-                                inputmode="decimal"
+                                :unit="suffixOf(kpi)"
+                                :aria-label="`${company.name}, ${metricLabel(kpi.code, kpi.name)}`"
                                 :error="form.badAmount.value"
                             />
                         </MvFormField>

@@ -60,6 +60,7 @@ describe('create company plan form', () => {
                 kpi('turnover', 'money'),
                 kpi('weight', 'weight_kg'),
                 kpi('partners', 'count', false),
+                kpi('ratio', 'money', false),
             ]);
         modelApi.fetchPlanningModels
             .mockReset()
@@ -77,12 +78,12 @@ describe('create company plan form', () => {
         ]);
     });
 
-    it('offers only money KPIs, for the current month, and sends minor units on the sales basis', async () => {
+    it('offers every summable KPI, for the current month, and sends minor units on the sales basis', async () => {
         const form = mountForm();
         await settle();
         form.byCompany.value = true;
         form.addCompany({ subjectId: 'c1', name: 'Co' });
-        expect(form.kpis.value.map(k => k.code)).toEqual(['turnover']);
+        expect(form.kpis.value.map(k => k.code)).toEqual(['turnover', 'weight', 'partners']);
         expect(form.period.value).toEqual({ start: '2026-12-01', end: '2026-12-31' });
         form.kpiCodes.value = ['turnover'];
         form.amounts.value[amountKey('c1', 'turnover')] = '1 500 000,50';
@@ -95,6 +96,33 @@ describe('create company plan form', () => {
             [{ companyErpId: 'c1', metric: 'turnover', amount: 150000050 }],
         );
         expect(push).toHaveBeenCalledWith('/sales-plans/9');
+    });
+
+    it('types weight in kilograms and counts in whole partners, stored as grams and counts', async () => {
+        const form = mountForm();
+        await settle();
+        form.kpiCodes.value = ['weight', 'partners'];
+        form.allAmounts.value.weight = '1 250,5';
+        form.allAmounts.value.partners = '40';
+        await form.submit();
+        expect(api.createCompanyPlan.mock.calls[0][4]).toEqual([
+            { companyErpId: ALL_COMPANIES, metric: 'weight', amount: 1250500 },
+            { companyErpId: ALL_COMPANIES, metric: 'partners', amount: 40 },
+        ]);
+    });
+
+    it('refuses a fractional count and a weight with four decimals', async () => {
+        const form = mountForm();
+        await settle();
+        form.kpiCodes.value = ['partners'];
+        form.allAmounts.value.partners = '2,5';
+        await form.submit();
+        expect(form.badAmount.value).toBe(true);
+        form.kpiCodes.value = ['weight'];
+        form.allAmounts.value.weight = '1,2345';
+        await form.submit();
+        expect(form.badAmount.value).toBe(true);
+        expect(api.createCompanyPlan).not.toHaveBeenCalled();
     });
 
     it('sends nothing without a KPI, without an amount or with a bad amount', async () => {
