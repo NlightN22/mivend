@@ -1,4 +1,4 @@
-import { assertCountLines } from './count-kpi';
+import { COUNT_UNIT, assertCountLines } from './count-kpi';
 import type { LineDraft } from './line-tree';
 import type { PlanSnapshot } from './types';
 
@@ -6,6 +6,15 @@ export const additiveKpis = (snapshot: PlanSnapshot | null): Set<string> =>
     new Set(
         Object.entries(snapshot?.kpis ?? {})
             .filter(([, kpi]) => kpi.additive)
+            .map(([code]) => code),
+    );
+
+// KPIs summed up the reporting hierarchy: additive ones, and counts of active partners (one owner per channel, a single
+// KPI is one slice of one month); never summed across KPIs, slices or months.
+export const hierarchySummableKpis = (snapshot: PlanSnapshot | null): Set<string> =>
+    new Set(
+        Object.entries(snapshot?.kpis ?? {})
+            .filter(([, kpi]) => kpi.additive || kpi.unit === COUNT_UNIT)
             .map(([code]) => code),
     );
 

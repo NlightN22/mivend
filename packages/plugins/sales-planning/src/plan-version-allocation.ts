@@ -4,7 +4,7 @@ import { findBounded } from 'shared';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, type LineAllocation } from './line-tree';
-import { additiveKpis } from './plan-kpi-lines';
+import { hierarchySummableKpis } from './plan-kpi-lines';
 import { PLAN_LINE_CEILING } from './types';
 
 // Allocated sum and unallocated remainder per line; only additive measures are summed.
@@ -21,7 +21,7 @@ export async function versionAllocation(
     const version = await connection
         .getRepository(ctx, SalesPlanVersion)
         .findOneByOrFail({ id: versionId });
-    const additive = additiveKpis(version.snapshot);
+    const additive = hierarchySummableKpis(version.snapshot);
     const summable = lines.filter(line => additive.has(line.metric));
     const allocation = allocateLines(
         summable.map(line => ({

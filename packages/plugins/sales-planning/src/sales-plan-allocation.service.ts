@@ -22,7 +22,7 @@ import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanAllocation } from './entities/sales-plan-allocation.entity';
 import { validateLineTree } from './line-tree';
 import { assertOpen, draftOf, isMinorUnits, subtreeOf } from './line-writer-helpers';
-import { additiveKpis } from './plan-kpi-lines';
+import { hierarchySummableKpis } from './plan-kpi-lines';
 import type { SalesPlanVersionDto } from './sales-plan-api.types';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
@@ -125,8 +125,8 @@ export class SalesPlanAllocationService {
         if (!view.access.attachable.has(req.parentLineId) || parent.kind === 'partner') {
             throw new ForbiddenError();
         }
-        if (!additiveKpis(view.version.snapshot).has(parent.metric)) {
-            throw allocationRefusal(METRIC_NOT_ADDITIVE, 'Only an additive measure is allocated');
+        if (!hierarchySummableKpis(view.version.snapshot).has(parent.metric)) {
+            throw allocationRefusal(METRIC_NOT_ADDITIVE, 'Only a summable measure is allocated');
         }
         const children = view.shown.filter(line => line.parentLineId === req.parentLineId);
         for (const child of children) {

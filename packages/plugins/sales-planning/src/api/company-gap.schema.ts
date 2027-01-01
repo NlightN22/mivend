@@ -15,7 +15,7 @@ export const companyGapSdl = `
     type SalesPlanCompanyGapKpi {
         metric: String!
         metricName: String!
-        "money (minor units) or weight_kg (grams)."
+        "money (minor units), weight_kg (grams) or count (whole partners)."
         unit: String!
         companyAmount: Money!
         departmentsAmount: Money!

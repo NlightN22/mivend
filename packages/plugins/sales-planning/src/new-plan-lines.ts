@@ -31,6 +31,8 @@ export async function newPlanTopLines(
         frozen,
     });
     assertDistributionPlanInput({ ...input, drafts: input.distributionLines });
-    if (!input.distributionLines) assertCountPlanHasTerritory(frozen.kpis, territoryId);
+    if (!input.distributionLines && kindCode !== COMPANY_MODEL_KIND) {
+        assertCountPlanHasTerritory(frozen.kpis, territoryId);
+    }
     return [...company, ...(input.distributionLines ?? [])];
 }

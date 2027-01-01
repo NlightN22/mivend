@@ -4,7 +4,7 @@ import { ctxQueryBounded } from 'shared';
 import { monthBounds } from './month-bounds';
 
 import { COMPANY_MODEL_KIND as COMPANY_KIND } from '../company-plan-rules';
-import { additiveKpis } from '../plan-kpi-lines';
+import { hierarchySummableKpis } from '../plan-kpi-lines';
 import { SalesPlanScopeService } from '../sales-plan-scope.service';
 import type { PlanBasis, PlanSnapshot } from '../types';
 import {
@@ -121,7 +121,7 @@ export class CompanyGapService {
         assigned: ReadonlyMap<string, number>,
     ): CompanyGapDto {
         const basis = company[0]?.basis ?? null;
-        const additive = additiveKpis(company[0]?.snapshot ?? null);
+        const additive = hierarchySummableKpis(company[0]?.snapshot ?? null);
         const kpis = sumByMetric(company)
             .filter(row => additive.has(row.metric))
             .map(row => {

@@ -12,7 +12,7 @@ import { COMPANY_MODEL_KIND } from '../company-plan-rules';
 import { SalesPlanCompanyAssignment } from '../entities/sales-plan-company-assignment.entity';
 import { SalesPlanVersion } from '../entities/sales-plan-version.entity';
 import { monthBounds } from '../gap/month-bounds';
-import { additiveKpis } from '../plan-kpi-lines';
+import { hierarchySummableKpis } from '../plan-kpi-lines';
 import { SalesPlanScopeService } from '../sales-plan-scope.service';
 import { planLockKey } from '../sales-plan.service';
 import { assertAssignments, type AssignmentInput } from './company-assignment-rules';
@@ -61,7 +61,7 @@ export class CompanyAssignmentService {
             if (version.status !== 'draft') {
                 throw new UserInputError('Only a draft version can be edited');
             }
-            assertAssignments(items, additiveKpis(version.snapshot));
+            assertAssignments(items, hierarchySummableKpis(version.snapshot));
             await this.assertTerritories(txCtx, items);
             const repo = this.connection.getRepository(txCtx, SalesPlanCompanyAssignment);
             await repo.delete({ versionId });
