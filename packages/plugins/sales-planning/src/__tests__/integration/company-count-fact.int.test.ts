@@ -191,4 +191,10 @@ describe('company count of active partners', () => {
         await territoryPlan(await territory('R1', await channel('Retail')), null);
         expect(await companyFact()).toEqual([null, 'analytics unavailable']);
     });
+
+    it('sums two hundred territories', async () => {
+        const retail = await channel('Retail');
+        for (let i = 0; i < 200; i++) await territoryPlan(await territory(`R${i}`, retail), 2);
+        expect(await companyFact()).toEqual([400, null]);
+    });
 });
