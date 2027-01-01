@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useIsMobileViewport } from '../../composables/useIsMobileViewport';
 import {
     bandX,
     chartRange,
@@ -23,10 +24,12 @@ const props = withDefaults(
     { kind: 'bar', formatValue: (value: number) => String(value), height: 220 },
 );
 
+// A narrow drawing keeps the axis text readable when the phone scales it down.
+const narrow = useIsMobileViewport(600);
 const box = computed<ChartBox>(() => ({
-    width: 600,
+    width: narrow.value ? 340 : 600,
     height: props.height,
-    left: 56,
+    left: narrow.value ? 66 : 64,
     right: 8,
     top: 8,
     bottom: 24,
@@ -45,7 +48,7 @@ const band = computed(
         (box.value.width - box.value.left - box.value.right) / Math.max(props.categories.length, 1),
 );
 const barWidth = computed(() => Math.max(2, (band.value * 0.7) / Math.max(props.series.length, 1)));
-const labelStep = computed(() => Math.ceil(props.categories.length / 8));
+const labelStep = computed(() => Math.ceil(props.categories.length / (narrow.value ? 4 : 8)));
 const colorOf = (index: number): string => `var(--app-chart-${(index % 6) + 1})`;
 
 function dots(series: ChartSeries): Array<{ x: number; y: number; title: string }> {

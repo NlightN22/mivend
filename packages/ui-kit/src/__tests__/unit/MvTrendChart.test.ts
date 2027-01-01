@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import MvTrendChart from '../../components/MvTrendChart/MvTrendChart.vue';
 import { chartRange, linePath, niceMax } from '../../components/MvTrendChart/chartGeometry';
@@ -33,6 +33,17 @@ describe('chart geometry', () => {
 });
 
 describe('MvTrendChart', () => {
+    beforeEach(() => {
+        vi.stubGlobal(
+            'matchMedia',
+            vi.fn(() => ({
+                matches: false,
+                addEventListener: vi.fn(),
+                removeEventListener: vi.fn(),
+            })),
+        );
+    });
+
     const props = {
         categories: ['Jan', 'Feb', 'Mar'],
         series: [

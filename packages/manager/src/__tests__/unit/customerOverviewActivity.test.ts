@@ -16,6 +16,7 @@ vi.mock('../../composables/useCurrency', () => ({
 vi.mock('../../components/customers/CustomerTradingPoints.vue', () => ({
     default: { template: '<div />' },
 }));
+vi.mock('../../stores/auth', () => ({ useAuthStore: () => ({ hasPermission: () => false }) }));
 
 import CustomerOverviewTab from '../../components/customers/CustomerOverviewTab.vue';
 
