@@ -82,8 +82,8 @@ export class ContractService {
                     ? await this.claimPortalRow(tx, erpId, fields)
                     : null);
             if (known) {
-                await withAggregateLock(this.connection, ctx, `contract:${known.id}`, tx =>
-                    this.applyToKnown(tx, known.id, fields),
+                await withAggregateLock(this.connection, tx, `contract:${known.id}`, inner =>
+                    this.applyToKnown(inner, known.id, fields),
                 );
                 return;
             }
