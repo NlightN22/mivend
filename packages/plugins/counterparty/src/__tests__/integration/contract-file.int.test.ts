@@ -8,6 +8,7 @@ import {
     type EntityManager,
 } from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import {
     createMemoryObjectStore,
@@ -53,6 +54,7 @@ class ContractFile {
     @Column({ type: 'varchar' }) mimeType!: string;
     @Column({ type: 'int' }) sizeBytes!: number;
     @Column({ type: 'varchar', nullable: true }) uploadedByAdministratorId!: string | null;
+    @Column({ type: 'varchar', length: 64, nullable: true }) sha256!: string | null;
     @CreateDateColumn() createdAt!: Date;
 }
 
@@ -242,6 +244,22 @@ describe('ContractFileService', () => {
         const rows = await dataSource.getRepository(ContractFile).find({ order: { id: 'ASC' } });
         expect(rows.map(r => r.fileName)).toEqual(['a.pdf', 'b.pdf']);
         expect(storedUuids()).toHaveLength(2);
+    });
+
+    it('stores the SHA-256 of the received bytes, computed by the server', async () => {
+        const contract = await oneContract();
+        const content = Buffer.from('%PDF-1.4 fingerprint');
+        const saved = await upload(
+            'scan',
+            String(contract.id),
+            'f.pdf',
+            'application/pdf',
+            content,
+        );
+        const row = await dataSource
+            .getRepository(ContractFile)
+            .findOneByOrFail({ uuid: saved.uuid });
+        expect(row.sha256).toBe(createHash('sha256').update(content).digest('hex'));
     });
 
     it('replacing the scan removes the previous object', async () => {

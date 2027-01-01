@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { loggerCtx } from '../types';
@@ -157,6 +157,7 @@ export class ContractFileService {
                             fileName: upload.filename || uuid,
                             mimeType,
                             sizeBytes: data.length,
+                            sha256: createHash('sha256').update(data).digest('hex'),
                             uploadedByAdministratorId: administratorId,
                         }),
                     );

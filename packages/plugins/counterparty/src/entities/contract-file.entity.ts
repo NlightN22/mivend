@@ -43,4 +43,22 @@ export class ContractFile extends VendureEntity {
 
     @Column({ type: 'varchar', nullable: true })
     uploadedByAdministratorId!: string | null;
+
+    // SHA-256 of the received bytes, computed by the server; null for files stored before it existed.
+    @Index('IDX_contract_file_sha256', { where: '"sha256" IS NOT NULL' })
+    @Column({ type: 'varchar', length: 64, nullable: true })
+    sha256!: string | null;
+
+    // 'own-form' or 'client-form'; set with the confirmation.
+    @Column({ type: 'varchar', nullable: true })
+    origin!: string | null;
+
+    @Column({ type: 'date', nullable: true })
+    signedOn!: string | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    confirmedAt!: Date | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    confirmedByAdministratorId!: string | null;
 }
