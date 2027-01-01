@@ -25,8 +25,8 @@ const mobile = useIsMobileViewport(640);
 
 const axis = (value: number): string =>
     formatAxisTick(value, {
-        thousand: t('salesDynamics.axisThousand'),
-        million: t('salesDynamics.axisMillion'),
+        thousand: t('salesDynamics.axisThousand', { n: '{n}' }),
+        million: t('salesDynamics.axisMillion', { n: '{n}' }),
     });
 const exact =
     (currency: string) =>
