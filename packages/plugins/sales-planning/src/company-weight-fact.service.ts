@@ -12,8 +12,9 @@ import { WeightFactService } from './weight-fact.service';
 
 const TERRITORY_CEILING = 500;
 
-interface TerritoryPlanRow {
+export interface TerritoryPlanRow {
     territoryId: number;
+    channelId: number;
     planId: number | null;
     versionId: number | null;
 }
@@ -67,7 +68,7 @@ export class CompanyWeightFactService {
         return ctxQueryBounded<TerritoryPlanRow>(
             this.connection,
             ctx,
-            `SELECT DISTINCT ON (t."id") t."id" AS "territoryId", p."id" AS "planId", v."id" AS "versionId"
+            `SELECT DISTINCT ON (t."id") t."id" AS "territoryId", t."channelId", p."id" AS "planId", v."id" AS "versionId"
                    FROM "territory" t
                    LEFT JOIN "sales_plan" p ON p."territoryId" = t."id"
                         AND p."periodStart" = $1 AND p."periodEnd" = $2

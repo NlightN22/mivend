@@ -7,7 +7,11 @@ import { findBounded, withAggregateLock } from 'shared';
 import { plansAwaitingCancellation, reviseCancellationPending } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { COMPANY_MODEL_KIND, assertLinesFitPlan, isCompanyPlan } from './company-plan-rules';
-import { assertCompaniesActive, type CompanyLineInput } from './company-plan-lines';
+import {
+    assertCompaniesActive,
+    assertNoCompanyCount,
+    type CompanyLineInput,
+} from './company-plan-lines';
 import { CompanyDirectoryService } from './company-directory.service';
 import { compositionOf, modelForNewPlan } from './planning-model/plan-model-choice';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
@@ -177,6 +181,7 @@ export class SalesPlanService {
             );
             validateLineTree(lines);
             assertKnownKpis(version.snapshot, lines);
+            assertNoCompanyCount(version.snapshot?.kpis ?? {}, lines);
             await assertCompaniesActive(this.companies, txCtx, lines);
             assertMembersOnly(
                 version.snapshot,

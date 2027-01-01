@@ -8,6 +8,7 @@ import { cycleWindowsSdl } from './cycle-windows.schema';
 import { countSplitSdl } from './count-split.schema';
 import { coverageSdl } from './coverage.schema';
 import { companyGapSdl } from './company-gap.schema';
+import { companyCountSdl } from './company-count.schema';
 import { companyAssignmentSdl } from './company-assignment.schema';
 import { managerPerformanceSdl } from './manager-performance.schema';
 import { partnerTotalSdl } from './partner-total.schema';
@@ -37,6 +38,7 @@ export const adminApiExtensions: DocumentNode = gql`
     ${coverageSdl}
     ${partnerTotalSdl}
     ${companyGapSdl}
+    ${companyCountSdl}
     ${companyAssignmentSdl}
     ${managerPerformanceSdl}
     ${countSplitSdl}

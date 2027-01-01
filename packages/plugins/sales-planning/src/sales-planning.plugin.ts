@@ -32,6 +32,8 @@ import { CompanyAssignmentService } from './assignment/company-assignment.servic
 import { SalesPlanCompanyAssignment } from './entities/sales-plan-company-assignment.entity';
 import { CompanyGapResolver } from './gap/company-gap.resolver';
 import { CompanyGapService } from './gap/company-gap.service';
+import { CompanyCountChannelService } from './company-count/company-count-channels.service';
+import { CompanyCountResolver } from './company-count/company-count.resolver';
 import { ManagerPerformanceResolver } from './manager-card/manager-performance.resolver';
 import { ManagerPerformanceService } from './manager-card/manager-performance.service';
 import { PartnerTotalResolver } from './totals/partner-total.resolver';
@@ -174,6 +176,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         PartnerTotalPeopleService,
         PartnerTotalService,
         CompanyGapService,
+        CompanyCountChannelService,
         CompanyAssignmentService,
         ManagerPerformanceService,
         SalesPlanFrozenPartnersService,
@@ -255,6 +258,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
             PlanCoverageResolver,
             PartnerTotalResolver,
             CompanyGapResolver,
+            CompanyCountResolver,
             CompanyAssignmentResolver,
             ManagerPerformanceResolver,
             SalesPlanFrozenResolver,
