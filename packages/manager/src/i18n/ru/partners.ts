@@ -5,6 +5,7 @@ import rebate from './partnerRebate';
 import portalUsers from './partnerPortalUsers';
 import card from './partnerCard';
 import lifecycle from './partnerLifecycle';
+import risk from './partnerRisk';
 import sites from './partnerSites';
 import wizard from './partnerWizard';
 import taxIdDefects from './partnerTaxIdDefects';
@@ -108,6 +109,7 @@ export default {
             structure: 'Структура',
             sites: 'Площадки',
             finance: 'Финансы',
+            risk: 'Риск',
             portal: 'Доступ к порталу',
             history: 'История',
         },
@@ -278,6 +280,7 @@ export default {
     terms,
     rebate,
     lifecycle,
+    risk,
     portalUsers,
     view: card,
     errors: {

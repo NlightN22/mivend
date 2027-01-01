@@ -48,12 +48,15 @@ interface MutationResult {
 }
 
 const COUNTERPARTY_INACTIVE_CODE = 'error.counterparty-inactive';
+const PARTNER_BLOCKED_CODE = 'error.partner-blocked';
 const BUDGET_PRICE_CHANGED_CODE = 'error.marketing-budget-price-changed';
 
+// An inactive counterparty and a blocked partner read the same to the buyer: contact the manager.
 function isCounterpartyInactive(result: MutationResult | null | undefined): boolean {
+    const codes = [COUNTERPARTY_INACTIVE_CODE, PARTNER_BLOCKED_CODE];
     return (
-        result?.interceptorError === COUNTERPARTY_INACTIVE_CODE ||
-        result?.transitionError === COUNTERPARTY_INACTIVE_CODE
+        codes.includes(result?.interceptorError ?? '') ||
+        codes.includes(result?.transitionError ?? '')
     );
 }
 

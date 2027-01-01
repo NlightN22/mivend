@@ -12,6 +12,7 @@ import PartnerCardHeader from '../../components/partners/PartnerCardHeader.vue';
 import PartnerCardTabs from '../../components/partners/PartnerCardTabs.vue';
 import PartnerFinanceTab from '../../components/partners/PartnerFinanceTab.vue';
 import PartnerOverview from '../../components/partners/PartnerOverview.vue';
+import PartnerRiskTab from '../../components/partners/PartnerRiskTab.vue';
 import PartnerPortalTab from '../../components/partners/PartnerPortalTab.vue';
 import PartnerSitesTab from '../../components/partners/PartnerSitesTab.vue';
 import PartnerStructureTab from '../../components/partners/PartnerStructureTab.vue';
@@ -142,6 +143,7 @@ onMounted(load);
             :can-manage-programs="canManagePrograms"
             :limited-view="partner.limitedView"
         />
+        <PartnerRiskTab v-else-if="active === 'risk'" :partner-id="partner.id" />
         <PartnerPortalTab
             v-else-if="active === 'portal'"
             :partner-id="partner.id"

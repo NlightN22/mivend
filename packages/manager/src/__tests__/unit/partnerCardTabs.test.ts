@@ -28,13 +28,14 @@ describe('partner card tabs visibility', () => {
             'structure',
             'sites',
             'finance',
+            'risk',
             'portal',
             'history',
         ]);
     });
 
     it('hides the tabs whose right is missing', () => {
-        expect(visiblePartnerTabs(none)).toEqual(['overview', 'structure', 'sites']);
+        expect(visiblePartnerTabs(none)).toEqual(['overview', 'structure', 'sites', 'risk']);
         expect(visiblePartnerTabs(p => p === 'ReadCounterpartyCredit')).toContain('finance');
         expect(visiblePartnerTabs(p => p === 'ReadCounterpartyCredit')).not.toContain('portal');
         expect(visiblePartnerTabs(p => p === 'ManageCounterpartyPortalAccess')).toContain('portal');

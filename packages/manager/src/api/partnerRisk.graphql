@@ -1,0 +1,72 @@
+fragment PartnerRiskFields on PartnerRisk {
+    partnerId
+    effectiveLevel
+    calculatedLevel
+    expertLevel
+    expertUntil
+    events {
+        id
+        kind
+        source
+        fromLevel
+        toLevel
+        until
+        reason
+        actorName
+        createdAt
+    }
+}
+
+fragment PartnerBlockFields on PartnerBlock {
+    id
+    number
+    level
+    setByName
+    setAt
+    reason
+    removedByName
+    removedByLevel
+    removedAt
+    removalReason
+    active
+    canRemove
+}
+
+query PartnerRisk($partnerId: ID!) {
+    partnerRisk(partnerId: $partnerId) {
+        ...PartnerRiskFields
+    }
+}
+
+query PartnerBlocks($partnerId: ID!) {
+    partnerBlocks(partnerId: $partnerId, take: 200) {
+        mySetLevel
+        items {
+            ...PartnerBlockFields
+        }
+    }
+}
+
+mutation RaisePartnerRisk($partnerId: ID!, $level: String!, $until: String, $reason: String!) {
+    raisePartnerRisk(partnerId: $partnerId, level: $level, until: $until, reason: $reason) {
+        ...PartnerRiskFields
+    }
+}
+
+mutation LowerPartnerRisk($partnerId: ID!, $level: String!, $reason: String!) {
+    lowerPartnerRisk(partnerId: $partnerId, level: $level, reason: $reason) {
+        ...PartnerRiskFields
+    }
+}
+
+mutation SetPartnerBlock($partnerId: ID!, $reason: String!) {
+    setPartnerBlock(partnerId: $partnerId, reason: $reason) {
+        ...PartnerBlockFields
+    }
+}
+
+mutation RemovePartnerBlock($blockId: ID!, $reason: String!) {
+    removePartnerBlock(blockId: $blockId, reason: $reason) {
+        ...PartnerBlockFields
+    }
+}

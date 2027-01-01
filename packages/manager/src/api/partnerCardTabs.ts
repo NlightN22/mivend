@@ -5,6 +5,7 @@ export const PARTNER_TABS = [
     'structure',
     'sites',
     'finance',
+    'risk',
     'portal',
     'history',
 ] as const;
