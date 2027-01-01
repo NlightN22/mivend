@@ -9,6 +9,11 @@ export default {
     notSent: 'Not sent: no enabling date',
     clear: 'Clear date',
     types: {
+        'contract.signed-copy-block-soon': {
+            label: 'Signed copies due before the block',
+            description:
+                'A Work task for each responsible manager, or the head when there is none, two weeks before the signed-copy check starts blocking: how many active contracts still have no confirmed signed scan.',
+        },
         'marketing-budget-exhausted': {
             label: 'Marketing activity budget used up',
             description:

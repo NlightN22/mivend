@@ -23,7 +23,7 @@ export {
 } from './src/hierarchy/reporting-hierarchy.service';
 export { ReportingGraph } from './src/hierarchy/reporting-graph';
 export type { ReportingEdge } from './src/hierarchy/reporting-graph';
-export { nearestHeadSql, TOP_ERP_ID_SQL } from './src/hierarchy/hierarchy-sql';
+export { inactiveSql, nearestHeadSql, TOP_ERP_ID_SQL } from './src/hierarchy/hierarchy-sql';
 export type { PositionRecordInput } from './src/position.service';
 export { Branch } from './src/entities/branch.entity';
 export { BranchService } from './src/branch.service';

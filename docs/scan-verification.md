@@ -102,15 +102,22 @@ the same as contract terms). The schedule is applied in **one place**: after the
 
 ## B3. The Work notice before the block
 
-Type `contract.signed-copy-block-soon`, registered as a notification type (enabling date in System settings, as every
-type, `docs/notification-types.md`). Trigger: daily, for a row with `blockFrom` set, from `blockFrom - 14 days` until
-`blockFrom`. Recipient: the responsible manager of each counterparty that has an active customer contract without a
-verified signed copy (Work task by ERP user id, through the external approvals service like `plan.review`): **one task
-per manager** with the number of contracts and a link to the contracts register filtered to `scanConfirmed = no`
-(#553). Idempotent by (manager, `blockFrom`); the task is closed when the manager has no such contract left or the
-block starts. A counterparty without a manager, or whose manager left (no active position), goes to the next head up the
-reporting hierarchy, never dropped. The counts come from one bounded count query per manager. The enabling date of the
-type is set in System settings by the owner, never in a migration. No text of ours in Work beyond the generic title and counts.
+**Built** (`external-approvals/src/signed-copy-notice/`, table `external_signed_copy_notice_task`, type
+`contract.signed-copy-block-soon`, Work contract 9.3.0). Registered as a notification type: no enabling date in System
+settings, nothing is sent; the owner sets it, never a migration. The same row rules as the other Work tasks (outbox row,
+sender, closing message from Work).
+
+- **Window.** For each enabled `contract.signed-copy-required` policy row with `blockFrom`, from 14 days before that date
+  until the day before it.
+- **Count.** Active customer contracts of active counterparties with no confirmed scan (the register's `scanConfirmed`),
+  in one bounded query grouped by recipient.
+- **Recipient.** The counterparty's responsible manager. A manager who is switched off, or none, goes to the nearest head
+  up the reporting hierarchy, else the top of it: a contract is never left without a recipient.
+- **One task per (recipient, `blockFrom`)**, business key `<ERP id>:<date>`; a closed pair is never reopened. The task
+  carries the date, the number of contracts and one link to the register filtered to `scanConfirmed = no`; the number
+  is the count at opening, not updated.
+- **Closing.** A closing revision when the recipient has no such contract left or the block date has come; Work closing
+  it by hand marks the row closed.
 
 ## Test plan
 

@@ -76,6 +76,11 @@ import { PartnerEmptyPlannerService } from './partner-empty/partner-empty-planne
 import { PartnerEmptySenderService } from './partner-empty/partner-empty-sender.service';
 import { PartnerEmptyService } from './partner-empty/partner-empty.service';
 import { ExternalPartnerFollowupTask } from './entities/external-partner-followup-task.entity';
+import { ExternalSignedCopyNoticeTask } from './entities/external-signed-copy-notice-task.entity';
+import { SignedCopyNoticeCloseHandler } from './signed-copy-notice/signed-copy-notice-close.handler';
+import { SignedCopyNoticeFactsService } from './signed-copy-notice/signed-copy-notice-facts.service';
+import { SignedCopyNoticePlannerService } from './signed-copy-notice/signed-copy-notice-planner.service';
+import { SignedCopyNoticeSenderService } from './signed-copy-notice/signed-copy-notice-sender.service';
 import { PartnerFollowupCloseHandler } from './partner-followup/partner-followup-close.handler';
 import { PartnerFollowupFactsService } from './partner-followup/partner-followup-facts.service';
 import { PartnerFollowupPlannerService } from './partner-followup/partner-followup-planner.service';
@@ -237,6 +242,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalCommitmentWarningTask,
         ExternalCommitmentNonFulfilmentRequest,
         ExternalPartnerFollowupTask,
+        ExternalSignedCopyNoticeTask,
         ExternalPartnerEmptyTask,
         ExternalContractTermTask,
     ],
@@ -376,6 +382,10 @@ import type { ExternalApprovalsOptions } from './types';
         PartnerFollowupPlannerService,
         PartnerFollowupSenderService,
         PartnerFollowupCloseHandler,
+        SignedCopyNoticeFactsService,
+        SignedCopyNoticePlannerService,
+        SignedCopyNoticeSenderService,
+        SignedCopyNoticeCloseHandler,
         PartnerEmptyHangService,
         PartnerEmptyService,
         PartnerEmptyPlannerService,

@@ -19,6 +19,7 @@ One list of what mivend sends as a notification, who gets it, what triggers it a
 | --- | --- | --- | --- |
 | `territory.unassigned` | external-approvals | Head of the partner owner in the reporting hierarchy (a Work task, by ERP user id) | Daily: partners without a territory in a channel (#433, #513) |
 | `plan.review` | external-approvals | Owner of a territory plan (a Work task, by ERP user id) | A product range took customers' products from the primary territory of a plan with an approved version, until a revision acknowledges it (#457) |
+| `contract.signed-copy-block-soon` | external-approvals | The responsible manager of each counterparty with an active customer contract without a confirmed signed scan; a manager who is switched off, or none, goes to the nearest head, else the top (a Work task, by ERP user id) | Daily, from 14 days before the `blockFrom` date of an enabled `contract.signed-copy-required` policy row until that date: one task per recipient and date with the number of contracts, closed when none is left or the date comes (#548) |
 | `territory.product-violation` | territories | Head and current assignee of the territories involved | A new product coverage violation after an ERP classification change (#446) |
 | `reservation-intervention` | reservation | Staff broadcast | A prepaid reservation expired without release and the order's counterparty has no assigned manager |
 | `reservation-erp-owned` | reservation | Staff broadcast | A reservation is active past its deadline while its order is in the ERP |

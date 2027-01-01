@@ -6,6 +6,7 @@ import { EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import { PLAN_REVIEW_KIND } from '../plan-review/plan-review-body';
 import { RANGE_GAIN_TASK_KIND } from './range-gain-body';
+import { SIGNED_COPY_NOTICE_KIND } from '../signed-copy-notice/signed-copy-notice-body';
 import { TERRITORY_TASK_KIND } from './territory-task-body';
 
 export const TERRITORY_TASK_NOTIFICATION_TYPE = TERRITORY_TASK_KIND;
@@ -26,6 +27,7 @@ export class TerritoryTaskTypeRegistrar implements OnApplicationBootstrap {
                 TERRITORY_TASK_NOTIFICATION_TYPE,
                 RANGE_GAIN_TASK_KIND,
                 PLAN_REVIEW_KIND,
+                SIGNED_COPY_NOTICE_KIND,
             ]) {
                 await this.settings.register(RequestContext.empty(), code);
             }

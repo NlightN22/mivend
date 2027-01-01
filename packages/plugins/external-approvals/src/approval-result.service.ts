@@ -15,6 +15,7 @@ import { ContractTermCloseHandler } from './contract-term/contract-term-close.ha
 import { CommitmentDecisionCloseHandler } from './commitment-decision/commitment-decision-close.handler';
 import { PartnerEmptyCloseHandler } from './partner-empty/partner-empty-close.handler';
 import { PartnerFollowupCloseHandler } from './partner-followup/partner-followup-close.handler';
+import { SignedCopyNoticeCloseHandler } from './signed-copy-notice/signed-copy-notice-close.handler';
 import { PlanReviewCloseHandler } from './plan-review/plan-review-close.handler';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
 import { GrantResultHandler } from './grant/grant-result.handler';
@@ -77,6 +78,7 @@ export class ApprovalResultService {
         private readonly followupCloses: PartnerFollowupCloseHandler,
         private readonly emptyCloses: PartnerEmptyCloseHandler,
         private readonly termCloses: ContractTermCloseHandler,
+        private readonly noticeCloses: SignedCopyNoticeCloseHandler,
         private readonly nonFulfilmentResults: NonFulfilmentResultHandler,
         private readonly equipmentSettlementResults: EquipmentSettlementResultHandler,
     ) {}
@@ -95,6 +97,8 @@ export class ApprovalResultService {
         if (emptyClosed) return emptyClosed;
         const termClosed = await this.termCloses.tryHandle(ctx, message.value);
         if (termClosed) return termClosed;
+        const noticeClosed = await this.noticeCloses.tryHandle(ctx, message.value);
+        if (noticeClosed) return noticeClosed;
         const plan = await this.planResults.tryHandle(ctx, message.value);
         if (plan) return plan;
         const cancel = await this.planCancels.tryHandle(ctx, message.value);

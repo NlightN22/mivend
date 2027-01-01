@@ -20,6 +20,7 @@ import { RequestCancelSenderService } from '../request-cancel-sender.service';
 import { RequestSenderService } from '../request-sender.service';
 import { ReservationTermCancelService } from '../reservation-term/reservation-term-cancel.service';
 import { ReservationTermSenderService } from '../reservation-term/reservation-term-sender.service';
+import { SignedCopyNoticeSenderService } from '../signed-copy-notice/signed-copy-notice-sender.service';
 import { SliceSetSenderService } from '../slice-set/slice-set-sender.service';
 import { TerritoryTaskSenderService } from '../territory-task/territory-task-sender.service';
 import { TransferCancelSenderService } from '../transfer/transfer-cancel-sender.service';
@@ -54,6 +55,7 @@ export const SENDER_GROUPS: ReadonlyArray<{ id: string; senders: ProcessorClass[
     { id: 'non-fulfilment', senders: [NonFulfilmentSenderService] },
     { id: 'contract-term', senders: [ContractTermSenderService] },
     { id: 'partner-followup', senders: [PartnerFollowupSenderService] },
+    { id: 'signed-copy-notice', senders: [SignedCopyNoticeSenderService] },
     { id: 'partner-empty', senders: [PartnerEmptySenderService] },
     { id: 'territory-task', senders: [TerritoryTaskSenderService] },
 ];

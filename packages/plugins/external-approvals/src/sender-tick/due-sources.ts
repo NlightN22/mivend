@@ -30,6 +30,7 @@ export const DUE_SOURCES: ReadonlyArray<{ table: string; due: string }> = [
     { table: 'external_commitment_warning_task', due: TASK_QUEUED },
     { table: 'external_contract_term_task', due: TASK_QUEUED },
     { table: 'external_partner_followup_task', due: TASK_QUEUED },
+    { table: 'external_signed_copy_notice_task', due: TASK_QUEUED },
     { table: 'external_partner_empty_task', due: TASK_QUEUED },
     { table: 'external_territory_task_episode', due: TASK_QUEUED },
 ];

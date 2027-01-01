@@ -15,6 +15,7 @@ import { EquipmentShortfallPlannerService } from './equipment-shortfall/equipmen
 import { ContractTermPlannerService } from './contract-term/contract-term-planner.service';
 import { PartnerEmptyPlannerService } from './partner-empty/partner-empty-planner.service';
 import { PartnerFollowupPlannerService } from './partner-followup/partner-followup-planner.service';
+import { SignedCopyNoticePlannerService } from './signed-copy-notice/signed-copy-notice-planner.service';
 import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
 import { RangeGainTaskPlannerService } from './territory-task/range-gain-planner.service';
 import { planTaskLists } from './territory-task/plan-task-lists';
@@ -149,6 +150,19 @@ export function createPartnerFollowupPlanTask(options: ExternalApprovalsOptions)
     });
 }
 
+export function createSignedCopyNoticePlanTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-signed-copy-notice-plan',
+        description:
+            'Queues the reminder before the signed-copy check blocks, one per responsible manager and block date, and closes it when nothing is left (central only).',
+        schedule: cronEveryMs(PLAN_REVIEW_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(SignedCopyNoticePlannerService).planAll();
+        },
+    });
+}
+
 export function createPartnerEmptyPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'external-approvals-partner-empty-plan',
@@ -233,6 +247,7 @@ export function externalApprovalTasks(options: ExternalApprovalsOptions): Schedu
         createNonFulfilmentPlanTask(options),
         createContractTermPlanTask(options),
         createPartnerFollowupPlanTask(options),
+        createSignedCopyNoticePlanTask(options),
         createPartnerEmptyPlanTask(options),
         createTerritoryTaskPlanTask(options),
     ];
