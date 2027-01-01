@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { cappedIds, clampScopeSize, minorUnitsOf } from '../../approver-facts';
 import { concessionOf, grantFactsBlock } from '../../grant/grant-facts';
@@ -18,6 +18,14 @@ const facts: GrantFacts = {
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
+
+// The fixtures name fixed validity dates; a fixed clock keeps them in the future whenever the suite runs.
+beforeEach(() => {
+    vi.setSystemTime(new Date('2026-06-01T12:00:00Z'));
+});
+afterAll(() => {
+    vi.useRealTimers();
+});
 
 describe('approver fact helpers', () => {
     it('reads decimal amounts as whole minor units without floats', () => {

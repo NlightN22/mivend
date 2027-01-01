@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectLinkKinds } from '../fixtures/link-kinds';
 import {
@@ -23,6 +23,14 @@ const facts: GrantFacts = {
     supersedesDiscountRuleId: null,
     initiatorErpId: 'staff-1',
 };
+
+// The fixtures name fixed validity dates; a fixed clock keeps them in the future whenever the suite runs.
+beforeEach(() => {
+    vi.setSystemTime(new Date('2026-06-01T12:00:00Z'));
+});
+afterAll(() => {
+    vi.useRealTimers();
+});
 
 describe('buildGrantRequestBody', () => {
     it('says what terms that set a price really give, before the justification', () => {

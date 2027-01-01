@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildGrantRequestBody, type GrantFacts } from '../../grant/grant-request-body';
 import { signedCommitmentUrl } from '../../grant/signed-commitment-url';
@@ -24,6 +24,14 @@ const facts: GrantFacts = {
         commitmentLevel: 'own',
     },
 };
+
+// The fixtures name fixed validity dates; a fixed clock keeps them in the future whenever the suite runs.
+beforeEach(() => {
+    vi.setSystemTime(new Date('2026-06-01T12:00:00Z'));
+});
+afterAll(() => {
+    vi.useRealTimers();
+});
 
 describe('the commitment level of a discount.grant', () => {
     it.each(['none', 'own'])('sends %s as a fact and no signed-paper link', level => {
