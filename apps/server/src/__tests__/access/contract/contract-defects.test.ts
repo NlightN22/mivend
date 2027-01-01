@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, inject } from 'vitest';
 
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
-import { PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
+import { type ActorKey } from '../seed/fixture-plan';
 
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id number } }`;
 const DEFECTS = `query { contractDefects(options: { take: 50, filter: { rule: { in: ["expired-still-live"] } } }) { totalItems items { contractId ruleCodes } } }`;
@@ -33,7 +33,6 @@ describe('contract defects access', () => {
                     counterpartyId,
                     name,
                     organizationId: 'access-org',
-                    priceTypeId: PRICE_TYPES.a,
                     currency: 'RUB',
                     contractDate: day(-100),
                     validFrom: day(-100),

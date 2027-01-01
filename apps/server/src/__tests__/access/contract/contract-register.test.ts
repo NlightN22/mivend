@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { admin, seed, staffToken } from '../harness/actors';
-import { PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
+import { type ActorKey } from '../seed/fixture-plan';
 
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id } }`;
 const REGISTER = `query($o: RegisterContractListOptions) { contractsRegister(options: $o) { totalItems items { id counterpartyId scanPresent } } }`;
@@ -16,7 +16,6 @@ const input = (counterpartyId: string, name: string): Record<string, unknown> =>
     counterpartyId,
     name,
     organizationId: 'access-org',
-    priceTypeId: PRICE_TYPES.a,
     currency: 'RUB',
     contractDate: day(-100),
     validFrom: day(-100),

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, inject } from 'vitest';
 
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
-import { PRICE_TYPES, type CounterpartyKey } from '../seed/fixture-plan';
+import { type CounterpartyKey } from '../seed/fixture-plan';
 import { SEED_PARTNER_NAME } from '../seed/partner-seed';
 import { freeFromSeedPartner, restoreToSeedPartner, seedPartnerId } from './free-seed-counterparty';
 
@@ -158,7 +158,6 @@ describe('partner commitment summaries with live commitments', () => {
                         counterpartyId: seed().counterparties[counterparty],
                         name: `commitment-summary-${counterparty}-${suffix}`,
                         organizationId: 'access-org',
-                        priceTypeId: PRICE_TYPES.a,
                         currency: 'RUB',
                         contractDate: day(-10),
                         validFrom: day(-10),
