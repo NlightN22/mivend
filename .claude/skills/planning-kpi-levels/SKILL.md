@@ -37,7 +37,7 @@ For each KPI kind the whole chain must work, or the gap is a written exception:
 Each KPI kind has one aggregation rule; forms and levels read it, they never list units by hand.
 
 - money, weight_kg: additive over the hierarchy (partner, manager, head, company), over slices and over time where the KPI says so.
-- count of active partners: additive over the hierarchy inside one channel (a partner has one primary owner per channel), never
+- count of active partners: additive over the hierarchy, company included (a partner has one open primary territory), never
   across brands (slices) or months (one partner buys several brands and repeats).
 - derived ratios (average weight or check per active partner, weighted distribution): computed from two planned KPIs by division
   at every level, never summed and never planned as a free number (display first, input only on a later owner decision).
@@ -48,8 +48,7 @@ Each KPI kind has one aggregation rule; forms and levels read it, they never lis
 
 | KPI kind | Level or form | Why | Lifted by |
 |---|---|---|---|
-| count | company line | no company-wide figure by owner decision (counts add up inside one channel only); planned through the head assignments and shown per channel (`salesPlanCompanyCountChannels`) | decided, stays |
-| count | company create form | no amount, an info notice; given per channel through the assignments | decided, stays |
+| count | company line | one company figure; fact = sum of the approved primary territory counts (a partner is in one territory) | none |
 | count | partner line | `COUNT_PARTNER_LINE`, a partner line stays a leaf | none |
 | count | reconciliation on submit | skipped like other non-additive totals; the gap is information only | none |
 | count, weight | department plan without a territory | the create form hides them, count is refused by the backend (`COUNT_KPI_NEEDS_TERRITORY`); department-only plans are not offered for new plans | stays, legacy path |

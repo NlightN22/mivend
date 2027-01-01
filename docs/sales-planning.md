@@ -99,7 +99,7 @@ the plan (the same rule as gross profit). A plan has one basis, so a brand plan 
   the KPI for the month makes the whole line `territory without plan` (never a zero, never a partial sum), and a territory that cannot be read gives its own
   reason (`fact request too large` for a cap). Product territories are not summed (their partners are in a primary one). Not supported: a plan without
   territory (`unsupported for a plan without territory`), distribution lines, a territory with product ranges (`product range not counted`).
-- Count of active partners on the company line: see "Count KPIs", company line per channel.
+- Count of active partners on the company line: see "Count KPIs", company line.
 - Sale lines without a known weight are left out of the figure and counted (`linesWithoutWeight` of the outcome), never silently dropped.
 - A weight part goes for approval with a `weight-kg` total (see `docs/external-approvals.md`, Work contract 8.2.0). Liters are not planned.
 
@@ -162,15 +162,14 @@ threshold are frozen with the KPI (`count`).
 - **Territory plans only** (`COUNT_KPI_NEEDS_TERRITORY`). Lines hold whole numbers (0 to 999999999) in the amount
   fields on department, head and manager lines; there are no partner lines (`COUNT_PARTNER_LINE`). Nothing is summed
   across levels, months or slices.
-- **Company line per sales channel.** A count of active partners has no company figure and no company line: a company plan refuses one
-  (`A count KPI has no company line`), and the company form offers no amount for it. The count is planned by assigning it to the heads of territories
-  (`setSalesPlanCompanyAssignments`), and the company plan page reads it as rows per channel (`salesPlanCompanyCountChannels`, company-wide scope
-  only, `CompanyCountChannelService`). A partner has one primary owner per channel, so counts add up inside a channel only, never across channels,
-  brands or months; there is no total row. A channel appears when it has an active primary territory. **Target** = counts assigned to the heads of
-  the channel's territories. **Fact** = the sum of the count facts (the territory top line, latest started month) of the approved primary territory
-  plans of the channel for the month; one territory without an approved plan, or one that cannot be read, gives the whole channel row no figure and its
-  reason (`territory without plan`, `analytics unavailable`, `fact request too large`), never a partial sum or a zero. The gap card and the assignment
-  table show no sum or remainder for a count.
+- **Company line.** A count of active partners has one company figure like turnover: the company form takes a whole number, stored as the
+  company line's plan amount (pinned like the other KPIs). A partner has exactly one open primary territory across all segments (unique partial
+  index `IDX_partner_territory_member_open_partner`), so the territory counts add up without counting a partner twice. **Fact** = the sum of the
+  count facts (the territory top line, latest started month) of the approved primary territory plans for the month (`CompanyCountFactService`);
+  one territory without an approved plan, or one that cannot be read, gives the line no figure and its reason (`territory without plan`,
+  `analytics unavailable`, `fact request too large`), never a partial sum or a zero. The heads of territories split the figure among themselves
+  (`setSalesPlanCompanyAssignments`); the assigned sum and the remainder are information, and a head sees only its own territory. Counts are still
+  never added across brands (slices) or months.
 - **Total base** of a line (`SalesPlanLine.totalBase`) is the number of frozen members for the composed chain (top
   department, territory head, assignee) and 0 for a line outside it. Planned coverage is computed from it by the
   portal and not stored; a figure above the base only warns.
@@ -529,10 +528,10 @@ plan period on which the partner was a member of the territory, plus the unheld 
 holder, from it they go to the new one. The days come from the membership history at the time of the read; the frozen
 composition, the lines and the amounts do not change. It holds for every version, approved ones included.
 
-- **Unheld days (owner, 2026-12-05).** Days of the plan period on which no primary territory of the same segment held the
+- **Unheld days (owner, 2026-12-05).** Days of the plan period on which no primary territory (of any segment) held the
   partner go to the territory that takes the partner next, so a first assignment made mid-period counts from the period
   start. This also covers a gap after a former holder (the former holder keeps its own days) and a gap before a return to
-  the same territory. Records of other segments and of product territories hold nothing; a removed or empty record never
+  the same territory. Records of product territories hold nothing; a removed or empty record never
   held anything. Days after which nobody took the partner inside the period count for nobody. Membership records are not
   backdated. Product territory plans have no such rule (open point).
 - A partner without a line in the plan of the new holder is outside that plan until a revision. A partner with a line

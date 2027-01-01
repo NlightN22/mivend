@@ -103,7 +103,7 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
 
 - **Type.** `territory.type` is `primary` (default, existing rows) or `product`, set at creation and never changed.
   A member copies the type of its territory (`kind`), like it copies the segment. The unique "one open member per
-  counterparty per segment" index applies to `kind = 'primary'` only; product members may repeat a counterparty.
+  partner across all segments" index applies to `kind = 'primary'` only; product members may repeat a counterparty.
 - **Rules (the editable source).** `territory_product_rule`: territory, `exclude` flag, `validFrom`, optional
   `validTo`, and a product filter with the dimensions of the storefront catalog that the database can evaluate:
   groups (collections, the subtree is already in the membership), brands (manufacturers), properties (facet values:

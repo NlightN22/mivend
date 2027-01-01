@@ -92,5 +92,5 @@ splits the assigned amount over managers and partners in the territory plan.
 ## Gaps
 
 - Brand is a KPI slice, not a column; a financial plan by brand needs one KPI per brand.
-- The company fact keeps the plan basis rules of the analytics service; gross profit has no company fact yet. A count KPI has no company line at all: it is
-  assigned to territory heads and shown per sales channel (`docs/sales-planning.md`, "Count KPIs"), never as one company figure.
+- The company fact keeps the plan basis rules of the analytics service; gross profit has no company fact yet. A count KPI has one company line whose fact is the sum of the
+  primary territory counts (`docs/sales-planning.md`, "Count KPIs").

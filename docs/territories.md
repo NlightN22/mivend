@@ -8,7 +8,7 @@ The model, the rules, the admin API, the portal section, the plan integration an
 
 ## Scope of the built model and the concept
 
-Built: the **primary** territory: a counterparty is in exactly one current territory per segment, with start and end
+Built: the **primary** territory: a partner is in exactly one current primary territory across all segments (its counterparties follow it), with start and end
 dates on members and assignees, and the "without territory" control. Built on the server (#446, slice 1): the **product
 (overlay)** territory, a second type with product rules and a materialized range, whose members may repeat a counterparty
 if the product sets do not overlap; slice 2 adds the product coverage violations, their detection run, the notification and
@@ -38,12 +38,12 @@ its range instead, "Product range transfers"). Partner-keyed membership (additiv
 - A record is valid on `[validFrom, validTo)`: `validTo` is the first day it is no longer valid. Dates are whole days (`date`).
 - Records stay open until closed. Add a member = open a record; close = set `validTo`; transfer = close the old record
   and open the new one from the same date (no gap, no overlap). Nothing happens at the end of a period.
-- `validTo` must be after `validFrom`. A counterparty may not have two records of one segment that overlap in time;
+- `validTo` must be after `validFrom`. A partner may not have two primary records that overlap in time, whatever the segment;
   a record that is closed with a future `validTo` still blocks a new one that starts before it.
-- Invariants in the database: one open primary member per counterparty per segment (partial unique index on `validTo IS NULL AND kind = 'primary'`);
-  one open assignee per territory; one record per counterparty, segment and start date. Overlap of closed ranges is
+- Invariants in the database: one open primary member per partner across all segments (partial unique index `IDX_partner_territory_member_open_partner` on `validTo IS NULL AND kind = 'primary'`);
+  one open assignee per territory; one record per partner, territory and start date. Overlap of closed ranges is
   checked by the service under the lock.
-- A counterparty is in exactly one current territory per segment. An active counterparty can only be moved (transfer);
+- A partner is in exactly one current primary territory across all segments. An active counterparty can only be moved (transfer);
   `closeTerritoryPartners` is refused for it and allowed only for a counterparty the source marks inactive (closed).
 - New client: a counterparty that is new or newly active has no territory yet. That is an exception state, not a pool:
   the query `partnersWithoutTerritory(channelId)` lists controlled partners with no current member record in the
@@ -338,7 +338,7 @@ outbox of the next revision):
 
 ## One primary territory per partner, the data step (#555)
 
-Until the data step has run, the entity and the database still hold the unique open primary per partner and channel; a second primary in another channel is refused by the service (`PARTNER_ALREADY_HAS_PRIMARY_TERRITORY`). The step is the superadmin mutation `resolveDualSegmentPrimaryTerritories(input)`: run it with `dryRun: true`, read the report (totals per rule, the partners that fall to rule 4, `degraded`, `refused`, `unresolved`), then repeat with `dryRun: false` and the returned `confirmationToken`. The rules, the closing date and the safety properties are in ADR-003 "Decision update 2027-01-01". After it the index `IDX_partner_territory_member_open_partner` exists; the release that switches the entity to it and ships the retrying migration `1791901000000` goes after the step ran on every environment. The result rows are in `partner_primary_territory_resolution`.
+The data step ran on 2027-01-01: 718 partners with two open primaries were resolved and 2899 open primary rows remain, one per partner; the entity and the database hold the unique open primary per partner, and a second primary in another segment is refused by the service (`PARTNER_ALREADY_HAS_PRIMARY_TERRITORY`). The step is the superadmin mutation `resolveDualSegmentPrimaryTerritories(input)`: run it with `dryRun: true`, read the report (totals per rule, the partners that fall to rule 4, `degraded`, `refused`, `unresolved`), then repeat with `dryRun: false` and the returned `confirmationToken`. The rules, the closing date and the safety properties are in ADR-003 "Decision update 2027-01-01". After it the index `IDX_partner_territory_member_open_partner` exists (release 1.1.254, migration `1791901000000`). The result rows are in `partner_primary_territory_resolution`.
 
 ### Runbook of the data step
 

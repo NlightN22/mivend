@@ -2,7 +2,7 @@
 
 `partner_territory_member` is the stored territory membership: `uuid`, `partnerId`, `territoryId`, `channelId` and `kind`
 (copied from the territory), `validFrom`, `validTo` with `[from, to)` rules, foreign keys to partner, territory and channel.
-One open primary member per partner across all channels (partial unique index `IDX_partner_territory_member_open_partner`, #555); a product member only once per partner and territory.
+One open primary member per partner across all segments, that is all channels (partial unique index `IDX_partner_territory_member_open_partner`, #555); a product member only once per partner and territory.
 The legacy counterparty table `territory_member` and the cutover backfill, parity and conflict tools are gone (#555).
 
 - **Writer**: `PartnerTerritoryMemberService` (`add`, `close`; the GraphQL mutations arrived with the write switch below). It takes

@@ -64,4 +64,4 @@ Partner segments are multiple. Initially a managed directory and assignments; la
 
 ## Acceptance
 
-An oil-change service point with a shop needs no new classifier code; a mining and processing facility may have several activity kinds; one partner in several segments counts once in the grand total. An unconfirmed legal address does not give a fact of physical coverage.
+An oil-change service point with a shop needs no new classifier code; a mining and processing facility may have several activity kinds; one partner in several segments counts once in the grand total (a classification report rule, not a planning rule; planning counts follow the partner's one primary territory). An unconfirmed legal address does not give a fact of physical coverage.
