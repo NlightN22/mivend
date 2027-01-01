@@ -59,6 +59,12 @@ export default {
         },
         rows: 'строки',
         names: {
+            equipmentDescription: 'Описание оборудования',
+            equipmentValue: 'Стоимость оборудования',
+            brandName: 'Бренд, оборотом которого погашается оборудование',
+            writeOffPercent: 'Доля списания от оборота бренда, %',
+            termStart: 'Начало срока погашения',
+            termEnd: 'Конец срока погашения',
             organizationKpp: 'КПП организации',
             organizationEmail: 'E-mail организации',
             organizationSignerName: 'Руководитель организации (из ERP)',

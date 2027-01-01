@@ -57,6 +57,12 @@ export default {
         },
         rows: 'rows',
         names: {
+            equipmentDescription: 'Equipment description',
+            equipmentValue: 'Equipment value',
+            brandName: 'Brand repaying the equipment',
+            writeOffPercent: 'Write-off share of the brand turnover, %',
+            termStart: 'Repayment term start',
+            termEnd: 'Repayment term end',
             organizationKpp: 'Organization registration reason code',
             organizationEmail: 'Organization e-mail',
             organizationSignerName: 'Organization head (from the ERP)',
