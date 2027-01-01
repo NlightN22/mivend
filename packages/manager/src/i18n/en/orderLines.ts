@@ -163,6 +163,7 @@ export default {
         heldUntilApproved: 'Blocks sending to the ERP until approved',
     },
     checkTitles: {
+        signedCopyMissing: 'The order contract has no confirmed signed copy',
         signedDocumentMissing: 'A covered contract has no signed supplement',
         priceApprovalWaiting: 'A price below the floor waits for an approval',
         discountApprovalWaiting: 'A manual discount waits for an approval',

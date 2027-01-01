@@ -23,6 +23,7 @@ function build(options: {
         contractTerms: new Map(),
         orderDay: '2026-06-15',
         orderContractErpId: null,
+        orderContractSignedCopyVerified: null,
         stockByProduct: new Map([
             [
                 'p1',

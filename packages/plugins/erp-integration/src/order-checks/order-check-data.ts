@@ -20,6 +20,8 @@ export interface OrderCheckData {
     orderDay: string;
     // ERP id of the contract the order is registered under (selection, else the shared fallback); null when none
     orderContractErpId: string | null;
+    // the order contract has a confirmed signed scan; null when no contract is resolved
+    orderContractSignedCopyVerified: boolean | null;
     // product ERP id -> organization ERP id -> summed stock (negatives included)
     stockByProduct: Map<string, Map<string, number>>;
     organizationNames: Map<string, string>;

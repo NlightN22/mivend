@@ -33,6 +33,7 @@ const data = (over: Partial<OrderCheckData> = {}): OrderCheckData => ({
     contractTerms: new Map(),
     orderDay: '2026-06-15',
     orderContractErpId: null,
+    orderContractSignedCopyVerified: null,
     stockByProduct: new Map([['p-1', new Map([['org-1', 10]])]]),
     organizationNames: new Map([['org-1', 'Organization One']]),
     storageUnitRatios: new Map(),

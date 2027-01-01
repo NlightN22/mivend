@@ -92,6 +92,13 @@ may differ, but a line with no contract with its organization cannot be distribu
 
 **Check 1 `erp.contract-with-storage-organization`:** the line fails when C has no such contract with O.
 
+**Check 4 `contract.signed-copy-required` (#548 B), the order-blocking switch:** the order's contract (the one resolved by
+the rule above) must have a staff-confirmed scan (`ContractFileConfirmService.hasVerifiedSignedCopy`, origin and QR never
+count). A finding exists only when a contract is resolved and has no confirmed scan; no contract is the job of check 1.
+The provider is registered off (`defaultEnabled: false`): nothing changes until the owner turns a policy row on on the
+policies page, which is the switch. When on, the defaults are `hold` at `pre-reserve` and `pre-send-to-erp`, `warn` at
+`checkout` and `on-edit` (the customer is never stopped at checkout); the consequence of each stage is the owner's to set.
+
 **Check 3 `erp.order-date-in-contract-term` (#469):** a separate control, not an ERP requirement. For a line with an
 organization O, the contracts of C with O (the same active customer contracts as check 1) are read at the order's
 business day (`orderPlacedAt` in the process zone via `localIsoDay`, today while the order is not placed; term ends

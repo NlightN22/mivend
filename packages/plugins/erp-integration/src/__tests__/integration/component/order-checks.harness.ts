@@ -259,6 +259,8 @@ export interface OrderChecksWorld {
     data: OrderCheckDataService;
     // Branch the stub visibility lets the actor see; null sees every order.
     visibleBranch: { value: string | null };
+    // What the contract-file predicate answers for the order contract.
+    signedCopy: { verified: boolean };
     seedOrder(
         lines: SeedLine[],
         options?: { branchId?: string; state?: string; placedAt?: Date },
@@ -327,6 +329,7 @@ export async function createOrderChecksWorld(fileTag: string): Promise<OrderChec
     } as unknown as TransactionalConnection;
 
     const visibleBranch = { value: null as string | null };
+    const signedCopy = { verified: true };
     const buildOrdersQuery = async () => {
         const qb = dataSource.getRepository(OrderM).createQueryBuilder('o');
         if (visibleBranch.value !== null) {
@@ -383,6 +386,7 @@ export async function createOrderChecksWorld(fileTag: string): Promise<OrderChec
         new StockOrganizationReadService(connection),
         counterparties as never,
         contractResolver as never,
+        { hasVerifiedSignedCopy: async () => signedCopy.verified } as never,
     );
     new OrderCheckProvidersRegistrar(registry, data).onModuleInit();
 
@@ -401,6 +405,7 @@ export async function createOrderChecksWorld(fileTag: string): Promise<OrderChec
         health: new OrderCheckHealthService(createTestConnection(dataSource)),
         data,
         visibleBranch,
+        signedCopy,
         async seedOrder(lines, options = {}) {
             const [order] = await dataSource.query(
                 `INSERT INTO "order" (state, active, code, "customerId", "customFieldsBranchid", "orderPlacedAt")

@@ -14,6 +14,7 @@ export {
     ContractFileReadService,
     type ContractFileRow,
 } from './src/contract-file/contract-file-read.service';
+export { ContractFileConfirmService } from './src/contract-file/contract-file-confirm.service';
 export { ContractFileService } from './src/contract-file/contract-file.service';
 export { ContractFileStorageService } from './src/contract-file/contract-file-storage.service';
 export { ContractStreamFileService } from './src/contract-file/contract-stream-file.service';

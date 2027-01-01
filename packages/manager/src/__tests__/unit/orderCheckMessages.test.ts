@@ -27,6 +27,7 @@ describe('order check messages', () => {
     it('maps every known message key to its own text and falls back to the key', () => {
         const keys = [
             'erp.contract-with-storage-organization.missing',
+            'contract.signed-copy-required.missing',
             'erp.organization-stock.short',
             'erp.order-date-in-contract-term.outside',
             'order.line-without-organization.missing',

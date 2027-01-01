@@ -7,6 +7,10 @@ import {
     CONTRACT_WITH_STORAGE_ORGANIZATION,
     evaluateContractWithStorageOrganization,
 } from './contract-with-storage-organization.check';
+import {
+    CONTRACT_SIGNED_COPY_REQUIRED,
+    evaluateContractSignedCopy,
+} from './contract-signed-copy.check';
 import { OrderCheckDataService } from './order-check-data.service';
 import {
     ORDER_DATE_IN_CONTRACT_TERM,
@@ -45,6 +49,17 @@ export class OrderCheckProvidersRegistrar implements OnModuleInit {
                     subject,
                     await this.data.load(ctx, subject),
                 ),
+        });
+        this.registry.registerCheck<OrderCheckSubject>({
+            code: CONTRACT_SIGNED_COPY_REQUIRED,
+            subjectType: ORDER_SUBJECT_TYPE,
+            stages: STAGES,
+            description:
+                'The contract of the order needs a signed copy confirmed by staff (off until a policy turns it on, #548).',
+            stageDefaults: CONTRACT_STAGE_DEFAULTS,
+            defaultEnabled: false,
+            evaluate: async (subject, { ctx }) =>
+                evaluateContractSignedCopy(subject, await this.data.load(ctx, subject)),
         });
         this.registry.registerCheck<OrderCheckSubject>({
             code: ORDER_DATE_IN_CONTRACT_TERM,

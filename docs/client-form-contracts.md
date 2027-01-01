@@ -67,7 +67,8 @@ that file (it is still listed among the contract's printed forms).
   existing row with its confirmation.
 - **Verified signed copy.** One predicate, `hasVerifiedSignedCopy(contract)`: a confirmed file of kind scan exists.
   Part B adds automatic checks for own-form files (code, hash, page count) as flags for the human; it does not replace
-  the confirmation. The order-blocking switch, when the owner sets it, reads only this predicate, so client-form
+  the confirmation. The order-blocking switch is the policy row of the check `contract.signed-copy-required` (off by default, turned on by
+  the owner on the policies page, `docs/order-contracts.md` check 4); it reads only this predicate, so client-form
   contracts are covered without a QR.
 - **Card.** The scan flag stays a warning until the switch; after confirmation the card shows origin, signing date,
   confirmer, fingerprint (short form, copy button for the full one) and the sheet download.

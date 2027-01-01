@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Order, RequestContext, TransactionalConnection } from '@vendure/core';
 import {
     Contract,
+    ContractFileConfirmService,
     ContractService,
     CounterpartyService,
     localIsoDay,
@@ -28,6 +29,7 @@ export class OrderCheckDataService {
         private stockRead: StockOrganizationReadService,
         private counterparties: CounterpartyService,
         private contracts: ContractService,
+        private contractFiles: ContractFileConfirmService,
     ) {}
 
     async load(ctx: RequestContext, subject: OrderCheckSubject): Promise<OrderCheckData> {
@@ -115,7 +117,9 @@ export class OrderCheckDataService {
     private async orderFacts(
         ctx: RequestContext,
         orderId: string,
-    ): Promise<Pick<OrderCheckData, 'orderDay' | 'orderContractErpId'>> {
+    ): Promise<
+        Pick<OrderCheckData, 'orderDay' | 'orderContractErpId' | 'orderContractSignedCopyVerified'>
+    > {
         const order = await this.connection.getRepository(ctx, Order).findOne({
             where: { id: orderId },
             select: {
@@ -138,6 +142,9 @@ export class OrderCheckDataService {
         return {
             orderDay: localIsoDay(order?.orderPlacedAt ?? new Date()),
             orderContractErpId: contract?.erpId ?? null,
+            orderContractSignedCopyVerified: contract
+                ? await this.contractFiles.hasVerifiedSignedCopy(ctx, Number(contract.id))
+                : null,
         };
     }
 

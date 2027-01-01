@@ -166,6 +166,7 @@ const orderLines: typeof en = {
         heldUntilApproved: 'Не даёт отправить в ERP до согласования',
     },
     checkTitles: {
+        signedCopyMissing: 'У договора заказа нет подтверждённой подписанной копии',
         signedDocumentMissing: 'У охваченного договора нет подписанного приложения',
         priceApprovalWaiting: 'Цена ниже минимальной ждёт согласования',
         discountApprovalWaiting: 'Ручная скидка ждёт согласования',

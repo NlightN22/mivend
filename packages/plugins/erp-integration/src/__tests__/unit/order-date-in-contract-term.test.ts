@@ -44,6 +44,7 @@ const data = (
     contractTerms: new Map(terms.length ? [['org-1', terms]] : []),
     orderDay,
     orderContractErpId,
+    orderContractSignedCopyVerified: null,
     stockByProduct: new Map(),
     organizationNames: new Map([['org-1', 'Organization One']]),
     storageUnitRatios: new Map(),
