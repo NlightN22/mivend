@@ -18166,6 +18166,9 @@ A member starts on the first day of a month and ends on the last day of one; val
 type SalesSliceMember {
   id: ID!
   setId: ID!
+
+  """Number of ancestor groups."""
+  subjectDepth: Int!
   subjectId: String!
 
   """
@@ -18177,9 +18180,6 @@ type SalesSliceMember {
   Names of the ancestor groups, outermost first, joined by a slash; empty for a top-level member or a flat dimension.
   """
   subjectPath: String!
-
-  """Number of ancestor groups."""
-  subjectDepth: Int!
   validFrom: DateTime!
   validTo: DateTime
 }
