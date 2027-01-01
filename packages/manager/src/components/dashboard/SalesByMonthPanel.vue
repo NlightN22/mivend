@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvPanel } from '@mivend/ui-kit';
-import { useSalesDynamics } from '../../composables/useSalesDynamics';
-import SalesDynamicsCardBody from '../sales-dynamics/SalesDynamicsCardBody.vue';
+import { MvNotice, MvPanel } from '@mivend/ui-kit';
+import { usePermissionGate } from '../../composables/usePermissionGate';
+import SalesByMonthCard from './SalesByMonthCard.vue';
 
 const { t } = useI18n();
-const { card, loading, failed } = useSalesDynamics('own', ref(''), ref([]));
+const gate = usePermissionGate('ReadAnalytics');
 </script>
 
 <template>
-    <MvPanel :title="t('dashboardParts.page.salesByMonth')" data-testid="sales-by-month">
-        <SalesDynamicsCardBody :card="card" :loading="loading" :failed="failed" />
+    <SalesByMonthCard v-if="gate.allowed.value" />
+    <MvPanel
+        v-else
+        :title="t('dashboardParts.page.salesByMonth')"
+        data-testid="sales-by-month-blocked"
+    >
+        <MvNotice variant="info">{{ gate.reason.value }}</MvNotice>
     </MvPanel>
 </template>

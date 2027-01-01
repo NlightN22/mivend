@@ -12,7 +12,7 @@ vi.mock('../../api/salesDynamics', async importOriginal => ({
 vi.mock('../../api/territoryProduct', () => ({ searchBrands: vi.fn().mockResolvedValue([]) }));
 
 import SalesDynamicsCard from '../../components/sales-dynamics/SalesDynamicsCard.vue';
-import SalesByMonthPanel from '../../components/dashboard/SalesByMonthPanel.vue';
+import SalesByMonthCard from '../../components/dashboard/SalesByMonthCard.vue';
 
 const change = (delta: string, percent: string | null): object => ({
     amount: '100.00',
@@ -107,9 +107,9 @@ describe('SalesDynamicsCard', () => {
     });
 });
 
-describe('SalesByMonthPanel', () => {
+describe('SalesByMonthCard', () => {
     const mountOwn = async (): Promise<ReturnType<typeof mount>> => {
-        const wrapper = mount(SalesByMonthPanel, { global: { plugins: [i18n] } });
+        const wrapper = mount(SalesByMonthCard, { global: { plugins: [i18n] } });
         await flushPromises();
         return wrapper;
     };
@@ -120,6 +120,7 @@ describe('SalesByMonthPanel', () => {
         expect(api.fetchSalesDynamics).toHaveBeenCalledWith('own', '', []);
         expect(wrapper.text()).toContain('Sales by month, last 12 months');
         expect(wrapper.find('svg').exists()).toBe(true);
+        expect(wrapper.text()).toContain(i18n.global.t('dashboardParts.page.salesByMonthPartial'));
     });
 
     it.each(['TOO_LARGE', 'UNAVAILABLE', 'NOT_CONFIGURED'])(
@@ -128,6 +129,9 @@ describe('SalesByMonthPanel', () => {
             api.fetchSalesDynamics.mockResolvedValue(card({ state, currencies: [] }));
             const wrapper = await mountOwn();
             expect(wrapper.find('svg').exists()).toBe(false);
+            expect(wrapper.text()).not.toContain(
+                i18n.global.t('dashboardParts.page.salesByMonthPartial'),
+            );
             expect(wrapper.text()).toContain(i18n.global.t(`salesDynamics.state.${state}`));
         },
     );

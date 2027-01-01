@@ -163,7 +163,7 @@ onMounted(load);
 
         <div v-if="data" class="dashboard__grid">
             <div class="dashboard__left-stack">
-                <SalesByMonthPanel v-if="authStore.hasPermission('ReadAnalytics')" />
+                <SalesByMonthPanel />
 
                 <MvPanel :title="t('dashboardParts.page.recentOrders')">
                     <template #header-actions>
