@@ -6,18 +6,6 @@ import { isRejectedBodyStatus } from '../response-mapping';
 import { loggerCtx } from '../types';
 import { EQUIPMENT_SETTLEMENT_TYPE } from './equipment-settlement-body';
 
-const isSuccessStatus = (status: number): boolean => status >= 200 && status < 300;
-
-// Work refused the body or answered a success we cannot use: it holds no live approval, so the act may end locally.
-// A retry-budget failure (5xx, timeout) is not terminal: Work may have accepted the request.
-export function isTerminalFailure(status: string, httpStatus: number | null): boolean {
-    return (
-        status === 'failed' &&
-        httpStatus !== null &&
-        (isRejectedBodyStatus(httpStatus) || isSuccessStatus(httpStatus))
-    );
-}
-
 export const isEquipmentSettlementBody = (body: Record<string, unknown>): boolean =>
     body.approvalType === EQUIPMENT_SETTLEMENT_TYPE;
 

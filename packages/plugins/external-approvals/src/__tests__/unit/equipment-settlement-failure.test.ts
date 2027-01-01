@@ -1,25 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-    EquipmentSettlementFailureService,
-    isTerminalFailure,
-} from '../../equipment-settlement/equipment-settlement-failure.service';
-
-describe('isTerminalFailure', () => {
-    it.each([
-        ['failed', 400, true],
-        ['failed', 422, true],
-        ['failed', 200, true],
-        ['failed', 503, false],
-        ['failed', 429, false],
-        ['failed', 401, false],
-        ['failed', null, false],
-        ['sent', 400, false],
-        ['accepted', null, false],
-    ])('%s with http %s is terminal: %s', (status, http, expected) => {
-        expect(isTerminalFailure(status, http)).toBe(expected);
-    });
-});
+import { EquipmentSettlementFailureService } from '../../equipment-settlement/equipment-settlement-failure.service';
 
 describe('EquipmentSettlementFailureService', () => {
     const run = async (

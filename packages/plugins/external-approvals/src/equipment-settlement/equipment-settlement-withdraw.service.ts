@@ -4,10 +4,9 @@ import type { RequestContext } from '@vendure/core';
 import { ContractFormError, EquipmentSettlementApplyService } from '@mivend/plugin-documents';
 import { ctxQuery, withAggregateLock } from 'shared';
 
-import { isTerminalFailure } from './equipment-settlement-failure.service';
 import { nonFulfilmentLockKey } from '../commitment-non-fulfilment/non-fulfilment-body';
 
-// A queued request ends locally, as does a terminally failed one (Work holds no approval); a sent or retry-exhausted one cannot (no cancel path).
+// A queued request ends locally, as does any failed one (its row is kept; a late answer for the no longer pending act is stored stale); a sent or accepted one cannot (no cancel path).
 const END_QUEUED = `WITH upd AS (UPDATE external_commitment_non_fulfilment_request
     SET status = 'completed', outcome = 'cancelled', "completedAt" = now(), "updatedAt" = now()
     WHERE "documentUuid" = $1 AND status = 'queued' RETURNING id) SELECT id FROM upd`;
@@ -27,13 +26,13 @@ export class EquipmentSettlementWithdrawService {
                 uuid,
             ]);
             if (ended.length === 0) {
-                const [row] = await ctxQuery<Array<{ status: string; httpStatus: number | null }>>(
+                const [row] = await ctxQuery<Array<{ status: string }>>(
                     this.connection,
                     tx,
-                    `SELECT status, "httpStatus" FROM external_commitment_non_fulfilment_request WHERE "documentUuid" = $1 LIMIT 1`,
+                    `SELECT status FROM external_commitment_non_fulfilment_request WHERE "documentUuid" = $1 LIMIT 1`,
                     [uuid],
                 );
-                if (row && !isTerminalFailure(row.status, row.httpStatus)) {
+                if (row && row.status !== 'failed') {
                     throw new ContractFormError('actAlreadySent');
                 }
             }

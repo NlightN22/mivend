@@ -316,22 +316,30 @@ describe('equipment settlement sender outcomes', () => {
         expect(applyResult).toHaveBeenCalledWith(expect.anything(), actUuid, 'cancelled');
     });
 
-    it('a terminally failed act can still be withdrawn when the void was missed, and the row is kept', async () => {
-        await db.query(
-            `UPDATE external_commitment_non_fulfilment_request SET status = 'failed', "httpStatus" = 422`,
-        );
-        applyResult.mockResolvedValue({ kind: 'cancelled' });
-        expect(await withdrawal.withdraw(ctx, actUuid)).toBe(true);
-        expect((await rows())[0]).toMatchObject({ status: 'failed' });
-    });
+    it.each([422, 503, null])(
+        'withdraw of a failed row (http %s) cancels the act, keeps the row, and a late approval settles nothing',
+        async http => {
+            await db.query(
+                `UPDATE external_commitment_non_fulfilment_request SET status = 'failed', "httpStatus" = $1, "approvalId" = $2`,
+                [http, APPROVAL],
+            );
+            applyResult.mockResolvedValue({ kind: 'cancelled' });
+            expect(await withdrawal.withdraw(ctx, actUuid)).toBe(true);
+            expect(applyResult).toHaveBeenCalledWith(expect.anything(), actUuid, 'cancelled');
+            expect((await rows())[0]).toMatchObject({ status: 'failed' });
+            applyResult.mockResolvedValue({
+                kind: 'ignored',
+                reason: 'The act is already cancelled',
+            });
+            expect(await results.tryHandle(ctx, answer('approved'))).toBe('stale');
+            expect(applyResult).toHaveBeenLastCalledWith(expect.anything(), actUuid, 'approved');
+            const [stored] = await db.query(`SELECT status FROM external_approval_result`);
+            expect(stored.status).toBe('stale');
+        },
+    );
 
-    it('keeps the act pending and the request retriable when the retry budget is used up (Work may have accepted)', async () => {
-        await db.query(
-            `UPDATE external_commitment_non_fulfilment_request SET "retryCount" = 1000, "firstFailedAt" = now() - interval '30 days'`,
-        );
-        createApproval.mockResolvedValue({ status: 503, body: {} });
-        expect(await send()).toMatchObject({ status: 'failed', httpStatus: 503 });
-        expect(applyResult).not.toHaveBeenCalled();
+    it('refuses a sent or accepted request', async () => {
+        await db.query(`UPDATE external_commitment_non_fulfilment_request SET status = 'accepted'`);
         await expect(withdrawal.withdraw(ctx, actUuid)).rejects.toThrow(/already sent/);
     });
 
