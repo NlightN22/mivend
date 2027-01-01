@@ -12874,7 +12874,7 @@ enum Permission {
   ManageRebateProgram
 
   """
-  Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433)
+  Maintain the directory of sales segments in system settings: create, rename, activate and deactivate (#433)
   """
   ManageSalesChannels
 
@@ -17271,7 +17271,7 @@ type SalesAnalyticsRow {
 }
 
 """
-An entry of the sales channel directory; a territory takes one at creation and keeps it.
+An entry of the sales segment directory; a territory takes one at creation and keeps it.
 """
 type SalesChannel {
   active: Boolean!

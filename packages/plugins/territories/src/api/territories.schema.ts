@@ -2,7 +2,7 @@ import type { DocumentNode } from 'graphql';
 import { gql } from 'graphql-tag';
 
 export const territoriesApiExtensions: DocumentNode = gql`
-    "An entry of the sales channel directory; a territory takes one at creation and keeps it."
+    "An entry of the sales segment directory; a territory takes one at creation and keeps it."
     type SalesChannel {
         id: ID!
         uuid: String!
