@@ -222,5 +222,7 @@ export default {
             'The recipient of the bonus is not determined: name a counterparty of the partner.',
         recipientWithoutContract:
             'The recipient of the bonus has no contract with the organization of the settlement.',
+        recipientContractCurrency:
+            'The recipient of the bonus has no contract in the currency of the settlement.',
     },
 };

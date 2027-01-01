@@ -220,5 +220,6 @@ export default {
     outboxSkip: {
         recipientUnknown: 'Получатель бонуса не определён: укажите контрагента партнёра.',
         recipientWithoutContract: 'У получателя бонуса нет договора с организацией расчёта.',
+        recipientContractCurrency: 'У получателя бонуса нет договора в валюте расчёта.',
     },
 };

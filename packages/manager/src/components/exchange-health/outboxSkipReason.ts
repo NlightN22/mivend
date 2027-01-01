@@ -3,6 +3,8 @@ const CODES: Record<string, string> = {
     'no unambiguous recipient counterparty of the bonus': 'recipientUnknown',
     'the recipient counterparty of the bonus has no contract with the organization of the settlement':
         'recipientWithoutContract',
+    'the recipient counterparty has no contract in the currency of the settlement':
+        'recipientContractCurrency',
 };
 
 export const outboxReason = (reason: string, t: (key: string) => string): string =>

@@ -32,4 +32,9 @@ describe('pickContract', () => {
     it('is not a mismatch when there is no contract at all', () => {
         expect(pickContract([], 'RUB')).toEqual({ erpId: null, currencyMismatch: false });
     });
+
+    it('compares currency codes ignoring case and spaces', () => {
+        expect(pickContract([{ erpId: 'k1', currency: ' rub ' }], 'RUB').erpId).toBe('k1');
+        expect(pickContract([{ erpId: 'k1', currency: 'RUB' }], 'rub').erpId).toBe('k1');
+    });
 });

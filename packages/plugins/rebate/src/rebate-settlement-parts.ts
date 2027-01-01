@@ -61,6 +61,7 @@ export function pickContract(
     rows: Array<{ erpId: string; currency: string | null }>,
     currency: string,
 ): ContractPick {
-    const found = rows.find(r => r.currency === null || r.currency === currency);
+    const norm = (c: string): string => c.trim().toUpperCase();
+    const found = rows.find(r => r.currency === null || norm(r.currency) === norm(currency));
     return { erpId: found?.erpId ?? null, currencyMismatch: !found && rows.length > 0 };
 }
