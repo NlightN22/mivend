@@ -23,6 +23,7 @@ export default {
         ReadPartners: 'reading partners',
         ReadRebate: 'reading rebates',
         ReadCounterparty: 'reading counterparties',
+        ReadCustomer: 'reading customers',
         ReadCatalog: 'reading the catalog',
         ReadAnalytics: 'reading analytics',
         ReadTerritories: 'reading territories',

@@ -24,6 +24,7 @@ export default {
         ReadPartners: 'просмотр партнёров',
         ReadRebate: 'просмотр ретробонусов',
         ReadCounterparty: 'просмотр контрагентов',
+        ReadCustomer: 'просмотр клиентов',
         ReadCatalog: 'просмотр каталога',
         ReadAnalytics: 'просмотр аналитики',
         ReadTerritories: 'просмотр территорий',
