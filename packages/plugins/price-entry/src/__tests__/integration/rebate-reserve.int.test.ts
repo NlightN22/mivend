@@ -163,6 +163,17 @@ describe('rebate reserve (integration, real Postgres)', () => {
         );
     });
 
+    it('reads a set at the cap of a below-floor request (200 counterparties) with the same outcome as the small set', async () => {
+        await agreement(A1, [5, 10]);
+        await agreement(A2, [5], OTHER);
+        await grant(10, true, 5);
+        const others = Array.from({ length: 198 }, (_, i) => 1_000 + i);
+        const small = await provider.unitReserves(ctx, [10, 20], bases);
+        const atCap = await provider.unitReserves(ctx, [10, 20, ...others], bases);
+        expect(atCap.get('1')?.reserve).toBe(small.get('1')?.reserve);
+        expect(atCap.get('1')?.reserve).toBeGreaterThan(0);
+    });
+
     it('adds the highest step of a three-step scale: floor 900 at 10 percent is 1000', async () => {
         await agreement(A1, [2, 5, 10]);
         const reserves = await provider.unitReserves(ctx, [10], bases);
