@@ -61,6 +61,11 @@ const assign = (territoryId: number, administratorId: string): Promise<Territory
         .getRepository(TerritoryAssignee)
         .save(new TerritoryAssignee({ territoryId, administratorId, validFrom: '2020-01-01' }));
 
+function explain(reason: unknown): string {
+    const e = reason as { driverError?: { detail?: string; where?: string } } | undefined;
+    return `${String(reason)} | detail: ${e?.driverError?.detail ?? '-'} | where: ${e?.driverError?.where ?? '-'}`;
+}
+
 async function dual(owner: string | null, validFrom = '2020-01-01'): Promise<number> {
     const partner = Number((await f.partners.partner(`p${Math.random()}`, owner)).id);
     const repo = f.dataSource.getRepository(PartnerTerritoryMember);
@@ -273,7 +278,7 @@ describe('dual-segment primary territory resolution', () => {
                 f.partners.members.close(f.ctx, round % 2 === 0 ? tb : tc, [partner]),
             ]);
             for (const r of results) {
-                if (r.status === 'rejected') expect(String(r.reason)).not.toMatch(/deadlock/i);
+                if (r.status === 'rejected') expect(explain(r.reason)).not.toMatch(/deadlock/i);
             }
             expect((await openOf(partner)).length).toBeLessThanOrEqual(1);
             await f.dataSource.query(
