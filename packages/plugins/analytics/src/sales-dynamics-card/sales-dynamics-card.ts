@@ -18,6 +18,9 @@ export interface CardTile {
     yearAgo: SalesChange;
     // Set when the tile compares days 1..N of an incomplete month; null for a whole month.
     windowDays?: number | null;
+    // Set when the compared month is shorter than the window and only its own days were read.
+    previousDays?: number | null;
+    yearAgoDays?: number | null;
 }
 
 export interface CardCurrency {

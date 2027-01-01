@@ -15,7 +15,7 @@ import type {
 import { loggerCtx } from '../types';
 import { buildCurrencies, monthWindow } from './sales-dynamics-card';
 import { ShortLivedCache } from './sales-dynamics-card-cache';
-import { monthToDate, monthToDateTiles } from './sales-dynamics-card-window';
+import { DAY_ONE_TILE, monthToDate, monthToDateTiles } from './sales-dynamics-card-window';
 import type { MonthToDate } from './sales-dynamics-card-window';
 import type { CardCurrency, CardTile } from './sales-dynamics-card';
 
@@ -55,6 +55,7 @@ interface TileRead {
     dynamics: SalesDynamics['rows'];
     tiles: Map<string, CardTile>;
     currencies: string[];
+    dayOne?: boolean;
 }
 const EMPTY_TILE: TileRead = { dynamics: [], tiles: new Map(), currencies: [] };
 
@@ -90,7 +91,7 @@ export class SalesDynamicsCardService {
 
     private tileDays(input: SalesDynamicsCardInput): number {
         const last = new Date(Date.UTC(input.to.getUTCFullYear(), input.to.getUTCMonth() - 1, 1));
-        return monthToDate(last.toISOString().slice(0, 10), this.clock())?.days ?? 0;
+        return monthToDate(last.toISOString().slice(0, 10), this.clock())?.days ?? -1;
     }
 
     private async compute(
@@ -125,20 +126,22 @@ export class SalesDynamicsCardService {
                         CARD_DEADLINE_MS,
                     ),
                 ),
-                window
-                    ? this.monthToDateTiles(input, window, started)
-                    : this.timed('dynamics', started, async () =>
-                          this.wholeMonthTile(
-                              await this.client.getSalesDynamics(
-                                  {
-                                      ...this.request(input, []),
-                                      from: new Date(`${lastMonth}T00:00:00Z`),
-                                      granularity: 'NONE',
-                                  },
-                                  CARD_DEADLINE_MS,
-                              ),
-                          ),
-                      ),
+                window?.days === 0
+                    ? Promise.resolve({ ...EMPTY_TILE, dayOne: true })
+                    : window
+                      ? this.monthToDateTiles(input, window, started)
+                      : this.timed('dynamics', started, async () =>
+                            this.wholeMonthTile(
+                                await this.client.getSalesDynamics(
+                                    {
+                                        ...this.request(input, []),
+                                        from: new Date(`${lastMonth}T00:00:00Z`),
+                                        granularity: 'NONE',
+                                    },
+                                    CARD_DEADLINE_MS,
+                                ),
+                            ),
+                        ),
             ]);
             // The chart needs the monthly series; the tile is optional, its failure must not blank the card.
             if (turnover.status === 'rejected') throw turnover.reason;
@@ -272,14 +275,15 @@ export class SalesDynamicsCardService {
             ...turnover.unresolvedCurrencies,
         ]);
         const names = new Map(brands.map(b => [b.id, b.name]));
+        const built = buildCurrencies(
+            months,
+            turnover.rows.map(r => ({ ...r, currency: toCode(r.currency) })),
+            id => names.get(id) ?? id,
+            tile.dynamics.map(r => ({ ...r, currency: toCode(r.currency) })),
+            new Map([...tile.tiles].map(([c, t]) => [toCode(c), t])),
+        );
         return {
-            currencies: buildCurrencies(
-                months,
-                turnover.rows.map(r => ({ ...r, currency: toCode(r.currency) })),
-                id => names.get(id) ?? id,
-                tile.dynamics.map(r => ({ ...r, currency: toCode(r.currency) })),
-                new Map([...tile.tiles].map(([c, t]) => [toCode(c), t])),
-            ),
+            currencies: tile.dayOne ? built.map(c => ({ ...c, tile: DAY_ONE_TILE })) : built,
             unresolvedCurrencies: turnover.unresolvedCurrencies.filter(c => toCode(c) === c),
         };
     }
