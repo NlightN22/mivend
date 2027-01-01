@@ -167,3 +167,8 @@ export type { CommitmentScope } from './src/contract-commitment';
 export { suggestGroupTokens } from './src/counterparty-group-suggest';
 export * from './src/commitment-consumed';
 export { TradingPointDecisionService } from './src/trading-point-decision.service';
+export {
+    CONTRACT_HAS_SCAN_SQL,
+    VERIFIED_SIGNED_COPY_SQL,
+} from './src/contract-file/contract-file-sql';
+export { MANUFACTURER_REQUIRED_CONTRACT_TYPES } from './src/contract-edit-validation';

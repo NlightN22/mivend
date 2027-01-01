@@ -203,6 +203,17 @@ right) and the ERP group names; filters are the shared list filter engine (name,
 is computed per request in SQL over the partner table (no stored column, so nothing to backfill). A name match is not proof: different
 tax ids are separate legal entities of one client or a duplicate, and staff decide; nothing is merged or hidden here.
 
+`contractDefects(options)` and `contractDefectRules` (`ReadCounterparty`, #553) list the live contracts (active, not finished) that
+break a rule of the registry in `contract-defect-rules.ts`, one row per contract with all its rule codes, inside the counterparty
+visibility scope of the contracts tab (`applyCounterpartyVisibilityScope`, with the reporting team), at most 50 rows a page. Filters go
+through the shared list filter engine: `rule` (in/notIn, an unknown code is refused), `organizationId`, `managerId` and a `validTo` range
+(open ends allowed, a contract without a term never matches a range); sort by term end or number. The registry is also the filter
+options source, the client translates the label by code. Rules: `no-term` (valid from or valid to empty), `expired-still-live` (valid to
+before the business day), `close-blocked` (closing left blockers), `no-scan` (customer contract without a scan), `scan-unconfirmed` (a scan
+exists, none confirmed), `no-organization`, `unknown-organization` (not in the organization requisites), `no-currency`,
+`brand-without-manufacturer` (brand-dedicated type without a manufacturer). Ending soon is not a rule: it is the term-range filter.
+The scan predicates are the counterparty plugin's own fragments, not copies.
+
 Group and manager columns (all four tabs): each row shows the counterparty's current (direct) ERP group name, not a top-level
 ancestor; a partner row shows the distinct direct names of its visible open counterparties (at most 5), a site row the group
 of its owner counterparty. Every tab filters by group through the shared list filter engine with the subtree rule (a group

@@ -135,6 +135,9 @@ import { PartnerUnmanagedWorklistService } from './partner-unmanaged-worklist.se
 import { partnerDefectWorklistsApiExtensions } from './api/partner-defect-worklists.schema';
 import { PartnerEquipmentResolver } from './partner-equipment.resolver';
 import { partnerEquipmentApiExtensions } from './api/partner-equipment.schema';
+import { ContractDefectResolver } from './contract-defect.resolver';
+import { ContractDefectListService } from './contract-defect-list.service';
+import { contractDefectApiExtensions } from './api/contract-defect.schema';
 import { PartnerCreditTermGapResolver } from './partner-credit-term-gap.resolver';
 import { PartnerCreditTermGapWorklistService } from './partner-credit-term-gap-worklist.service';
 import { partnerCreditTermGapApiExtensions } from './api/partner-credit-term-gap.schema';
@@ -209,6 +212,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerTaxIdWorklistService,
         PartnerNotReadyWorklistService,
         PartnerCreditTermGapWorklistService,
+        ContractDefectListService,
         PartnerUnmanagedWorklistService,
         PartnerSimilarNamesWorklistService,
         PartnerPortalUsersWorklistService,
@@ -321,6 +325,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerTaxIdWorklistApiExtensions,
             partnerNotReadyWorklistApiExtensions,
             partnerCreditTermGapApiExtensions,
+            contractDefectApiExtensions,
             partnerEquipmentApiExtensions,
             partnerDefectWorklistsApiExtensions,
             partnerPortalUsersApiExtensions,
@@ -344,6 +349,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerTaxIdWorklistResolver,
             PartnerNotReadyWorklistResolver,
             PartnerCreditTermGapResolver,
+            ContractDefectResolver,
             PartnerEquipmentResolver,
             PartnerSyncSettingsResolver,
             PartnerDefectWorklistsResolver,
