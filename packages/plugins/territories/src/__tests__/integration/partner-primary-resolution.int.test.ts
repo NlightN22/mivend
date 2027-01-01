@@ -180,13 +180,16 @@ describe('dual-segment primary territory resolution', () => {
         await dual('A');
         await dual(null);
         const before = await f.dataSource.getRepository(PartnerTerritoryMember).find();
+        const journalBefore = await f.dataSource.query(
+            `SELECT count(*)::int AS n FROM "change_journal_entry"`,
+        );
         const dry = await service.run(f.ctx, { dryRun: true });
         expect(await f.dataSource.getRepository(PartnerTerritoryMember).find()).toEqual(before);
         expect(await f.dataSource.getRepository(PartnerPrimaryTerritoryResolution).count()).toBe(0);
         const journal = await f.dataSource.query(
             `SELECT count(*)::int AS n FROM "change_journal_entry"`,
         );
-        expect(journal[0].n).toBe(0);
+        expect(journal[0].n).toBe(journalBefore[0].n);
         expect(await indexes()).not.toContain('IDX_partner_territory_member_open_partner');
         const real = await service.run(f.ctx, {
             dryRun: false,
