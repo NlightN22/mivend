@@ -67,13 +67,13 @@ export class CompanyWeightFactService {
         return ctxQueryBounded<TerritoryPlanRow>(
             this.connection,
             ctx,
-            `SELECT t."id" AS "territoryId", p."id" AS "planId", v."id" AS "versionId"
+            `SELECT DISTINCT ON (t."id") t."id" AS "territoryId", p."id" AS "planId", v."id" AS "versionId"
                    FROM "territory" t
                    LEFT JOIN "sales_plan" p ON p."territoryId" = t."id"
                         AND p."periodStart" = $1 AND p."periodEnd" = $2
                    LEFT JOIN "sales_plan_version" v ON v."id" = p."effectiveVersionId" AND v."status" = 'approved'
                   WHERE t."status" = 'active' AND t."type" = 'primary'
-                  ORDER BY t."id"`,
+                  ORDER BY t."id", (v."id" IS NOT NULL) DESC, p."id" DESC`,
             [plan.periodStart, plan.periodEnd],
             TERRITORY_CEILING,
         );

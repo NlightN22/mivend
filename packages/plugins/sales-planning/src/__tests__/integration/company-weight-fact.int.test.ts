@@ -95,7 +95,7 @@ async function territoryPlan(
             .getRepository(SalesPlan)
             .update(plan.id as number, { effectiveVersionId: versionId });
     }
-    return territoryId;
+    return plan.id as number;
 }
 
 async function secondTerritory(): Promise<number> {
@@ -149,6 +149,17 @@ describe('company weight fact over territory plans', () => {
     });
 
     it('leaves the product territory out, its partners belong to a primary territory', async () => {
+        await territoryPlan(f.primary, 1);
+        expect((await company())(1)).toMatchObject({ fact: 10500, reason: null });
+    });
+
+    it('counts a territory once when closed plans of the month sit beside its live one', async () => {
+        for (const status of ['cancelled', 'rejected']) {
+            const closed = await territoryPlan(f.primary, 1, false);
+            await f.dataSource
+                .getRepository(SalesPlanVersion)
+                .update({ planId: closed }, { status: status as never });
+        }
         await territoryPlan(f.primary, 1);
         expect((await company())(1)).toMatchObject({ fact: 10500, reason: null });
     });
