@@ -1,6 +1,6 @@
 # Health endpoints
 
-Status: proposed standard (issue #477), not yet agreed by the owner.
+Status: agreed standard for every service (issue #477, owner agreed 2027-01-01).
 
 One small contract for every service, so a balancer and monitoring behave the same everywhere. The shop server
 implements it in `apps/server/src/health/`; the other services (analytics, approvals, integration) adopt the same
