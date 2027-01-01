@@ -95,7 +95,7 @@ describe('territory members', () => {
         ]);
         expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
         const failure = results.find(r => r.status === 'rejected') as PromiseRejectedResult;
-        expect(String(failure.reason)).toMatch(/already in a territory/);
+        expect(String(failure.reason)).toMatch(/already have a primary territory/);
         expect(await rowsOf(cp, 'b2b')).toHaveLength(1);
     });
 
