@@ -28,13 +28,8 @@ const b2c = (assigneeId: string | null, validFrom = '2026-01-01'): OpenPrimary =
     segment: 'b2c',
     assigneeId,
 });
-const cp = (
-    uuid: string,
-    manager: string | null,
-    group: string | null = null,
-): CounterpartyFact => ({
-    uuid,
-    erpId: `erp-${uuid}`,
+const cp = (id: string, manager: string | null, group: string | null = null): CounterpartyFact => ({
+    erpId: `erp-${id}`,
     managerAdminId: manager,
     groupName: group,
 });
@@ -80,12 +75,25 @@ describe('rule 2: managers of the counterparties by turnover', () => {
         const list = [cp('u3', 'Z'), cp('u1', 'A')];
         expect(keptOf(decide(partner({ counterparties: list }), sales, DAY))).toEqual([2, 10]);
     });
-    it('breaks equal turnover by the lower counterparty uuid', () => {
+    it('breaks equal turnover by the lower counterparty ERP id', () => {
         const sales = book([
             ['erp-u1', { RUB: 7 }],
             ['erp-u2', { RUB: 7 }],
         ]);
         expect(keptOf(decide(partner({ counterparties }), sales, DAY))).toEqual([2, 10]);
+    });
+    it('orders an equal-turnover tie by ERP id whatever the input order', () => {
+        const tie = book([
+            ['erp-u1', { RUB: 7 }],
+            ['erp-u2', { RUB: 7 }],
+        ]);
+        const ids = (list: CounterpartyFact[]): string[] =>
+            rankCounterparties(list, tie).map(c => c.erpId);
+        expect(ids([cp('u2', 'B'), cp('u1', 'A')])).toEqual(['erp-u1', 'erp-u2']);
+        expect(ids([cp('u1', 'A'), cp('u2', 'B')])).toEqual(['erp-u1', 'erp-u2']);
+        expect(
+            rankCounterparties([cp('u2', 'B'), cp('u1', 'A')], book([])).map(c => c.erpId),
+        ).toEqual(['erp-u1', 'erp-u2']);
     });
     it('ranks in the currency of the largest single amount and never adds currencies', () => {
         const list = [cp('u1', 'A'), cp('u2', 'B')];
@@ -93,12 +101,12 @@ describe('rule 2: managers of the counterparties by turnover', () => {
             ['erp-u1', { RUB: 100, USD: 1 }],
             ['erp-u2', { USD: 50 }],
         ]);
-        expect(rankCounterparties(list, sales).map(c => c.uuid)).toEqual(['u1', 'u2']);
+        expect(rankCounterparties(list, sales).map(c => c.erpId)).toEqual(['erp-u1', 'erp-u2']);
         const usd = book([
             ['erp-u1', { RUB: 1 }],
             ['erp-u2', { USD: 50 }],
         ]);
-        expect(rankCounterparties(list, usd).map(c => c.uuid)).toEqual(['u2', 'u1']);
+        expect(rankCounterparties(list, usd).map(c => c.erpId)).toEqual(['erp-u2', 'erp-u1']);
     });
     it('falls to rule 3 and marks the partner degraded when turnover is unavailable', () => {
         const groups = [cp('u1', 'A', 'B2C Town'), cp('u2', 'B', 'B2C Town')];

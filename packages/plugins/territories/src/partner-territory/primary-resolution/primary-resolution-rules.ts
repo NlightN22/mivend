@@ -12,7 +12,6 @@ export interface OpenPrimary {
 }
 
 export interface CounterpartyFact {
-    uuid: string;
     erpId: string;
     managerAdminId: string | null;
     groupName: string | null;
@@ -56,7 +55,7 @@ function onlyMatch(primaries: OpenPrimary[], admin: string | null): OpenPrimary 
     return hits.length === 1 ? hits[0] : null;
 }
 
-// The currency of the largest single counterparty amount; counterparties rank by it, then by lower uuid.
+// The currency of the largest single counterparty amount; counterparties rank by it, then by lower ERP id (the counterparty's identity).
 export function rankCounterparties(
     counterparties: CounterpartyFact[],
     book: TurnoverBook,
@@ -74,7 +73,7 @@ export function rankCounterparties(
     const amountOf = (cp: CounterpartyFact): number =>
         currency === null ? 0 : (book.get(cp.erpId)?.get(currency) ?? 0);
     return [...counterparties].sort(
-        (a, b) => amountOf(b) - amountOf(a) || (a.uuid < b.uuid ? -1 : a.uuid > b.uuid ? 1 : 0),
+        (a, b) => amountOf(b) - amountOf(a) || (a.erpId < b.erpId ? -1 : a.erpId > b.erpId ? 1 : 0),
     );
 }
 

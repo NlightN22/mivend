@@ -108,7 +108,7 @@ export async function loadCases(
         const rows = await ctxQueryBounded<CounterpartyRow>(
             connection,
             ctx,
-            `SELECT pc."partnerId", c."uuid"::text AS "uuid", c."erpId",
+            `SELECT pc."partnerId", c."erpId",
                     COALESCE(c."assignedManagerId", (SELECT a."id"::text FROM "administrator" a
                       WHERE a."customFieldsErpid" = c."managerErpId" AND a."deletedAt" IS NULL
                       ORDER BY a."id" LIMIT 1)) AS "managerAdminId",
@@ -117,7 +117,7 @@ export async function loadCases(
                LEFT JOIN "counterparty_group_erp" g ON g."erpId" = c."erpGroupLabel"
               WHERE pc."partnerId" = ANY($1::int[]) AND pc."validFrom" <= $2::date
                 AND (pc."validTo" IS NULL OR pc."validTo" > $2::date) AND c."isActive" = true
-              ORDER BY pc."partnerId", c."uuid"`,
+              ORDER BY pc."partnerId", c."erpId"`,
             [ids, day],
             COUNTERPARTY_ROW_CEILING,
         );
