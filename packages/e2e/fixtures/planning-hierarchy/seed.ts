@@ -13,14 +13,13 @@ export interface Territory {
     id: string;
     name: string;
     partnerErpIds: string[];
-    withManager: boolean;
 }
 
 export interface Hierarchy {
     channelId: string;
     createdKpis: string[];
     kpis: KpiDef[];
-    // t1 has a manager and three partners, t2 a manager and two partners, t3 only its head.
+    // t1 has a manager and three partners, t2 a manager and two partners, t3 a manager and no partners.
     territories: [Territory, Territory, Territory];
     month: { key: string; start: string; end: string };
 }
@@ -55,7 +54,7 @@ async function managerAdministratorId(): Promise<string> {
 async function createTerritory(
     name: string,
     channelId: string,
-    assigneeId: string | null,
+    assigneeId: string,
 ): Promise<string> {
     const data = await gql<{ createTerritory: { id: string } }>(
         'director',
@@ -66,7 +65,7 @@ async function createTerritory(
                 channelId,
                 type: 'primary',
                 departmentErpId: DEPARTMENT,
-                ...(assigneeId ? { assigneeAdministratorId: assigneeId } : {}),
+                assigneeAdministratorId: assigneeId,
             },
         },
     );
@@ -108,17 +107,17 @@ export async function seedHierarchy(run: string): Promise<Hierarchy> {
     const channelId = await createChannel(`e2e-hierarchy-channel-${run}`);
     const manager = await managerAdministratorId();
     const erpIds = HIERARCHY_PARTNERS.map(p => p.counterparties[0].erpId);
-    const layout: Array<[string, boolean, string[]]> = [
-        ['one', true, erpIds.slice(0, 3)],
-        ['two', true, erpIds.slice(3, 5)],
-        ['three', false, []],
+    const layout: Array<[string, string[]]> = [
+        ['one', erpIds.slice(0, 3)],
+        ['two', erpIds.slice(3, 5)],
+        ['three', []],
     ];
     const territories: Territory[] = [];
-    for (const [label, withManager, members] of layout) {
+    for (const [label, members] of layout) {
         const name = `e2e-hierarchy-${label}-${run}`;
-        const id = await createTerritory(name, channelId, withManager ? manager : null);
+        const id = await createTerritory(name, channelId, manager);
         for (const erpId of members) await addMember(id, erpId);
-        territories.push({ id, name, partnerErpIds: members, withManager });
+        territories.push({ id, name, partnerErpIds: members });
     }
     return {
         channelId,
@@ -129,7 +128,8 @@ export async function seedHierarchy(run: string): Promise<Hierarchy> {
     };
 }
 
-export async function removeSeed(seed: Hierarchy): Promise<void> {
+export async function removeSeed(seed?: Hierarchy): Promise<void> {
+    if (!seed) return;
     for (const code of seed.createdKpis) await deactivateKpi(code);
     await deactivateChannel(seed.channelId);
 }

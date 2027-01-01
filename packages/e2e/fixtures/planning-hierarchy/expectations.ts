@@ -19,7 +19,6 @@ export function expectationOf(
     territory: Territory,
 ): Expectation {
     const assigned = row.heads[index];
-    if (!territory.withManager) return { assigned, manager: null, partners: 0 };
     const distributed = row.additive && index === 0;
     return {
         assigned,

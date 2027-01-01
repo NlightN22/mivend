@@ -12,7 +12,6 @@ export async function personProblems(
 ): Promise<string[]> {
     const found: string[] = [];
     for (const [i, territory] of seed.territories.entries()) {
-        if (!territory.withManager) continue;
         const versionId = versions.get(i) as string;
         const own = flatten(await readTree('manager', versionId, kpi.code)).find(
             n => n.kind === 'manager',

@@ -13,7 +13,7 @@ export async function createTerritoryPlans(seed: Hierarchy): Promise<PlanRef[]> 
     return plans;
 }
 
-// The head of the second territory skips the distribution: its manager line stays a leaf; the third has no manager at all.
+// The head of the second territory skips the distribution: its manager line stays a leaf.
 export async function planTerritory(
     seed: Hierarchy,
     cases: ReadonlyMap<string, KpiCase>,
@@ -21,7 +21,6 @@ export async function planTerritory(
     plan: PlanRef,
 ): Promise<void> {
     const territory = seed.territories[index];
-    if (!territory.withManager) return;
     const managers: { lineId: string; amount: number }[] = [];
     const lines = new Map<string, RawLine[]>();
     for (const kpi of seed.kpis) {
