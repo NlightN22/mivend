@@ -52,4 +52,13 @@ describe('readScan', () => {
             reason: 'too-many-pages',
         });
     });
+
+    it('stops waiting for a read that exceeds the time budget', async () => {
+        await expect(readScan(scanPdf([CODE_TEXT]), 'application/pdf', 0)).rejects.toMatchObject({
+            reason: 'timeout',
+        });
+        await expect(readScan(await scanPng(CODE_TEXT), 'image/png', 0)).rejects.toMatchObject({
+            reason: 'timeout',
+        });
+    });
 });

@@ -84,21 +84,37 @@ async function decode(canvas: Canvas): Promise<ScanCode[]> {
     return found.map(f => parseScanCode(f.text)).filter((c): c is ScanCode => c !== null);
 }
 
+// A hung render or decode cannot be cancelled, but the job stops waiting for it at the budget.
+function within<T>(work: Promise<T>, deadline: number): Promise<T> {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+            () => reject(new ScanUnreadableError('timeout')),
+            Math.max(0, deadline - Date.now()),
+        );
+    });
+    return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+async function readPage(doc: PdfDocument, n: number): Promise<ScanCode[]> {
+    const page = await doc.getPage(n);
+    const viewport = page.getViewport({ scale: RENDER_DPI / 72 });
+    const width = Math.ceil(viewport.width);
+    const height = Math.ceil(viewport.height);
+    if (width * height > MAX_PAGE_PIXELS) throw new ScanUnreadableError('too-large-page');
+    const canvas = createCanvas(width, height);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport, canvas }).promise;
+    return decode(canvas);
+}
+
 async function readPdf(data: Buffer, deadline: number): Promise<ScanRead> {
-    const { doc, close } = await openPdf(data);
+    const { doc, close } = await within(openPdf(data), deadline);
     try {
         if (doc.numPages > MAX_SCAN_PAGES) throw new ScanUnreadableError('too-many-pages');
         const pageCodes: ScanCode[][] = [];
         for (let n = 1; n <= doc.numPages; n++) {
             if (Date.now() > deadline) throw new ScanUnreadableError('timeout');
-            const page = await doc.getPage(n);
-            const viewport = page.getViewport({ scale: RENDER_DPI / 72 });
-            const width = Math.ceil(viewport.width);
-            const height = Math.ceil(viewport.height);
-            if (width * height > MAX_PAGE_PIXELS) throw new ScanUnreadableError('too-large-page');
-            const canvas = createCanvas(width, height);
-            await page.render({ canvasContext: canvas.getContext('2d'), viewport, canvas }).promise;
-            pageCodes.push(await decode(canvas));
+            pageCodes.push(await within(readPage(doc, n), deadline));
         }
         return { pages: doc.numPages, pageCodes };
     } finally {
@@ -125,7 +141,13 @@ async function readImage(data: Buffer): Promise<ScanRead> {
     return { pages: 1, pageCodes: [await decode(canvas)] };
 }
 
-export async function readScan(data: Buffer, mimeType: string): Promise<ScanRead> {
-    const deadline = Date.now() + READ_BUDGET_MS;
-    return mimeType === 'application/pdf' ? readPdf(data, deadline) : readImage(data);
+export async function readScan(
+    data: Buffer,
+    mimeType: string,
+    budgetMs = READ_BUDGET_MS,
+): Promise<ScanRead> {
+    const deadline = Date.now() + budgetMs;
+    return mimeType === 'application/pdf'
+        ? readPdf(data, deadline)
+        : within(readImage(data), deadline);
 }

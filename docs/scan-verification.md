@@ -28,15 +28,15 @@ judges a handwritten signature; the confirmation stays human (`ContractFileConfi
   a QR code; the text is parsed as `mv1:<uuid>:<number>:<hash8>`. Limits: at most 30 pages, a fixed render scale, a
   time budget per file; exceeding one ends as `unreadable` with the reason, never an open-ended job.
 - **Matching** (all against the issued records `contract_document`, never a template):
-  1. `document-found`: the uuid is a `contract_document` of **this contract** (for an amendment file: bound to that
-     amendment); a uuid of another contract is `other-contract`.
-  2. `number-matches`: the printed number equals the record's number.
-  3. `hash-matches`: `hash8` equals the first eight characters of the record's `bodySha256` (old rows without the hash
-     can only be `document-found`).
-  4. `pages-match`: the number of scan pages equals the page count of the stored issued PDF (read from the private
-     bucket when needed; a difference is a warning, a scan may carry extra pages).
-  5. `single-document`: every QR found on every page names the same document; pages without a code are counted
-     (`pagesWithoutCode`).
+    1. `document-found`: the uuid is a `contract_document` of **this contract** (for an amendment file: bound to that
+       amendment); a uuid of another contract is `other-contract`.
+    2. `number-matches`: the printed number equals the record's number.
+    3. `hash-matches`: `hash8` equals the first eight characters of the record's `bodySha256` (old rows without the hash
+       can only be `document-found`).
+    4. `pages-match`: the number of scan pages equals the page count of the stored issued PDF (read from the private
+       bucket when needed; a difference is a warning, a scan may carry extra pages).
+    5. `single-document`: every QR found on every page names the same document; pages without a code are counted
+       (`pagesWithoutCode`).
 - **Result** is stored on the file row: `verificationStatus` (`pending`, `matched`, `partial`, `mismatch`, `no-code`,
   `unreadable`), `verifiedAt`, `verifiedDocumentUuid` and a small `verificationFacts` jsonb (pages, pagesWithoutCode,
   the failed rules). Statuses: `matched` = rules 1 to 3 and 5 hold and pages match; `partial` = the document is found
@@ -62,8 +62,12 @@ judges a handwritten signature; the confirmation stays human (`ContractFileConfi
   a test runs in the built image, never only in ts-node.
 - **Untrusted input.** pdf.js runs with `isEvalSupported: false`, `useSystemFonts: false`, `disableFontFace: true`, no
   worker fetch, no remote resources; a page is rendered at a fixed 150 dpi and refused when `width * height` exceeds a
-  cap (memory bound with the 30-page limit); a time budget per file. A smoke test renders and reads one page in the
+  cap (memory bound with the 30-page limit); a time budget per file, applied to the open and to every page (a hung render cannot be cancelled, the job stops waiting for
+  it and ends as `unreadable` with `timeout`). A smoke test renders and reads one page in the
   built runner image (install and licence notice of the bundled Skia binary added to the image licences file).
+- **Confirming before the result.** Staff may confirm while the status is still `pending`; the result is advisory, so a
+  `mismatch` that lands afterwards is shown on the file but asks for no tick (accepted: the confirmation is the human
+  check, the code read only helps it).
 - **Concurrency and idempotency.** The job is keyed by the file uuid and re-runnable: it takes the row lock, skips a
   row that is no longer `pending`, and writes the result in one update. A second upload of the same bytes reuses the
   existing row (sha256 already), so no second job. A replaced scan removes the old row and its result with it.
@@ -74,11 +78,11 @@ judges a handwritten signature; the confirmation stays human (`ContractFileConfi
 
 A `check_policy` row gets two nullable dates, `warnFrom` and `blockFrom` (generic to any check, not a flag of this one):
 
-| Today | Effect of an enabled row |
-| --- | --- |
-| before `warnFrom` (when set) | the provider is skipped, as for a disabled row |
-| from `warnFrom`, before `blockFrom` | the consequence is capped at `warn` (a weaker configured one, `info`, stays) |
-| from `blockFrom` (or `blockFrom` null) | the configured consequence applies |
+| Today                                  | Effect of an enabled row                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| before `warnFrom` (when set)           | the provider is skipped, as for a disabled row                               |
+| from `warnFrom`, before `blockFrom`    | the consequence is capped at `warn` (a weaker configured one, `info`, stays) |
+| from `blockFrom` (or `blockFrom` null) | the configured consequence applies                                           |
 
 Both null = today's behaviour (no change for any existing row). Dates are days in the process zone (`localIsoDay`,
 the same as contract terms). The schedule is applied in **one place**: after the row is loaded and **before**
