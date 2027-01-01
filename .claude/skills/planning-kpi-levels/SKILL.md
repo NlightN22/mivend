@@ -32,14 +32,27 @@ For each KPI kind the whole chain must work, or the gap is a written exception:
 - A form filter such as "only money KPIs" is an exception and must be in the table; the form shows the KPI disabled with the reason
   (ADR-011), never hidden.
 
+## Aggregation rules (owner decision 2027-01-01)
+
+Each KPI kind has one aggregation rule; forms and levels read it, they never list units by hand.
+
+- money, weight_kg: additive over the hierarchy (partner, manager, head, company), over slices and over time where the KPI says so.
+- count of active partners: additive over the hierarchy inside one channel (a partner has one primary owner per channel), never
+  across brands (slices) or months (one partner buys several brands and repeats).
+- derived ratios (average weight or check per active partner, weighted distribution): computed from two planned KPIs by division
+  at every level, never summed and never planned as a free number (display first, input only on a later owner decision).
+- The separate distribution plan model is redundant: a distribution target is a count KPI with a brand slice set on an ordinary
+  plan, set at the top and split down the hierarchy. The model stays in the backend until it is retired by a decision.
+
 ## Exceptions on record (keep this table true)
 
 | KPI kind | Level or form | Why | Lifted by |
 |---|---|---|---|
-| weight_kg, count | company create form | legacy filter of the form, no owner reason | the slice that follows this rule |
-| weight_kg | fact of company, head, distribution lines | the weight reader works per partner in a territory plan | sum of territory facts (follow-up) |
-| count | company form and lines | same as weight | follow-up |
-| all but count | distribution plan | distribution plans hold count KPIs of the partner unit only (`docs/sales-planning-distribution-plan.md`) | decided, stays |
+| weight_kg, count | company create form | legacy filter of the form, no owner reason | the #552 issue slice 1 |
+| weight_kg, count | assignment and split to heads, managers | only money flowed down the chain in the forms | slice 2 |
+| weight_kg | fact of company and head lines | the weight reader works per partner in a territory plan | slice 3 (sum of the facts below) |
+| count | company and partner lines | `COUNT_KPI_NEEDS_TERRITORY`, `COUNT_PARTNER_LINE` | slices 1-3, partner line stays a leaf without count |
+| all but count | distribution plan | a parallel model, to be retired (see above) | decision after slice 3 |
 
 ## Audit checklist (for a change to planning)
 
