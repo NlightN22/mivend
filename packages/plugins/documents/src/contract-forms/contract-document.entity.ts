@@ -47,6 +47,8 @@ export class ContractDocument extends UuidEntity {
 
     @Column({ type: 'varchar', length: 64, nullable: true })
     bodySha256!: string | null;
+    @Column({ type: 'varchar', nullable: true })
+    bodySource!: string | null;
 
     @Column({ type: 'varchar', length: 64, nullable: true })
     contentSha256!: string | null;

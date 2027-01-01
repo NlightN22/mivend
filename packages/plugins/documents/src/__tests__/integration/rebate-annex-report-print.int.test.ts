@@ -76,7 +76,12 @@ beforeAll(async () => {
     const connection = createTestConnection(db);
     const port = new RebateDocumentRenderPort();
     const pdf = new DocumentTemplatePdfService(
-        { approvedBody: async (_: unknown, kind: string) => BODIES[kind] } as never,
+        {
+            approvedBody: async (_: unknown, kind: string) => ({
+                html: BODIES[kind],
+                source: 'uploaded',
+            }),
+        } as never,
         {
             renderUntrustedPdf: async (html: string) => {
                 rendered.push(html);

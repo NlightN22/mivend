@@ -64,6 +64,7 @@ query RebateAgreementDocuments($uuid: String!) {
         templateKind
         number
         reportMonth
+        bodySource
         issuedAt
         issuedByName
         organizationName

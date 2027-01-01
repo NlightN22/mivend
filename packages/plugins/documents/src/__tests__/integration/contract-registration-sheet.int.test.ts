@@ -54,6 +54,7 @@ beforeAll(async () => {
                 pdf: Buffer.from('pdf'),
                 language: 'ru',
                 bodySha256: 'a'.repeat(64),
+                bodySource: 'default',
                 contentSha256: 'b'.repeat(64),
             };
         },
@@ -108,6 +109,7 @@ describe('contract registration sheet', () => {
             contractId: 5,
             language: 'ru',
             bodySha256: 'a'.repeat(64),
+            bodySource: 'default',
             contentSha256: 'b'.repeat(64),
         });
         expect(row.number).toMatch(/^\d+$/);

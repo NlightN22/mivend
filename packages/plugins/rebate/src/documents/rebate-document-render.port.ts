@@ -43,6 +43,8 @@ export interface IssuedPdf {
     pdf: Buffer;
     language: string;
     bodySha256: string;
+    // Whether the body was the product's default or an approved upload.
+    bodySource: 'default' | 'uploaded';
     contentSha256: string;
 }
 

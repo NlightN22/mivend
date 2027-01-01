@@ -33,13 +33,13 @@ export class DocumentTemplatePdfService {
         language: TemplateLanguage,
         identity: IssuedPrintIdentity,
     ): Promise<IssuedPdf> {
-        const body = await this.templates.approvedBody(ctx, kind, language);
+        const { html: body, source } = await this.templates.approvedBody(ctx, kind, language);
         const bodySha256 = sha256Hex(body);
         const html = renderTemplate(kind, body, values);
         const pdf = await this.browser.renderUntrustedPdf(html, {
             template: qrFooterTemplate(qrPayload(identity.uuid, identity.number, bodySha256)),
             marginMm: QR_RESERVE_MM,
         });
-        return { pdf, language, bodySha256, contentSha256: sha256Hex(pdf) };
+        return { pdf, language, bodySha256, bodySource: source, contentSha256: sha256Hex(pdf) };
     }
 }

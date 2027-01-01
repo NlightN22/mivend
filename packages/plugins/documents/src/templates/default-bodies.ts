@@ -36,6 +36,8 @@ ${pairs([
 <p>This sheet confirms that the file with the fingerprint above was received and that its signature was checked by a seller employee. The Russian text is binding.</p>`,
 );
 
+export type BodySource = 'default' | 'uploaded';
+
 type Bodies = Record<string, Partial<Record<TemplateLanguage, string>>>;
 
 // Used only while no uploaded body exists for the kind and language; an approved uploaded body overrides it.

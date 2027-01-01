@@ -16,7 +16,7 @@ import {
     TEMPLATE_LANGUAGES,
     type TemplateLanguage,
 } from './template-language';
-import { defaultBody } from './default-bodies';
+import { defaultBody, type BodySource } from './default-bodies';
 import { findTemplateKind, TEMPLATE_KINDS } from './template-kinds';
 
 export interface UploadedTemplateFile {
@@ -95,12 +95,12 @@ export class DocumentTemplateService {
         ctx: RequestContext,
         kind: string,
         language: TemplateLanguage = FALLBACK_TEMPLATE_LANGUAGE,
-    ): Promise<string> {
+    ): Promise<{ html: string; source: BodySource }> {
         this.assertKind(kind);
         const row = await this.find(ctx, kind, language);
-        if (row?.approved) return this.readHtml(row);
+        if (row?.approved) return { html: await this.readHtml(row), source: 'uploaded' };
         const fallback = row ? null : defaultBody(kind, language);
-        if (fallback !== null) return fallback;
+        if (fallback !== null) return { html: fallback, source: 'default' };
         throw row
             ? new TemplateError('notApproved', [kind])
             : new TemplateError('notFound', [kind]);

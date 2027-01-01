@@ -196,6 +196,9 @@ describe('printing the supplement', () => {
     it('prints the default body without a template, and is refused while an uploaded template is unapproved', async () => {
         expect(await code(prints.printSupplement(ctx, AGREEMENT))).toBe('ok');
         expect(rendered).toHaveLength(1);
+        expect(await db.query(`SELECT "bodySource" FROM rebate_agreement_document`)).toEqual([
+            { bodySource: 'default' },
+        ]);
         await upload(SAMPLE);
         expect(await code(prints.printSupplement(ctx, AGREEMENT))).toBe(
             'TEMPLATE_NOT_APPROVED:rebate-agreement-supplement',

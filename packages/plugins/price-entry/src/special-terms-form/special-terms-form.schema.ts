@@ -9,6 +9,8 @@ export const specialTermsFormSchema: DocumentNode = gql`
         number: String!
         "Null for a blank form."
         entryId: ID
+        "'default' when the product's own body printed, 'uploaded' for an approved upload; null before this was recorded."
+        bodySource: String
         issuedAt: DateTime!
         issuedByName: String!
         downloadUrl: String!

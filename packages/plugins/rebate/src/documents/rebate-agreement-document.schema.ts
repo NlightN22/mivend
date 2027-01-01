@@ -11,6 +11,8 @@ export const rebateAgreementDocumentSchema: DocumentNode = gql`
         number: String
         "YYYY-MM of an accrual report."
         reportMonth: String
+        "'default' when the product's own body printed, 'uploaded' for an approved upload; null before this was recorded."
+        bodySource: String
         issuedAt: DateTime!
         issuedByName: String!
         "Legal name of the organization requisites printed into the document; null when none was found."

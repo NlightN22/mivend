@@ -1656,6 +1656,11 @@ A printed contract form; the stored PDF is what downloadUrl serves, whatever the
 type ContractDocument {
   """The contract change a supplementary agreement was printed for."""
   amendmentId: ID
+
+  """
+  'default' when the product's own body printed, 'uploaded' for an approved upload; null before this was recorded.
+  """
+  bodySource: String
   contractId: ID!
   downloadUrl: String!
   issuedAt: DateTime!
@@ -15837,6 +15842,11 @@ A printed document of an agreement; the stored PDF is what downloadUrl serves, w
 """
 type RebateAgreementDocument {
   agreementUuid: String!
+
+  """
+  'default' when the product's own body printed, 'uploaded' for an approved upload; null before this was recorded.
+  """
+  bodySource: String
   downloadUrl: String!
   issuedAt: DateTime!
   issuedByName: String!
@@ -19097,6 +19107,10 @@ type SpecialTermsEconomicsLine {
 A printed paper form of special terms for the customer to sign; the stored PDF is what downloadUrl serves, whatever the template says now.
 """
 type SpecialTermsForm {
+  """
+  'default' when the product's own body printed, 'uploaded' for an approved upload; null before this was recorded.
+  """
+  bodySource: String
   downloadUrl: String!
 
   """Null for a blank form."""

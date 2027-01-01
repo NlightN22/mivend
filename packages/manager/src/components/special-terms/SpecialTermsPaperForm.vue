@@ -12,6 +12,7 @@ import {
     formatDocumentNumber,
 } from '@mivend/ui-kit';
 import { useSpecialTermsPaperForm } from '../../composables/useSpecialTermsPaperForm';
+import PrintedBodyNote from '../print-templates/PrintedBodyNote.vue';
 
 const props = defineProps<{
     entryId: string;
@@ -83,6 +84,7 @@ const p = useSpecialTermsPaperForm(toRef(props, 'entryId'));
                     {{ t('specialTermsForm.issued', { name: form.issuedByName }) }}
                     <MvDateTimeCell :value="form.issuedAt as string" />
                 </span>
+                <PrintedBodyNote :source="form.bodySource" />
                 <a :href="form.downloadUrl" class="paper__download">{{
                     t('specialTermsForm.download')
                 }}</a>

@@ -17,6 +17,7 @@ import type { ContractAmendmentView } from '../../api/contracts';
 import { useContractDocuments } from '../../composables/useContractDocuments';
 import { permissionReason } from '../../utils/permissionReason';
 import { formatDay } from './contractFormat';
+import PrintedBodyNote from '../print-templates/PrintedBodyNote.vue';
 
 const props = defineProps<{
     contractId: string;
@@ -107,6 +108,7 @@ const run = (kind: ContractFormKind): Promise<void> =>
                     {{ t('contracts.forms.issued', { name: doc.issuedByName, at: '' }) }}
                     <MvDateTimeCell :value="doc.issuedAt as string" />
                 </span>
+                <PrintedBodyNote :source="doc.bodySource" />
                 <a :href="doc.downloadUrl">{{ t('contracts.forms.download') }}</a>
             </li>
         </ul>

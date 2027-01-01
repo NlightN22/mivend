@@ -13,6 +13,8 @@ export const contractDocumentSchema: DocumentNode = gql`
         amendmentId: ID
         "The confirmed contract file a registration sheet was issued for."
         sourceFileUuid: String
+        "'default' when the product's own body printed, 'uploaded' for an approved upload; null before this was recorded."
+        bodySource: String
         issuedAt: DateTime!
         issuedByName: String!
         downloadUrl: String!

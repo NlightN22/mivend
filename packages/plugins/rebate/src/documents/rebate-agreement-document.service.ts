@@ -111,6 +111,7 @@ export class RebateAgreementDocumentService {
                     fileKey,
                     language: issued.language,
                     bodySha256: issued.bodySha256,
+                    bodySource: issued.bodySource,
                     contentSha256: issued.contentSha256,
                     issuedAt: new Date(),
                     issuedByName: await administratorName(this.connection, ctx),

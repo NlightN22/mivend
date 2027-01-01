@@ -14,6 +14,7 @@ import {
 } from '@mivend/ui-kit';
 import { useRebateSupplementPrint } from '../../composables/useRebateSupplementPrint';
 import { currentMonth, formatMonth, isMonth } from '../../utils/salesMonths';
+import PrintedBodyNote from '../print-templates/PrintedBodyNote.vue';
 
 const props = defineProps<{
     uuid: string;
@@ -112,6 +113,7 @@ const KINDS: Record<string, string> = {
                     {{ t('rebateDocuments.print.issued', { name: doc.issuedByName, at: '' }) }}
                     <MvDateTimeCell :value="doc.issuedAt as string" />
                 </span>
+                <PrintedBodyNote :source="doc.bodySource" />
                 <a :href="doc.downloadUrl" class="print__download">{{
                     t('rebateDocuments.print.download')
                 }}</a>

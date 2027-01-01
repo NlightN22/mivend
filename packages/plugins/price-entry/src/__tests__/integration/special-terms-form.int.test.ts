@@ -123,6 +123,7 @@ beforeAll(async () => {
                     pdf: Buffer.from('%PDF-test'),
                     language: 'ru',
                     bodySha256: 'a'.repeat(64),
+                    bodySource: 'default',
                     contentSha256: 'b'.repeat(64),
                 };
             },

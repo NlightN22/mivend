@@ -150,8 +150,11 @@ describe('printing in a language', () => {
     it('uses the English default body when no English upload exists, and keeps the Russian upload for Russian', async () => {
         await approved(body('Russian'));
         expect(await templates.printLanguage(ctx, KIND, 'en')).toBe('en');
-        expect(await templates.approvedBody(ctx, KIND, 'en')).toBe(defaultBody(KIND, 'en'));
-        expect(await templates.approvedBody(ctx, KIND, 'ru')).toContain('Russian');
+        expect(await templates.approvedBody(ctx, KIND, 'en')).toEqual({
+            html: defaultBody(KIND, 'en'),
+            source: 'default',
+        });
+        expect(await templates.approvedBody(ctx, KIND, 'ru')).toMatchObject({ source: 'uploaded' });
     });
 
     it('never prints an unapproved English body: it falls back to the approved Russian one', async () => {
@@ -171,10 +174,10 @@ describe('printing in a language', () => {
     });
 
     it('prints the default body until an upload exists, and refuses an unapproved upload in its own language only', async () => {
-        expect(await templates.approvedBody(ctx, KIND, 'ru')).toBe(defaultBody(KIND, 'ru'));
+        expect((await templates.approvedBody(ctx, KIND, 'ru')).source).toBe('default');
         await upload(body('Russian'));
         expect(await code(templates.approvedBody(ctx, KIND, 'ru'))).toBe('TEMPLATE_NOT_APPROVED');
-        expect(await templates.approvedBody(ctx, KIND, 'en')).toBe(defaultBody(KIND, 'en'));
+        expect((await templates.approvedBody(ctx, KIND, 'en')).source).toBe('default');
         expect(rendered).toEqual([]);
     });
 });
