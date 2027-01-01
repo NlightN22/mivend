@@ -21438,6 +21438,8 @@ input UpdateFacetValueInput {
 
 input UpdateGlobalSettingsCustomFieldsInput {
   autoReserveOnPlacement: Boolean
+  concentrationClassAPercent: Int
+  concentrationClassBPercent: Int
   defaultLanguage: String
   deferredOrderMaxAgeDays: Int
   externalOrderRetentionMonths: Int
