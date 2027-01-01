@@ -1,53 +1,18 @@
 import { randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
-import { Client } from 'pg';
-import { VendurePlugin, bootstrapWorker, type SchedulerStrategy } from '@vendure/core';
 
-import { localContourEnv, serverEnv } from '../e2e-stack/stack-env';
 import { OPEN_GRANT_REQUEST_SQL } from './open-grant-request.sql';
-import { testDbConnection } from '../access/harness/test-database';
+import { withApprovalWorker } from './approval-worker';
 
 interface Request {
     database: string;
     grants: { justification: string; percent: number; outcome: 'approved' | 'rejected' }[];
 }
 
-const idle: SchedulerStrategy = {
-    executeTask: () => () => undefined,
-    getTasks: async () => [],
-    getTask: async () => undefined,
-    triggerTask: async () => undefined,
-    updateTask: async () => {
-        throw new Error('This process runs no scheduled tasks');
-    },
-};
-
-@VendurePlugin({
-    configuration: c => {
-        c.schedulerOptions.schedulerStrategy = idle;
-        return c;
-    },
-})
-class IdleSchedulerPlugin {}
-
 // Feeds the approvals service's own result handler what the Work service's approval.completed event would carry; the local contour has no Kafka.
 async function main(): Promise<void> {
     const request = JSON.parse(readFileSync(0, 'utf8')) as Request;
-    const base = localContourEnv();
-    Object.assign(
-        process.env,
-        serverEnv(base, request.database, process.env.RABBITMQ_URL ?? base.RABBITMQ_URL ?? ''),
-    );
-    const { config } = await import('../../vendure-config');
-    const { ApprovalResultService } = await import('@mivend/plugin-external-approvals');
-    const client = new Client({ ...testDbConnection(), database: request.database });
-    await client.connect();
-    const worker = await bootstrapWorker({
-        ...config,
-        plugins: [...(config.plugins ?? []), IdleSchedulerPlugin],
-    });
-    try {
-        const service = worker.app.get(ApprovalResultService, { strict: false });
+    await withApprovalWorker(request.database, async (service, client) => {
         for (const grant of request.grants) {
             const { rows } = await client.query<{
                 documentUuid: string;
@@ -88,10 +53,7 @@ async function main(): Promise<void> {
             if (outcome !== 'applied')
                 throw new Error(`Grant "${grant.justification}": ${outcome}`);
         }
-    } finally {
-        await client.end();
-        await worker.app.close();
-    }
+    });
 }
 
 main().then(
