@@ -129,6 +129,22 @@ describe('ContractService.upsertActiveState: the echo of a contract mivend creat
         expect(all[0]).toMatchObject({ id: portal.id, erpId: 'erp-1' });
     });
 
+    it('leaves one row when many echoes of one contract arrive at once, with and without a portal row', async () => {
+        const portal = await portalContract();
+        await Promise.all(
+            Array.from({ length: 8 }, () =>
+                service.upsertActiveState(ctx, 'erp-1', echo(portal.uuid)),
+            ),
+        );
+        await Promise.all(
+            Array.from({ length: 8 }, () => service.upsertActiveState(ctx, 'erp-2', echo(null))),
+        );
+
+        const all = await rows();
+        expect(all.map(r => r.erpId).sort()).toEqual(['erp-1', 'erp-2']);
+        expect(all.find(r => r.erpId === 'erp-1')?.id).toBe(portal.id);
+    });
+
     it('keeps one mirror row when many first writes of one erpId arrive at once', async () => {
         await Promise.all(
             Array.from({ length: 12 }, (_, i) => mirror.write(ctx, 'erp-m', { name: `n${i}` })),

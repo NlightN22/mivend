@@ -62,7 +62,6 @@ export class ContractService {
         erpId: string,
         fields: ContractStreamFields,
     ): Promise<void> {
-        const repo = this.connection.getRepository(ctx, Contract);
         await this.mirror.write(ctx, erpId, {
             name: fields.name,
             organizationId: fields.organizationId,
@@ -74,42 +73,46 @@ export class ContractService {
             currency: fields.currency,
             brandManufacturerId: fields.brandManufacturerId,
         });
-        const known =
-            (await repo.findOne({ where: { erpId }, select: { id: true } })) ??
-            (canonicalUuid(fields.externalUuid)
-                ? await this.claimPortalRow(ctx, erpId, fields)
-                : null);
-        if (known) {
-            await withAggregateLock(this.connection, ctx, `contract:${known.id}`, tx =>
-                this.applyToKnown(tx, known.id, fields),
+        // One writer per erpId decides find, claim and insert, so a second echo sees the first one's row.
+        await withAggregateLock(this.connection, ctx, `contract-erp:${erpId}`, async tx => {
+            const repo = this.connection.getRepository(tx, Contract);
+            const known =
+                (await repo.findOne({ where: { erpId }, select: { id: true } })) ??
+                (canonicalUuid(fields.externalUuid)
+                    ? await this.claimPortalRow(tx, erpId, fields)
+                    : null);
+            if (known) {
+                await withAggregateLock(this.connection, ctx, `contract:${known.id}`, tx =>
+                    this.applyToKnown(tx, known.id, fields),
+                );
+                return;
+            }
+            if (!fields.name) return;
+            await repo.save(
+                repo.create({
+                    erpId,
+                    number: await this.numbering.next(tx, 'contract'),
+                    name: fields.name,
+                    counterpartyId: fields.counterpartyId,
+                    organizationId: fields.organizationId,
+                    priceTypeId: fields.priceTypeId,
+                    isActive: fields.isActive,
+                    contractKind: fields.contractKind,
+                    contractType: fields.contractType,
+                    isCustomerContract: fields.isCustomerContract ?? null,
+                    creditLimit: fields.creditLimit ?? null,
+                    currency: fields.currency ?? null,
+                    controlledIndividually: fields.controlledIndividually,
+                    debtDaysLimit: fields.debtDaysLimit,
+                    paymentKind: fields.paymentKind ?? null,
+                    paymentDelayDays: fields.paymentDelayDays,
+                    brandManufacturerId: fields.brandManufacturerId ?? null,
+                    contractDate: fields.contractDate ?? null,
+                    validTo: fields.validTo ?? null,
+                }),
             );
-            return;
-        }
-        if (!fields.name) return;
-        await repo.save(
-            repo.create({
-                erpId,
-                number: await this.numbering.next(ctx, 'contract'),
-                name: fields.name,
-                counterpartyId: fields.counterpartyId,
-                organizationId: fields.organizationId,
-                priceTypeId: fields.priceTypeId,
-                isActive: fields.isActive,
-                contractKind: fields.contractKind,
-                contractType: fields.contractType,
-                isCustomerContract: fields.isCustomerContract ?? null,
-                creditLimit: fields.creditLimit ?? null,
-                currency: fields.currency ?? null,
-                controlledIndividually: fields.controlledIndividually,
-                debtDaysLimit: fields.debtDaysLimit,
-                paymentKind: fields.paymentKind ?? null,
-                paymentDelayDays: fields.paymentDelayDays,
-                brandManufacturerId: fields.brandManufacturerId ?? null,
-                contractDate: fields.contractDate ?? null,
-                validTo: fields.validTo ?? null,
-            }),
-        );
-        Logger.verbose(`Created contract erpId=${erpId} from Kafka stream`, loggerCtx);
+            Logger.verbose(`Created contract erpId=${erpId} from Kafka stream`, loggerCtx);
+        });
     }
 
     // The ERP echoes the uuid of a contract mivend created: that row, still without an erpId, becomes the ERP's contract
