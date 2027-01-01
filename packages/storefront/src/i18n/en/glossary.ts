@@ -32,7 +32,7 @@ export default {
             how: 'Open a proforma invoice to download it or to pay it online where this is offered.',
         },
         settlements: {
-            name: 'Settlements',
+            name: 'Account statement',
             short: 'Documents that record shipments, payments and returns between us.',
             purpose: 'Use them to check what was shipped and paid.',
             how: 'Pick a period, open a document and download it if you need a copy.',

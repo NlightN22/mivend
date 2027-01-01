@@ -262,6 +262,19 @@ describe('ContractFileService', () => {
         expect(row.sha256).toBe(createHash('sha256').update(content).digest('hex'));
     });
 
+    it('stores the same SHA-256 for the same bytes on another contract', async () => {
+        const [cp] = await dataSource.getRepository(TestCounterparty).save([{ shortName: 'A' }]);
+        const a = await seedContract(cp.id);
+        const b = await seedContract(cp.id);
+        const content = Buffer.from('%PDF-1.4 same bytes');
+        const first = await upload('scan', String(a.id), 'x.pdf', 'application/pdf', content);
+        const second = await upload('scan', String(b.id), 'y.pdf', 'application/pdf', content);
+        const rows = await dataSource
+            .getRepository(ContractFile)
+            .find({ where: [{ uuid: first.uuid }, { uuid: second.uuid }] });
+        expect(new Set(rows.map(r => r.sha256)).size).toBe(1);
+    });
+
     it('replacing the scan removes the previous object', async () => {
         const contract = await oneContract();
         const first = await upload('scan', String(contract.id), 'first.pdf');
