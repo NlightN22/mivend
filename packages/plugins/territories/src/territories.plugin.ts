@@ -43,6 +43,10 @@ import { PartnerTerritoryBackfillLog } from './entities/partner-territory-backfi
 import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
 import { PartnerMembershipSyncService } from './partner-territory/partner-membership-sync.service';
 import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
+import { PartnerPrimaryTerritoryResolutionService } from './partner-territory/primary-resolution/primary-resolution.service';
+import { PartnerPrimaryTerritoryResolutionResolver } from './partner-territory/primary-resolution/primary-resolution.resolver';
+import { PartnerPrimaryTerritoryResolution } from './entities/partner-primary-territory-resolution.entity';
+import { primaryResolutionSchema } from './api/primary-resolution.schema';
 import { PartnerTerritoryReadService } from './partner-territory/partner-territory-read.service';
 import { PartnerTerritoryResolver } from './partner-territory/partner-territory.resolver';
 import { FadingBaseService } from './fading/fading-base.service';
@@ -150,6 +154,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TerritoryMember,
         PartnerTerritoryMember,
         PartnerTerritoryBackfillLog,
+        PartnerPrimaryTerritoryResolution,
         TerritoryAssignee,
         TerritoryTransferRequest,
         TerritoryProductRule,
@@ -178,6 +183,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         PartnerTerritoryMemberService,
         PartnerMembershipSyncService,
         PartnerTerritoryReadService,
+        PartnerPrimaryTerritoryResolutionService,
         TerritoryFillService,
         TerritoryCoverageService,
         TerritoryUnassignedFeedService,
@@ -254,6 +260,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             partnerTerritorySchema,
             staffPositionSchema,
             partnerRefSchema,
+            primaryResolutionSchema,
             productScopeSchema,
         ]),
         resolvers: [
@@ -269,6 +276,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             TerritoryProductPassResolver,
             FadingResolver,
             PartnerTerritoryResolver,
+            PartnerPrimaryTerritoryResolutionResolver,
             ViolationPartnerResolver,
             UncoveredPartnerResolver,
             TransferCustomerPartnerResolver,

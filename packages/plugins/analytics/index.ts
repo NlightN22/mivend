@@ -32,7 +32,10 @@ export type {
     TurnoverSlice,
 } from './src/order-slices/order-slices.types';
 export { SalesClientTotalsService } from './src/sales-analytics/sales-client-totals.service';
-export type { ClientSalesTotals } from './src/sales-analytics/sales-client-totals.service';
+export type {
+    ClientSalesTotals,
+    CounterpartyNetSales,
+} from './src/sales-analytics/sales-client-totals.service';
 export { CustomerBaseClient } from './src/customer-base/customer-base.client';
 export { CustomerBaseAnalyticsService } from './src/customer-base/customer-base-analytics.service';
 export type {

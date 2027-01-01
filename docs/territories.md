@@ -335,3 +335,7 @@ outbox of the next revision):
 
 - A partner without an owner is a data error: its task goes to the top of the hierarchy (#445).
 - Release grants for the new rights use release 1.1.70.
+
+## One primary territory per partner, the data step (#555)
+
+Until the data step has run, the entity and the database still hold the unique open primary per partner and channel; a second primary in another channel is refused by the service (`PARTNER_ALREADY_HAS_PRIMARY_TERRITORY`). The step is the superadmin mutation `resolveDualSegmentPrimaryTerritories(input)`: run it with `dryRun: true`, read the report (totals per rule, the partners that fall to rule 4, `degraded`, `refused`, `unresolved`), then repeat with `dryRun: false` and the returned `confirmationToken`. The rules, the closing date and the safety properties are in ADR-003 "Decision update 2027-01-01". After it the index `IDX_partner_territory_member_open_partner` exists; the release that switches the entity to it and ships the retrying migration `1791901000000` goes after the step ran on every environment. The result rows are in `partner_primary_territory_resolution`.

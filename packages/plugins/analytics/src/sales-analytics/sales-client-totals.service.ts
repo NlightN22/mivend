@@ -12,6 +12,15 @@ export interface ClientSalesTotals {
     realizationCount: number;
 }
 
+export interface CounterpartyNetSales {
+    counterpartyErpId: string;
+    currency: string;
+    amount: string;
+}
+
+const CHUNK = 500;
+const MAX_CHUNKS = 100;
+
 const NO_FILTERS = {
     organizationIds: [],
     contractIds: [],
@@ -60,6 +69,46 @@ export class SalesClientTotalsService {
             };
         } catch (error) {
             Logger.warn(`Client sales totals unavailable: ${String(error)}`, loggerCtx);
+            return null;
+        }
+    }
+
+    // Net sales per counterparty and currency code, one call per 500 counterparties; null when any call fails or the
+    // list needs more than MAX_CHUNKS calls. Currencies are never added together.
+    async netByCounterparty(
+        ctx: RequestContext,
+        counterpartyErpIds: readonly string[],
+        period: { from: Date; to: Date },
+    ): Promise<CounterpartyNetSales[] | null> {
+        const ids = [...new Set(counterpartyErpIds)];
+        if (ids.length > CHUNK * MAX_CHUNKS) return null;
+        const result: CounterpartyNetSales[] = [];
+        try {
+            for (let start = 0; start < ids.length; start += CHUNK) {
+                const turnover = await this.client.getSalesTurnover({
+                    ...NO_FILTERS,
+                    ...period,
+                    counterpartyIds: ids.slice(start, start + CHUNK),
+                    mainManagerOnly: false,
+                    granularity: 'NONE',
+                    dimension: 'COUNTERPARTY',
+                    timeZone: '',
+                });
+                const toCode = await this.currencies.resolver(
+                    ctx,
+                    turnover.rows.map(r => r.currency),
+                );
+                for (const row of turnover.rows) {
+                    result.push({
+                        counterpartyErpId: row.dimensionId,
+                        currency: toCode(row.currency),
+                        amount: row.netSales.amount,
+                    });
+                }
+            }
+            return result;
+        } catch (error) {
+            Logger.warn(`Counterparty sales unavailable: ${String(error)}`, loggerCtx);
             return null;
         }
     }

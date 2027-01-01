@@ -70,3 +70,38 @@ Owner decision: territories are partner-centric. A partner has exactly one curre
 - Unchanged: product territories keep their own range rules (non-overlapping product sets, remainder after dedicated scopes); a partner may be in one primary and several product territories. Auxiliary participants stay without double financial credit. Site coverage territories are not affected.
 - The legacy counterparty table `territory_member` is removed (separate work, #555); the partner membership is the only source.
 - Transfers: a partner moves by closing the current interval and opening a new one in [from,to) form; a write that leaves two open primary intervals is refused by the service and by a unique index. History and plan editions follow ADR-007 and ADR-004 unchanged.
+
+## Decision update 2027-01-01: one open primary territory per partner (#555)
+
+A partner holds at most one open primary territory membership across all sales segments. The partners that held one in both segments are resolved by a reviewed, additive, idempotent data step (`resolveDualSegmentPrimaryTerritories`, superadmin only) that ends with the unique partial index `IDX_partner_territory_member_open_partner` on `(partnerId) WHERE validTo IS NULL AND kind = 'primary'`.
+
+Owner rule, chat of 2027-01-01 (original, Russian):
+
+> Территория того сегмента, где ответственная территория совпадает с ответственным партнёром. Да. Если не совпадает, то я бы смотрел по контрагентам и ответственным за них. И туда засовывал, в ту территорию. По большему обороту, наверное, в первую очередь. Ну и ещё есть логика такая, в какой группе находится (B2B/B2C + город, например «B2C <city>») и соответственно сегмент из этого тоже можно определить. Но если уж совсем ничего не нашли, значит пихай в B2C, если пересечения есть.
+
+English translation: keep the territory of the segment whose responsible person equals the partner's responsible person. If they do not match, look at the partner's counterparties and whoever is responsible for them, and put the partner into that territory, by larger turnover first. There is also the counterparty group (B2B/B2C plus a city, for example "B2C <city>"), from which the segment can be read. If nothing at all is found, put the partner into B2C, when the memberships overlap.
+
+Rules, applied in this order; the first that names exactly one of the two territories decides (the rule number is stored):
+
+1. The territory whose open assignee (`territory_assignee`, on the run date) is the partner's explicit owner (`partner_owner_assignment`, position resolved to its administrator). The owner derived from the territory itself is not used: it would always agree with one of the two.
+2. The managers of the partner's open counterparties, ranked by net sales over the last 12 complete calendar months before the run date (UTC; the analytics sales turnover, per counterparty, read in chunks of 500 through `SalesClientTotalsService.netByCounterparty`). Counterparties are ranked in the currency of the largest single counterparty amount; currencies are never added; equal amounts break by the lower counterparty `uuid`; counterparties without sales rank after those with sales, by `uuid`. The first counterparty whose manager (`assignedManagerId`, else the administrator with that ERP id) is the assignee of exactly one of the two territories decides.
+3. The counterparty group name (`counterparty_group_erp.name`, else the label): a name containing B2B (or B2C) as a word gives that segment; the segment of the majority of the partner's counterparties decides; a tie or no recognisable name falls through.
+4. The B2C territory. The segments are the sales channels named B2B and B2C (matched by name, ignoring case; the names are arguments of the service).
+
+A partner whose two territories are not one B2B and one B2C territory, and who no rule settled, stays `unresolved`. A partner with more than two open primaries or with a membership starting on or after the run date is `refused`; both are reported and left untouched, and then the index is not created.
+
+Closing date: the loser membership gets `validTo` = the run date (today, UTC like `CURRENT_DATE`). Nothing is deleted. The kept membership already exists and stays open, so the intervals do not overlap and every date has one primary territory (ADR-007): the days before the run date keep reading the loser territory through its dated interval (as-was unchanged), the run date and later read the kept one. Product territory rows are untouched. Each closing is a journaled update of the membership (`PartnerTerritoryMember`), and one row per partner goes to `partner_primary_territory_resolution` (partner, kept, closed, rule, degraded flag, run id, run date, administrator who ran it, open primaries before 2 and after 1).
+
+Safety:
+
+- `dryRun: true` writes nothing (no resolution row, no journal, no index) and returns the whole report with totals per rule and a `confirmationToken` = SHA-256 of the ordered report. `dryRun: false` recomputes the report and refuses unless the token matches, so it cannot run on data the owner did not see.
+- A failing analytics call sends the partners that need turnover to rule 3 and marks them `degraded`; a real run refuses while any partner is degraded unless `allowDegraded` is passed.
+- Per batch of 100 partners: one transaction, partner locks, then the channel locks, then the open memberships are read again under the locks; a partner whose memberships no longer match the report is skipped (`changedSinceReport`).
+- Idempotent and resumable: a partner with one open primary is not a candidate, so a re-run after a crash changes nothing. The final transaction locks the table against writers, counts partners with two open primaries, and only at zero runs `CREATE UNIQUE INDEX IF NOT EXISTS` and then drops the old `(partner, channel)` index.
+
+Audit query (read-only, also run by the service for the before and after counts); the first number must be 0 after the run:
+
+```sql
+SELECT count(*) FROM (SELECT 1 FROM partner_territory_member
+  WHERE "validTo" IS NULL AND kind = 'primary' GROUP BY "partnerId" HAVING count(*) > 1) d;
+```

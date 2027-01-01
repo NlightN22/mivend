@@ -66,4 +66,27 @@ describe('SalesClientTotalsService', () => {
         });
         expect(await build(down).forCounterparty(ctx, 'c', period)).toBeNull();
     });
+
+    it('reads net sales per counterparty and currency in chunks of 500, null when a call fails', async () => {
+        const get = vi.fn(async (request: { counterpartyIds: string[] }) => ({
+            rows: request.counterpartyIds.slice(0, 1).map(id => ({
+                ...row('rub-id', '10.00', 1),
+                dimensionId: id,
+            })),
+            correctionsWithoutEffect: 0,
+            unresolvedCurrencies: [],
+        }));
+        const ids = Array.from({ length: 501 }, (_, i) => `c${i}`);
+        const result = await build(get).netByCounterparty(ctx, ids, period);
+        expect(get).toHaveBeenCalledTimes(2);
+        expect(get).toHaveBeenCalledWith(expect.objectContaining({ dimension: 'COUNTERPARTY' }));
+        expect(result).toEqual([
+            { counterpartyErpId: 'c0', currency: 'RUB', amount: '10.00' },
+            { counterpartyErpId: 'c500', currency: 'RUB', amount: '10.00' },
+        ]);
+        const failing = vi.fn(async () => {
+            throw new Error('down');
+        });
+        expect(await build(failing).netByCounterparty(ctx, ['c'], period)).toBeNull();
+    });
 });
