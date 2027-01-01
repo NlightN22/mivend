@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import type { BroadcastScope, OrderScopePredicate } from './notification.service';
 
 // A broadcast of these types without any order or counterparty reference is shown to unscoped staff only.
@@ -31,7 +33,11 @@ export function broadcastScopeClause(scope: BroadcastScope): OrderScopePredicate
     for (const predicate of [scope.orders, scope.counterparties]) {
         if (!predicate) continue;
         assertNoParamClash(predicate.params);
-        Object.assign(params, predicate.params);
+        for (const [name, value] of Object.entries(predicate.params)) {
+            if (name in params && !isDeepStrictEqual(params[name], value))
+                throw new Error(`Scope parameter ${name} has different values in two scopes`);
+            params[name] = value;
+        }
     }
     const orderOk = scope.orders ? scope.orders.sql : 'TRUE';
     const counterpartyOk = scope.counterparties
