@@ -323,6 +323,7 @@ onMounted(load);
 .dashboard__left-stack,
 .dashboard__right-stack {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
     min-width: 0;
 }
