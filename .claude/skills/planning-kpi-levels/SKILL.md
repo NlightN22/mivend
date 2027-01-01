@@ -52,7 +52,9 @@ Each KPI kind has one aggregation rule; forms and levels read it, they never lis
 | count | company create form | no amount, an info notice; given per channel through the assignments | decided, stays |
 | count | partner line | `COUNT_PARTNER_LINE`, a partner line stays a leaf | none |
 | count | reconciliation on submit | skipped like other non-additive totals; the gap is information only | none |
-| all but count | distribution plan | a parallel model, to be retired (see above) | decision after the level matrix test |
+| gross profit | fact of company lines | `unsupported for a company line`: no company-wide gross profit fact yet | #552 follow-up (sum of the territory facts, like weight) |
+| count, weight | department plan without a territory | the create form hides them, count is refused by the backend (`COUNT_KPI_NEEDS_TERRITORY`); department-only plans are not offered for new plans | stays, legacy path |
+| money, gross profit, weight | distribution plan | the distribution plan accepts only a count KPI of partners without slice sets; a parallel model, to be retired (see above) | decision after the level matrix test |
 
 Lifted by #552 slices 1-5: weight and count KPIs in the company form, assignment to heads and managers, weight fact on company lines (sum of the approved primary territory plans of the month; one territory without an approved plan makes the line "no fact" with the reason `territory without plan`).
 
