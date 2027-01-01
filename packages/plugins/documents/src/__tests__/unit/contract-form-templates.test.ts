@@ -57,21 +57,34 @@ describe('contract form template kinds', () => {
 });
 
 describe('default bodies', () => {
-    it('ship for the registration sheet in ru and en, use only declared placeholders and render with the declared values', () => {
-        for (const language of ['ru', 'en'] as const) {
-            const body = defaultBody('contract-registration-sheet', language);
-            expect(body, language).not.toBeNull();
-            validateTemplateBody('contract-registration-sheet', body as string);
-            const values = Object.fromEntries(
-                (findTemplateKind('contract-registration-sheet')?.placeholders ?? []).map(p => [
-                    p.code,
-                    `<${p.code}>`,
-                ]),
-            );
-            const html = renderTemplate('contract-registration-sheet', body as string, values);
-            expect(html).not.toContain('{{');
-            expect(html).toContain('&lt;fileSha256&gt;');
+    it('ship in ru and en for every template kind, use only declared placeholders and render with the declared values', () => {
+        for (const { kind, placeholders } of TEMPLATE_KINDS) {
+            for (const language of ['ru', 'en'] as const) {
+                const body = defaultBody(kind, language);
+                expect(body, `${kind} ${language}`).not.toBeNull();
+                validateTemplateBody(kind, body as string);
+                const values = Object.fromEntries(
+                    placeholders.map(p => [
+                        p.code,
+                        p.kind === 'rows' ? { rows: [['<a>']] } : `<${p.code}>`,
+                    ]),
+                );
+                const html = renderTemplate(kind, body as string, values);
+                expect(html, `${kind} ${language}`).not.toContain('{{');
+            }
         }
-        expect(defaultBody('contract-framework', 'ru')).toBeNull();
+    });
+
+    it('prints the sheet fingerprint escaped', () => {
+        const values = Object.fromEntries(
+            (findTemplateKind('contract-registration-sheet')?.placeholders ?? []).map(p => [
+                p.code,
+                `<${p.code}>`,
+            ]),
+        );
+        const body = defaultBody('contract-registration-sheet', 'ru') as string;
+        expect(renderTemplate('contract-registration-sheet', body, values)).toContain(
+            '&lt;fileSha256&gt;',
+        );
     });
 });

@@ -22,6 +22,14 @@ margin reserved for it, so it never covers the body. Only `DocumentTemplatePdfSe
 The QR number is always the number of the record row. The special-terms form prints `<terms number>-<form number>` as
 its document number; the QR carries only the form number (the row's), which a scan looks up.
 
+## Default bodies (#547)
+
+Every template kind ships neutral ru and en bodies in the product (`templates/default-bodies*.ts`: the contract forms,
+the rebate kinds, the special-terms form, the registration sheet). They name the parties and the document facts and
+carry no company data or legal wording of their own. An approved body uploaded on the print templates page overrides
+the default for its language; an uploaded but unapproved body still refuses the print rather than falling back. A unit
+test renders every kind in both languages with its declared placeholders.
+
 ## Decisions
 
 - No template history: a reprint after a template change is a new document with its own uuid and number; the old one
