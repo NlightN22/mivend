@@ -47,7 +47,7 @@ Per month and segment of the KPI's slice sets, the fact of a company line is the
 (`ORGANIZATION` dimension of the orders or the sales analytics, by the plan basis; brand filters apply on the orders basis); segments are added up. A company with
 no sales in a complete answer shows 0. The figure is null with a typed reason when: the analytics service answers nothing or only for some customers
 (`analytics unavailable`), currencies differ (`mixed currencies`), the KPI is a count or gross-profit KPI or has product rules
-(`unsupported for a company line` / `unsupported filter`), a slice set is empty or unsupported on the sales basis. Nothing is stored.
+(`unsupported for a company line` / `unsupported filter`; a weight KPI is summed over the territory plans of the month, see `docs/sales-planning.md`, "Weight KPIs"), a slice set is empty or unsupported on the sales basis. Nothing is stored.
 
 ## GraphQL admin API (for the manager portal)
 

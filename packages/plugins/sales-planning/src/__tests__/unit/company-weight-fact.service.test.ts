@@ -37,7 +37,11 @@ function service(opts: {
     return { svc, weights };
 }
 
-const run = (svc: CompanyWeightFactService, version: object = VERSION, calls = 0) =>
+const run = (
+    svc: CompanyWeightFactService,
+    version: object = VERSION,
+    calls = 0,
+): ReturnType<CompanyWeightFactService['read']> =>
     svc.read(
         {} as never,
         { version: version as never, plan: PLAN, code: 'kg', lines: LINES },
@@ -91,7 +95,10 @@ describe('company weight fact', () => {
     });
 
     it('shares one call counter over the territories', async () => {
-        const { svc, weights } = service({ rows: [row(1, 11), row(2, 12)] });
+        const { svc, weights } = service({
+            rows: [row(1, 11), row(2, 12)],
+            figures: { 11: { fact: 1 }, 12: { fact: 2 } },
+        });
         await run(svc);
         const counters = weights.mock.calls.map(c => c[2]);
         expect(counters[0]).toBe(counters[1]);

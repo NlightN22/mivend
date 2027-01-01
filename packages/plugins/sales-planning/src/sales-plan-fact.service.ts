@@ -7,6 +7,7 @@ import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { COUNT_UNIT } from './count-kpi';
 import { WEIGHT_UNIT } from './weight-kpi';
 import { WeightFactService } from './weight-fact.service';
+import { CompanyWeightFactService } from './company-weight-fact.service';
 import { CompanyFactService } from './company-fact.service';
 import { GrossProfitFactService } from './gross-profit-fact.service';
 import { CountFactService } from './count-fact.service';
@@ -56,6 +57,7 @@ export class SalesPlanFactService {
         private readonly companies: CompanyFactService,
         private readonly distribution?: DistributionFactService,
         private readonly weights?: WeightFactService,
+        private readonly companyWeights?: CompanyWeightFactService,
     ) {}
 
     async fact(
@@ -163,6 +165,15 @@ export class SalesPlanFactService {
         if (!kpi) return noFact('no fact source');
         if (!mayReadFact) return noFact('no analytics right');
         if (kpi.unit === WEIGHT_UNIT) {
+            if (kpiLines.some(line => line.kind === 'company')) {
+                return (
+                    this.companyWeights?.read(
+                        ctx,
+                        { version, plan, code, lines: kpiLines },
+                        read,
+                    ) ?? noFact('no fact source')
+                );
+            }
             return (
                 this.weights?.read(ctx, { version, plan, code, lines: kpiLines }, read) ??
                 noFact('no fact source')

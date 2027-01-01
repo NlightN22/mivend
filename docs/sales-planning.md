@@ -86,7 +86,13 @@ the plan (the same rule as gross profit). A plan has one basis, so a brand plan 
 - Read per partner over the days its counterparties are members (the same membership days as the money fact), one call per brand and product category of the
   KPI's slice sets (brand and product group sets; a customer group set or a product rule set is `unsupported filter`), 300 partner sets per call, page cap 60;
   a read over a cap is `fact request too large` for the whole KPI, never a partial figure. Manager, head and department lines are the sum of the partners below.
-- Only territory plans have it (`unsupported for a plan without territory`), not company or distribution lines, and not a territory with product ranges.
+- Territory plans read the partners below. A **company line** is the sum of the top-line facts of the approved primary territory plans of the same month
+  (`CompanyWeightFactService`), each read by the rule above and all sharing one call counter and the page caps; a territory with no approved plan of
+  the KPI for the month makes the whole line `territory without plan` (never a zero, never a partial sum), and a territory that cannot be read gives its own
+  reason (`fact request too large` for a cap). Product territories are not summed (their partners are in a primary one). Not supported: a plan without
+  territory (`unsupported for a plan without territory`), distribution lines, a territory with product ranges (`product range not counted`).
+- Count of active partners on company and head lines is not built: it is additive over territories of one channel only, never over brands or months, and the
+  count read is one node per call, so the line stays `unsupported for a company line`.
 - Sale lines without a known weight are left out of the figure and counted (`linesWithoutWeight` of the outcome), never silently dropped.
 - A weight part goes for approval with a `weight-kg` total (see `docs/external-approvals.md`, Work contract 8.2.0). Liters are not planned.
 
