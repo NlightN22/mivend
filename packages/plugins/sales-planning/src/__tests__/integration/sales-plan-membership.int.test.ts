@@ -158,7 +158,7 @@ describe('days nobody held the customer', () => {
         expect(row.from).toBe(today);
     });
 
-    it('leaves the former holder its days and ignores other channels and empty records', async () => {
+    it('leaves the former holder its days, counts a holder of another segment as a holder and ignores empty records', async () => {
         const target = await targetTerritory();
         const other = await f.dataSource
             .getRepository(SalesChannel)
@@ -171,7 +171,7 @@ describe('days nobody held the customer', () => {
         await record(await targetTerritory(), today, today);
         await record(target, today, null);
         expect(await days(f.primary)).toEqual([{ from: '2026-01-01', to: gap }]);
-        expect(await days(target)).toEqual([{ from: gap, to: null }]);
+        expect(await days(target)).toEqual([{ from: today, to: null }]);
     });
 });
 

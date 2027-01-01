@@ -242,6 +242,32 @@ describe('TerritoryRangeRowsService', () => {
         ]);
     });
 
+    it('a partner that moved from a territory of another segment leaves the days of the former one to it', async () => {
+        const c1 = await counterparty('c1');
+        const product1 = await territory('product', 2);
+        const second = await territory('primary', 2);
+        await slice(c1, 2, productA, product1, '2026-01-01', null);
+        await seedPartnerMember(dataSource, {
+            territoryId: primary,
+            counterpartyId: c1,
+            channelId: 1,
+            validFrom: '2026-01-01',
+            validTo: '2026-12-15',
+        });
+        await seedPartnerMember(dataSource, {
+            territoryId: second,
+            counterpartyId: c1,
+            channelId: 2,
+            validFrom: '2026-12-15',
+            validTo: null,
+        });
+        const uuid = await mirror(c1);
+        const found = await frozen(second, [uuid]);
+        expect(found?.membership).toEqual(
+            new Map([[`${uuid}|c1`, [{ from: '2026-12-15', to: null }]]]),
+        );
+    });
+
     it('a product plan reads only its own ranges and counts a unit on the days of its link', async () => {
         const c1 = await counterparty('c1');
         const mine = await territory('product', 1);

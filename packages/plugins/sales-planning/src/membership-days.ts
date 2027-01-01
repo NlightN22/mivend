@@ -45,7 +45,7 @@ function inside(
     });
 }
 
-// A membership record of the channel's primary territories; `own` marks those of the plan's territory.
+// A primary membership record of the partner, in any segment; `own` marks those of the plan's territory.
 export interface ChannelRecord extends DayWindow {
     own: boolean;
 }

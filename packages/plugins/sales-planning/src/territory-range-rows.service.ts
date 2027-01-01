@@ -72,9 +72,9 @@ export class TerritoryRangeRowsService {
             `SELECT p."uuid"::text AS "partnerUuid", m."validFrom"::text AS "from", m."validTo"::text AS "to",
                     m."territoryId" = $1 AS "own"
              FROM "partner_territory_member" m JOIN "partner" p ON p."id" = m."partnerId"
-             WHERE m."channelId" = $5 AND m."kind" = 'primary' AND p."uuid" = ANY($2::uuid[])
+             WHERE m."kind" = 'primary' AND p."uuid" = ANY($2::uuid[])
                AND m."validFrom" <= $4::date AND (m."validTo" IS NULL OR m."validTo" > $3::date)`,
-            [territory.id, [...partnerUuids], period.from, period.to, territory.channelId],
+            [territory.id, [...partnerUuids], period.from, period.to],
             MAX_RANGE_ROWS,
         );
         const byPartner = new Map<string, ChannelRecord[]>();
