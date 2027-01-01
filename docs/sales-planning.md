@@ -76,6 +76,14 @@ One chain: company target per KPI and slice, assigned by the general director to
 
 **UI of the chain (#471).** One create page (`/sales-plans/new`, the old company URL redirects) starts with the level: whole company (disabled with a reason without the company-wide scope) or a territory of the caller; no department-only plans are offered, the period is a month and the basis is sales. The company plan card has an "Assignment to territory heads" table (one row per active territory with its head, an amount per additive KPI, the assigned sum and the not assigned part, information only), editable in a draft and read-only once approved. The company gap shows `assignedToHeads` and `notAssigned`. In a territory plan the head line and the top line show the assigned amount read-only with a "set from above" hint; `PLAN_AMOUNT_PINNED` is translated by code and names the assigned amount.
 
+## Any KPI on every level (owner rule, 2027-01-01)
+
+A KPI is defined once in the registry and then works on every level of the hierarchy: company, heads of territories, managers, partners.
+A form, a reader or a level that offers fewer KPIs than the registry is a defect, unless the gap is listed with its reason and the owner's
+word in the exceptions table of the `planning-kpi-levels` skill (which also holds the checklist for a new KPI kind, unit or calculation
+method and the level matrix test). Today's open gaps there: weight and count KPIs in the company create form, weight fact on company,
+head and distribution lines.
+
 ## Weight KPIs (#534)
 
 Unit `weight_kg`, fact source `sold-weight`, additive. A plan line holds the weight as an integer number of grams (kilograms x 1000), so allocation,
