@@ -17432,17 +17432,17 @@ type SalesDynamicsSeries {
 type SalesDynamicsTile {
   amount: String!
   previous: SalesDynamicsChange!
-  yearAgo: SalesDynamicsChange!
-
-  """
-  Set when the tile and its comparisons cover only the complete days 1..N of an incomplete month (0 on its first day, no comparison yet); null for a whole month.
-  """
-  windowDays: Int
 
   """
   Set when the previous month is shorter than windowDays: the days of it that were compared.
   """
   previousDays: Int
+
+  """
+  Set when the tile and its comparisons cover only the complete days 1..N of an incomplete month (0 on its first day, no comparison yet); null for a whole month.
+  """
+  windowDays: Int
+  yearAgo: SalesDynamicsChange!
 
   """
   Set when the same month a year ago is shorter than windowDays: the days of it that were compared.
