@@ -62,7 +62,13 @@ export class ContractFileAdminResolver {
     @Allow(CustomPermission.ManageContractFiles.Permission)
     async confirmContractFile(
         @Ctx() ctx: RequestContext,
-        @Args() args: { uuid: string; origin: string; signedOn: string },
+        @Args()
+        args: {
+            uuid: string;
+            origin: string;
+            signedOn: string;
+            acknowledgeMismatch?: boolean | null;
+        },
     ): Promise<unknown> {
         const saved = await this.confirms.confirm(ctx, { fileUuid: args.uuid, ...args });
         return this.viewOf(ctx, saved.contractId, saved.uuid);
@@ -72,7 +78,13 @@ export class ContractFileAdminResolver {
     @Allow(CustomPermission.ManageContractFiles.Permission)
     async correctContractFileConfirmation(
         @Ctx() ctx: RequestContext,
-        @Args() args: { uuid: string; origin: string; signedOn: string },
+        @Args()
+        args: {
+            uuid: string;
+            origin: string;
+            signedOn: string;
+            acknowledgeMismatch?: boolean | null;
+        },
     ): Promise<unknown> {
         const saved = await this.confirms.correct(ctx, { fileUuid: args.uuid, ...args });
         return this.viewOf(ctx, saved.contractId, saved.uuid);

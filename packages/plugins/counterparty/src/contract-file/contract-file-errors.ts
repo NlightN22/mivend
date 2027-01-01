@@ -27,6 +27,10 @@ export const CONTRACT_FILE_ERRORS = {
         'The document cannot be attached to this contract for that object',
     ],
     fileNotFound: ['CONTRACT_FILE_NOT_FOUND', 'Contract file not found'],
+    mismatchNeedsAcknowledgement: [
+        'CONTRACT_FILE_MISMATCH_NEEDS_ACKNOWLEDGEMENT',
+        'The scan names another document; confirm only after checking it yourself',
+    ],
     notConfirmable: [
         'CONTRACT_FILE_NOT_CONFIRMABLE',
         'Only a stored scan or amendment file with a fingerprint can be confirmed',

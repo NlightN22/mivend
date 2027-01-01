@@ -172,3 +172,5 @@ export {
     VERIFIED_SIGNED_COPY_SQL,
 } from './src/contract-file/contract-file-sql';
 export { MANUFACTURER_REQUIRED_CONTRACT_TYPES } from './src/contract-edit-validation';
+export { ContractFile } from './src/entities/contract-file.entity';
+export { ContractFileUploadedEvent } from './src/contract-file/contract-file-uploaded.event';

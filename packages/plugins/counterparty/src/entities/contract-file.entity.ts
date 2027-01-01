@@ -61,4 +61,18 @@ export class ContractFile extends VendureEntity {
 
     @Column({ type: 'varchar', nullable: true })
     confirmedByAdministratorId!: string | null;
+
+    // Advisory read of the scan's QR code (#548 B1): pending | found | partial | mismatch | no-code | unreadable.
+    @Column({ type: 'varchar', nullable: true })
+    verificationStatus!: string | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    verifiedAt!: Date | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    verificationFacts!: Record<string, unknown> | null;
+
+    // Set when a staff member confirmed a scan whose code named another document.
+    @Column({ type: 'boolean', default: false })
+    mismatchAcknowledged!: boolean;
 }

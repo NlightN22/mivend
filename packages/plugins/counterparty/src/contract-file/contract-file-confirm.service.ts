@@ -15,6 +15,7 @@ export interface ContractFileConfirmInput {
     fileUuid: string;
     origin: string;
     signedOn: string;
+    acknowledgeMismatch?: boolean | null;
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -85,6 +86,12 @@ export class ContractFileConfirmService {
                 if (!correction && file.confirmedAt) {
                     throw new ContractFileRefusalError('alreadyConfirmed');
                 }
+                const mismatch = file.verificationStatus === 'mismatch';
+                if (mismatch && !input.acknowledgeMismatch && !file.mismatchAcknowledged) {
+                    throw new ContractFileRefusalError('mismatchNeedsAcknowledgement');
+                }
+                file.mismatchAcknowledged =
+                    mismatch && (input.acknowledgeMismatch === true || file.mismatchAcknowledged);
                 file.origin = input.origin;
                 file.signedOn = input.signedOn;
                 file.confirmedAt = new Date();

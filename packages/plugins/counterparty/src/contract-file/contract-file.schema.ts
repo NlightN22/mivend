@@ -26,6 +26,13 @@ export const contractFileAdminSchema = gql`
         signedOn: String
         confirmedAt: DateTime
         confirmedBy: String
+        "Advisory read of the scan's QR code: pending | found | partial | mismatch | no-code | unreadable; null for other kinds. The signature itself is never checked."
+        verificationStatus: String
+        verifiedAt: DateTime
+        "pages, pagesWithoutCode, documentNumber and the rules that failed"
+        verificationFacts: JSON
+        "A staff member confirmed this scan although its code named another document"
+        mismatchAcknowledged: Boolean!
     }
 
     "A customer contract of a counterparty with its files; hasScan is the control flag for an active contract."
@@ -69,12 +76,18 @@ export const contractFileAdminSchema = gql`
         ): ContractFile!
         deleteContractFile(uuid: String!): Boolean!
         "First confirmation of the signature of a stored scan or amendment file (origin own-form | client-form, signing day YYYY-MM-DD, not in the future)."
-        confirmContractFile(uuid: String!, origin: String!, signedOn: String!): ContractFile!
+        confirmContractFile(
+            uuid: String!
+            origin: String!
+            signedOn: String!
+            acknowledgeMismatch: Boolean
+        ): ContractFile!
         "Changes origin and signing day of an already confirmed file; the journal keeps both values."
         correctContractFileConfirmation(
             uuid: String!
             origin: String!
             signedOn: String!
+            acknowledgeMismatch: Boolean
         ): ContractFile!
     }
 `;

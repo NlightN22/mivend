@@ -1,3 +1,4 @@
+import type { EventBus } from '@vendure/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     Column,
@@ -61,6 +62,10 @@ class ContractFile {
     @Column({ type: 'timestamptz', nullable: true }) confirmedAt!: Date | null;
     @Column({ type: 'varchar', nullable: true }) confirmedByAdministratorId!: string | null;
     @CreateDateColumn() createdAt!: Date;
+    @Column({ type: 'varchar', nullable: true }) verificationStatus!: string | null;
+    @Column({ type: 'timestamptz', nullable: true }) verifiedAt!: Date | null;
+    @Column({ type: 'jsonb', nullable: true }) verificationFacts!: Record<string, unknown> | null;
+    @Column({ type: 'boolean', default: false }) mismatchAcknowledged!: boolean;
 }
 
 @Entity('administrator')
@@ -155,10 +160,16 @@ beforeAll(async () => {
     await dataSource.initialize();
     const counterparties = { findOneVisible: visible } as unknown as CounterpartyService;
     const storage = new ContractFileStorageService(store);
-    service = new ContractFileService(connectionOver(dataSource), counterparties, storage, {
-        assert: async () => null,
-        grantsContractAccess: async () => false,
-    } as unknown as SignedDocumentAttachGuard);
+    service = new ContractFileService(
+        connectionOver(dataSource),
+        counterparties,
+        storage,
+        {
+            assert: async () => null,
+            grantsContractAccess: async () => false,
+        } as unknown as SignedDocumentAttachGuard,
+        { publish: async () => undefined } as unknown as EventBus,
+    );
     reader = new ContractFileReadService(
         connectionOver(dataSource),
         counterparties,

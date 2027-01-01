@@ -28,6 +28,10 @@ export interface ContractFileRow {
     signedOn: string | null;
     confirmedAt: Date | null;
     confirmedBy: string | null;
+    verificationStatus: string | null;
+    verifiedAt: Date | null;
+    verificationFacts: Record<string, unknown> | null;
+    mismatchAcknowledged: boolean;
 }
 
 export interface ContractListInput {
@@ -51,6 +55,7 @@ export interface ContractRow {
 const FILE_SELECT = `SELECT f.id::text AS id, f.uuid::text AS uuid, f."contractId"::text AS "contractId",
     k.name AS "contractName", f."amendmentId"::text AS "amendmentId", f.kind, f."subjectType", f."subjectUuid"::text AS "subjectUuid", f."fileName",
     f."sizeBytes", f."createdAt", f.sha256, f.origin, to_char(f."signedOn", 'YYYY-MM-DD') AS "signedOn", f."confirmedAt",
+    f."verificationStatus", f."verifiedAt", f."verificationFacts", f."mismatchAcknowledged",
     NULLIF(trim(concat(a."firstName", ' ', a."lastName")), '') AS "uploadedBy",
     NULLIF(trim(concat(c."firstName", ' ', c."lastName")), '') AS "confirmedBy"
     FROM contract_file f JOIN contract k ON k.id = f."contractId"

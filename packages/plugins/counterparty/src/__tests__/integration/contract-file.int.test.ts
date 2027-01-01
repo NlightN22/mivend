@@ -1,3 +1,4 @@
+import type { EventBus } from '@vendure/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     Column,
@@ -60,6 +61,10 @@ class ContractFile {
     @Column({ type: 'timestamptz', nullable: true }) confirmedAt!: Date | null;
     @Column({ type: 'varchar', nullable: true }) confirmedByAdministratorId!: string | null;
     @CreateDateColumn() createdAt!: Date;
+    @Column({ type: 'varchar', nullable: true }) verificationStatus!: string | null;
+    @Column({ type: 'timestamptz', nullable: true }) verifiedAt!: Date | null;
+    @Column({ type: 'jsonb', nullable: true }) verificationFacts!: Record<string, unknown> | null;
+    @Column({ type: 'boolean', default: false }) mismatchAcknowledged!: boolean;
 }
 
 @Entity('administrator')
@@ -171,6 +176,7 @@ beforeAll(async () => {
         { findOneVisible: visible } as unknown as CounterpartyService,
         new ContractFileStorageService(store),
         noSubjects,
+        { publish: async () => undefined } as unknown as EventBus,
     );
     reader = new ContractFileReadService(
         connectionOver(dataSource),

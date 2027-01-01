@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
+import { EventBus, Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { createHash, randomUUID } from 'node:crypto';
 import { ctxQuery, withAggregateLock } from 'shared';
 
@@ -17,7 +17,10 @@ import {
     type ContractFileKind,
 } from './contract-file-sql';
 import { ContractFileStorageService } from './contract-file-storage.service';
+import { ContractFileUploadedEvent } from './contract-file-uploaded.event';
 import { SignedDocumentAttachGuard } from '../signed-documents/signed-document-attach.guard';
+
+const VERIFIED_KINDS: string[] = [SCAN_KIND, AMENDMENT_KIND];
 
 export interface UploadedFile {
     filename?: string;
@@ -67,6 +70,7 @@ export class ContractFileService {
         private readonly counterparties: CounterpartyService,
         private readonly storage: ContractFileStorageService,
         private readonly attachGuard: SignedDocumentAttachGuard,
+        private readonly events: EventBus,
     ) {}
 
     // Not found and not visible answer the same, so a hidden contract is not revealed.
@@ -166,6 +170,9 @@ export class ContractFileService {
                             sizeBytes: data.length,
                             sha256,
                             uploadedByAdministratorId: administratorId,
+                            verificationStatus: VERIFIED_KINDS.includes(input.kind)
+                                ? 'pending'
+                                : null,
                         }),
                     );
                     if (old.length) await repo.remove(old);
@@ -178,6 +185,9 @@ export class ContractFileService {
         }
         if (duplicate) await this.removeFile(uuid);
         for (const old of replaced) await this.removeFile(old.uuid);
+        if (!duplicate && saved.verificationStatus === 'pending') {
+            await this.events.publish(new ContractFileUploadedEvent(ctx, saved.uuid));
+        }
         return saved;
     }
 
