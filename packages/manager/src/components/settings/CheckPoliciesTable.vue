@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvInput, MvSelect, MvStatusBadge, MvSwitch } from '@mivend/ui-kit';
+import CheckScheduleCell from './CheckScheduleCell.vue';
 import { isRowDirty, policyCaption, type PolicyRow } from '../../utils/checkPolicyRows';
 
 defineProps<{ rows: PolicyRow[]; savingKey: string | null }>();
-defineEmits<{ save: [row: PolicyRow]; reset: [row: PolicyRow] }>();
+defineEmits<{
+    save: [row: PolicyRow];
+    reset: [row: PolicyRow];
+    saveSchedule: [row: PolicyRow, allStages: boolean];
+}>();
 const { t, te } = useI18n();
 // An unknown stage code simply has no caption.
 const stageHint = (stage: string): string =>
@@ -23,6 +28,7 @@ const stageHint = (stage: string): string =>
                     <th>{{ t('settingsSystem.policies.columns.consequence') }}</th>
                     <th>{{ t('settingsSystem.policies.columns.recipient') }}</th>
                     <th>{{ t('settingsSystem.policies.columns.enabled') }}</th>
+                    <th>{{ t('settingsSystem.policies.columns.schedule') }}</th>
                     <th></th>
                 </tr>
             </thead>
@@ -60,6 +66,13 @@ const stageHint = (stage: string): string =>
                         />
                     </td>
                     <td><MvSwitch v-model="row.enabled" /></td>
+                    <td>
+                        <CheckScheduleCell
+                            :row="row"
+                            :saving="savingKey === row.key"
+                            @save="allStages => $emit('saveSchedule', row, allStages)"
+                        />
+                    </td>
                     <td>
                         <MvButton
                             size="sm"

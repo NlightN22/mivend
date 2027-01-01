@@ -10,8 +10,13 @@ const uiLabel = useUiLabels();
 
 // One compact date input: a masked DD.MM.YYYY field with a small calendar popover, native picker on phones.
 const props = withDefaults(
-    defineProps<{ modelValue: string; placeholder?: string; error?: boolean }>(),
-    { placeholder: 'DD.MM.YYYY', error: false },
+    defineProps<{
+        modelValue: string;
+        placeholder?: string;
+        error?: boolean;
+        disabled?: boolean;
+    }>(),
+    { placeholder: 'DD.MM.YYYY', error: false, disabled: false },
 );
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
@@ -76,6 +81,7 @@ onBeforeUnmount(() => {
             :class="{ 'mv-date-field__input--invalid': error }"
             :aria-invalid="error || undefined"
             type="date"
+            :disabled="disabled"
             :value="modelValue"
             @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
         />
@@ -86,6 +92,7 @@ onBeforeUnmount(() => {
                 :aria-invalid="invalid || error || undefined"
                 type="text"
                 inputmode="numeric"
+                :disabled="disabled"
                 :placeholder="placeholder"
                 :value="text"
                 @input="onInput"
@@ -93,6 +100,7 @@ onBeforeUnmount(() => {
             <button
                 type="button"
                 class="mv-date-field__toggle"
+                :disabled="disabled"
                 :aria-label="uiLabel('openCalendar', 'Open calendar')"
                 :aria-expanded="open"
                 @click="open = !open"
@@ -124,6 +132,12 @@ onBeforeUnmount(() => {
     position: relative;
     display: block;
     width: 100%;
+}
+
+.mv-date-field__input:disabled,
+.mv-date-field__toggle:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .mv-date-field__input {

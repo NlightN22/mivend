@@ -92,12 +92,12 @@ the same as contract terms). The schedule is applied in **one place**: after the
   schedule** with a named error at write; the schedule can never skip or soften a hard control. The signed-copy check
   is not hard.
 - The cap to `warn` needs `warn` in the subject type's `allowedConsequences`/`stageConsequences` at that stage; the
-  registry validates it at startup, otherwise the cap would be a silent no-op.
+  registry refuses a schedule at write for a stage that does not allow it, otherwise the cap would be a silent no-op.
 - `blockFrom` earlier than `warnFrom` is refused; a schedule on a disabled row changes nothing (a date never turns a
   row on); editing records `check_policy_history` like any change.
 - The policies list shows the **effective state today** per row (skipped until a date, capped at warn, as
   configured), so the page does not show a consequence that is not in force.
-- The editor shows two date fields and "apply to all stages of this check". The `contract.signed-copy-required` rows
+- The editor shows two date fields and "apply to all stages of this check" (`setCheckSchedule`, one call, all stages validated before the first write). The `contract.signed-copy-required` rows
   stay `enabled = false` in prod: no migration enables them, the owner sets the dates and the switch.
 
 ## B3. The Work notice before the block

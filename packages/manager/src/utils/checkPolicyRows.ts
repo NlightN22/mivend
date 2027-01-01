@@ -1,5 +1,12 @@
 import { tr } from './lazyLabels';
-import type { CheckDefinition, CheckPolicy } from '../api/checkPolicies';
+import type {
+    CheckDefinition,
+    CheckPolicy,
+    ScheduledCheckDefinition,
+    ScheduledCheckPolicy,
+    ScheduleRefusal,
+    ScheduleState,
+} from '../api/checkPolicies';
 
 export interface PolicyRow {
     key: string;
@@ -16,6 +23,12 @@ export interface PolicyRow {
     recipient: string;
     enabled: boolean;
     saved: { consequence: string; recipient: string; enabled: boolean };
+    warnFrom: string;
+    blockFrom: string;
+    scheduleState: ScheduleState;
+    // Why a schedule cannot be set on this row; the editor shows it instead of hiding the fields.
+    scheduleRefusal: ScheduleRefusal | null;
+    savedSchedule: { warnFrom: string; blockFrom: string };
 }
 
 function defaultEnabled(def: CheckDefinition, stage: string): boolean {
@@ -25,11 +38,15 @@ function defaultEnabled(def: CheckDefinition, stage: string): boolean {
 
 // With a branch the effective row is its override, else the global row, else the declared default.
 export function buildPolicyRows(
-    defs: CheckDefinition[],
-    policies: CheckPolicy[],
+    defs: (CheckDefinition & Partial<ScheduledCheckDefinition>)[],
+    policies: (CheckPolicy & Partial<ScheduledCheckPolicy>)[],
     branchId: string | null = null,
 ): PolicyRow[] {
-    const find = (code: string, stage: string, branch: string | null): CheckPolicy | undefined =>
+    const find = (
+        code: string,
+        stage: string,
+        branch: string | null,
+    ): (CheckPolicy & Partial<ScheduledCheckPolicy>) | undefined =>
         policies.find(p => p.checkCode === code && p.stage === stage && p.branchId === branch);
     return defs.flatMap(def =>
         def.stages.map(stage => {
@@ -40,6 +57,10 @@ export function buildPolicyRows(
                     policy?.consequence ?? def.stageDefaults?.[stage] ?? def.defaultConsequence,
                 recipient: policy?.recipient ?? '',
                 enabled: policy?.enabled ?? defaultEnabled(def, stage),
+            };
+            const schedule = {
+                warnFrom: policy?.warnFrom ?? '',
+                blockFrom: policy?.blockFrom ?? '',
             };
             return {
                 key: `${def.code}:${stage}`,
@@ -55,6 +76,10 @@ export function buildPolicyRows(
                 ],
                 ...state,
                 saved: { ...state },
+                ...schedule,
+                scheduleState: policy?.scheduleState ?? 'none',
+                scheduleRefusal: def.scheduleRefusals?.[stage] ?? null,
+                savedSchedule: { ...schedule },
             };
         }),
     );
@@ -65,6 +90,12 @@ export function isRowDirty(row: PolicyRow): boolean {
         row.consequence !== row.saved.consequence ||
         row.recipient !== row.saved.recipient ||
         row.enabled !== row.saved.enabled
+    );
+}
+
+export function isScheduleDirty(row: PolicyRow): boolean {
+    return (
+        row.warnFrom !== row.savedSchedule.warnFrom || row.blockFrom !== row.savedSchedule.blockFrom
     );
 }
 

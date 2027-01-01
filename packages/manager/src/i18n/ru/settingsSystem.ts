@@ -53,6 +53,24 @@ const settingsSystem: typeof en = {
             consequence: 'Последствие',
             recipient: 'Получатель',
             enabled: 'Включён',
+            schedule: 'График',
+        },
+        schedule: {
+            warnFrom: 'Предупреждать с',
+            blockFrom: 'Блокировать с',
+            allStages: 'Применить ко всем этапам этого контроля',
+            save: 'Сохранить график',
+            datesReversed: 'Дата блокировки раньше даты предупреждения',
+            state: {
+                notStarted: 'Не проверяется до {date}',
+                warnOnly: 'Только предупреждение до {date}',
+                inForce: 'Действует полностью',
+            },
+            refusal: {
+                hardControl: 'Жёсткий контроль нельзя пропустить или смягчить графиком',
+                warnNotAllowed:
+                    'На этом этапе предупреждение недоступно, поэтому фазы предупреждения нет',
+            },
         },
         globalDefault: 'Общее значение',
         branchOverride: 'Свой для филиала',

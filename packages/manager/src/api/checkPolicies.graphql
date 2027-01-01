@@ -9,6 +9,7 @@ query CheckDefinitions {
         stageConsequences
         stageDefaults
         defaultEnabled
+        scheduleRefusals
     }
 }
 
@@ -21,6 +22,9 @@ query CheckPolicies {
         consequence
         recipient
         enabled
+        warnFrom
+        blockFrom
+        scheduleState
     }
 }
 
@@ -33,6 +37,21 @@ mutation UpdateCheckPolicy($input: UpdateCheckPolicyInput!) {
         consequence
         recipient
         enabled
+        warnFrom
+        blockFrom
+        scheduleState
+    }
+}
+
+mutation SetCheckSchedule($input: SetCheckScheduleInput!) {
+    setCheckSchedule(input: $input) {
+        id
+        checkCode
+        stage
+        branchId
+        warnFrom
+        blockFrom
+        scheduleState
     }
 }
 

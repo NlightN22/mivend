@@ -4,8 +4,10 @@ import {
     fetchCheckDefinitions,
     fetchCheckPolicies,
     resetCheckPolicyOverride,
+    setCheckSchedule,
     updateCheckPolicy,
 } from '../api/checkPolicies';
+import { checkScheduleErrorMessage } from '../api/checkScheduleErrors';
 import { buildPolicyRows, type PolicyRow } from '../utils/checkPolicyRows';
 
 export interface UseCheckPolicies {
@@ -18,6 +20,7 @@ export interface UseCheckPolicies {
     selectBranch: (id: string | null) => Promise<void>;
     save: (row: PolicyRow) => Promise<void>;
     reset: (row: PolicyRow) => Promise<void>;
+    saveSchedule: (row: PolicyRow, allStages: boolean) => Promise<void>;
 }
 
 export function useCheckPolicies(): UseCheckPolicies {
@@ -89,5 +92,35 @@ export function useCheckPolicies(): UseCheckPolicies {
         }
     }
 
-    return { rows, branchId, loading, savingKey, error, load, selectBranch, save, reset };
+    async function saveSchedule(row: PolicyRow, allStages: boolean): Promise<void> {
+        savingKey.value = row.key;
+        error.value = '';
+        try {
+            await setCheckSchedule({
+                checkCode: row.checkCode,
+                stage: allStages ? null : row.stage,
+                branchId: row.branchId,
+                warnFrom: row.warnFrom || null,
+                blockFrom: row.blockFrom || null,
+            });
+            await load();
+        } catch (e) {
+            error.value = checkScheduleErrorMessage(e, tr);
+        } finally {
+            savingKey.value = null;
+        }
+    }
+
+    return {
+        rows,
+        branchId,
+        loading,
+        savingKey,
+        error,
+        load,
+        selectBranch,
+        save,
+        reset,
+        saveSchedule,
+    };
 }

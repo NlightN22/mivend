@@ -12,6 +12,7 @@ const defs = [
         stageConsequences: null,
         stageDefaults: null,
         defaultEnabled: true,
+        scheduleRefusals: {},
     },
 ];
 
@@ -36,6 +37,9 @@ describe('buildPolicyRows', () => {
                 consequence: 'hold',
                 recipient: 'head',
                 enabled: false,
+                warnFrom: null,
+                blockFrom: null,
+                scheduleState: 'none',
             },
         ]);
         expect(row).toMatchObject({ consequence: 'hold', recipient: 'head', enabled: false });

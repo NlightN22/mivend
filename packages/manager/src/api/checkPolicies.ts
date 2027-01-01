@@ -3,6 +3,7 @@ import {
     CheckDefinitionsDocument,
     CheckPoliciesDocument,
     ResetCheckPolicyOverrideDocument,
+    SetCheckScheduleDocument,
     UpdateCheckPolicyDocument,
 } from './generated/graphql';
 
@@ -19,6 +20,14 @@ export interface CheckDefinition {
     defaultEnabled: boolean | Record<string, boolean>;
 }
 
+export interface ScheduledCheckDefinition extends CheckDefinition {
+    // Stage to the reason a schedule is refused there.
+    scheduleRefusals: Record<string, ScheduleRefusal>;
+}
+
+export type ScheduleRefusal = 'hardControl' | 'warnNotAllowed';
+export type ScheduleState = 'none' | 'notStarted' | 'warnOnly' | 'inForce';
+
 export interface CheckPolicy {
     id: string;
     checkCode: string;
@@ -29,12 +38,19 @@ export interface CheckPolicy {
     enabled: boolean;
 }
 
-export async function fetchCheckDefinitions(): Promise<CheckDefinition[]> {
-    return (await adminApi(CheckDefinitionsDocument)).checkDefinitions as CheckDefinition[];
+export interface ScheduledCheckPolicy extends CheckPolicy {
+    warnFrom: string | null;
+    blockFrom: string | null;
+    scheduleState: ScheduleState;
 }
 
-export async function fetchCheckPolicies(): Promise<CheckPolicy[]> {
-    return (await adminApi(CheckPoliciesDocument)).checkPolicies;
+export async function fetchCheckDefinitions(): Promise<ScheduledCheckDefinition[]> {
+    return (await adminApi(CheckDefinitionsDocument))
+        .checkDefinitions as ScheduledCheckDefinition[];
+}
+
+export async function fetchCheckPolicies(): Promise<ScheduledCheckPolicy[]> {
+    return (await adminApi(CheckPoliciesDocument)).checkPolicies as ScheduledCheckPolicy[];
 }
 
 export async function updateCheckPolicy(input: {
@@ -46,6 +62,16 @@ export async function updateCheckPolicy(input: {
     enabled: boolean;
 }): Promise<CheckPolicy> {
     return (await adminApi(UpdateCheckPolicyDocument, { input })).updateCheckPolicy;
+}
+
+export async function setCheckSchedule(input: {
+    checkCode: string;
+    stage: string | null;
+    branchId: string | null;
+    warnFrom: string | null;
+    blockFrom: string | null;
+}): Promise<void> {
+    await adminApi(SetCheckScheduleDocument, { input });
 }
 
 export async function resetCheckPolicyOverride(

@@ -50,6 +50,23 @@ export default {
             consequence: 'Consequence',
             recipient: 'Recipient',
             enabled: 'Enabled',
+            schedule: 'Schedule',
+        },
+        schedule: {
+            warnFrom: 'Warn from',
+            blockFrom: 'Block from',
+            allStages: 'Apply to all stages of this control',
+            save: 'Save schedule',
+            datesReversed: 'The block date is earlier than the warning date',
+            state: {
+                notStarted: 'Not checked until {date}',
+                warnOnly: 'Warning only until {date}',
+                inForce: 'In force',
+            },
+            refusal: {
+                hardControl: 'A hard control cannot be skipped or softened by a schedule',
+                warnNotAllowed: 'This stage does not allow a warning, so there is no warning phase',
+            },
         },
         globalDefault: 'Global default',
         branchOverride: 'Branch override',

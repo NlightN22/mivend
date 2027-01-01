@@ -12,7 +12,7 @@ import SpecialTermsLimitsSection from '../../components/settings/SpecialTermsLim
 
 const { t } = useI18n();
 const authStore = useAuthStore();
-const { rows, branchId, loading, savingKey, error, load, selectBranch, save, reset } =
+const { rows, branchId, loading, savingKey, error, load, selectBranch, save, reset, saveSchedule } =
     useCheckPolicies();
 const orderRows = computed(() => rows.value.filter(r => r.subjectType === 'order'));
 const managerRows = computed(() => rows.value.filter(r => r.subjectType === 'manager'));
@@ -73,6 +73,7 @@ onMounted(() => {
                 :saving-key="savingKey"
                 @save="save"
                 @reset="reset"
+                @save-schedule="saveSchedule"
             />
         </MvPanel>
 
@@ -87,6 +88,7 @@ onMounted(() => {
                 :saving-key="savingKey"
                 @save="save"
                 @reset="reset"
+                @save-schedule="saveSchedule"
             />
         </MvPanel>
 

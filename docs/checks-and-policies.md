@@ -117,6 +117,19 @@ and checks are registered by the plugins that own them (the one exception is the
   skips the provider and clears its stored findings. `updateCheckPolicy` rejects a consequence the
   subject type does not allow at that stage and appends `check_policy_history` (before/after, user id);
   `resetCheckPolicyOverride` removes a branch row (recorded in the history as removed).
+- **Schedule (#548 B2).** A row carries two nullable days, `warnFrom` and `blockFrom` (process zone, `localIsoDay`). Before
+  `warnFrom` the provider is skipped as for a disabled row; from `warnFrom` until `blockFrom` the consequence is capped at
+  `warn` (`info` stays `info`); from `blockFrom` the configured consequence applies. A missing `warnFrom` means the warning
+  phase has begun, a missing `blockFrom` means in force from `warnFrom`, both missing is today's behaviour. A date never
+  turns a disabled row on. `CheckRegistry.effectivePolicy` applies the schedule and then the hard floor, and is the only
+  reader: `runChecks`, `resolve` and the list use it, so no reader sees another rule. `setCheckSchedule` (`ManageCheckPolicies`)
+  sets the dates of one stage or of every stage of a check, validating all stages before the first write; it is refused with
+  a named code for a hard control at a gating stage (`CHECK_SCHEDULE_HARD_CONTROL`), for a stage that does not allow `warn`
+  (`CHECK_SCHEDULE_WARN_NOT_ALLOWED`) and for a block date before the warning date (`CHECK_SCHEDULE_DATES_REVERSED`), and is
+  recorded in the history. The list shows the configured consequence and a `scheduleState` (`none`, `notStarted`,
+  `warnOnly`, `inForce`); `checkDefinitions.scheduleRefusals` names the stages where the editor shows the reason instead of
+  the date fields. A date passing is not an event: stored results refresh on the next run of the stage, like any other
+  time-driven state.
 - **Placement stage and explicit input (#349).** The `order` stage `placement` is evaluated only by the placement decision,
   never by `runChecks`. `ChecksService.evaluateWithInput(ctx, type, subject, stage, input)` is the pure path (no lock, nothing stored)
   for a decision that needs facts the stored subject lacks (the payment form is known only at `addPaymentToOrder`); providers read

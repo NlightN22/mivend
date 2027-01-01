@@ -931,6 +931,7 @@ type CheckDefinition {
   defaultConsequence: String!
   defaultEnabled: JSON!
   description: String!
+  scheduleRefusals: JSON!
   stageConsequences: JSON
   stageDefaults: JSON
   stages: [String!]!
@@ -938,15 +939,18 @@ type CheckDefinition {
 }
 
 type CheckPolicy {
+  blockFrom: String
   branchId: String
   checkCode: String!
   consequence: String!
   enabled: Boolean!
   id: ID!
   recipient: String
+  scheduleState: String!
   stage: String!
   updatedAt: DateTime!
   uuid: String!
+  warnFrom: String
 }
 
 type CheckResult {
@@ -8866,6 +8870,7 @@ type Mutation {
   setAdministratorActive(administratorId: ID!, isActive: Boolean!): Boolean!
   setAdministratorRoles(administratorId: ID!, roleIds: [ID!]!): Administrator!
   setBranchSettings(branchId: String!, defaultPriceTypeId: String!, defaultWarehouseId: String!, deferredMaxReservationDays: Int, packagesOnly: Boolean, prepaymentMaxReservationDays: Int, prepaymentReserveDays: Int, proformaPaymentTermDays: Int, visiblePriceTypeIds: [String!], visibleWarehouseIds: [String!]): BranchSettings!
+  setCheckSchedule(input: SetCheckScheduleInput!): [CheckPolicy!]!
 
   """
   Manual branch pick that the automatic department rule never overwrites; null clears it.
@@ -18991,6 +18996,14 @@ type SessionSummary {
   expires: DateTime!
   id: ID!
   userAgent: String
+}
+
+input SetCheckScheduleInput {
+  blockFrom: String
+  branchId: String
+  checkCode: String!
+  stage: String
+  warnFrom: String
 }
 
 union SetCustomerForDraftOrderResult = EmailAddressConflictError | Order
