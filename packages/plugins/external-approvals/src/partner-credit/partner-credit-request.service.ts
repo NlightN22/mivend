@@ -107,7 +107,7 @@ export class PartnerCreditApprovalRequestService implements OnApplicationBootstr
                 counterpartiesTotal: rows.length ? Number(rows[0].total) : 0,
                 justification: payload.justification,
                 equipmentNote: equipmentNote(blocks),
-                equipment: equipmentField(blocks),
+                equipment: equipmentField(blocks, payload.currency),
                 initiatorErpId: row.initiatorErpId,
                 lines: payload.lines,
             },

@@ -31,11 +31,15 @@ function sum(blocks: EquipmentBlock[], key: Minor): number | undefined {
     return total <= MAX_MINOR ? Number(total) : undefined;
 }
 
-// Unavailable blocks are skipped; blocks of different currencies are not summed, so the field is left out.
-export function equipmentField(blocks: readonly EquipmentBlock[]): EquipmentField | undefined {
+// Work reads an absent currency as the request currency, so a block in another currency leaves the field out.
+export function equipmentField(
+    blocks: readonly EquipmentBlock[],
+    requestCurrency: string,
+): EquipmentField | undefined {
     const ok = blocks.filter(b => b.state === 'OK');
     if (ok.length === 0 || new Set(ok.map(b => b.currency)).size > 1) return undefined;
     const currency = ok[0].currency;
+    if (currency && currency !== requestCurrency) return undefined;
     const ends = ok.map(b => b.validTo).filter((d): d is string => !!d && DATE.test(d));
     const field: EquipmentField = {
         ...(currency && CURRENCY.test(currency) && { currency }),

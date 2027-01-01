@@ -73,7 +73,10 @@ export class ContractLimitApprovalRequestService implements OnApplicationBootstr
                 ),
                 justification: payload.justification,
                 equipmentNote: equipmentNote(blocks),
-                equipment: equipmentField(equipmentForContractLines(blocks, payload.lines)),
+                equipment: equipmentField(
+                    equipmentForContractLines(blocks, payload.lines),
+                    payload.currency,
+                ),
                 initiatorErpId: row.initiatorErpId,
                 managerErpId: row.managerErpId,
             },

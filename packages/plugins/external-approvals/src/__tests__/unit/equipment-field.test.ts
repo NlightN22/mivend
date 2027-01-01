@@ -89,7 +89,7 @@ const limitFacts = {
 
 describe('equipmentField', () => {
     it('maps one readable block', () => {
-        expect(equipmentField([block()])).toEqual({
+        expect(equipmentField([block()], 'RUB')).toEqual({
             currency: 'RUB',
             valueMinor: 1000000,
             writtenOffMinor: 250000,
@@ -97,6 +97,10 @@ describe('equipmentField', () => {
             shortfallMinor: 750000,
             termEnd: '2021-01-01',
         });
+    });
+
+    it('leaves the field out when the block currency differs from the request currency', () => {
+        expect(equipmentField([block()], 'USD')).toBeUndefined();
     });
 
     it('sums blocks of one currency and takes the latest term end', () => {
@@ -107,7 +111,7 @@ describe('equipmentField', () => {
             shortfallMinor: null,
             validTo: '2023-05-01',
         });
-        expect(equipmentField([block(), other])).toEqual({
+        expect(equipmentField([block(), other], 'RUB')).toEqual({
             currency: 'RUB',
             valueMinor: 1000500,
             writtenOffMinor: 250005,
@@ -118,7 +122,7 @@ describe('equipmentField', () => {
     });
 
     it('is omitted for mixed currencies', () => {
-        expect(equipmentField([block(), block({ currency: 'USD' })])).toBeUndefined();
+        expect(equipmentField([block(), block({ currency: 'USD' })], 'RUB')).toBeUndefined();
     });
 
     it('skips unavailable blocks and is omitted when none is readable', () => {
@@ -128,24 +132,24 @@ describe('equipmentField', () => {
             remainingMinor: null,
             shortfallMinor: null,
         });
-        expect(equipmentField([down])).toBeUndefined();
-        expect(equipmentField([])).toBeUndefined();
-        expect(equipmentField([down, block({ currency: 'USD' })])).toMatchObject({
+        expect(equipmentField([down], 'RUB')).toBeUndefined();
+        expect(equipmentField([], 'RUB')).toBeUndefined();
+        expect(equipmentField([down, block({ currency: 'USD' })], 'USD')).toMatchObject({
             currency: 'USD',
         });
     });
 
     it('omits null members and a sum above the bound', () => {
         expect(
-            equipmentField([block({ currency: null, shortfallMinor: null, validTo: null })]),
+            equipmentField([block({ currency: null, shortfallMinor: null, validTo: null })], 'RUB'),
         ).toEqual({
             valueMinor: 1000000,
             writtenOffMinor: 250000,
             remainingMinor: 750000,
         });
-        expect(equipmentField([block({ valueMinor: '1000000000000001' })])).not.toHaveProperty(
-            'valueMinor',
-        );
+        expect(
+            equipmentField([block({ valueMinor: '1000000000000001' })], 'RUB'),
+        ).not.toHaveProperty('valueMinor');
     });
 
     it('picks the block of the one contract a limit request changes', () => {
@@ -166,7 +170,7 @@ describe('equipmentField', () => {
 describe('equipment in the request bodies', () => {
     it('partner.credit-change carries the field and the schema accepts it', () => {
         const body = buildPartnerCreditBody(
-            { ...partnerFacts, equipment: equipmentField([block()]) },
+            { ...partnerFacts, equipment: equipmentField([block()], 'RUB') },
             options,
         );
         expect(body.partnerCreditChange.equipment).toMatchObject({
@@ -181,7 +185,7 @@ describe('equipment in the request bodies', () => {
 
     it('contract.credit-change carries the field and the schema accepts it', () => {
         const body = buildContractLimitBody(
-            { ...limitFacts, equipment: equipmentField([block()]) },
+            { ...limitFacts, equipment: equipmentField([block()], 'RUB') },
             options,
         );
         expect(body.contractCreditChange.equipment).toMatchObject({ termEnd: '2021-01-01' });
