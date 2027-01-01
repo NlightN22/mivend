@@ -98,6 +98,35 @@ describe('creating a company plan', () => {
         ).toBeGreaterThan(0);
     });
 
+    it('lets a month be planned again once its plan was withdrawn, and keeps refusing a second live plan', async () => {
+        const first = await createCompanyPlan();
+        await f.lifecycle.cancelDraft(ctx, await versionOf(first));
+        const second = await createCompanyPlan();
+        expect(second).not.toBe(first);
+        await expect(createCompanyPlan()).rejects.toThrow(/already has a plan for this month/);
+        const closed = await f.dataSource.query('SELECT id, closed FROM sales_plan ORDER BY id');
+        expect(closed.map((r: { closed: boolean }) => r.closed)).toEqual([true, false]);
+    });
+
+    it('refuses to revive a withdrawn plan beside the live plan of the month', async () => {
+        const first = await createCompanyPlan();
+        await f.lifecycle.cancelDraft(ctx, await versionOf(first));
+        await createCompanyPlan();
+        await expect(f.plans.revise(ctx, first, null, '1')).rejects.toThrow(
+            /already has a plan for this month/,
+        );
+    });
+
+    it('gives exactly one live plan when a withdrawn month is created twice at once', async () => {
+        await f.lifecycle.cancelDraft(ctx, await versionOf(await createCompanyPlan()));
+        const results = await Promise.allSettled([createCompanyPlan(), createCompanyPlan()]);
+        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+        const [{ live }] = await f.dataSource.query(
+            'SELECT count(*)::int AS live FROM sales_plan WHERE closed = false',
+        );
+        expect(live).toBe(1);
+    });
+
     it('refuses a duplicate company line in one version at the database too', async () => {
         const planId = await createCompanyPlan();
         const versionId = await versionOf(planId);

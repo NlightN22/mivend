@@ -1,9 +1,10 @@
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { syncPlanClosed } from './plan-closed-state';
 import type { PlanBasis, PlanSnapshot } from './types';
 
-export function insertDraftVersion(
+export async function insertDraftVersion(
     connection: TransactionalConnection,
     ctx: RequestContext,
     input: {
@@ -25,5 +26,7 @@ export function insertDraftVersion(
         decidedAt: null,
     });
     version.snapshot = snapshot;
-    return connection.getRepository(ctx, SalesPlanVersion).save(version);
+    const saved = await connection.getRepository(ctx, SalesPlanVersion).save(version);
+    await syncPlanClosed(connection, ctx, input.planId);
+    return saved;
 }

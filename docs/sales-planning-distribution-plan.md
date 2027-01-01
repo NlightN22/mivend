@@ -12,7 +12,7 @@ Backend only; the manager screen is not built (`docs/architecture/spm/adr-003-00
   territory and brand required). Created by migration `1791811400000-distribution-plan` and by the bootstrap of synchronize contours. A model
   made by `createPlanningModel` with kind `distribution` works the same way.
 - **Month**: a plan covers exactly one calendar month; one plan per model and month (`IDX_sales_plan_company_period`, shared with the company plan: unique on
-  model and period where the department is null; a second one, even a concurrent one, is refused with `The model already has a plan for this month`).
+  model and period where the department is null; a second live one, even a concurrent one (a withdrawn, rejected or cancelled plan is `closed` and frees the month), is refused with `The model already has a plan for this month`).
 - **Line**: kind `distribution`, a top line and a leaf. `subjectId` is `<territory id>:<brand ERP id>` (split at the first colon);
   `metric` is a count KPI. One line per (version, territory, brand, KPI): the tree check plus the unique index `IDX_sales_plan_line_distribution`.
   The amount is a whole number of partners from 0 to 999 999 999, the target equals it.

@@ -15,8 +15,9 @@ A plan of the `financial` planning model: month x company x brand. It is built o
   metric, so one company has one line per KPI (and per brand). Uniqueness is (version, company, KPI): the plan lock plus the unique index
   `IDX_sales_plan_line_company`.
 - A company line is a top line and a leaf (no children). A company plan holds company lines only; a department plan never holds one.
-- `sales_plan.departmentErpId` is null for a company plan. One company plan exists per model and month (`IDX_sales_plan_company_period`, partial on a null
-  department); department plans keep their own unique index unchanged.
+- `sales_plan.departmentErpId` is null for a company plan. One live company plan exists per model and month (`IDX_sales_plan_company_period`, partial on a null
+  department and `closed = false`); a plan whose versions are all withdrawn, rejected or cancelled is `closed` (kept in step with every version status change,
+  `plan-closed-state.ts`) and does not block its month, like a territory plan. Reviving a closed plan beside a live one is refused. Department plans keep their own unique index unchanged.
 
 ## Rules shared with the other plans
 

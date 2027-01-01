@@ -13,7 +13,7 @@ import { PlanningModel } from './planning-model.entity';
 })
 @Index('IDX_sales_plan_company_period', ['modelId', 'periodStart', 'periodEnd'], {
     unique: true,
-    where: '"departmentErpId" IS NULL',
+    where: '"departmentErpId" IS NULL AND "closed" = false',
 })
 @Index('IDX_sales_plan_territory_period', ['territoryId', 'periodStart', 'periodEnd'], {
     where: '"territoryId" IS NOT NULL',
@@ -58,4 +58,8 @@ export class SalesPlan extends UuidEntity {
     // The one approved, effective revision; null until the first approval.
     @Column({ type: 'int', nullable: true })
     effectiveVersionId!: number | null;
+
+    // True when no version is live (see plan-closed-state.ts); a closed company plan does not block its month.
+    @Column({ type: 'boolean', default: false })
+    closed!: boolean;
 }

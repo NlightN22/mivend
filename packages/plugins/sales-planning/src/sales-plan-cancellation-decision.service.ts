@@ -6,6 +6,7 @@ import { hasOpenVersion } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanCancellation } from './entities/sales-plan-cancellation.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { syncPlanClosed } from './plan-closed-state';
 import { assertTransition } from './plan-version-machine';
 import { planLockKey } from './sales-plan.service';
 import type { DecisionOutcome } from './types';
@@ -98,5 +99,6 @@ export class SalesPlanCancellationDecisionService {
         await versions.save(version);
         plan.effectiveVersionId = null;
         await this.connection.getRepository(ctx, SalesPlan).save(plan);
+        await syncPlanClosed(this.connection, ctx, plan.id as number);
     }
 }

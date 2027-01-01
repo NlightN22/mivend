@@ -22,6 +22,7 @@ import { copyAllocations } from './allocation-copy';
 import { copyAssignments } from './assignment/assignment-copy';
 import { rewriteLines } from './allocation-rewrite';
 import { insertLevels, loadDrafts } from './line-writer';
+import { reviveOrThrow } from './plan-closed-state';
 import { insertDraftVersion } from './plan-version-insert';
 import { assertKnownKpis } from './plan-kpi-lines';
 import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
@@ -228,15 +229,17 @@ export class SalesPlanService {
             const revised = territorySource
                 ? await this.territories.retake(txCtx, plan, territorySource, drafts)
                 : { snapshot: source.snapshot, lines: drafts };
-            const next = await insertDraftVersion(this.connection, txCtx, {
-                planId,
-                versionNumber: source.versionNumber + 1,
-                basis: source.basis,
-                justification: justification?.trim() ? justification : source.justification,
-                previousVersionId: source.id as number,
-                createdByAdministratorId,
-                snapshot: revised.snapshot,
-            });
+            const next = await reviveOrThrow(() =>
+                insertDraftVersion(this.connection, txCtx, {
+                    planId,
+                    versionNumber: source.versionNumber + 1,
+                    basis: source.basis,
+                    justification: justification?.trim() ? justification : source.justification,
+                    previousVersionId: source.id as number,
+                    createdByAdministratorId,
+                    snapshot: revised.snapshot,
+                }),
+            );
             if (territorySource && revised.snapshot) {
                 await this.territories.freezeRanges(
                     txCtx,
