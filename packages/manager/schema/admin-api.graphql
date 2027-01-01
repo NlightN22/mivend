@@ -17322,6 +17322,7 @@ type SalesConcentration {
   classAPercent: Int!
   classBPercent: Int!
   currencies: [SalesConcentrationCurrency!]!
+
   """Rows requested per currency."""
   rowLimit: Int!
   state: OrderAnalyticsState!
@@ -17338,9 +17339,11 @@ type SalesConcentrationClassTotal {
 type SalesConcentrationCurrency {
   """A class without members is absent."""
   classes: [SalesConcentrationClassTotal!]!
+  currency: String!
+
   """The ranking has more rows than listed."""
   cut: Boolean!
-  currency: String!
+
   """Counterparties with zero or negative net sales: not ranked."""
   notPositiveCount: Int!
   rankedCount: Int!
@@ -17358,12 +17361,15 @@ type SalesConcentrationRow {
   """A, B or C."""
   abcClass: String!
   amount: String!
+
   """Null when the counterparty is not named to the caller."""
   counterpartyId: ID
   cumulativeShare: String!
   name: String
+
   """1 is the largest."""
   rank: Int!
+
   """Percent of the ranked total of the currency."""
   share: String!
 }
@@ -21432,8 +21438,6 @@ input UpdateFacetValueInput {
 
 input UpdateGlobalSettingsCustomFieldsInput {
   autoReserveOnPlacement: Boolean
-  concentrationClassAPercent: Int
-  concentrationClassBPercent: Int
   defaultLanguage: String
   deferredOrderMaxAgeDays: Int
   externalOrderRetentionMonths: Int
