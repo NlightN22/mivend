@@ -39,8 +39,6 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     RebateSettlementPart:
         'derived from a settlement when it is published and moved only by the ERP answers; the settlement is journaled',
     ContractTypeSetting: 'seeded reference row, no write path',
-    ContractFile:
-        'uploaded file record; it carries its own uploader and time, a replacement is a new row',
     ContractFileErp:
         'ERP file mirror written only by the inbox and the download job; holds a temporary signed link',
     RoleDefaultGrant: 'config table written only by migrate and the CLI, never by a user action',
@@ -169,6 +167,7 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
 export const JOURNALED_ENTITIES: readonly string[] = [
     // Vendure core
     'Address',
+    'ContractFile',
     'Administrator',
     'ApiKey',
     'ApiKeyTranslation',

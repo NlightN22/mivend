@@ -180,6 +180,7 @@ import { SignedDocumentSubjectRegistry } from './signed-documents/signed-documen
 import { ContractFileController } from './contract-file/contract-file.controller';
 import { ContractFileReadService } from './contract-file/contract-file-read.service';
 import { ContractFileService } from './contract-file/contract-file.service';
+import { ContractFileConfirmService } from './contract-file/contract-file-confirm.service';
 import { ContractFileStorageService } from './contract-file/contract-file-storage.service';
 import { ContractStreamFileService } from './contract-file/contract-stream-file.service';
 import { createObjectStore, OBJECT_STORE } from 'shared';
@@ -391,6 +392,7 @@ const adminResolvers = [
         SignedDocumentAttachGuard,
         SignedDocumentCheck,
         ContractFileService,
+        ContractFileConfirmService,
         ContractFileReadService,
         ContractStreamFileService,
         PowerOfAttorneyErpService,

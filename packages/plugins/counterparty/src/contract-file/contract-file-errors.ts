@@ -27,6 +27,20 @@ export const CONTRACT_FILE_ERRORS = {
         'The document cannot be attached to this contract for that object',
     ],
     fileNotFound: ['CONTRACT_FILE_NOT_FOUND', 'Contract file not found'],
+    notConfirmable: [
+        'CONTRACT_FILE_NOT_CONFIRMABLE',
+        'Only a stored scan or amendment file with a fingerprint can be confirmed',
+    ],
+    alreadyConfirmed: [
+        'CONTRACT_FILE_ALREADY_CONFIRMED',
+        'The file is already confirmed; use the correction',
+    ],
+    notConfirmed: ['CONTRACT_FILE_NOT_CONFIRMED', 'The file is not confirmed yet'],
+    invalidOrigin: ['CONTRACT_FILE_INVALID_ORIGIN', 'Unknown origin of the signed form'],
+    invalidSignedOn: [
+        'CONTRACT_FILE_INVALID_SIGNED_ON',
+        'The signing date must be a valid date that is not in the future',
+    ],
 } as const;
 
 export type ContractFileRefusal = keyof typeof CONTRACT_FILE_ERRORS;

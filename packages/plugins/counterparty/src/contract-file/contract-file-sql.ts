@@ -14,3 +14,8 @@ export type ContractFileKind = (typeof CONTRACT_FILE_KINDS)[number];
 export const UNSCANNED_ACTIVE_CONTRACT_SQL = `EXISTS (SELECT 1 FROM contract k
     WHERE k."counterpartyId" = CAST(c.id AS text) AND k."isActive" AND k."isCustomerContract" IS TRUE
     AND NOT EXISTS (SELECT 1 FROM contract_file f WHERE f."contractId" = k.id AND f.kind = '${SCAN_KIND}'))`;
+
+// A verified signed copy is a scan a staff member confirmed; origin and QR never count, only the confirmation does.
+export const VERIFIED_SIGNED_COPY_SQL = (contractExpr: string): string =>
+    `EXISTS (SELECT 1 FROM contract_file vf WHERE vf."contractId" = ${contractExpr}
+       AND vf.kind = '${SCAN_KIND}' AND vf."confirmedAt" IS NOT NULL)`;

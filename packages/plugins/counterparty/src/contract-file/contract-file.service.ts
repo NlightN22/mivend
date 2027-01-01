@@ -127,8 +127,10 @@ export class ContractFileService {
         await this.storage.write(uuid, data);
         let replaced: ContractFile[] = [];
         let saved: ContractFile;
+        const sha256 = createHash('sha256').update(data).digest('hex');
+        let duplicate = false;
         try {
-            const administratorId = await this.administratorId(ctx);
+            const administratorId = await this.administratorIdOf(ctx);
             ({ saved, replaced } = await withAggregateLock(
                 this.connection,
                 ctx,
@@ -146,6 +148,11 @@ export class ContractFileService {
                               take: 50,
                           })
                         : [];
+                    const same = old.find(o => o.sha256 === sha256);
+                    if (same) {
+                        duplicate = true;
+                        return { saved: same, replaced: [] as ContractFile[] };
+                    }
                     const row = await repo.save(
                         repo.create({
                             uuid,
@@ -157,7 +164,7 @@ export class ContractFileService {
                             fileName: upload.filename || uuid,
                             mimeType,
                             sizeBytes: data.length,
-                            sha256: createHash('sha256').update(data).digest('hex'),
+                            sha256,
                             uploadedByAdministratorId: administratorId,
                         }),
                     );
@@ -169,6 +176,7 @@ export class ContractFileService {
             await this.removeFile(uuid);
             throw e;
         }
+        if (duplicate) await this.removeFile(uuid);
         for (const old of replaced) await this.removeFile(old.uuid);
         return saved;
     }
@@ -219,7 +227,7 @@ export class ContractFileService {
         }
     }
 
-    private async administratorId(ctx: RequestContext): Promise<string | null> {
+    async administratorIdOf(ctx: RequestContext): Promise<string | null> {
         if (!ctx.activeUserId) return null;
         const rows = await ctxQuery<Array<{ id: number }>>(
             this.connection,
