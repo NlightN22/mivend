@@ -18,6 +18,14 @@ export const contractFileAdminSchema = gql`
         uploadedBy: String
         createdAt: DateTime!
         downloadUrl: String!
+        "SHA-256 of the received bytes, computed by the server; null for a file stored before it existed"
+        sha256: String
+        "own-form | client-form, set when a staff member confirms the signature"
+        origin: String
+        "The signing day the staff member confirmed (YYYY-MM-DD)"
+        signedOn: String
+        confirmedAt: DateTime
+        confirmedBy: String
     }
 
     "A customer contract of a counterparty with its files; hasScan is the control flag for an active contract."
@@ -28,6 +36,8 @@ export const contractFileAdminSchema = gql`
         isActive: Boolean!
         currency: String
         hasScan: Boolean!
+        "A confirmed scan exists; origin and QR never count"
+        hasVerifiedSignedCopy: Boolean!
         files: [ContractFile!]!
     }
 
@@ -58,6 +68,14 @@ export const contractFileAdminSchema = gql`
             subjectUuid: String
         ): ContractFile!
         deleteContractFile(uuid: String!): Boolean!
+        "First confirmation of the signature of a stored scan or amendment file (origin own-form | client-form, signing day YYYY-MM-DD, not in the future)."
+        confirmContractFile(uuid: String!, origin: String!, signedOn: String!): ContractFile!
+        "Changes origin and signing day of an already confirmed file; the journal keeps both values."
+        correctContractFileConfirmation(
+            uuid: String!
+            origin: String!
+            signedOn: String!
+        ): ContractFile!
     }
 `;
 

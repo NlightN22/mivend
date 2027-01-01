@@ -4,6 +4,7 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { ContractFileReadService, type ContractListInput } from './contract-file-read.service';
 import { ContractFileRefusalError } from './contract-file-errors';
+import { ContractFileConfirmService } from './contract-file-confirm.service';
 import { ContractFileService, type UploadedFile } from './contract-file.service';
 import { toGqlFile } from './contract-file-view';
 
@@ -11,6 +12,7 @@ import { toGqlFile } from './contract-file-view';
 export class ContractFileAdminResolver {
     constructor(
         private readonly files: ContractFileService,
+        private readonly confirms: ContractFileConfirmService,
         private readonly reads: ContractFileReadService,
     ) {}
 
@@ -51,6 +53,34 @@ export class ContractFileAdminResolver {
         });
         const own = (await this.reads.filesOfContracts(ctx, [saved.contractId], true)).find(
             f => f.uuid === saved.uuid,
+        );
+        if (!own) throw new ContractFileRefusalError('fileNotFound');
+        return toGqlFile(own);
+    }
+
+    @Mutation()
+    @Allow(CustomPermission.ManageContractFiles.Permission)
+    async confirmContractFile(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string; origin: string; signedOn: string },
+    ): Promise<unknown> {
+        const saved = await this.confirms.confirm(ctx, { fileUuid: args.uuid, ...args });
+        return this.viewOf(ctx, saved.contractId, saved.uuid);
+    }
+
+    @Mutation()
+    @Allow(CustomPermission.ManageContractFiles.Permission)
+    async correctContractFileConfirmation(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string; origin: string; signedOn: string },
+    ): Promise<unknown> {
+        const saved = await this.confirms.correct(ctx, { fileUuid: args.uuid, ...args });
+        return this.viewOf(ctx, saved.contractId, saved.uuid);
+    }
+
+    private async viewOf(ctx: RequestContext, contractId: number, uuid: string): Promise<unknown> {
+        const own = (await this.reads.filesOfContracts(ctx, [contractId], true)).find(
+            f => f.uuid === uuid,
         );
         if (!own) throw new ContractFileRefusalError('fileNotFound');
         return toGqlFile(own);

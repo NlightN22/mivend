@@ -23,6 +23,11 @@ export interface ContractFileRow {
     sizeBytes: number;
     uploadedBy: string | null;
     createdAt: Date;
+    sha256: string | null;
+    origin: string | null;
+    signedOn: string | null;
+    confirmedAt: Date | null;
+    confirmedBy: string | null;
 }
 
 export interface ContractListInput {
@@ -39,15 +44,18 @@ export interface ContractRow {
     isActive: boolean;
     currency: string | null;
     hasScan: boolean;
+    hasVerifiedSignedCopy: boolean;
     files: ContractFileRow[];
 }
 
 const FILE_SELECT = `SELECT f.id::text AS id, f.uuid::text AS uuid, f."contractId"::text AS "contractId",
     k.name AS "contractName", f."amendmentId"::text AS "amendmentId", f.kind, f."subjectType", f."subjectUuid"::text AS "subjectUuid", f."fileName",
-    f."sizeBytes", f."createdAt",
-    NULLIF(trim(concat(a."firstName", ' ', a."lastName")), '') AS "uploadedBy"
+    f."sizeBytes", f."createdAt", f.sha256, f.origin, to_char(f."signedOn", 'YYYY-MM-DD') AS "signedOn", f."confirmedAt",
+    NULLIF(trim(concat(a."firstName", ' ', a."lastName")), '') AS "uploadedBy",
+    NULLIF(trim(concat(c."firstName", ' ', c."lastName")), '') AS "confirmedBy"
     FROM contract_file f JOIN contract k ON k.id = f."contractId"
-    LEFT JOIN administrator a ON a.id::text = f."uploadedByAdministratorId"`;
+    LEFT JOIN administrator a ON a.id::text = f."uploadedByAdministratorId"
+    LEFT JOIN administrator c ON c.id::text = f."confirmedByAdministratorId"`;
 
 @Injectable()
 export class ContractFileReadService {
@@ -110,6 +118,9 @@ export class ContractFileReadService {
                     isActive: c.isActive,
                     currency: c.currency,
                     hasScan: own.some(f => f.kind === SCAN_KIND),
+                    hasVerifiedSignedCopy: own.some(
+                        f => f.kind === SCAN_KIND && f.confirmedAt !== null,
+                    ),
                     files: own,
                 };
             }),
