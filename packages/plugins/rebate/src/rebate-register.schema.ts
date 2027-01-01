@@ -77,6 +77,8 @@ export const rebateRegisterSchema: DocumentNode = gql`
 
     "One settlement with what the stored row holds; the breakdown is read by rebateSettlementLines."
     type RebateSettlementCard {
+        "Why the confirmed, not yet sent settlement was not handed to the ERP (the latest recorded skip, in English); null when none. Resolved by the ERP integration."
+        outboxSkipReason: String
         uuid: String!
         number: String!
         sourceKind: String!

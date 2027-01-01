@@ -16375,6 +16375,11 @@ type RebateSettlementCard {
   """The settlement a recovery withholds from; null for a regular one."""
   linkedSettlementUuid: String
   number: String!
+
+  """
+  Why the confirmed, not yet sent settlement was not handed to the ERP (the latest recorded skip, in English); null when none. Resolved by the ERP integration.
+  """
+  outboxSkipReason: String
   partnerId: ID
   partnerName: String
   partnerUuid: String!
