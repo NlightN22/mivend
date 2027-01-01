@@ -18,6 +18,7 @@ class TestCounterparty {
 @Entity('contract_file')
 class TestContractFile {
     @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'uuid', default: () => 'gen_random_uuid()' }) uuid!: string;
     @Column({ type: 'int' }) contractId!: number;
     @Column({ type: 'varchar' }) kind!: string;
     @Column({ type: 'timestamptz', nullable: true }) confirmedAt!: Date | null;
@@ -133,11 +134,13 @@ describe('the contracts register', () => {
         expect(row('scanned')).toMatchObject({
             scanPresent: true,
             scanConfirmed: true,
+            scanDownloadUrl: expect.stringMatching(/^\/contract-file\/[0-9a-f-]{36}$/),
             debt: '0',
             counterpartyName: 'Alpha',
         });
         expect(row('unscanned')).toMatchObject({
             scanPresent: false,
+            scanDownloadUrl: null,
             scanConfirmed: false,
             debt: '350.5',
             validTo: null,

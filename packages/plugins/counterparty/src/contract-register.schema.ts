@@ -26,6 +26,8 @@ export const contractRegisterSchema = gql`
         paymentDelayDays: Int
         scanPresent: Boolean!
         scanConfirmed: Boolean!
+        "Download path of the newest scan, null without one"
+        scanDownloadUrl: String
         "The settled balance on the contract in the ledger, a decimal string"
         debt: String!
     }

@@ -16755,6 +16755,9 @@ type RegisterContract {
   paymentDelayDays: Int
   paymentKind: String
   scanConfirmed: Boolean!
+
+  """Download path of the newest scan, null without one"""
+  scanDownloadUrl: String
   scanPresent: Boolean!
   status: String!
   uuid: String!

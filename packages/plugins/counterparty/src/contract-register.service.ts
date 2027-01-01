@@ -17,7 +17,8 @@ import {
     applyRegisterFilter,
     applyRegisterSort,
 } from './contract-register-query';
-import { VERIFIED_SIGNED_COPY_SQL } from './contract-file/contract-file-sql';
+import { CONTRACT_FILE_PATH } from './contract-file/contract-file-view';
+import { SCAN_KIND, VERIFIED_SIGNED_COPY_SQL } from './contract-file/contract-file-sql';
 import { ContractSettingsService } from './contract-settings.service';
 import { contractStatus, localIsoDay } from './contract-term';
 import { applyCounterpartyVisibilityScope } from './counterparty-visibility';
@@ -56,6 +57,7 @@ export interface RegisterContractView {
     paymentDelayDays: number | null;
     scanPresent: boolean;
     scanConfirmed: boolean;
+    scanDownloadUrl: string | null;
     debt: string;
 }
 
@@ -68,6 +70,7 @@ interface Facts {
     id: string;
     scanPresent: boolean;
     scanConfirmed: boolean;
+    scanFileUuid: string | null;
     debt: string;
 }
 
@@ -121,6 +124,9 @@ export class ContractRegisterService {
                     paymentDelayDays: k.paymentDelayDays,
                     scanPresent: f?.scanPresent ?? false,
                     scanConfirmed: f?.scanConfirmed ?? false,
+                    scanDownloadUrl: f?.scanFileUuid
+                        ? `${CONTRACT_FILE_PATH}/${f.scanFileUuid}`
+                        : null,
                     debt: f?.debt ?? '0',
                 };
             }),
@@ -146,7 +152,10 @@ export class ContractRegisterService {
             this.connection,
             ctx,
             `SELECT k.id::text AS id, ${SCAN_PRESENT_SQL} AS "scanPresent",
-                ${VERIFIED_SIGNED_COPY_SQL('k.id')} AS "scanConfirmed", ${DEBT_SQL}::text AS debt
+                ${VERIFIED_SIGNED_COPY_SQL('k.id')} AS "scanConfirmed",
+                (SELECT sf.uuid::text FROM contract_file sf WHERE sf."contractId" = k.id
+                    AND sf.kind = '${SCAN_KIND}' ORDER BY sf.id DESC LIMIT 1) AS "scanFileUuid",
+                ${DEBT_SQL}::text AS debt
              FROM contract k WHERE k.id = ANY($1::int[])`,
             [rows.map(r => r.id)],
         );
