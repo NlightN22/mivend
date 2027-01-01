@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import type { CustomerListItem, CustomerCredit } from '../../api/customers';
 import { useCurrency } from '../../composables/useCurrency';
 import SalesDynamicsPanel from '../sales-dynamics/SalesDynamicsPanel.vue';
-import { useAuthStore } from '../../stores/auth';
 import CustomerTradingPoints from './CustomerTradingPoints.vue';
 import type { ManagerOption } from '../../api/orders';
 import { fetchCounterpartyMetrics, type CounterpartyMetrics } from '../../api/counterpartyMetrics';
@@ -20,7 +19,6 @@ const props = withDefaults(
 const emit = defineEmits<{ changed: [] }>();
 
 const { t, locale } = useI18n();
-const canReadAnalytics = useAuthStore().hasPermission('ReadAnalytics');
 const { formatWhole, formatMinor } = useCurrency();
 // Credit-gated figures stay hidden without their own documented read right (not a forbidden action).
 const activity = ref<CounterpartyMetrics | null>(null);
@@ -42,7 +40,6 @@ onMounted(async () => {
 <template>
     <div class="overview-tab">
         <SalesDynamicsPanel
-            v-if="canReadAnalytics"
             class="overview-tab__dynamics"
             subject="counterparty"
             :id="String(customer.id)"

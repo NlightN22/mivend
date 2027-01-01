@@ -323,4 +323,25 @@ describe('OrderAnalyticsEntityNamesService (real Postgres)', () => {
             { erpId: 'p1', name: 'Steel bolt' },
         ]);
     });
+
+    it('finds whole brand names in one query, without case, never as a prefix or a wildcard', async () => {
+        await dataSource.getRepository(TestManufacturer).save([
+            { externalId: 'f1', name: 'Acme Parts' },
+            { externalId: 'f2', name: 'Acme Parts Extra' },
+            { externalId: 'f3', name: 'Other_Co' },
+            { externalId: 'f4', name: 'OtherXCo' },
+            { externalId: 'f5', name: null },
+        ]);
+
+        const found = await service.findManufacturersByExactNames(
+            ctx,
+            ['acme parts', ' OTHER_CO ', 'Missing'],
+            50,
+        );
+        expect(found).toEqual([
+            { erpId: 'f1', name: 'Acme Parts' },
+            { erpId: 'f3', name: 'Other_Co' },
+        ]);
+        expect(await service.findManufacturersByExactNames(ctx, ['  ', ''], 50)).toEqual([]);
+    });
 });

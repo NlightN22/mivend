@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { Logger, RequestContext, UserInputError } from '@vendure/core';
 import { QueryTooLargeError } from 'shared';
 
-import { resolveEntityFilters } from '../order-analytics/order-analytics-entity-filters';
 import { OrderAnalyticsEntityNamesService } from '../order-analytics/order-analytics-entity-names.service';
 import { MAX_FILTER_VALUES, OrderMetricsError } from '../order-analytics/order-metrics.types';
 import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
@@ -40,6 +39,7 @@ export interface SalesDynamicsCard {
 }
 
 const MAX_BRANDS = 50;
+const PER_BRAND_LIMIT = 200;
 const MAX_COUNTERPARTY_SET = 10_000;
 const EMPTY = { currencies: [], unresolvedCurrencies: [] };
 
@@ -84,14 +84,19 @@ export class SalesDynamicsCardService {
         names: string[],
     ): Promise<Array<{ id: string; name: string }>> {
         if (names.length > MAX_BRANDS) throw new QueryTooLargeError(MAX_BRANDS);
-        const found: Array<{ id: string; name: string }> = [];
-        for (const name of names) {
-            const resolved = await resolveEntityFilters(ctx, this.entityNames, [
-                { kind: 'MANUFACTURER', values: [name], exact: true },
-            ]);
-            for (const id of resolved.manufacturerIds) found.push({ id, name });
-        }
-        return found;
+        const wanted = names.map(n => n.trim()).filter(Boolean);
+        const rows = await this.entityNames.findManufacturersByExactNames(
+            ctx,
+            wanted,
+            PER_BRAND_LIMIT * Math.max(wanted.length, 1) + 1,
+        );
+        if (rows.length > PER_BRAND_LIMIT * wanted.length)
+            throw new QueryTooLargeError(PER_BRAND_LIMIT);
+        return wanted.flatMap(name =>
+            rows
+                .filter(r => r.name.toLowerCase() === name.toLowerCase())
+                .map(r => ({ id: r.erpId, name })),
+        );
     }
 
     private request(input: SalesDynamicsCardInput, brandIds: string[]): SalesMetricsRequest {

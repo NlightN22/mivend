@@ -135,11 +135,7 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :lookups="lookups"
                 :brand-name="brandName"
             />
-            <SalesDynamicsPanel
-                v-if="auth.hasPermission('ReadAnalytics')"
-                subject="contract"
-                :id="String(card.contract.value.id)"
-            />
+            <SalesDynamicsPanel subject="contract" :id="String(card.contract.value.id)" />
             <EquipmentBlockPanel
                 :blocks="equipmentState.blocks.value"
                 :failed="equipmentState.failed.value"

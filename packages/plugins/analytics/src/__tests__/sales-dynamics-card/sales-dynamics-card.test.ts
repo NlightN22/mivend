@@ -96,7 +96,10 @@ describe('SalesDynamicsCardService', () => {
         new SalesDynamicsCardService(
             client as never,
             { resolver: async () => (c: string) => c } as never,
-            { find: async () => brandIds.map(id => ({ erpId: id, name: id })) } as never,
+            {
+                findManufacturersByExactNames: async (_c: unknown, names: string[]) =>
+                    brandIds.map((id, i) => ({ erpId: id, name: names[i] ?? id })),
+            } as never,
         );
 
     it('asks nothing when no id is visible', async () => {

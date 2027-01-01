@@ -132,6 +132,26 @@ export class OrderAnalyticsEntityNamesService {
         }
     }
 
+    // One query for whole brand names (case-insensitive equality), each name as the real manufacturer name.
+    async findManufacturersByExactNames(
+        ctx: RequestContext,
+        names: string[],
+        limit: number,
+    ): Promise<NamedEntity[]> {
+        const lower = names.map(n => n.trim().toLowerCase()).filter(Boolean);
+        if (lower.length === 0) return [];
+        const rows = (await this.connection
+            .getRepository(ctx, 'Manufacturer' as never)
+            .createQueryBuilder('e')
+            .where('LOWER(e."name") IN (:...lower)', { lower })
+            .orderBy('e."name"')
+            .limit(limit)
+            .getMany()) as unknown as Array<Record<string, string | null>>;
+        return rows
+            .filter(r => r.externalId && r.name)
+            .map(r => ({ erpId: r.externalId as string, name: r.name as string }));
+    }
+
     private async customers(
         ctx: RequestContext,
         term: string,

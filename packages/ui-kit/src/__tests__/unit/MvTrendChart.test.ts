@@ -61,6 +61,28 @@ describe('MvTrendChart', () => {
         expect(wrapper.text()).toContain('EUR');
     });
 
+    it('hatches bars from the third series on, so colour is not the only cue, and keeps two series solid', () => {
+        const two = mount(MvTrendChart, { props });
+        expect(two.findAll('pattern')).toHaveLength(0);
+        const many = mount(MvTrendChart, {
+            props: {
+                ...props,
+                series: [
+                    ...props.series,
+                    { key: 'usd', label: 'USD', values: [4, 5, 6] },
+                    { key: 'cny', label: 'CNY', values: [7, 8, 9] },
+                ],
+            },
+        });
+        expect(many.findAll('pattern')).toHaveLength(2);
+        const fills = many.findAll('svg g[fill]').map(g => g.attributes('fill'));
+        expect(fills[0]).toMatch(/^var\(--app-chart-1\)$/);
+        expect(fills[2]).toMatch(/^url\(#mv-hatch-/);
+        expect(many.findAll('.mv-trend-chart__swatch--hatch-0')).toHaveLength(1);
+        const line = mount(MvTrendChart, { props: { ...props, kind: 'line' } });
+        expect(line.findAll('pattern')).toHaveLength(0);
+    });
+
     it('offers the same numbers as a table for screen readers', () => {
         const wrapper = mount(MvTrendChart, { props, attrs: {} });
         expect(wrapper.findAll('tbody tr')).toHaveLength(3);

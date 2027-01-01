@@ -11,7 +11,7 @@ vi.mock('../../api/salesDynamics', async importOriginal => ({
 }));
 vi.mock('../../api/territoryProduct', () => ({ searchBrands: vi.fn().mockResolvedValue([]) }));
 
-import SalesDynamicsPanel from '../../components/sales-dynamics/SalesDynamicsPanel.vue';
+import SalesDynamicsCard from '../../components/sales-dynamics/SalesDynamicsCard.vue';
 
 const change = (delta: string, percent: string | null): object => ({
     amount: '100.00',
@@ -38,7 +38,7 @@ const card = (over: object = {}): object => ({
     ...over,
 });
 const mountPanel = async (): Promise<ReturnType<typeof mount>> => {
-    const wrapper = mount(SalesDynamicsPanel, {
+    const wrapper = mount(SalesDynamicsCard, {
         props: { subject: 'partner', id: '5' },
         global: { plugins: [i18n] },
     });
@@ -69,7 +69,7 @@ describe('dynamics helpers', () => {
     });
 });
 
-describe('SalesDynamicsPanel', () => {
+describe('SalesDynamicsCard', () => {
     it('shows the tile with "no base" for an empty comparison and the document caption', async () => {
         api.fetchSalesDynamics.mockResolvedValue(card());
         const wrapper = await mountPanel();

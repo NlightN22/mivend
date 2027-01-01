@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 import { useIsMobileViewport } from '../../composables/useIsMobileViewport';
 import {
     bandX,
@@ -50,6 +50,11 @@ const band = computed(
 const barWidth = computed(() => Math.max(2, (band.value * 0.7) / Math.max(props.series.length, 1)));
 const labelStep = computed(() => Math.ceil(props.categories.length / (narrow.value ? 4 : 8)));
 const colorOf = (index: number): string => `var(--app-chart-${(index % 6) + 1})`;
+// From the third series on a bar also carries a hatch, so colour is not the only cue (the first two stay solid).
+const uid = useId();
+const hatchOf = (index: number): number | null => (index >= 2 ? (index - 2) % 4 : null);
+const barFill = (index: number): string =>
+    hatchOf(index) === null ? colorOf(index) : `url(#mv-hatch-${uid}-${index})`;
 
 function dots(series: ChartSeries): Array<{ x: number; y: number; title: string }> {
     return series.values.flatMap((value, index) =>
@@ -113,7 +118,38 @@ function bars(
                     </text>
                 </g>
                 <template v-if="kind === 'bar'">
-                    <g v-for="(s, si) in series" :key="s.key" :fill="colorOf(si)">
+                    <defs>
+                        <template v-for="(s, si) in series" :key="s.key">
+                            <pattern
+                                v-if="hatchOf(si) !== null"
+                                :id="`mv-hatch-${uid}-${si}`"
+                                width="6"
+                                height="6"
+                                patternUnits="userSpaceOnUse"
+                            >
+                                <rect width="6" height="6" :fill="colorOf(si)" />
+                                <path
+                                    v-if="hatchOf(si) === 0"
+                                    d="M-1 1 L1 -1 M0 6 L6 0 M5 7 L7 5"
+                                    class="mv-trend-chart__hatch"
+                                />
+                                <path
+                                    v-else-if="hatchOf(si) === 1"
+                                    d="M3 0 V6"
+                                    class="mv-trend-chart__hatch"
+                                />
+                                <circle
+                                    v-else-if="hatchOf(si) === 2"
+                                    cx="3"
+                                    cy="3"
+                                    r="1.2"
+                                    class="mv-trend-chart__hatch-dot"
+                                />
+                                <path v-else d="M0 3 H6" class="mv-trend-chart__hatch" />
+                            </pattern>
+                        </template>
+                    </defs>
+                    <g v-for="(s, si) in series" :key="s.key" :fill="barFill(si)">
                         <rect
                             v-for="(bar, bi) in bars(s, si)"
                             :key="bi"
@@ -154,7 +190,15 @@ function bars(
             </svg>
             <ul v-if="series.length > 1" class="mv-trend-chart__legend">
                 <li v-for="(s, si) in series" :key="s.key">
-                    <span class="mv-trend-chart__swatch" :style="{ background: colorOf(si) }" />
+                    <span
+                        class="mv-trend-chart__swatch"
+                        :class="
+                            kind === 'bar' &&
+                            hatchOf(si) !== null &&
+                            `mv-trend-chart__swatch--hatch-${hatchOf(si)}`
+                        "
+                        :style="{ backgroundColor: colorOf(si) }"
+                    />
                     {{ s.label }}
                 </li>
             </ul>
@@ -221,6 +265,39 @@ function bars(
     height: 10px;
     margin-right: 6px;
     border-radius: 2px;
+}
+.mv-trend-chart__hatch {
+    fill: none;
+    stroke: var(--app-surface);
+    stroke-width: 1.4;
+}
+.mv-trend-chart__hatch-dot {
+    fill: var(--app-surface);
+}
+.mv-trend-chart__swatch--hatch-0 {
+    background-image: repeating-linear-gradient(
+        45deg,
+        transparent 0 2px,
+        var(--app-surface) 2px 3px
+    );
+}
+.mv-trend-chart__swatch--hatch-1 {
+    background-image: repeating-linear-gradient(
+        90deg,
+        transparent 0 2px,
+        var(--app-surface) 2px 3px
+    );
+}
+.mv-trend-chart__swatch--hatch-2 {
+    background-image: radial-gradient(var(--app-surface) 1px, transparent 1.5px);
+    background-size: 4px 4px;
+}
+.mv-trend-chart__swatch--hatch-3 {
+    background-image: repeating-linear-gradient(
+        0deg,
+        transparent 0 2px,
+        var(--app-surface) 2px 3px
+    );
 }
 .mv-trend-chart__empty {
     margin: 0;
