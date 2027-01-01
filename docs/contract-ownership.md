@@ -562,9 +562,9 @@ in `packages/plugins/external-approvals/src/contract-term/`, central only, plann
 - Keys: `<contract uuid>:<end date>`, plus `:blocked` for the blocked kind (Work keys by source and key, not kind).
   A task a person ended is not opened again; one mivend withdrew returns under `...:2`.
 
-## Equipment annex and settlement act (#492)
+## Equipment annex (#492)
 
-Equipment handed over on a non-credit contract is documented by two issued contract forms (rows of `contract_document`,
+Equipment handed over on a non-credit contract is documented by an issued contract form (rows of `contract_document`,
 numbered from the `contract-document` sequence, QR on every page, PDF in the private bucket, upload override per kind):
 
 - **Annex** (`contract-equipment-annex`), issued from the equipment block of the contract card (`issueEquipmentAnnex`,
@@ -572,13 +572,7 @@ numbered from the `contract-document` sequence, QR on every page, PDF in the pri
   brand and term come from the contract equipment terms and the unrepaid part is computed at the print date. Refused without
   the equipment terms, without the description, or while the brand turnover cannot be read (never zeros). The printed terms
   are kept on the row (`annex*` columns) so the unrepaid part at the term end can be computed later.
-- **Settlement act** (`contract-equipment-settlement-act`), one per annex (`issueEquipmentSettlementAct`, unique on the annex
-  uuid), issued after the annex term with an unrepaid part above zero. The parties choose the outcome: `write_off`,
-  `carry_over` (issues the next annex in the same transaction: value is the unrepaid part, it references the previous annex
-  through `previousAnnexUuid`; brand, share and term are typed) or `return` (free text of the returned equipment). The annex row is
-  marked settled (outcome, time, act uuid) under the lock `equipment-annex:<uuid>`, with a change journal entry; two
-  concurrent acts on one annex end with one. The sentence of the chosen outcome is built from `settlement-act-outcomes.ts`;
-  the frame around it is the template body. The approval request to the external service for the outcomes is a later sender.
-- **Signed copies.** Both forms are contract forms: the signed paper is attached to the contract as the scan, and the
-  contract-level predicate `hasVerifiedSignedCopy` (`docs/client-form-contracts.md`) counts it; there is no per-kind
-  predicate and the scan-verification route of #548 B is not built yet.
+- **Settlement act**: the next slice, built after Work 9.2.0 `equipment.settlement`; it settles the annex only by the approved result.
+- **Signed copy.** The signed paper is attached to the contract as the scan, and the contract-level predicate
+  `hasVerifiedSignedCopy` (`docs/client-form-contracts.md`) counts it; there is no per-kind predicate and the
+  scan-verification route of #548 B is not built yet.

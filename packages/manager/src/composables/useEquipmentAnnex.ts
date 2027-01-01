@@ -4,12 +4,8 @@ import { useLatestRequest } from '@mivend/ui-kit';
 import {
     EQUIPMENT_ANNEX_KIND,
     fetchContractDocuments,
-    EQUIPMENT_ACT_KIND,
     issueEquipmentAnnex,
-    issueEquipmentSettlementAct,
-    type CarryOverTerms,
     type ContractDocumentRow,
-    type SettlementOutcome,
 } from '../api/contractDocuments';
 import { equipmentDescriptionProblem } from '../api/contractEquipment';
 import {
@@ -17,23 +13,13 @@ import {
     printTemplateErrorMessage,
 } from '../api/printTemplateErrors';
 
-export interface SettleInput {
-    annexUuid: string;
-    outcome: SettlementOutcome;
-    language: string;
-    returnedEquipment?: string | null;
-    carryOver?: CarryOverTerms | null;
-}
-
 export interface EquipmentAnnexState {
     annexes: ComputedRef<ContractDocumentRow[]>;
-    acts: ComputedRef<ContractDocumentRow[]>;
     failed: Ref<boolean>;
     issuing: Ref<boolean>;
     error: Ref<string>;
     needsTemplate: Ref<boolean>;
     issue: (description: string, language: string) => Promise<boolean>;
-    settle: (input: SettleInput) => Promise<boolean>;
 }
 
 // Issued equipment annexes of one contract, newest first, and the issue of a new one (a new print is a new document).
@@ -83,12 +69,8 @@ export function useEquipmentAnnex(contractId: Ref<string>): EquipmentAnnexState 
             ? Promise.resolve(false)
             : guarded(() => issueEquipmentAnnex(contractId.value, description.trim(), language));
 
-    const settle = (input: SettleInput): Promise<boolean> =>
-        guarded(() => issueEquipmentSettlementAct(input));
-
     const annexes = computed(() =>
         documents.value.filter(d => d.templateKind === EQUIPMENT_ANNEX_KIND),
     );
-    const acts = computed(() => documents.value.filter(d => d.templateKind === EQUIPMENT_ACT_KIND));
-    return { annexes, acts, failed, issuing, error, needsTemplate, issue, settle };
+    return { annexes, failed, issuing, error, needsTemplate, issue };
 }

@@ -28,38 +28,6 @@ export default {
             noBrand: 'The equipment contract has no brand.',
             noTerm: 'The contract has no end date.',
         },
-        settlement: {
-            settled: 'Settled: {outcome}, {at}',
-            settle: 'Issue settlement act',
-            actTitle: 'Equipment settlement act',
-            actHint:
-                'The act closes the annex after its term: the parties choose a write-off, a carry-over into a new annex or a return of the equipment.',
-            shortfall: 'Unrepaid part',
-            outcome: 'Decision of the parties',
-            outcomes: {
-                write_off: 'Write-off',
-                carry_over: 'Carry-over into a new annex',
-                return: 'Return of the equipment',
-            },
-            returned: 'Returned equipment',
-            nextAnnex: 'New annex (its value equals the unrepaid part)',
-            termFrom: 'Term from',
-            termTo: 'Term to',
-            carryProblem: {
-                description: 'Describe the equipment of the new annex',
-                brand: 'Choose a brand',
-                percent: 'Write-off share from 0 to 100',
-                term: 'Term: the start is not after the end',
-            },
-            returnRequired: 'List the returned equipment',
-            noShortfall: 'Nothing is left unrepaid, no act is needed.',
-            residualFailed: 'The unrepaid part could not be read',
-            act: 'Act {number}',
-            block: {
-                settled: 'The annex is already settled by an act.',
-                termRunning: 'The term of the annex has not ended yet.',
-            },
-        },
         problem: {
             required: 'Describe the equipment',
             tooLong: 'Up to 4000 characters',

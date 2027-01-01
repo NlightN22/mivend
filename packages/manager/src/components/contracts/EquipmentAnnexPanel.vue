@@ -3,14 +3,11 @@ import { computed, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import { MvButton, MvDateTimeCell, MvNotice, MvPanel, formatDocumentNumber } from '@mivend/ui-kit';
-import { equipmentAnnexBlock, settlementBlock } from '../../api/contractEquipment';
+import { equipmentAnnexBlock } from '../../api/contractEquipment';
 import type { ContractView } from '../../api/contracts';
 import { useEquipmentAnnex } from '../../composables/useEquipmentAnnex';
 import { permissionReason } from '../../utils/permissionReason';
-import type { ContractDocumentRow } from '../../api/contractDocuments';
-import type { SettleInput } from '../../composables/useEquipmentAnnex';
 import EquipmentAnnexModal from './EquipmentAnnexModal.vue';
-import EquipmentSettlementModal from './EquipmentSettlementModal.vue';
 
 const props = defineProps<{
     contract: ContractView;
@@ -20,8 +17,6 @@ const props = defineProps<{
 const { t, te } = useI18n();
 const state = useEquipmentAnnex(toRef(() => props.contract.id));
 const open = ref(false);
-const settling = ref<ContractDocumentRow | null>(null);
-const today = new Date().toISOString().slice(0, 10);
 const block = computed(() => equipmentAnnexBlock(props.contract));
 const reason = computed(() =>
     !props.canIssue
@@ -34,23 +29,12 @@ const reason = computed(() =>
 async function submit(description: string, language: string): Promise<void> {
     if (await state.issue(description, language)) open.value = false;
 }
-
-const settleReason = (annex: ContractDocumentRow): string => {
-    if (!props.canIssue) return permissionReason({ t, te }, ['ManageContracts']);
-    const block = settlementBlock(annex, today);
-    return block ? t(`contracts.equipment.annex.settlement.block.${block}`) : '';
-};
-
-async function settle(input: SettleInput): Promise<void> {
-    if (await state.settle(input)) settling.value = null;
-}
 </script>
 
 <template>
     <MvPanel :title="t('contracts.equipment.annex.title')" data-testid="equipment-annex">
         <p class="annex__hint">
             {{ t('contracts.equipment.annex.hint') }}
-            {{ t('contracts.equipment.annex.settlement.actHint') }}
         </p>
         <span :title="reason || undefined">
             <MvButton
@@ -82,45 +66,6 @@ async function settle(input: SettleInput): Promise<void> {
                     <MvDateTimeCell :value="doc.issuedAt as string" />
                 </span>
                 <a :href="doc.downloadUrl">{{ t('contracts.forms.download') }}</a>
-                <span v-if="doc.settlement" class="annex__hint">
-                    {{
-                        t('contracts.equipment.annex.settlement.settled', {
-                            outcome: t(
-                                `contracts.equipment.annex.settlement.outcomes.${doc.settlement}`,
-                            ),
-                            at: '',
-                        })
-                    }}
-                    <MvDateTimeCell :value="doc.settledAt as string" />
-                </span>
-                <template v-else>
-                    <span :title="settleReason(doc) || undefined">
-                        <MvButton
-                            variant="secondary"
-                            native-type="button"
-                            :disabled="!!settleReason(doc)"
-                            :data-testid="`annex-settle-${doc.uuid}`"
-                            @click="settling = doc"
-                            >{{ t('contracts.equipment.annex.settlement.settle') }}</MvButton
-                        >
-                    </span>
-                    <span v-if="settleReason(doc)" class="annex__hint">{{
-                        settleReason(doc)
-                    }}</span>
-                </template>
-            </li>
-        </ul>
-        <ul v-if="state.acts.value.length" class="annex__list" data-testid="settlement-acts">
-            <li v-for="doc in state.acts.value" :key="doc.uuid" class="annex__item">
-                <strong>{{
-                    t('contracts.equipment.annex.settlement.act', {
-                        number: formatDocumentNumber(doc.number),
-                    })
-                }}</strong>
-                <span class="annex__hint">{{
-                    t(`contracts.equipment.annex.settlement.outcomes.${doc.actOutcome}`)
-                }}</span>
-                <a :href="doc.downloadUrl">{{ t('contracts.forms.download') }}</a>
             </li>
         </ul>
         <p v-else-if="!state.failed.value" class="annex__hint">
@@ -132,14 +77,6 @@ async function settle(input: SettleInput): Promise<void> {
             :error="state.error.value"
             @close="open = false"
             @submit="submit"
-        />
-        <EquipmentSettlementModal
-            v-if="settling"
-            :annex="settling"
-            :issuing="state.issuing.value"
-            :error="state.error.value"
-            @close="settling = null"
-            @submit="settle"
         />
     </MvPanel>
 </template>

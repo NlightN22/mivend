@@ -8,7 +8,6 @@ export default {
         'contract-commitment-annex': 'Annex: purchase commitments',
         'contract-supplementary-agreement': 'Supplementary agreement',
         'contract-registration-sheet': 'Registration sheet',
-        'contract-equipment-settlement-act': 'Equipment settlement act',
         'contract-equipment-annex': 'Annex: equipment',
     },
     amendment: 'Change the supplementary agreement is printed for',

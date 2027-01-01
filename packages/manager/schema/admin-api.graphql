@@ -799,16 +799,6 @@ type ChangeJournalEntry {
   userId: ID
 }
 
-input CarryOverAnnexInput {
-  brandManufacturerId: String!
-  equipmentDescription: String!
-
-  """yyyy-mm-dd"""
-  termFrom: String!
-  termTo: String!
-  writeOffPercent: String!
-}
-
 input ChangeJournalFilter {
   actions: [String!]
   actorTypes: [String!]
@@ -1720,15 +1710,8 @@ input ContractDefectSort {
 A printed contract form; the stored PDF is what downloadUrl serves, whatever the template says now.
 """
 type ContractDocument {
-  """Settlement act: the annex it settles and the chosen outcome."""
-  actAnnexUuid: String
-  actOutcome: String
-
   """The contract change a supplementary agreement was printed for."""
   amendmentId: ID
-
-  """Equipment annex: end of the repayment term, yyyy-mm-dd."""
-  annexTermTo: String
 
   """
   'default' when the product's own body printed, 'uploaded' for an approved upload; null before this was recorded.
@@ -1741,18 +1724,6 @@ type ContractDocument {
 
   """Numeric document number."""
   number: String!
-
-  """Equipment annex: the annex whose unrepaid part this annex carries."""
-  previousAnnexUuid: String
-  settledAt: DateTime
-
-  """Equipment annex: the settlement act that settled it."""
-  settledByActUuid: String
-
-  """
-  Equipment annex: the outcome of the act that settled it (write_off, carry_over, return).
-  """
-  settlement: String
 
   """The confirmed contract file a registration sheet was issued for."""
   sourceFileUuid: String
@@ -6751,20 +6722,6 @@ input IssueEquipmentAnnexInput {
   language: String
 }
 
-input IssueEquipmentSettlementInput {
-  annexUuid: String!
-
-  """Required for carry_over: the next annex, whose value is the unrepaid part."""
-  carryOver: CarryOverAnnexInput
-  language: String
-
-  """write_off, carry_over or return."""
-  outcome: String!
-
-  """Required for return: the returned equipment, free text."""
-  returnedEquipment: String
-}
-
 input JobFilterParameter {
   _and: [JobFilterParameter!]
   _or: [JobFilterParameter!]
@@ -8532,11 +8489,6 @@ type Mutation {
   Issues an equipment annex of the contract from its equipment terms.
   """
   issueEquipmentAnnex(input: IssueEquipmentAnnexInput!): ContractDocument!
-
-  """
-  Issues the settlement act of an annex after its term: one act per annex, with the chosen outcome; carry_over also issues the next annex. Refused when the annex is settled or has no unrepaid part.
-  """
-  issueEquipmentSettlementAct(input: IssueEquipmentSettlementInput!): ContractDocument!
   joinRebateProgram(
     baseAmount: Float
 
@@ -8594,7 +8546,7 @@ type Mutation {
   printBlankSpecialTermsForm: SpecialTermsForm!
 
   """
-  Prints a contract form (contract-framework, contract-deferred-payment, contract-commitment-annex, contract-supplementary-agreement) from the approved template and keeps the PDF; the equipment annex and its settlement act have their own actions; refusals carry TEMPLATE_* or CONTRACT_FORM_* codes or a plain reason.
+  Prints a contract form (contract-framework, contract-deferred-payment, contract-commitment-annex, contract-supplementary-agreement) from the approved template and keeps the PDF; the equipment annex has its own action; refusals carry TEMPLATE_* or CONTRACT_FORM_* codes or a plain reason.
   """
   printContractDocument(amendmentId: ID, contractId: ID!, kind: String!, language: String): ContractDocument!
 

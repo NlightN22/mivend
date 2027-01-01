@@ -6,13 +6,6 @@ query ContractDocuments($contractId: ID!) {
         number
         amendmentId
         sourceFileUuid
-        previousAnnexUuid
-        settlement
-        settledAt
-        settledByActUuid
-        annexTermTo
-        actAnnexUuid
-        actOutcome
         bodySource
         issuedAt
         issuedByName
@@ -29,22 +22,6 @@ mutation PrintContractDocument($contractId: ID!, $kind: String!, $amendmentId: I
 mutation IssueEquipmentAnnex($input: IssueEquipmentAnnexInput!) {
     issueEquipmentAnnex(input: $input) {
         uuid
-    }
-}
-
-mutation IssueEquipmentSettlementAct($input: IssueEquipmentSettlementInput!) {
-    issueEquipmentSettlementAct(input: $input) {
-        uuid
-    }
-}
-
-query EquipmentAnnexResidual($annexUuid: String!) {
-    equipmentAnnexResidual(annexUuid: $annexUuid) {
-        annexUuid
-        currency
-        shortfallMinor
-        brandManufacturerId
-        writeOffPercent
     }
 }
 

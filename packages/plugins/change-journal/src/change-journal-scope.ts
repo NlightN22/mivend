@@ -136,6 +136,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'one current row per kind carrying its uploader, approver and times; a replaced body is not kept',
     RebateAgreementDocument:
         'append-only record of each print with its issuer, time and the stored PDF, itself the audit record',
+    ContractDocument:
+        'append-only record of each print with its issuer, time and the stored PDF, itself the audit record',
     SpecialTermsForm:
         'append-only record of each print with its issuer, time and the stored PDF, itself the audit record',
     RebateAccrualSlice:
@@ -266,7 +268,6 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'CounterpartyTeamMember',
     'Contract',
     'ContractCommitment',
-    'ContractDocument',
     'ContractPowerOfAttorneyErp',
     'ProductVariantPriceEntry',
     'DiscountRule',

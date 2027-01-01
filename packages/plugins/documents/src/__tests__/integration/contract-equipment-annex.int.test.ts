@@ -13,7 +13,6 @@ import {
 import { ContractDocument } from '../../contract-forms/contract-document.entity';
 import { ContractDocumentService } from '../../contract-forms/contract-document.service';
 import { EquipmentAnnexService } from '../../contract-forms/equipment-annex.service';
-import { EquipmentSettlementService } from '../../contract-forms/equipment-settlement.service';
 
 vi.mock('../../contract-forms/contract-form-source', () => ({
     loadCounterparty: async () => ({ legalName: 'Buyer', inn: '1', legalAddress: 'A' }),
@@ -37,26 +36,8 @@ const block = {
     remainingMinor: '900000',
     shortfallMinor: '900000',
 };
-const carry = {
-    equipmentDescription: 'Fridge',
-    brandManufacturerId: 'm1',
-    writeOffPercent: '10',
-    termFrom: '2031-01-01',
-    termTo: '2033-12-31',
-};
-const act = (
-    annexUuid: string,
-    outcome: string,
-    more: Record<string, unknown> = {},
-): Parameters<EquipmentSettlementService['issue']>[1] => ({
-    annexUuid,
-    outcome,
-    language: 'ru',
-    ...more,
-});
 let db: DataSource;
 let service: EquipmentAnnexService;
-let settlements: EquipmentSettlementService;
 let visible: boolean;
 let blocks: unknown[];
 let values: Array<Record<string, unknown>>;
@@ -117,7 +98,6 @@ beforeAll(async () => {
     service = new EquipmentAnnexService(connection, edits as never, documents, {
         forContracts: async () => blocks,
     } as never);
-    settlements = new EquipmentSettlementService(connection, edits as never, documents, service);
 });
 
 afterAll(async () => {
@@ -134,8 +114,6 @@ beforeEach(async () => {
 
 const count = async (): Promise<number> =>
     (await db.query(`SELECT count(*)::int AS count FROM contract_document`))[0].count;
-const one = async (sql: string, params: unknown[]): Promise<Record<string, unknown>> =>
-    (await db.query(sql, params))[0];
 const original = (): Promise<ContractDocument> =>
     service.issue(ctx, '5', { equipmentDescription: 'Fridge', language: 'ru' });
 
@@ -155,7 +133,6 @@ describe('equipment annex issue', () => {
             annexBrandId: 'm1',
             annexTermTo: '2030-01-09',
             previousAnnexUuid: null,
-            settlement: null,
         });
         expect(row.number).toMatch(/^\d+$/);
         expect(values[0]).toMatchObject({
@@ -184,96 +161,5 @@ describe('equipment annex issue', () => {
         visible = false;
         await expect(original()).rejects.toThrow(/Contract not found/);
         expect(await count()).toBe(0);
-    });
-});
-
-describe('equipment settlement act', () => {
-    it('issues a write-off act and settles the annex with the outcome, time and the act', async () => {
-        const annex = await original();
-        const row = await settlements.issue(ctx, act(annex.uuid, 'write_off'));
-        expect(row).toMatchObject({
-            templateKind: 'contract-equipment-settlement-act',
-            actAnnexUuid: annex.uuid,
-            actOutcome: 'write_off',
-            contractId: 5,
-        });
-        expect(row.number).toMatch(/^\d+$/);
-        const settled = await one(`SELECT * FROM contract_document WHERE uuid = $1`, [annex.uuid]);
-        expect(settled).toMatchObject({ settlement: 'write_off', settledByActUuid: row.uuid });
-        expect(settled.settledAt).not.toBeNull();
-        expect(values.at(-1)).toMatchObject({ annexNumber: annex.number, shortfall: '9000.00' });
-    });
-
-    it('carry-over issues the next annex worth the unrepaid part and links both', async () => {
-        const annex = await original();
-        const row = await settlements.issue(
-            ctx,
-            act(annex.uuid, 'carry_over', { carryOver: carry }),
-        );
-        const next = await one(`SELECT * FROM contract_document WHERE "previousAnnexUuid" = $1`, [
-            annex.uuid,
-        ]);
-        expect(next).toMatchObject({
-            templateKind: KIND,
-            annexValueMinor: '900000',
-            annexWriteOffPercent: '10.00',
-            annexTermFrom: '2031-01-01',
-        });
-        expect(values.at(-1)?.outcomeText).toContain(String(next.number));
-        expect(row.actOutcome).toBe('carry_over');
-        expect(await count()).toBe(3);
-    });
-
-    it('return keeps the returned equipment on the act', async () => {
-        const annex = await original();
-        const row = await settlements.issue(
-            ctx,
-            act(annex.uuid, 'return', { returnedEquipment: 'Fridge, 2 pcs' }),
-        );
-        expect(row.returnedEquipment).toBe('Fridge, 2 pcs');
-    });
-
-    it('refuses a second act and an act without an unrepaid part, and stores nothing more', async () => {
-        const annex = await original();
-        await settlements.issue(ctx, act(annex.uuid, 'write_off'));
-        await expect(settlements.issue(ctx, act(annex.uuid, 'write_off'))).rejects.toThrow(
-            /already settled/,
-        );
-        const fresh = await original();
-        blocks = [{ ...block, shortfallMinor: null }];
-        await expect(settlements.issue(ctx, act(fresh.uuid, 'write_off'))).rejects.toThrow(
-            /no unrepaid part/,
-        );
-        expect(await count()).toBe(3);
-    });
-
-    it('ends with exactly one act and one next annex when eight staff members issue at once', async () => {
-        const annex = await original();
-        const results = await Promise.allSettled(
-            Array.from({ length: 8 }, () =>
-                settlements.issue(ctx, act(annex.uuid, 'carry_over', { carryOver: carry })),
-            ),
-        );
-        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
-        for (const r of results.filter(r => r.status === 'rejected')) {
-            expect(String((r as PromiseRejectedResult).reason)).toMatch(/already settled/);
-        }
-        expect(await count()).toBe(3);
-    });
-
-    it('refuses a form that is not an annex and an annex of a contract the caller does not see', async () => {
-        const form = await one(
-            `INSERT INTO contract_document (uuid, "contractId", "templateKind", number, "fileKey", "issuedAt", "issuedByName")
-             VALUES (gen_random_uuid(), 5, 'contract-framework', '1', 'k', now(), 'x') RETURNING uuid`,
-            [],
-        );
-        await expect(settlements.issue(ctx, act(String(form.uuid), 'write_off'))).rejects.toThrow(
-            /annex not found/,
-        );
-        const annex = await original();
-        visible = false;
-        await expect(settlements.issue(ctx, act(annex.uuid, 'write_off'))).rejects.toThrow(
-            /annex not found/,
-        );
     });
 });

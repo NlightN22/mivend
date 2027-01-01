@@ -26,7 +26,6 @@ import type { TemplateLanguage } from '../templates/template-language';
 import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
     CONTRACT_EQUIPMENT_ANNEX_KIND,
-    CONTRACT_EQUIPMENT_SETTLEMENT_KIND,
     CONTRACT_REGISTRATION_SHEET_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
     isContractFormKind,
@@ -72,8 +71,7 @@ export class ContractDocumentService {
         if (!isContractFormKind(kind)) throw new ContractFormError('unknownKind');
         if (kind === CONTRACT_REGISTRATION_SHEET_KIND)
             throw new ContractFormError('useSheetAction');
-        if (kind === CONTRACT_EQUIPMENT_ANNEX_KIND || kind === CONTRACT_EQUIPMENT_SETTLEMENT_KIND)
-            throw new ContractFormError('useAnnexAction');
+        if (kind === CONTRACT_EQUIPMENT_ANNEX_KIND) throw new ContractFormError('useAnnexAction');
         const contract = await this.edits.findVisible(ctx, contractId);
         if (!contract) throw new ContractFormError('contractNotFound');
         const amendment =
@@ -104,9 +102,7 @@ export class ContractDocumentService {
         ctx: RequestContext,
         contract: Contract,
         kind: ContractFormKind,
-        parts: Partial<
-            Pick<ContractFormSource, 'commitments' | 'amendment' | 'equipment' | 'settlement'>
-        >,
+        parts: Partial<Pick<ContractFormSource, 'commitments' | 'amendment' | 'equipment'>>,
         requestedLanguage: TemplateLanguage,
         extra: Partial<ContractDocument> = {},
     ): Promise<ContractDocument> {
@@ -137,12 +133,6 @@ export class ContractDocumentService {
             { uuid, contractId: Number(contract.id), kind, number, ...extra },
             issued,
         );
-    }
-
-    async discard(row: ContractDocument): Promise<void> {
-        await this.store.delete(row.fileKey).catch(err => {
-            Logger.error(`Could not remove file ${row.fileKey}: ${String(err)}`, loggerCtx);
-        });
     }
 
     // One sheet per confirmed file: a second call returns the first; runs under the file lock of the contract.

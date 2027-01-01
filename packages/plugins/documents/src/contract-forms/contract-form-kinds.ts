@@ -6,7 +6,6 @@ export const CONTRACT_COMMITMENT_ANNEX_KIND = 'contract-commitment-annex';
 export const CONTRACT_SUPPLEMENTARY_KIND = 'contract-supplementary-agreement';
 export const CONTRACT_REGISTRATION_SHEET_KIND = 'contract-registration-sheet';
 export const CONTRACT_EQUIPMENT_ANNEX_KIND = 'contract-equipment-annex';
-export const CONTRACT_EQUIPMENT_SETTLEMENT_KIND = 'contract-equipment-settlement-act';
 
 export const CONTRACT_FORM_KIND_CODES = [
     CONTRACT_FRAMEWORK_KIND,
@@ -15,7 +14,6 @@ export const CONTRACT_FORM_KIND_CODES = [
     CONTRACT_SUPPLEMENTARY_KIND,
     CONTRACT_REGISTRATION_SHEET_KIND,
     CONTRACT_EQUIPMENT_ANNEX_KIND,
-    CONTRACT_EQUIPMENT_SETTLEMENT_KIND,
 ] as const;
 export type ContractFormKind = (typeof CONTRACT_FORM_KIND_CODES)[number];
 
@@ -179,19 +177,6 @@ export const CONTRACT_FORM_PLACEHOLDERS: Record<
         text('termStart', 'Repayment term start', 'contract'),
         text('termEnd', 'Repayment term end', 'contract'),
     ],
-    [CONTRACT_EQUIPMENT_SETTLEMENT_KIND]: [
-        ...COMMON.filter(p => ANNEX_COMMON.includes(p.code)).map(p => ({
-            ...p,
-            optional: ANNEX_OPTIONAL.includes(p.code),
-        })),
-        text('annexNumber', 'Number of the settled annex', 'contract'),
-        text('annexDate', 'Date of the settled annex', 'contract'),
-        text('termEnd', 'End of the repayment term of the annex', 'contract'),
-        text('equipmentValue', 'Value of the equipment', 'contract'),
-        text('repaid', 'Part of the value repaid by the end of the term', 'contract'),
-        text('shortfall', 'Unrepaid part of the value at the end of the term', 'contract'),
-        text('outcomeText', 'The settlement the parties chose, as a sentence', 'contract'),
-    ],
 };
 
 export const CONTRACT_FORM_LABELS: Record<ContractFormKind, string> = {
@@ -201,7 +186,6 @@ export const CONTRACT_FORM_LABELS: Record<ContractFormKind, string> = {
     [CONTRACT_SUPPLEMENTARY_KIND]: 'Supplementary agreement to the contract',
     [CONTRACT_REGISTRATION_SHEET_KIND]: 'Registration sheet of a signed contract file',
     [CONTRACT_EQUIPMENT_ANNEX_KIND]: 'Contract annex: equipment repaid by brand turnover',
-    [CONTRACT_EQUIPMENT_SETTLEMENT_KIND]: 'Equipment settlement act',
 };
 
 export function isContractFormKind(kind: string): kind is ContractFormKind {
