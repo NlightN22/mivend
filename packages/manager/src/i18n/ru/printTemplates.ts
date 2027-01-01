@@ -13,6 +13,7 @@ export default {
         'contract-commitment-annex': 'Приложение к договору: обязательства по закупкам',
         'contract-supplementary-agreement': 'Дополнительное соглашение к договору',
         'contract-registration-sheet': 'Лист регистрации подписанного файла договора',
+        'contract-equipment-settlement-act': 'Акт урегулирования по оборудованию',
         'contract-equipment-annex':
             'Приложение к договору: оборудование, погашаемое оборотом по бренду',
     },
@@ -189,6 +190,17 @@ export default {
         contractFormFileNotConfirmed: 'Сначала подтвердите подпись на файле',
         contractFormUseSheetAction: 'Лист регистрации выпускается из файла договора',
         contractFormAnnexNotFound: 'Приложение на оборудование не найдено',
+        contractFormActNotPending: 'Акт урегулирования не ожидает согласования',
+        contractFormActAlreadySent:
+            'Акт уже отправлен в сервис согласований, отозвать его здесь нельзя',
+        contractFormActPending: 'Акт урегулирования по этому приложению уже ожидает согласования',
+        contractFormAnnexSettled: 'Приложение на оборудование уже урегулировано актом',
+        contractFormNoShortfall: 'После срока по приложению нет недопогашенной части',
+        contractFormAnnexTermsInvalid:
+            'Укажите бренд, долю списания от 0 до 100 и срок, где начало не позже конца',
+        contractFormOutcomeUnknown: 'Неизвестный вариант урегулирования',
+        contractFormReturnedEquipmentRequired:
+            'Перечислите возвращаемое оборудование (не более 4000 символов)',
         contractFormUseOwnAction: 'Эта форма выпускается своим действием',
         contractFormNoEquipment:
             'У договора не заданы стоимость, доля списания и бренд оборудования',

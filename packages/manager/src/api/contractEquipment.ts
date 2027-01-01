@@ -74,3 +74,32 @@ export function equipmentDescriptionProblem(text: string): EquipmentDescriptionP
     if (trimmed === '') return 'required';
     return trimmed.length > 4000 ? 'tooLong' : null;
 }
+
+export type CarryOverProblem = 'description' | 'brand' | 'percent' | 'term' | null;
+
+export function carryOverProblem(c: {
+    equipmentDescription: string;
+    brandManufacturerId: string;
+    writeOffPercent: string;
+    termFrom: string;
+    termTo: string;
+}): CarryOverProblem {
+    if (equipmentDescriptionProblem(c.equipmentDescription)) return 'description';
+    if (!c.brandManufacturerId) return 'brand';
+    const percent = c.writeOffPercent.trim();
+    if (!WRITE_OFF_PERCENT.test(percent) || Number(percent) > 100) return 'percent';
+    return c.termFrom && c.termTo && c.termFrom <= c.termTo ? null : 'term';
+}
+
+export type SettlementBlock = 'settled' | 'awaitingApproval' | 'termRunning' | null;
+
+// The act closes an annex after its term; the reason is a key of contracts.equipment.settlement.block.
+export function settlementBlock(
+    annex: { settlement?: string | null; annexTermTo?: string | null },
+    today: string,
+    hasPendingAct = false,
+): SettlementBlock {
+    if (annex.settlement) return 'settled';
+    if (hasPendingAct) return 'awaitingApproval';
+    return annex.annexTermTo && annex.annexTermTo < today ? null : 'termRunning';
+}
