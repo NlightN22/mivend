@@ -11,7 +11,7 @@ const facts: GrantFacts = {
     number: '0010000012',
     ruleErpId: 'portal-6f1c2b9e',
     percent: 7,
-    validTo: '2026-12-31',
+    validTo: '2099-12-31',
     counterparties: [{ id: 1, erpId: 'cp-1', name: 'Customer 1' }],
     justification: 'Volume held steady',
     supersedesDiscountRuleId: null,

@@ -14,7 +14,7 @@ const facts: GrantFacts = {
     number: '0010000012',
     ruleErpId: 'portal-6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
     percent: 7,
-    validTo: '2026-12-31',
+    validTo: '2099-12-31',
     counterparties: [
         { id: 1, erpId: 'cp-1', name: 'Customer 1' },
         { id: 2, erpId: 'cp-2', name: 'x'.repeat(300) },
@@ -167,7 +167,7 @@ describe('buildGrantRequestBody', () => {
                 number: '0010000012',
                 discountRuleId: facts.ruleErpId,
                 percent: 7,
-                validTo: '2026-12-31',
+                validTo: '2099-12-31',
                 justification: 'Volume held steady',
             },
         });
