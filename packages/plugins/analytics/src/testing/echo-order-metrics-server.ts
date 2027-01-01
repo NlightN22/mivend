@@ -8,6 +8,7 @@ import { CUSTOMER_BASE_PROTO } from '../customer-base/customer-base.proto';
 import { GROSS_PROFIT_PROTO } from '../gross-profit/gross-profit.proto';
 import { SALES_DYNAMICS_PROTO } from '../sales-analytics/sales-dynamics.proto';
 import { SALES_METRICS_PROTO } from '../sales-analytics/sales-metrics.proto';
+import { ORDER_FREQUENCY_PROTO } from '../order-frequency/order-frequency.proto';
 import { sliceRows } from './sales-slices-ledger';
 
 export interface EchoOrderMetricsServer {
@@ -32,6 +33,7 @@ export async function startEchoOrderMetricsServer(
     protobuf.parse(SALES_DYNAMICS_PROTO, root);
     protobuf.parse(GROSS_PROFIT_PROTO, root);
     protobuf.parse(CUSTOMER_BASE_PROTO, root);
+    protobuf.parse(ORDER_FREQUENCY_PROTO, root);
     const loaded = grpc.loadPackageDefinition(
         protoLoader.fromJSON(root.toJSON(), { longs: String, enums: String, defaults: true }),
     ) as unknown as {
@@ -43,6 +45,7 @@ export async function startEchoOrderMetricsServer(
                 OrderSliceMetricsService: grpc.ServiceClientConstructor;
                 GrossProfitService: grpc.ServiceClientConstructor;
                 CustomerBaseService: grpc.ServiceClientConstructor;
+                OrderFrequencyService: grpc.ServiceClientConstructor;
             };
         };
     };
@@ -278,6 +281,40 @@ export async function startEchoOrderMetricsServer(
                     state,
                     units: String(units.filter(u => u.state === state).length),
                 })).filter(entry => entry.units !== '0'),
+            });
+        },
+    });
+    server.addService(loaded.analytics.v1.OrderFrequencyService.service, {
+        // One row per asked customer (or set), "all" when unrestricted; a time zone "foreign:<id>" adds that id as an extra row.
+        GetOrderFrequency: (
+            call: grpc.ServerUnaryCall<
+                {
+                    query: { customerIds: string[]; timeZone: string };
+                    counterpartySets: Array<{ setId: string }>;
+                },
+                unknown
+            >,
+            cb: grpc.sendUnaryData<object>,
+        ) => {
+            if (call.metadata.get('authorization')[0] !== `Bearer ${key}`) {
+                cb({ code: grpc.status.UNAUTHENTICATED, name: 'Unauthenticated', message: '' });
+                return;
+            }
+            const { query, counterpartySets } = call.request;
+            const asked = [...query.customerIds, ...counterpartySets.map(s => s.setId)];
+            const foreign = query.timeZone.startsWith('foreign:') ? [query.timeZone.slice(8)] : [];
+            const ids = [...(asked.length ? asked : ['all']), ...foreign];
+            cb(null, {
+                rows: ids.map(id => ({
+                    dimensionId: id,
+                    currency: 'RUB',
+                    orderCount: '3',
+                    ordersWithoutAmount: '0',
+                    amount: '300.00',
+                    averageCheck: '100.00',
+                    medianIntervalDays: '',
+                    intervalCount: '0',
+                })),
             });
         },
     });

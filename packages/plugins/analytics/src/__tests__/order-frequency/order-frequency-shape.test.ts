@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { shapeFrequency } from '../../order-frequency/order-frequency-shape';
 import { toFrequencyRows } from '../../order-frequency/order-frequency.client';
+import type { OrderFrequencyWireRow } from '../../order-frequency/order-frequency.types';
 
-const wire = (over: Record<string, unknown>): Record<string, unknown> => ({
+const wire = (over: Partial<OrderFrequencyWireRow>): OrderFrequencyWireRow => ({
     dimensionId: 'c1',
     currency: '643',
     orderCount: '3',
