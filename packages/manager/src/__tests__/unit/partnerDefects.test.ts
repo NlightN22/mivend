@@ -19,6 +19,7 @@ describe('visibleDefectTabs', () => {
             'similar',
             'hierarchy',
             'credit-terms',
+            'contracts',
         ]);
     });
 

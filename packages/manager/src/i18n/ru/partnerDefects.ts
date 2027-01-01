@@ -12,6 +12,7 @@ export default {
         notReady: 'Контрагенты, не готовые к заказам',
         similar: 'Партнёры с похожими названиями',
         creditTerms: 'Разрывы сроков оплаты',
+        contracts: 'Договоры с дефектами',
         hierarchy: 'Разрывы подчинения',
     },
     unmanaged: {

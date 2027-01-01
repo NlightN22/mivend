@@ -1,0 +1,27 @@
+query ContractDefectsPage($options: ContractDefectListOptions) {
+    contractDefects(options: $options) {
+        items {
+            contractId
+            number
+            ruleCodes
+            counterpartyId
+            counterpartyName
+            partnerId
+            partnerName
+            organizationId
+            organizationName
+            validFrom
+            validTo
+            managerId
+            managerName
+        }
+        totalItems
+    }
+}
+
+query ContractDefectRules {
+    contractDefectRules {
+        code
+        labelKey
+    }
+}

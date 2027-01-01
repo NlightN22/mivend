@@ -12,6 +12,7 @@ export default {
         notReady: 'Counterparties not ready for orders',
         similar: 'Partners with similar names',
         creditTerms: 'Payment term gaps',
+        contracts: 'Contracts with defects',
         hierarchy: 'Gaps in reporting',
     },
     unmanaged: {

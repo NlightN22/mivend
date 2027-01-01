@@ -14,6 +14,7 @@ export function usePartnerDefectCounts(tabs: readonly DefectTab[]): Ref<DefectCo
         similar: null,
         hierarchy: null,
         'credit-terms': null,
+        contracts: null,
     });
     onMounted(() => {
         for (const tab of tabs)

@@ -214,6 +214,12 @@ exists, none confirmed), `no-organization`, `unknown-organization` (not in the o
 `brand-without-manufacturer` (brand-dedicated type without a manufacturer). Ending soon is not a rule: it is the term-range filter.
 The scan predicates are the counterparty plugin's own fragments, not copies.
 
+The manager portal shows it as the tab "Contracts with defects" of the defects page: route name `partner-defects`, path
+`/partners/defects`, query `tab=contracts`. The list state lives under the prefix `cd`: `cdfilters` (builder conditions
+`column:operator:value;...`, columns `number`, `rule`, `organization`, `termEnd`, `manager`), `cdsortField` (`termEnd` or `number`),
+`cdsortDir` (`ASC`/`DESC`), `cdpage`, `cdpageSize`. A term range preset is
+`/partners/defects?tab=contracts&cdfilters=termEnd:between:2027-01-01,2027-03-31` (`before:DATE` and `after:DATE` also work).
+
 Group and manager columns (all four tabs): each row shows the counterparty's current (direct) ERP group name, not a top-level
 ancestor; a partner row shows the distinct direct names of its visible open counterparties (at most 5), a site row the group
 of its owner counterparty. Every tab filters by group through the shared list filter engine with the subtree rule (a group
