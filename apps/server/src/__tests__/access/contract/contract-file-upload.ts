@@ -8,6 +8,7 @@ export async function uploadContractFile(
     contractId: string,
     kind: string,
     amendmentId: string | null = null,
+    content = '%PDF-1.4 scan',
 ): Promise<string[]> {
     const form = new FormData();
     form.append(
@@ -18,7 +19,7 @@ export async function uploadContractFile(
         }),
     );
     form.append('map', JSON.stringify({ '0': ['variables.f'] }));
-    form.append('0', new Blob(['%PDF-1.4 scan'], { type: 'application/pdf' }), 'scan.pdf');
+    form.append('0', new Blob([content], { type: 'application/pdf' }), 'scan.pdf');
     const response = await fetch(`${inject('accessBaseUrl')}/admin-api`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'apollo-require-preflight': 'true' },
