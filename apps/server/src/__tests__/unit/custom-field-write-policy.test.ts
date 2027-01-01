@@ -118,6 +118,12 @@ describe('client-writable custom fields (#266)', () => {
         expect(guarded?.find(f => f.name === 'pickingWorkStages')?.readonly).not.toBe(true);
     });
 
+    it('lets staff edit the concentration class thresholds in the admin settings (#493)', () => {
+        const guarded = applyCustomFieldWritePolicy(customFields).GlobalSettings;
+        for (const name of ['concentrationClassAPercent', 'concentrationClassBPercent'])
+            expect(guarded?.find(f => f.name === name)?.readonly).not.toBe(true);
+    });
+
     it('keeps the partner sync settings out of the client API: only the settings mutation writes them (#471)', () => {
         const guarded = applyCustomFieldWritePolicy(customFields).GlobalSettings;
         for (const name of ['partnerSyncGroupErpId', 'partnerSyncIntervalMinutes']) {
