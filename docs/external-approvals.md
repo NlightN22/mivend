@@ -479,7 +479,7 @@ places the order; it is held with `CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER` until
 
 ## Commitment warning task (`commitment.warning`, #546)
 
-Built against Work contract 8.5.0; the service pin is 9.1.0 (adds the optional `equipment` object to the credit-change kinds; 9.0.0 slice sets send members and rules). Planner every minute (central), sender every 15 s,
+Built against Work contract 8.5.0; the service pin is 9.2.0 (9.2.0 adds the kind `equipment.settlement`, sender not built yet; 9.1.0 adds the optional `equipment` object to the credit-change kinds; 9.0.0 slice sets send members and rules). Planner every minute (central), sender every 15 s,
 the decision task pattern: table `external_commitment_warning_task`, claim, HTTP call without a lock, record.
 
 - Trigger: the forecast condition of the commitment tracking (`docs/contract-commitment-tracking.md`, Forecast): live commitment, judged (not `GRACE`,
