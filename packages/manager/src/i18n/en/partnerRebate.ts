@@ -224,5 +224,12 @@ export default {
             'The recipient of the bonus has no contract with the organization of the settlement.',
         recipientContractCurrency:
             'The recipient of the bonus has no contract in the currency of the settlement.',
+        noOrganization: 'The partner has no organization in its contracts.',
+        noLines: 'The settlement has no lines.',
+        noAmountToPay: 'No organization has an amount to pay in this settlement.',
+        noPartnerCounterparty: 'The partner had no counterparty in the period.',
+        lineUnassigned:
+            'A line of the settlement cannot be assigned to one organization of its contracts.',
+        settlementMissing: 'The settlement was not found when the event was built.',
     },
 };

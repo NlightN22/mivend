@@ -112,6 +112,7 @@ export default {
         erpStatus: 'Статус',
         erpId: 'Идентификатор в ERP',
         erpNote: 'Примечание',
+        notSentReason: 'Не передан в ERP',
     },
     review: {
         title: 'Согласование',

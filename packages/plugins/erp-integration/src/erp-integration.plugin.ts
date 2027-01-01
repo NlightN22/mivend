@@ -104,6 +104,7 @@ import { ERP_INTEGRATION_PLUGIN_OPTIONS, isEmailOnlyWorker } from './types';
 import type { ErpIntegrationPluginOptions } from './types';
 import { PLUGIN_ENTITIES } from './plugin-entities';
 import { STREAM_HANDLERS } from './plugin-stream-handlers';
+import { RebateSettlementSkipReasonResolver } from './rebate-settlement-skip-reason.resolver';
 import { adminApiExtensions } from './api/admin.schema';
 import { shopApiExtensions } from './api/shop.schema';
 import { ProductManufacturerService } from './product-manufacturer.service';
@@ -315,6 +316,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
             IntegrationEventListResolver,
             IntegrationOutboxRecoveryResolver,
             RebateErpReconciliationResolver,
+            RebateSettlementSkipReasonResolver,
             ProductPhotoResolver,
             CharacteristicFilterKeysResolver,
         ],

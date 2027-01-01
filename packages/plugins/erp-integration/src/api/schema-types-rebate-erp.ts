@@ -1,5 +1,10 @@
 // GraphQL SDL fragment of the admin API extension (combined in admin.schema.ts).
 export const rebateErpTypes = `
+    extend type RebateSettlementCard {
+        "Why the confirmed, not yet sent settlement was not handed to the ERP (the latest recorded skip, in English); null when none."
+        outboxSkipReason: String
+    }
+
     input RebateErpOptions {
         "Settlements whose period ends from this date (inclusive)."
         periodFrom: String

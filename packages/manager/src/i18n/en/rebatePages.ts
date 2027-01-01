@@ -112,6 +112,7 @@ export default {
         erpStatus: 'Status',
         erpId: 'ERP id',
         erpNote: 'Note',
+        notSentReason: 'Not sent to the ERP',
     },
     review: {
         title: 'Approval',

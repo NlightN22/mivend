@@ -144,6 +144,10 @@ it only narrows. The responsible is the derived partner owner (agreements, settl
 marketing activities) or the drafter (mass programs); `team` is the caller with every subordinate of the reporting
 hierarchy. Records without a responsible show only under `all`.
 
+## Why a settlement was not sent
+
+The settlement card shows the latest recorded skip of the `ready` event (`outboxSkipReason`, resolved in `erp-integration` on `RebateSettlementCard`, same right as the card) while the settlement is confirmed and not sent. The latest outbox row decides, so a rebuilt event after the cause is fixed clears it. The manager portal translates the known reasons (`outboxSkipReason.ts`); unknown text is shown as is.
+
 ## Facts back
 
 Topic `erp.rebate-settlement.events.v1` is a JSON union (Confluent framing, key = settlement uuid, `type` also in the header).

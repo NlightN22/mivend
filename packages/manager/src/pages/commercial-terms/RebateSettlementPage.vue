@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvNotice, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
 import { useRebateSettlementCard } from '../../composables/useRebateSettlementCard';
 import { formatDate, formatKilograms, formatMoney } from '../../i18n/format';
+import { outboxReason } from '../../components/exchange-health/outboxSkipReason';
 import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
 import { REBATE_KIND_VARIANT } from '../../utils/rebateRegisterView';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
@@ -146,6 +147,15 @@ const statusName = (code: string): string =>
             <p v-if="card.erpTransferNote" class="rebate-settlement__meta">
                 {{ t('rebatePages.settlement.erpNote') }}: {{ card.erpTransferNote }}
             </p>
+            <MvNotice
+                v-if="card.outboxSkipReason"
+                variant="warning"
+                data-testid="rebate-outbox-skip"
+                class="rebate-settlement__meta"
+            >
+                {{ t('rebatePages.settlement.notSentReason') }}:
+                {{ outboxReason(card.outboxSkipReason, t) }}
+            </MvNotice>
         </div>
     </CommercialTermsShell>
 </template>
