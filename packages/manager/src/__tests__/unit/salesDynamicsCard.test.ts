@@ -57,9 +57,9 @@ beforeEach(async () => {
 });
 
 describe('dynamics helpers', () => {
-    it('asks for the last 12 whole UTC months, the current one included', () => {
+    it('asks for the last 24 whole UTC months, the current one included', () => {
         expect(dynamicsWindow(new Date('2027-01-15T10:00:00Z'))).toEqual({
-            from: '2026-02-01T00:00:00.000Z',
+            from: '2025-02-01T00:00:00.000Z',
             to: '2027-02-01T00:00:00.000Z',
         });
     });
@@ -108,6 +108,8 @@ describe('SalesDynamicsCard', () => {
         ]);
         expect(wrapper.text()).not.toContain('RUB');
         expect(wrapper.text()).toContain('Чистые продажи по месяцам, ₽');
+        expect(wrapper.text()).toContain('Последние 12 месяцев');
+        expect(wrapper.text()).toContain('Те же месяцы год назад');
     });
 
     it('writes the same tile in English with the dollar-style money format', async () => {
@@ -119,6 +121,28 @@ describe('SalesDynamicsCard', () => {
         expect(text).toContain('Against the same month a year ago');
         expect(text).toContain('₽1,200');
         expect(text).not.toContain('RUB');
+    });
+
+    it('draws the last 12 of 24 months with the year-ago and trend lines', async () => {
+        const months = Array.from({ length: 24 }, (_, i) =>
+            new Date(Date.UTC(2025, i, 1)).toISOString().slice(0, 10),
+        );
+        api.fetchSalesDynamics.mockResolvedValue(
+            card({
+                months,
+                currencies: [
+                    {
+                        currency: 'RUB',
+                        series: [{ key: 'total', label: '', values: months.map(() => '10.00') }],
+                        tile: null,
+                    },
+                ],
+            }),
+        );
+        const wrapper = await mountPanel();
+        expect(wrapper.findAll('svg rect')).toHaveLength(12);
+        expect(wrapper.find('.mv-trend-chart__overlay--comparison').exists()).toBe(true);
+        expect(wrapper.find('.mv-trend-chart__overlay--trend').exists()).toBe(true);
     });
 
     it('says the brand split is line revenue without VAT', async () => {

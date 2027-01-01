@@ -11,12 +11,13 @@ export type SalesDynamicsSubject = 'counterparty' | 'contract' | 'partner' | 'ow
 export type SalesDynamicsCard = SalesDynamicsCardFieldsFragment;
 
 export const DYNAMICS_MONTHS = 12;
+export const DYNAMICS_WINDOW_MONTHS = DYNAMICS_MONTHS * 2;
 
-// The last whole UTC months, the current one included; `to` is the first day after it.
+// The last 24 whole UTC months (12 shown, 12 for the year-ago comparison), the current one included; `to` is the first day after it.
 export function dynamicsWindow(now: Date = new Date()): { from: string; to: string } {
     const start = (offset: number): string =>
         new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1)).toISOString();
-    return { from: start(1 - DYNAMICS_MONTHS), to: start(1) };
+    return { from: start(1 - DYNAMICS_WINDOW_MONTHS), to: start(1) };
 }
 
 export async function fetchSalesDynamics(

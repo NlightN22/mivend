@@ -13,7 +13,7 @@ import {
     type ChartSeries,
     type TrendChartLine,
 } from './chartGeometry';
-import MvTrendChartLegend, { type LegendItem } from './MvTrendChartLegend.vue';
+import MvTrendChartLegend from './MvTrendChartLegend.vue';
 import MvTrendChartPatterns from './MvTrendChartPatterns.vue';
 import MvTrendChartTable from './MvTrendChartTable.vue';
 import MvTrendChartTooltip from './MvTrendChartTooltip.vue';

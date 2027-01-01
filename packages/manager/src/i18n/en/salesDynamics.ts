@@ -6,6 +6,9 @@ export default {
     noBase: 'no base',
     chartTitle: 'Net sales by month, {currency}',
     chartLabel: 'Net sales by month in {currency}',
+    legendCurrent: 'Last 12 months',
+    legendYearAgo: 'Same months a year ago',
+    legendTrend: 'Trend, 3 months',
     empty: 'No sales in this period.',
     partial:
         'Some counterparties are outside your visibility, so the figures cover only the visible ones.',
