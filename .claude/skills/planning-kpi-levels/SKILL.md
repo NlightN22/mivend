@@ -48,11 +48,13 @@ Each KPI kind has one aggregation rule; forms and levels read it, they never lis
 
 | KPI kind | Level or form | Why | Lifted by |
 |---|---|---|---|
-| weight_kg, count | company create form | legacy filter of the form, no owner reason | the #552 issue slice 1 |
-| weight_kg, count | assignment and split to heads, managers | only money flowed down the chain in the forms | slice 2 |
-| weight_kg | fact of company and head lines | the weight reader works per partner in a territory plan | slice 3 (sum of the facts below) |
-| count | company and partner lines | `COUNT_KPI_NEEDS_TERRITORY`, `COUNT_PARTNER_LINE` | slices 1-3, partner line stays a leaf without count |
-| all but count | distribution plan | a parallel model, to be retired (see above) | decision after slice 3 |
+| count | company line | no company-wide figure by owner decision (counts add up inside one channel only); planned through the head assignments and shown per channel (`salesPlanCompanyCountChannels`) | decided, stays |
+| count | company create form | no amount, an info notice; given per channel through the assignments | decided, stays |
+| count | partner line | `COUNT_PARTNER_LINE`, a partner line stays a leaf | none |
+| count | reconciliation on submit | skipped like other non-additive totals; the gap is information only | none |
+| all but count | distribution plan | a parallel model, to be retired (see above) | decision after the level matrix test |
+
+Lifted by #552 slices 1-5: weight and count KPIs in the company form, assignment to heads and managers, weight fact on company lines (sum of the approved primary territory plans of the month; one territory without an approved plan makes the line "no fact" with the reason `territory without plan`).
 
 ## Audit checklist (for a change to planning)
 
