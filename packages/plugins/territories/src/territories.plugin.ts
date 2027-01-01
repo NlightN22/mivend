@@ -41,11 +41,9 @@ import { ProductRuleRowsService } from './product/product-rule-rows.service';
 import { partnerTerritorySchema } from './api/partner-territory.schema';
 import { PartnerTerritoryBackfillLog } from './entities/partner-territory-backfill-log.entity';
 import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
-import { PartnerTerritoryBackfillService } from './partner-territory/partner-territory-backfill.service';
 import { PartnerMembershipSyncService } from './partner-territory/partner-membership-sync.service';
 import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
 import { PartnerTerritoryReadService } from './partner-territory/partner-territory-read.service';
-import { TerritoryParityService } from './partner-territory/territory-parity.service';
 import { PartnerTerritoryResolver } from './partner-territory/partner-territory.resolver';
 import { FadingBaseService } from './fading/fading-base.service';
 import { FadingDetailsService } from './fading/fading-details.service';
@@ -179,9 +177,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TerritoryLifecycleService,
         PartnerTerritoryMemberService,
         PartnerMembershipSyncService,
-        PartnerTerritoryBackfillService,
         PartnerTerritoryReadService,
-        TerritoryParityService,
         TerritoryFillService,
         TerritoryCoverageService,
         TerritoryUnassignedFeedService,

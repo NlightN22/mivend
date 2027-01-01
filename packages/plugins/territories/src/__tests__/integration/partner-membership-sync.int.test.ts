@@ -46,15 +46,11 @@ afterAll(async () => {
 describe('merge', () => {
     it('moves the members the target lacks and ends the source ones today', async () => {
         await f.partners.members.add(f.ctx, b2bA, [source]);
-        await f.partners.members.add(f.ctx, b2c, [source]);
         await aged();
         await merge();
-        expect((await live(target)).map(r => [r.territoryId, r.validFrom]).sort()).toEqual(
-            [
-                [b2bA, todayIso()],
-                [b2c, todayIso()],
-            ].sort(),
-        );
+        expect((await live(target)).map(r => [r.territoryId, r.validFrom])).toEqual([
+            [b2bA, todayIso()],
+        ]);
         expect(await live(source)).toEqual([]);
         expect((await rows(source)).every(r => r.validTo === todayIso())).toBe(true);
     });
@@ -64,6 +60,14 @@ describe('merge', () => {
         await merge();
         expect(await rows(source)).toEqual([]);
         expect((await live(target)).map(r => r.territoryId)).toEqual([b2bA]);
+    });
+
+    it('refuses a merge when the target holds a primary territory of another channel', async () => {
+        await f.partners.members.add(f.ctx, b2bA, [source]);
+        await f.partners.members.add(f.ctx, b2c, [target]);
+        await aged();
+        await expect(merge()).rejects.toThrow(/different territories/);
+        expect((await live(source)).map(r => r.territoryId)).toEqual([b2bA]);
     });
 
     it('keeps one member when both partners are in the same territory', async () => {
@@ -243,17 +247,13 @@ describe('split', () => {
     it('gives the new partner the current members of the source from today', async () => {
         const created = Number((await f.partners.partner('created')).id);
         await f.partners.members.add(f.ctx, b2bA, [source]);
-        await f.partners.members.add(f.ctx, b2c, [source]);
         await aged();
         await f.partners.structure(f.ctx, [source], tx =>
             f.partners.sync.split(tx, source, created),
         );
-        expect((await live(created)).map(r => [r.territoryId, r.validFrom]).sort()).toEqual(
-            [
-                [b2bA, todayIso()],
-                [b2c, todayIso()],
-            ].sort(),
-        );
-        expect((await live(source)).length).toBe(2);
+        expect((await live(created)).map(r => [r.territoryId, r.validFrom])).toEqual([
+            [b2bA, todayIso()],
+        ]);
+        expect((await live(source)).length).toBe(1);
     });
 });

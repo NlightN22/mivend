@@ -134,8 +134,7 @@ export class TerritoryLifecycleService {
             this.connection,
             ctx,
             `SELECT
-               ((SELECT count(*) FROM partner_territory_member WHERE "territoryId" = $1)
-                + (SELECT count(*) FROM territory_member WHERE "territoryId" = $1))::int AS members,
+               (SELECT count(*)::int FROM partner_territory_member WHERE "territoryId" = $1) AS members,
                (SELECT count(*)::int FROM territory_product_rule WHERE "territoryId" = $1) AS rules,
                (SELECT count(*)::int FROM territory_product_range WHERE "territoryId" = $1) AS ranges,
                (SELECT count(*)::int FROM territory_counterparty_product WHERE "territoryId" = $1) AS pairs,

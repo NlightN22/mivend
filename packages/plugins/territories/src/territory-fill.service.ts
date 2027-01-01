@@ -29,9 +29,9 @@ import type {
     TerritoryFillPreviewDto,
 } from './types';
 
-// Primary: taken by any primary territory of the channel. Product: taken only by this territory.
+// Primary: taken by any primary territory of any channel. Product: taken only by this territory.
 const TAKEN_SQL = `EXISTS (SELECT 1 FROM "partner_territory_member" "tm" WHERE "tm"."partnerId" = fp.id
-    AND "tm"."channelId" = :fillChannel AND ("tm"."kind" = 'primary' AND :fillProduct = false
+    AND ("tm"."kind" = 'primary' AND :fillProduct = false
         OR "tm"."territoryId" = :fillTerritory AND :fillProduct = true)
     AND ("tm"."validTo" IS NULL OR "tm"."validTo" > :fillToday))`;
 

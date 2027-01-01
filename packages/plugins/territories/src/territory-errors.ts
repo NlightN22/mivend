@@ -28,6 +28,7 @@ export const TERRITORY_ERROR_CODES = {
     productScopeVersionNotPublished: 'PRODUCT_SCOPE_VERSION_NOT_PUBLISHED',
     productScopeInUse: 'PRODUCT_SCOPE_IN_USE',
     productRuleScopeConflict: 'PRODUCT_RULE_SCOPE_CONFLICT',
+    partnerHasPrimary: 'PARTNER_ALREADY_HAS_PRIMARY_TERRITORY',
 } as const;
 
 const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
@@ -60,6 +61,7 @@ const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
     productScopeInUse: 'The product scope is used by territory rules: move or close them first',
     productRuleScopeConflict:
         'A territory rule either has its own conditions or pins a product scope, and a pinned rule cannot exclude',
+    partnerHasPrimary: 'The partner already has a primary territory',
 };
 
 export class TerritoryRefusalError extends GraphQLError {

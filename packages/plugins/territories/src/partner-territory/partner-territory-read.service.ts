@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { ForbiddenError, RequestContext, TransactionalConnection } from '@vendure/core';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { Partner, PartnerOwnerLookupService, PartnerScopeService } from '@mivend/plugin-partners';
-import { clampSkip, clampTake, ctxQuery, findBounded, partnerOwnerSql } from 'shared';
+import { clampSkip, clampTake, findBounded, partnerOwnerSql } from 'shared';
 import { In } from 'typeorm';
 import type { SelectQueryBuilder } from 'typeorm';
 
@@ -12,7 +12,6 @@ import { Territory } from '../entities/territory.entity';
 import { visibilityClause } from '../scope-rules';
 import { TerritoryScopeService } from '../territory-scope.service';
 import type {
-    PartnerTerritoryConflictDto,
     PartnerTerritoryMemberDto,
     PartnerTerritoryMemberListOptions,
     TerritoryPartnerRowDto,
@@ -23,12 +22,6 @@ import {
     type BehindWhen,
     type CounterpartyVisibility,
 } from './partner-member-counterparties';
-import {
-    CONFLICT_COUNT_SQL,
-    CONFLICT_PAGE_SQL,
-    conflictDetails,
-    type ConflictRow,
-} from './partner-territory-conflicts';
 
 type Page<T> = { items: T[]; totalItems: number };
 
@@ -115,34 +108,6 @@ export class PartnerTerritoryReadService {
             qb => qb.andWhere('"m"."partnerId" = :partnerId', { partnerId }),
             await counterpartyVisibility(this.counterparties, ctx),
         );
-    }
-
-    async conflicts(
-        ctx: RequestContext,
-        take: number | null | undefined,
-        skip: number | null | undefined,
-    ): Promise<Page<PartnerTerritoryConflictDto>> {
-        if (
-            (await this.scopes.resolve(ctx)).kind !== 'all' ||
-            !(await this.partnerScopes.resolve(ctx)).all
-        ) {
-            throw new ForbiddenError();
-        }
-        const day = todayIso();
-        const [{ n }] = await ctxQuery<Array<{ n: number }>>(
-            this.connection,
-            ctx,
-            CONFLICT_COUNT_SQL,
-            [day],
-        );
-        const limit = clampTake(take ?? undefined);
-        if (limit === 0) return { items: [], totalItems: Number(n) };
-        const rows = await ctxQuery<ConflictRow[]>(this.connection, ctx, CONFLICT_PAGE_SQL, [
-            day,
-            limit,
-            clampSkip(skip ?? undefined),
-        ]);
-        return { items: await conflictDetails(this.connection, ctx, rows), totalItems: Number(n) };
     }
 
     // The written rows as the API shows them: the partner number and name only inside the caller's partner scope.

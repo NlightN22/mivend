@@ -8086,10 +8086,6 @@ type Mutation {
   """Authenticates the user using a named authentication strategy"""
   authenticate(input: AuthenticationInput!, rememberMe: Boolean): AuthenticationResult!
 
-  """
-  Derives partner members from the open counterparty members; writes nothing in a dry run. Whole-company scope (EditTerritories).
-  """
-  backfillPartnerTerritoryMembers(dryRun: Boolean!): PartnerTerritoryBackfillResult!
   bulkUpsertDiscountRules(entries: [DiscountRuleInput!]!): Int!
   bulkUpsertPriceEntries(entries: [PriceEntryInput!]!): Int!
   cancelJob(jobId: ID!): Job!
@@ -12154,52 +12150,6 @@ type PartnerTaxIdOverlapPartner {
   number: String!
 }
 
-type PartnerTerritoryBackfillResult {
-  alreadyPresent: Int!
-  batches: Int!
-  day: String!
-  dryRun: Boolean!
-  hasMore: Boolean!
-  membersToWrite: Int!
-  partnersToWrite: Int!
-
-  """
-  Partners whose counterparties sat in several territories of one channel; each got the territory of its first counterparty.
-  """
-  resolvedConflictPartners: Int!
-
-  """A bounded sample of the resolved conflicts."""
-  resolvedConflicts: [PartnerTerritoryResolvedConflict!]!
-  scanned: Int!
-  withoutOpenLink: Int!
-}
-
-"""
-A partner whose counterparties sit in other primary territories of a channel than its partner member; they change territory at the read switch.
-"""
-type PartnerTerritoryConflict {
-  channelId: ID!
-  channelName: String!
-  counterpartyCount: Int!
-  memberTerritory: PartnerTerritoryMemberTerritory!
-  partnerId: ID!
-  partnerName: String!
-  partnerNumber: String!
-  territories: [PartnerTerritoryConflictTerritory!]!
-}
-
-type PartnerTerritoryConflictList {
-  items: [PartnerTerritoryConflict!]!
-  totalItems: Int!
-}
-
-type PartnerTerritoryConflictTerritory {
-  """Counterparties of the partner that sit in this territory."""
-  counterpartyCount: Int!
-  id: ID!
-  name: String!
-}
-
 """
 A partner in a territory; additive next to the counterparty members, valid from validFrom up to, not including, validTo.
 """
@@ -12242,13 +12192,6 @@ input PartnerTerritoryMemberListOptions {
 type PartnerTerritoryMemberTerritory {
   id: ID!
   name: String!
-}
-
-type PartnerTerritoryResolvedConflict {
-  channelId: ID!
-  chosenTerritoryId: ID!
-  movedCounterpartyCount: Int!
-  partnerId: ID!
 }
 
 type PasswordResetIdentity {
@@ -15239,11 +15182,6 @@ type Query {
   partnerTaxIdOverlaps(skip: Int, take: Int): PartnerTaxIdOverlapList!
 
   """
-  Partners with counterparties outside the partner member territory of a channel; whole-company territory and partner scope (ReadTerritories).
-  """
-  partnerTerritoryConflicts(skip: Int, take: Int): PartnerTerritoryConflictList!
-
-  """
   Territory memberships of one partner, only in the territories the caller sees (ReadTerritories).
   """
   partnerTerritoryMembers(options: PartnerTerritoryMemberListOptions, partnerId: ID!): PartnerTerritoryMemberList!
@@ -15702,11 +15640,6 @@ type Query {
   territoryAssignees(territoryId: ID!): [TerritoryAssignee!]!
   territoryControls: [TerritoryControl!]!
   territoryCoverage: [TerritoryCoverageCard!]!
-
-  """
-  Stored counterparty members against the view derived from the partners, per channel, with a bounded sample of differences; whole-company territory and partner scope (ReadTerritories).
-  """
-  territoryCutoverParity(asOf: String, take: Int): TerritoryParity!
 
   """
   Heads and current assignees of the territories the caller sees, for the list filters (ReadTerritories).
@@ -20195,55 +20128,6 @@ type TerritoryOutsidePlanProduct {
 type TerritoryOutsidePlanProductList {
   items: [TerritoryOutsidePlanProduct!]!
   totalItems: Int!
-}
-
-type TerritoryParity {
-  channels: [TerritoryParityChannel!]!
-  day: String!
-  sample: [TerritoryParitySample!]!
-}
-
-type TerritoryParityChannel {
-  channelId: ID!
-  channelName: String!
-
-  """Members derived from the partner link and the partner member."""
-  derived: Int!
-
-  """Derived only: no stored member."""
-  derivedOnly: Int!
-
-  """Rows of both sides in the same territory that differ only by kind."""
-  kindDiffers: Int!
-  matching: Int!
-
-  """Stored only: the counterparty has no partner on the day."""
-  noPartner: Int!
-
-  """Stored only: the partner is in another territory of the channel."""
-  otherTerritory: Int!
-
-  """Stored only: the partner has no member in the channel."""
-  partnerHasNoTerritory: Int!
-
-  """Stored counterparty members valid on the day."""
-  stored: Int!
-}
-
-type TerritoryParitySample {
-  channelId: ID!
-  counterpartyErpId: String!
-  counterpartyId: ID!
-  kind: String!
-
-  """
-  no-partner, partner-has-no-territory, partner-in-other-territory, kind-differs or not-in-stored.
-  """
-  reason: String!
-
-  """stored or derived: the side that holds the member."""
-  side: String!
-  territoryId: ID!
 }
 
 """

@@ -8,12 +8,9 @@ import { DEPARTMENTS, counterpartyErpId } from '../seed/fixture-plan';
 
 const BY_TERRITORY = `query($t: ID!) { territoryPartnerMembers(territoryId: $t) { totalItems items { partnerId partnerNumber partnerName territoryName } } }`;
 const BY_PARTNER = `query($p: ID!) { partnerTerritoryMembers(partnerId: $p) { totalItems items { partnerNumber } } }`;
-const CONFLICTS = `{ partnerTerritoryConflicts(take: 5) { totalItems items { partnerId } } }`;
-const PARITY = `{ territoryCutoverParity(take: 5) { day channels { channelId stored derived } sample { counterpartyId reason } } }`;
 const ADD = `mutation($t: ID!, $p: [ID!]!) { addTerritoryPartners(territoryId: $t, partnerIds: $p) { id partnerId partnerNumber } }`;
 const CLOSE = `mutation($t: ID!, $p: [ID!]!) { closeTerritoryPartners(territoryId: $t, partnerIds: $p) { id } }`;
 const TRANSFER = `mutation($i: CreateTerritoryTransferInput!) { createTerritoryTransferRequest(input: $i) { id } }`;
-const BACKFILL = `mutation($d: Boolean!) { backfillPartnerTerritoryMembers(dryRun: $d) { dryRun scanned resolvedConflictPartners } }`;
 
 const suffix = Math.random().toString(36).slice(2, 10);
 const email = `terr-all-partner-own-${suffix}@access.test`;
@@ -95,12 +92,6 @@ beforeAll(async () => {
         p: [found.counterparties.items[0].currentPartner!.id],
         t: territoryId,
     });
-    const run = await call<{ backfillPartnerTerritoryMembers: { dryRun: boolean } }>(
-        director,
-        BACKFILL,
-        { d: false },
-    );
-    expect(run.backfillPartnerTerritoryMembers.dryRun).toBe(false);
     const rows = await call<{ territoryPartnerMembers: { items: { partnerId: string }[] } }>(
         director,
         BY_TERRITORY,
@@ -115,11 +106,7 @@ afterAll(async () => {
     await client.connect();
     try {
         await client.query('DELETE FROM "partner_territory_member"');
-        await client.query('DELETE FROM "partner_territory_backfill_log"');
         if (created.territoryId) {
-            await client.query('DELETE FROM "territory_member" WHERE "territoryId" = $1', [
-                created.territoryId,
-            ]);
             await client.query('DELETE FROM "territory_assignee" WHERE "territoryId" = $1', [
                 created.territoryId,
             ]);
@@ -142,40 +129,14 @@ afterAll(async () => {
 });
 
 describe('partner territory members access', () => {
-    it('a role without ReadTerritories is refused every read and the backfill', async () => {
+    it('a role without ReadTerritories is refused every read', async () => {
         const token = await staffToken('operator-a');
         for (const [query, variables] of [
             [BY_TERRITORY, { t: territoryId }],
             [BY_PARTNER, { p: partnerId }],
-            [CONFLICTS, undefined],
-            [PARITY, undefined],
-            [BACKFILL, { d: true }],
         ] as const) {
             expect((await admin(token, query, variables)).errors.join()).toMatch(DENIED);
         }
-    });
-
-    it('a reader without EditTerritories is refused the backfill, a dry run too', async () => {
-        const result = await admin(await staffToken('manager-a'), BACKFILL, { d: true });
-        expect(result.errors.join()).toMatch(DENIED);
-    });
-
-    it.each(['head-a', 'manager-a'] as const)(
-        '%s lacks the whole-company scopes: backfill and conflicts refused',
-        async key => {
-            const token = await staffToken(key);
-            expect((await admin(token, CONFLICTS)).errors.join()).toMatch(DENIED);
-            expect((await admin(token, PARITY)).errors.join()).toMatch(DENIED);
-            if (key === 'head-a')
-                expect((await admin(token, BACKFILL, { d: true })).errors.join()).toMatch(DENIED);
-        },
-    );
-
-    it('territory scope all with a limited partner scope is refused the backfill and the conflict list', async () => {
-        expect((await admin(probe, BACKFILL, { d: true })).errors.join()).toMatch(DENIED);
-        expect((await admin(probe, BACKFILL, { d: false })).errors.join()).toMatch(DENIED);
-        expect((await admin(probe, CONFLICTS)).errors.join()).toMatch(DENIED);
-        expect((await admin(probe, PARITY)).errors.join()).toMatch(DENIED);
     });
 
     it('masks the partner number and name outside the partner scope', async () => {
@@ -195,7 +156,7 @@ describe('partner territory members access', () => {
         expect(byPartner.data!.partnerTerritoryMembers.items[0].partnerNumber).toBeNull();
     });
 
-    it('the whole-company reader sees the names and the conflict list and a dry run', async () => {
+    it('the whole-company reader sees the names', async () => {
         const open = await admin<{
             territoryPartnerMembers: {
                 items: { partnerNumber: string | null; partnerName: string | null }[];
@@ -203,13 +164,6 @@ describe('partner territory members access', () => {
         }>(director, BY_TERRITORY, { t: territoryId });
         expect(open.data!.territoryPartnerMembers.items[0].partnerName).toBeTruthy();
         expect(open.data!.territoryPartnerMembers.items[0].partnerNumber).toBeTruthy();
-        expect((await admin(director, CONFLICTS)).errors).toEqual([]);
-        const parity = await admin<{
-            territoryCutoverParity: { day: string; channels: { channelId: string }[] };
-        }>(director, PARITY);
-        expect(parity.errors).toEqual([]);
-        expect(parity.data!.territoryCutoverParity.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        expect((await admin(director, BACKFILL, { d: true })).errors).toEqual([]);
     });
 
     it('a reader without EditTerritories is refused add, close and transfer by partner', async () => {
@@ -248,8 +202,8 @@ describe('partner territory members access', () => {
         expect(rows.data!.territoryPartnerMembers.totalItems).toBe(1);
     });
 
-    it('the whole-company writer is refused a partner already in a territory of the channel', async () => {
+    it('the whole-company writer is refused a partner that already has a primary territory', async () => {
         const again = await admin(director, ADD, { t: territoryId, p: [partnerId] });
-        expect(again.errors.join()).toMatch(/already in a territory/);
+        expect(again.errors.join()).toMatch(/already have a primary territory/);
     });
 });

@@ -36,13 +36,14 @@ afterAll(async () => {
 });
 
 describe('territory members', () => {
-    it('adds a partner once per channel and allows another channel', async () => {
+    it('adds a partner once across all channels', async () => {
         const cp = Number((await f.counterparty(true)).id);
         await f.members.add(f.ctx, b2bA, [cp], '2026-01-01');
-        await expect(f.members.add(f.ctx, b2bB, [cp], '2026-01-01')).rejects.toThrow(
-            /already in a territory/,
-        );
-        await f.members.add(f.ctx, b2c, [cp], '2026-01-01');
+        for (const territory of [b2bB, b2c]) {
+            await expect(f.members.add(f.ctx, territory, [cp], '2026-01-01')).rejects.toThrow(
+                /already have a primary territory/,
+            );
+        }
         expect(await rowsOf(cp, 'b2b')).toHaveLength(1);
     });
 
@@ -163,7 +164,9 @@ describe('database invariants', () => {
                 validTo: null,
             });
         await repo.save(row(b2bA));
-        await expect(repo.save(row(b2bB))).rejects.toThrow(/IDX_partner_territory_member_open/);
+        await expect(repo.save(row(b2bB))).rejects.toThrow(
+            /IDX_partner_territory_member_open_partner/,
+        );
         const assignees = f.dataSource.getRepository(TerritoryAssignee);
         const person = (administratorId: string, validFrom: string): TerritoryAssignee =>
             new TerritoryAssignee({ territoryId: b2bA, administratorId, validFrom, validTo: null });

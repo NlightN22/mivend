@@ -43,9 +43,14 @@ describe('planMerge', () => {
         ]);
     });
 
-    it('treats another channel as free and a product member by its territory', () => {
+    it('names a conflict when the target holds a primary territory of another channel', () => {
         const other = member({ partnerId: 2, channelId: 200, territoryId: 20 });
-        expect(planMerge([member({})], [other], 2, DAY).toAdd).toHaveLength(1);
+        const plan = planMerge([member({})], [other], 2, DAY);
+        expect(plan.toAdd).toEqual([]);
+        expect(plan.conflicts).toHaveLength(1);
+    });
+
+    it('treats a product member by its territory', () => {
         const product = member({ kind: 'product', territoryId: 30 });
         const held = member({ partnerId: 2, kind: 'product', territoryId: 31 });
         expect(planMerge([product], [held], 2, DAY).toAdd).toHaveLength(1);

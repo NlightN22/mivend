@@ -52,7 +52,6 @@ export class TerritoryJournalService {
             ctx,
             [
                 { entityType: 'Territory', entityIds: [String(territoryId)] },
-                { entityType: 'TerritoryMember', entityIds: await idsOf('territory_member') },
                 {
                     entityType: 'PartnerTerritoryMember',
                     entityIds: await idsOf('partner_territory_member'),

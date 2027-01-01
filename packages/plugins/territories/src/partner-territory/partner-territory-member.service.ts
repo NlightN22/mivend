@@ -18,7 +18,7 @@ import { TerritoryRefusalError } from '../territory-errors';
 import { TerritoryScopeService } from '../territory-scope.service';
 import { closeMembers } from './partner-member-close';
 import { withPartnerAndChannelLocks } from './partner-write-lock';
-import { overlapsExisting, type DerivedMember } from './partner-territory-rules';
+import { blockingMember, type DerivedMember, type ExistingMember } from './partner-territory-rules';
 
 // The only writer of territory membership: the partner locks, then one channel lock per write, taken before any read of the members.
 @Injectable()
@@ -99,12 +99,12 @@ export class PartnerTerritoryMemberService {
             kind: territory.type,
             validFrom: day,
         }));
-        const taken = await this.takenRows(txCtx, rows, day);
-        if (taken.length > 0) {
-            const where =
-                territory.type === 'product' ? 'this territory' : 'a territory of this channel';
+        const blocked = await this.blockedRows(txCtx, rows, day);
+        const primary = blocked.filter(({ holder }) => holder.kind === 'primary');
+        if (primary.length > 0) await this.refusePrimary(txCtx, primary);
+        if (blocked.length > 0) {
             throw new UserInputError(
-                `Partners already in ${where}: ${taken.map(row => row.partnerId).join(', ')}`,
+                `Partners already in this territory: ${blocked.map(b => b.row.partnerId).join(', ')}`,
             );
         }
         const saved = await this.saveRows(txCtx, rows);
@@ -112,13 +112,19 @@ export class PartnerTerritoryMemberService {
         return saved;
     }
 
-    // The caller holds the channel locks of every row; rows that overlap an existing member are dropped and counted.
+    // The caller holds the channel locks of every row; rows that overlap an existing member of the same territory are dropped and counted; another primary territory is refused.
     async insertLocked(
         txCtx: RequestContext,
         rows: readonly DerivedMember[],
         day: string,
     ): Promise<{ saved: PartnerTerritoryMember[]; skipped: number }> {
-        const taken = new Set(await this.takenRows(txCtx, rows, day));
+        const blocked = await this.blockedRows(txCtx, rows, day);
+        const elsewhere = blocked.filter(
+            ({ row, holder }) =>
+                holder.kind === 'primary' && holder.territoryId !== row.territoryId,
+        );
+        if (elsewhere.length > 0) await this.refusePrimary(txCtx, elsewhere);
+        const taken = new Set(blocked.map(b => b.row));
         const fresh = rows.filter(row => !taken.has(row));
         return { saved: await this.saveRows(txCtx, fresh), skipped: rows.length - fresh.length };
     }
@@ -150,18 +156,46 @@ export class PartnerTerritoryMemberService {
         });
     }
 
-    private async takenRows(
+    private async blockedRows(
         txCtx: RequestContext,
         rows: readonly DerivedMember[],
         day: string,
-    ): Promise<DerivedMember[]> {
+    ): Promise<Array<{ row: DerivedMember; holder: ExistingMember }>> {
         const partnerIds = [...new Set(rows.map(row => row.partnerId))];
         const existing = await findBounded(
             this.connection.getRepository(txCtx, PartnerTerritoryMember),
             { where: { partnerId: In(partnerIds) } },
             MEMBER_BATCH_LIMIT * 20,
         );
-        return rows.filter(row => overlapsExisting(row, existing, day));
+        return rows.flatMap(row => {
+            const holder = blockingMember(row, existing, day);
+            return holder ? [{ row, holder }] : [];
+        });
+    }
+
+    private async refusePrimary(
+        txCtx: RequestContext,
+        blocked: ReadonlyArray<{ row: DerivedMember; holder: ExistingMember }>,
+    ): Promise<never> {
+        const territories = await findBounded(
+            this.connection.getRepository(txCtx, Territory),
+            { where: { id: In([...new Set(blocked.map(b => b.holder.territoryId))]) } },
+            MEMBER_BATCH_LIMIT,
+        );
+        const name = (id: number): string =>
+            territories.find(t => Number(t.id) === id)?.name ?? String(id);
+        const first = blocked[0];
+        throw new TerritoryRefusalError(
+            'partnerHasPrimary',
+            `Partners already have a primary territory: ${blocked
+                .map(b => `${b.row.partnerId} in "${name(b.holder.territoryId)}"`)
+                .join(', ')}`,
+            {
+                partnerIds: blocked.map(b => b.row.partnerId),
+                territoryId: first.holder.territoryId,
+                territoryName: name(first.holder.territoryId),
+            },
+        );
     }
 
     private saveRows(

@@ -61,10 +61,10 @@ describe('territory fill by filters', () => {
         expect(await countIn(b2bA)).toBe(0);
     });
 
-    it('does not mark a counterparty that sits in another channel', async () => {
+    it('marks a counterparty that sits in another channel as taken', async () => {
         const cp = Number((await f.counterparty(true)).id);
         await f.members.add(f.ctx, b2c, [cp], '2026-01-01');
-        expect((await f.fill.preview(f.ctx, b2bA, {}, {})).addableCount).toBe(1);
+        expect((await f.fill.preview(f.ctx, b2bA, {}, {})).addableCount).toBe(0);
     });
 
     it('adds only the addable ones on confirm and leaves the taken ones where they are', async () => {

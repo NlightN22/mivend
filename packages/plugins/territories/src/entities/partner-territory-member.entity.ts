@@ -8,9 +8,9 @@ import { Territory } from './territory.entity';
 
 import type { TerritoryType } from '../types';
 
-// Valid on [validFrom, validTo); validTo null = open. Additive: the counterparty member stays the source of truth.
+// Valid on [validFrom, validTo); validTo null = open. One open primary member per partner across all channels.
 @Entity()
-@Index('IDX_partner_territory_member_open', ['partnerId', 'channelId'], {
+@Index('IDX_partner_territory_member_open_partner', ['partnerId'], {
     unique: true,
     where: `"validTo" IS NULL AND "kind" = 'primary'`,
 })
@@ -45,7 +45,7 @@ export class PartnerTerritoryMember extends UuidEntity {
     @JoinColumn({ name: 'channelId' })
     salesChannel?: SalesChannel;
 
-    // Copied from the territory type; only primary members are unique per partner and channel.
+    // Copied from the territory type; only primary members are unique per partner.
     @Column({ type: 'varchar', default: 'primary' })
     kind!: TerritoryType;
 

@@ -69,7 +69,7 @@ describe('product territories and the primary rule', () => {
         await f.members.add(f.ctx, a, [cp], '2026-01-01');
         await f.members.add(f.ctx, first, [cp], '2026-01-01');
         await expect(f.members.add(f.ctx, second, [cp], '2026-01-01')).rejects.toThrow(
-            /already in a territory of this channel/,
+            /already have a primary territory/,
         );
     });
 

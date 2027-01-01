@@ -8,10 +8,10 @@ export interface MergePlan {
 const sameSlot = (a: ExistingMember, b: ExistingMember): boolean =>
     a.kind === 'product'
         ? b.kind === 'product' && a.territoryId === b.territoryId
-        : b.kind === 'primary' && a.channelId === b.channelId;
+        : b.kind === 'primary';
 
-// Source members the target does not hold yet move over from the day; two primary members of one channel in
-// different territories are a conflict nobody resolves silently.
+// Source members the target does not hold yet move over from the day; two primary members in
+// different territories (any channel) are a conflict nobody resolves silently.
 export function planMerge(
     source: readonly ExistingMember[],
     target: readonly ExistingMember[],

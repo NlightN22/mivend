@@ -1,13 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ForbiddenError } from '@vendure/core';
-import { dropTestSchema } from 'shared';
+import { derivedMembershipSql, dropTestSchema } from 'shared';
 
 import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
-import { seedStored } from './stored-members';
 import { createFixture, type Fixture } from './fixture';
 
-// Real Postgres: the channel lock, the partial unique index and the scope joins are decided in SQL.
+// Real Postgres: the partner and channel locks, the partial unique index and the scope joins are decided in SQL.
 let f: Fixture;
 let b2bA: number;
 let b2bB: number;
@@ -37,13 +35,36 @@ afterAll(async () => {
 });
 
 describe('partner territory members', () => {
-    it('adds once per channel for a primary territory and allows another channel', async () => {
+    it('refuses a second primary territory of a partner in the same or another channel, naming the holder', async () => {
         await f.partners.members.add(f.ctx, b2bA, [partner]);
-        await expect(f.partners.members.add(f.ctx, b2bB, [partner])).rejects.toThrow(
-            /already in a territory/,
-        );
+        for (const territory of [b2bA, b2bB, b2c]) {
+            await expect(f.partners.members.add(f.ctx, territory, [partner])).rejects.toMatchObject(
+                {
+                    message: expect.stringContaining('"a"'),
+                    extensions: { code: 'PARTNER_ALREADY_HAS_PRIMARY_TERRITORY' },
+                },
+            );
+        }
+        expect(await open()).toBe(1);
+    });
+
+    it('a partner with a closed primary membership joins a territory of another channel', async () => {
+        await f.partners.members.add(f.ctx, b2bA, [partner]);
+        await f.partners.members.close(f.ctx, b2bA, [partner]);
         await f.partners.members.add(f.ctx, b2c, [partner]);
-        expect(await open()).toBe(2);
+        expect(await open()).toBe(1);
+    });
+
+    it('the members a territory fact is read from never include a partner held by another territory', async () => {
+        const counterparty = Number((await f.counterparty(true)).id);
+        await f.partners.link(partner, counterparty);
+        await f.partners.members.add(f.ctx, b2bA, [partner]);
+        await expect(f.partners.members.add(f.ctx, b2c, [partner])).rejects.toThrow();
+        const rows: Array<{ territoryId: number }> = await f.dataSource.query(
+            `SELECT "territoryId" FROM (${derivedMembershipSql()}) m WHERE m."counterpartyId" = $1`,
+            [counterparty],
+        );
+        expect(rows.map(r => Number(r.territoryId))).toEqual([b2bA]);
     });
 
     it('refuses an unknown, inactive or retired partner', async () => {
@@ -72,34 +93,27 @@ describe('partner territory members', () => {
         );
     });
 
-    it('two writers racing for one partner in one channel: exactly one wins, one open row remains', async () => {
-        const results = await Promise.allSettled([
-            f.partners.members.add(f.ctx, b2bA, [partner]),
-            f.partners.members.add(f.ctx, b2bB, [partner]),
-        ]);
-        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
-        expect(results.filter(r => r.status === 'rejected')).toHaveLength(1);
-        expect(await open()).toBe(1);
-    });
-
-    it('a backfill racing a writer neither duplicates nor fails', async () => {
-        const counterparty = Number((await f.counterparty(true)).id);
-        await seedStored(f, b2bA, [counterparty], '2026-01-01');
-        await f.partners.link(partner, counterparty);
-        const results = await Promise.allSettled([
-            f.partners.backfill.run(f.ctx, false),
-            f.partners.backfill.run(f.ctx, false),
-            f.partners.members.add(f.ctx, b2bA, [partner]),
-        ]);
-        expect(results.filter(r => r.status === 'rejected').length).toBeLessThanOrEqual(1);
-        const settled = results.slice(0, 2).every(r => r.status === 'fulfilled');
-        expect(settled).toBe(true);
-        expect(await open()).toBe(1);
-    });
+    it.each([
+        ['one channel', () => [b2bA, b2bB]],
+        ['two channels', () => [b2bA, b2c]],
+    ])(
+        'two writers racing for one partner in %s: exactly one wins, one open row remains',
+        async (_name, pick) => {
+            const [first, second] = pick();
+            const results = await Promise.allSettled([
+                f.partners.members.add(f.ctx, first, [partner]),
+                f.partners.members.add(f.ctx, second, [partner]),
+            ]);
+            expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+            expect(results.filter(r => r.status === 'rejected')).toHaveLength(1);
+            expect(await open()).toBe(1);
+        },
+    );
 
     it('reads a territory and a partner only inside the caller territory scope, and masks a foreign partner', async () => {
+        const other = Number((await f.partners.partner('partner two', '7')).id);
         await f.partners.members.add(f.ctx, b2bA, [partner]);
-        await f.partners.members.add(f.ctx, b2c, [partner]);
+        await f.partners.members.add(f.ctx, b2c, [other]);
         await f.dataSource.getRepository(TerritoryAssignee).save(
             new TerritoryAssignee({
                 territoryId: b2bA,
@@ -127,15 +141,6 @@ describe('partner territory members', () => {
         f.partners.scope.administratorIds = ['7'];
         const visible = await f.partners.read.byTerritory(f.ctx, b2bA, undefined);
         expect(visible.items[0]).toMatchObject({ partnerName: 'partner one', territoryName: 'a' });
-        await expect(f.partners.read.conflicts(f.ctx, undefined, undefined)).rejects.toBeInstanceOf(
-            ForbiddenError,
-        );
-        f.state.scope = { kind: 'all', administratorId: '1' };
-        await expect(f.partners.read.conflicts(f.ctx, undefined, undefined)).rejects.toBeInstanceOf(
-            ForbiddenError,
-        );
-        f.partners.scope.all = true;
-        expect((await f.partners.read.conflicts(f.ctx, undefined, undefined)).totalItems).toBe(0);
     });
 
     it('filters by day and hides closed members unless asked', async () => {
