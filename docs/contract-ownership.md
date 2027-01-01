@@ -419,6 +419,7 @@ The block is computed on read, nothing running is stored:
 - **Written off** = percent of that turnover, whole minor units rounded down, never above the value; **remaining** = value
   minus written off; **term end** = `validTo`; **shortfall** = remaining once the term has ended, otherwise empty.
 - A turnover that cannot be read, for any reason, gives state `UNAVAILABLE` with empty figures, never zeros; the value is at most 15 digits.
+- Shortfall notice: once the term has ended with a shortfall in state `OK`, the same planner task as the commitment notices files one `commitment.non-fulfilment` request per contract (`docs/external-approvals.md`, "Equipment shortfall notice"); managers hear only through Work.
 - Known limit: two equipment contracts of one counterparty and brand are each written off by the whole brand turnover, it is not split between them.
 - Visibility: the partner finance tab shows the blocks of all open counterparties of a partner to a holder of `ReadPartners` and `ReadCounterpartyCredit`
   within the partner scope (intended, partner-wide); the counterparty and contract queries need `ReadCounterpartyCredit` and the counterparty's own visibility.

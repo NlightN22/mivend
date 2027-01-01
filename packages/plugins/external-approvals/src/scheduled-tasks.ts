@@ -9,6 +9,7 @@ import { ResultRetentionService } from './result-retention';
 import { CommitmentWarningPlannerService } from './commitment-warning/commitment-warning-planner.service';
 import { CommitmentDecisionPlannerService } from './commitment-decision/commitment-decision-planner.service';
 import { NonFulfilmentPlannerService } from './commitment-non-fulfilment/non-fulfilment-planner.service';
+import { EquipmentShortfallPlannerService } from './equipment-shortfall/equipment-shortfall-planner.service';
 import { ContractTermPlannerService } from './contract-term/contract-term-planner.service';
 import { PartnerEmptyPlannerService } from './partner-empty/partner-empty-planner.service';
 import { PartnerFollowupPlannerService } from './partner-followup/partner-followup-planner.service';
@@ -111,7 +112,9 @@ export function createNonFulfilmentPlanTask(options: ExternalApprovalsOptions): 
         schedule: cronEveryMs(SWEEP_EVERY_MS),
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
-            return injector.get(NonFulfilmentPlannerService).planAll();
+            const commitments = await injector.get(NonFulfilmentPlannerService).planAll();
+            const equipment = await injector.get(EquipmentShortfallPlannerService).planAll();
+            return { commitments, equipment };
         },
     });
 }

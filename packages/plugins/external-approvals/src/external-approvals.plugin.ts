@@ -55,6 +55,7 @@ import { ExternalCommitmentDecisionTask } from './entities/external-commitment-d
 import { ExternalCommitmentWarningTask } from './entities/external-commitment-warning-task.entity';
 import { ExternalCommitmentNonFulfilmentRequest } from './entities/external-commitment-non-fulfilment-request.entity';
 import { NonFulfilmentFactsService } from './commitment-non-fulfilment/non-fulfilment-facts.service';
+import { EquipmentShortfallPlannerService } from './equipment-shortfall/equipment-shortfall-planner.service';
 import { NonFulfilmentPlannerService } from './commitment-non-fulfilment/non-fulfilment-planner.service';
 import { NonFulfilmentResultHandler } from './commitment-non-fulfilment/non-fulfilment-result.handler';
 import { NonFulfilmentSenderService } from './commitment-non-fulfilment/non-fulfilment-sender.service';
@@ -349,6 +350,7 @@ import type { ExternalApprovalsOptions } from './types';
         CommitmentWarningSenderService,
         NonFulfilmentFactsService,
         NonFulfilmentPlannerService,
+        EquipmentShortfallPlannerService,
         NonFulfilmentSenderService,
         NonFulfilmentResultHandler,
         ContractTermFactsService,

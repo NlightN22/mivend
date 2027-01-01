@@ -660,6 +660,16 @@ the merged sender tick, result handler, port `ContractLimitRequestPort` register
   (`docs/contract-ownership.md`), anything else closes the request and changes nothing. Redelivery is idempotent (status guard under the
   request lock plus the stored result row keyed by event id).
 
+## Equipment shortfall notice (#492)
+
+An equipment contract (`docs/contract-ownership.md`, "Equipment block") whose term has ended with a shortfall in state `OK` files one `commitment.non-fulfilment`
+request, in the same planner task and with the same outbox table, sender and result handler; the request format and schema are unchanged.
+
+- `documentId` is the contract uuid, `documentNumber` and the commitment number the contract number (digits only, else nothing is filed and a warning is logged), `participants.manager` as for commitments.
+- One result row: `planned` the equipment value, `actual` the amount written off by the brand turnover (minor units), severity from their ratio; `goalText` states value, percent, brand and term.
+- Idempotency: one request per contract uuid ever (a request of any period blocks a second), unique `(documentUuid, periodEnd)`, written under the same aggregate lock; an `UNAVAILABLE` block files nothing and is retried on the next tick.
+- The contract uuid links no special terms, so the freeze and restore steps of the result handler change nothing.
+
 ## Commitment non-fulfilment approvals (`commitment.non-fulfilment`, #539)
 
 Built against Work contract 8.4.0 (live on dev and prod; the request format is unchanged since 8.3.0). The route is a severity ladder of Work's decision table: the shortfall of the worst result below 10 percent is light (the client manager, on his silence the sales head), 10 to below 20 medium (client manager, sales head, on silence the general director), 20 and above heavy (all three mandatory, the director last); mivend sends `participants.manager` always, without it Work starts at the next step, and holds no bound or timer. The approval decides; mivend never cancels or steps down a discount because of it.
