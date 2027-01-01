@@ -165,7 +165,7 @@ describe('database invariants', () => {
             });
         await repo.save(row(b2bA));
         await expect(repo.save(row(b2bB))).rejects.toThrow(
-            /IDX_partner_territory_member_open_partner/,
+            /IDX_partner_territory_member_open(_partner)?"/,
         );
         const assignees = f.dataSource.getRepository(TerritoryAssignee);
         const person = (administratorId: string, validFrom: string): TerritoryAssignee =>
