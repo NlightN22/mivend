@@ -55,6 +55,10 @@ class ContractFile {
     @Column({ type: 'int' }) sizeBytes!: number;
     @Column({ type: 'varchar', nullable: true }) uploadedByAdministratorId!: string | null;
     @Column({ type: 'varchar', length: 64, nullable: true }) sha256!: string | null;
+    @Column({ type: 'varchar', nullable: true }) origin!: string | null;
+    @Column({ type: 'date', nullable: true }) signedOn!: string | null;
+    @Column({ type: 'timestamptz', nullable: true }) confirmedAt!: Date | null;
+    @Column({ type: 'varchar', nullable: true }) confirmedByAdministratorId!: string | null;
     @CreateDateColumn() createdAt!: Date;
 }
 
