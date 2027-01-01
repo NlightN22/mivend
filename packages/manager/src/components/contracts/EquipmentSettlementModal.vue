@@ -181,6 +181,7 @@ function submit(): void {
 .settle__actions {
     display: flex;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 8px;
 }
 </style>

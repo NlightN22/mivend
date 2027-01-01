@@ -80,6 +80,7 @@ function submit(): void {
 .annex__actions {
     display: flex;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 8px;
 }
 </style>
