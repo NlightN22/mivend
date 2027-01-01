@@ -5,6 +5,8 @@ export default {
     previous: 'К прошлому месяцу',
     yearAgo: 'К прошлому году',
     newTurnover: 'Новый оборот',
+    noDataYet: 'Пока нет данных за этот месяц',
+    cappedDays: 'за {n} дн., в том месяце их меньше',
     windowDays: 'за 1–{n} {month}',
     monthStyle: 'long',
     period: 'Период',

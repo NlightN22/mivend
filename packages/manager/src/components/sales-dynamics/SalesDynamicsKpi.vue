@@ -29,14 +29,17 @@ const blocks = computed(() =>
     (['previous', 'yearAgo'] as const).map(key => {
         const change: Change = props.tile[key];
         const { delta, percent } = changeParts(change);
+        const days = key === 'previous' ? props.tile.previousDays : props.tile.yearAgoDays;
         return {
             key,
+            days,
             fresh: percent === null,
             text: percent === null ? '' : `${money(delta, true)} · ${percentText(percent)}`,
             tone: tone(delta),
         };
     }),
 );
+const noData = computed(() => props.tile.windowDays === 0);
 const windowText = computed(() => {
     const days = props.tile.windowDays;
     if (!days) return null;
@@ -52,7 +55,10 @@ const windowText = computed(() => {
 </script>
 
 <template>
-    <div class="sd-kpi" data-testid="sales-dynamics-tile">
+    <p v-if="noData" class="sd-kpi__nodata" data-testid="sales-dynamics-tile">
+        {{ t('salesDynamics.noDataYet') }}
+    </p>
+    <div v-else class="sd-kpi" data-testid="sales-dynamics-tile">
         <div class="sd-kpi__main">
             <strong class="sd-kpi__amount">{{ money(Number(tile.amount)) }}</strong>
             <span class="sd-kpi__caption">{{ t('salesDynamics.current') }}</span>
@@ -76,6 +82,9 @@ const windowText = computed(() => {
                 <dt>{{ t(`salesDynamics.${block.key}`) }}</dt>
                 <dd :class="block.fresh ? 'sd-kpi--flat' : block.tone">
                     {{ block.fresh ? t('salesDynamics.newTurnover') : block.text }}
+                </dd>
+                <dd v-if="block.days" class="sd-kpi__cap" data-testid="sales-dynamics-capped">
+                    {{ t('salesDynamics.cappedDays', { n: block.days }) }}
                 </dd>
             </div>
         </dl>
@@ -142,6 +151,15 @@ const windowText = computed(() => {
 .sd-kpi__badge.sd-kpi--flat {
     background: var(--app-slate-bg);
     color: var(--app-slate-fg);
+}
+.sd-kpi__delta dd.sd-kpi__cap {
+    color: var(--app-text-grey);
+    font-size: 12px;
+    font-weight: 400;
+}
+.sd-kpi__nodata {
+    margin: 0;
+    color: var(--app-text-grey);
 }
 dd.sd-kpi--up {
     color: var(--app-ok-fg);

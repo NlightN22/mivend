@@ -5,6 +5,8 @@ export default {
     previous: 'Against last month',
     yearAgo: 'Against last year',
     newTurnover: 'New turnover',
+    noDataYet: 'No data yet for this month',
+    cappedDays: '{n} days only, that month is shorter',
     windowDays: '{month} 1-{n}',
     monthStyle: 'short',
     period: 'Period',
