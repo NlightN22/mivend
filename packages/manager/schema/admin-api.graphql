@@ -8085,7 +8085,6 @@ type Mutation {
 
   """Authenticates the user using a named authentication strategy"""
   authenticate(input: AuthenticationInput!, rememberMe: Boolean): AuthenticationResult!
-
   bulkUpsertDiscountRules(entries: [DiscountRuleInput!]!): Int!
   bulkUpsertPriceEntries(entries: [PriceEntryInput!]!): Int!
   cancelJob(jobId: ID!): Job!
@@ -8786,6 +8785,11 @@ type Mutation {
   resendReservationTermRequest(requestId: ID!): ReservationTermRequest!
   resetAdministratorPassword(password: String!, token: String!): ResetAdministratorPasswordResult!
   resetCheckPolicyOverride(branchId: String!, checkCode: String!, stage: String!): Boolean!
+
+  """
+  One-off data step of #555 (superadmin only): keeps one open primary territory per partner holding two, then creates the unique index.
+  """
+  resolveDualSegmentPrimaryTerritories(input: PrimaryResolutionInput!): PrimaryResolutionResult!
 
   """
   Marks an open ErpReconciliationIssue as resolved by a human, with a required free-text resolution note — never auto-resolved.
@@ -13456,6 +13460,85 @@ type PriceTypeGapCounterparty {
 type PriceTypeGapPage {
   items: [PriceTypeGapCounterparty!]!
   totalItems: Int!
+}
+
+type PrimaryResolutionAssumptions {
+  b2bChannelName: String!
+  b2cChannelName: String!
+
+  """The turnover window: first day inclusive, end day exclusive."""
+  turnoverFrom: String!
+  turnoverTo: String!
+}
+
+type PrimaryResolutionCounts {
+  openPrimaryRows: Int!
+  partnersWithTwoOpenPrimaries: Int!
+}
+
+input PrimaryResolutionInput {
+  allowDegraded: Boolean
+
+  """Sales channel names of the two segments; default B2B and B2C."""
+  b2bChannelName: String
+  b2cChannelName: String
+  confirmationToken: String
+  dryRun: Boolean!
+
+  """Only the rows decided by this rule."""
+  rule: Int
+  skip: Int
+
+  """Report page, at most 500 rows; the totals are always complete."""
+  take: Int
+}
+
+type PrimaryResolutionResult {
+  after: PrimaryResolutionCounts!
+  applied: Int!
+  assumptions: PrimaryResolutionAssumptions!
+  before: PrimaryResolutionCounts!
+  changedSinceReport: Int!
+
+  """
+  The digest of the whole report; a real run needs the token of the dry run it confirms.
+  """
+  confirmationToken: String!
+  degraded: Int!
+  dryRun: Boolean!
+  indexCreated: Boolean!
+  refused: Int!
+  resolved: Int!
+
+  """One page of the report rows, ordered by partner."""
+  rows: [PrimaryResolutionRow!]!
+  rowsTotal: Int!
+  runDate: String!
+  runId: String
+  totalsByRule: [PrimaryResolutionRuleTotal!]!
+  unresolved: Int!
+}
+
+type PrimaryResolutionRow {
+  closedTerritoryId: ID
+
+  """Decided without turnover because the analytics service did not answer."""
+  degraded: Boolean!
+  keptTerritoryId: ID
+  partnerId: ID!
+  rule: Int
+
+  """resolved, unresolved, NOT_TWO_OPEN_PRIMARIES or FUTURE_DATED."""
+  status: String!
+}
+
+type PrimaryResolutionRuleTotal {
+  partners: Int!
+
+  """
+  1 owner, 2 counterparty managers by turnover, 3 counterparty group, 4 default segment.
+  """
+  rule: Int!
 }
 
 """
