@@ -73,6 +73,7 @@ import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { CountFactService } from './count-fact.service';
 import { WeightFactService } from './weight-fact.service';
+import { CompanyGrossProfitFactService } from './company-gross-profit-fact.service';
 import { CompanyWeightFactService } from './company-weight-fact.service';
 import { DistributionDirectoryService } from './distribution-directory.service';
 import { DistributionFactService } from './distribution-fact.service';
@@ -185,6 +186,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         CountFactService,
         WeightFactService,
         CompanyWeightFactService,
+        CompanyGrossProfitFactService,
         DistributionDirectoryService,
         DistributionFactService,
         DistributionPlanCreateService,

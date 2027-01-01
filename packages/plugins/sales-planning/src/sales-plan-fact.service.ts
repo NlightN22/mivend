@@ -7,6 +7,10 @@ import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { COUNT_UNIT } from './count-kpi';
 import { WEIGHT_UNIT } from './weight-kpi';
 import { WeightFactService } from './weight-fact.service';
+import {
+    CompanyGrossProfitFactService,
+    type TerritoryOutcomes,
+} from './company-gross-profit-fact.service';
 import { CompanyWeightFactService } from './company-weight-fact.service';
 import { CompanyFactService } from './company-fact.service';
 import { GrossProfitFactService } from './gross-profit-fact.service';
@@ -58,6 +62,7 @@ export class SalesPlanFactService {
         private readonly distribution?: DistributionFactService,
         private readonly weights?: WeightFactService,
         private readonly companyWeights?: CompanyWeightFactService,
+        private readonly companyGross?: CompanyGrossProfitFactService,
     ) {}
 
     async fact(
@@ -165,22 +170,18 @@ export class SalesPlanFactService {
         if (!kpi) return noFact('no fact source');
         if (!mayReadFact) return noFact('no analytics right');
         if (kpi.unit === WEIGHT_UNIT) {
-            if (kpiLines.some(line => line.kind === 'company')) {
-                return (
-                    this.companyWeights?.read(
-                        ctx,
-                        { version, plan, code, lines: kpiLines },
-                        read,
-                    ) ?? noFact('no fact source')
-                );
-            }
-            return (
-                this.weights?.read(ctx, { version, plan, code, lines: kpiLines }, read) ??
-                noFact('no fact source')
-            );
+            const input = { version, plan, code, lines: kpiLines };
+            const company = kpiLines.some(line => line.kind === 'company');
+            const weight = company ? this.companyWeights : this.weights;
+            return weight?.read(ctx, input, read) ?? noFact('no fact source');
         }
+        const gross = kpi.factSource === 'gross-profit';
         if (kpiLines.some(line => line.kind === 'company')) {
-            return this.companies.read(ctx, { version, plan, code, lines: kpiLines });
+            if (!gross) return this.companies.read(ctx, { version, plan, code, lines: kpiLines });
+            const reader: TerritoryOutcomes = (v, l, p) =>
+                this.forKpi(ctx, v, code, l, p, timeZone, mayReadFact, read);
+            const company = this.companyGross?.read(ctx, { version, plan, code }, reader);
+            return company ?? noFact('no fact source');
         }
         if (this.distribution && kpiLines.some(line => line.kind === 'distribution')) {
             return this.distribution.read(ctx, { version, plan, code, lines: kpiLines, read });
@@ -188,7 +189,6 @@ export class SalesPlanFactService {
         if (kpi.unit === COUNT_UNIT) {
             return this.counts.read(ctx, { version, plan, code, lines: kpiLines, read });
         }
-        const gross = kpi.factSource === 'gross-profit';
         if (gross && version.basis !== 'sales') return noFact('sales basis only');
         const sets = version.snapshot?.sets ?? {};
         const territory = (plan.territoryId ?? null) !== null;

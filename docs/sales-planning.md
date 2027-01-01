@@ -642,6 +642,11 @@ Since analytics v0.29.0 the figure is already net of the retro bonus (never subt
   condition (several includes that are not product-id lists, a list the KPI and the selection both set, an exclude with
   several lists or a property) gives no fact (`unsupported filter`), never a wider request. Territory plans with product
   ranges have no gross profit fact yet (the call has no per-customer product windows).
+- **Company line.** The fact is the sum of the gross profit facts (top line, minor units, sales basis only) of the approved primary
+  active territory plans of the same month, read by the territory reader above, one plan per territory (a live approved plan wins
+  over closed ones). A territory without an approved plan gives the whole line `territory without plan`, never a partial sum or
+  zero; a territory that cannot be read (for example product ranges, `unsupported filter`) gives its own reason. Territories
+  share one call counter; over 500 territories the answer is `fact request too large`.
 - **Budget.** One call per partner part (1000 partners or product ids per call), membership window, selection period
   and 12-month part; calls share the sales budget of a fact read (4); over it the answer is `fact request too large`.
 

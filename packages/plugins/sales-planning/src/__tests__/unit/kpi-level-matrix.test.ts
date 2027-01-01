@@ -60,7 +60,7 @@ const MATRIX: Record<string, Row> = {
         headAssignment: SUPPORTED,
         managerSplit: SUPPORTED,
         partnerLine: SUPPORTED,
-        companyFact: COMPANY_FACT,
+        companyFact: SUPPORTED,
         departmentPlan: SUPPORTED,
         distributionPlan: DISTRIBUTION('gross-profit'),
     },
@@ -102,6 +102,9 @@ const factOf = async (code: string): Promise<Cell> => {
     const companyWeights = {
         read: vi.fn(async () => () => ({ fact: 1, reason: null, outside: null })),
     };
+    const companyGross = {
+        read: vi.fn(async () => () => ({ fact: 1, reason: null, outside: null })),
+    };
     const none = {} as never;
     const service = new SalesPlanFactService(
         none,
@@ -117,6 +120,7 @@ const factOf = async (code: string): Promise<Cell> => {
         undefined,
         undefined,
         companyWeights as never,
+        companyGross as never,
     );
     const outcomes = await service.forKpi(
         {} as never,

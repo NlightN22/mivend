@@ -127,18 +127,15 @@ describe('fact of a company line', () => {
         expect(partial).toMatchObject({ fact: null, reason: 'analytics unavailable' });
     });
 
-    it('has no figure for a count or gross profit KPI and never reads the source for it', async () => {
+    it('has no figure for a count or weight KPI and never reads the source for it', async () => {
         const counted = await run(table({}), {}, 'orders', { unit: 'count' });
         expect(counted.outcomes(1).reason).toBe('unsupported for a company line');
-        const gross = await run(table({}), {}, 'sales', { factSource: 'gross-profit' });
-        expect(gross.outcomes(1).reason).toBe('unsupported for a company line');
         const weight = await run(table({}), {}, 'sales', {
             unit: 'weight_kg',
             factSource: 'sold-weight',
         });
         expect(weight.outcomes(1).reason).toBe('unsupported for a company line');
         expect(counted.fetch).not.toHaveBeenCalled();
-        expect(gross.fetch).not.toHaveBeenCalled();
         expect(weight.fetch).not.toHaveBeenCalled();
     });
 

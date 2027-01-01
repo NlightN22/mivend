@@ -30,11 +30,7 @@ export class CompanyFactService {
         const { version, plan, code, lines } = input;
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return noFact('no fact source');
-        if (
-            kpi.unit === COUNT_UNIT ||
-            kpi.unit === WEIGHT_UNIT ||
-            kpi.factSource === 'gross-profit'
-        ) {
+        if (kpi.unit === COUNT_UNIT || kpi.unit === WEIGHT_UNIT) {
             return noFact('unsupported for a company line');
         }
         const sets = version.snapshot?.sets ?? {};
