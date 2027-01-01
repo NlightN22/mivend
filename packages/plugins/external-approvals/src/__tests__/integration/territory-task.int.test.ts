@@ -112,7 +112,7 @@ afterAll(async () => {
 beforeEach(async () => {
     createActionTask.mockReset();
     await dataSource.query(
-        `TRUNCATE external_territory_task_episode, employee_manager, partner, administrator, staff_position, partner_owner_assignment, territory_assignee, territory_control, partner_partner_counterparty, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_territory_task_episode, employee_manager, partner, administrator, staff_position, partner_owner_assignment, territory_assignee, territory_control, partner_counterparty, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
     );
     await dataSource
         .getRepository(SalesChannel)
