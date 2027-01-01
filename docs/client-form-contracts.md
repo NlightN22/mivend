@@ -25,16 +25,21 @@ name, type, size and uploader. New columns on that row:
 | `confirmedAt`, `confirmedByAdministratorId` | Who confirmed and when. A row is a verified signed copy exactly when `confirmedAt` is set. |
 
 The contract-level `signedOn`, signer name and basis stay as they are and are filled from the confirmation of the
-contract's own scan. Files are append-only for the confirmation: a file is confirmed once; a corrected signature date
-is a new confirmation recorded in the change journal, never a silent edit.
+contract's own scan. A correction of the signature date or origin is a new change journal entry plus an update of these
+columns under the contract lock, never a silent edit; the sheet already issued stays valid for the file and is not reissued.
 
 The registration sheet is an issued document like the other forms: a `contract_document` row of a new kind
-`registration-sheet` with its own uuid and number from the document numbering sequence, the stored PDF key in the private
-bucket, and `sourceFileUuid` pointing at the confirmed file. The body is an approved template per language (ru, en)
-like every print kind, uploaded as a file and never kept in the repository. It shows: the sheet number and date, the
-contract number and kind, the file name, size and the full SHA-256, the origin, the signing date, who confirmed and when.
-It carries the QR of slice A with payload `mv1:<uuid>:<number>:<hash8>`; here `hash8` is the first eight characters of
-the file's SHA-256 (the fingerprint plays the role the body hash plays on our own forms).
+`registration-sheet` with its own uuid and number from the document numbering sequence, the stored PDF key in the
+private bucket, and `sourceFileUuid` pointing at the confirmed file. Like every issued print it records `language`,
+`bodySha256` (the body that printed) and `contentSha256` (the issued PDF); a reprint is a new document with its own uuid
+and number, never an overwrite. The language comes from the single site-language resolver (recipient language, ru
+fallback), never stored per counterparty.
+
+The sheet ships default ru and en bodies in the product; an uploaded approved template only overrides them. The bodies
+hold no company data. The sheet shows: the sheet number and date, the contract number and kind, the file name, size and
+the full SHA-256, the origin, the signing date, who confirmed and when. It carries the QR of slice A on every page with
+payload `mv1:<uuid>:<number>:<hash8>`; `hash8` stays the first eight characters of `bodySha256` as for every form
+(the file fingerprint is printed in the body, not in the QR).
 
 ## Flow and rules
 
@@ -42,12 +47,12 @@ the file's SHA-256 (the fingerprint plays the role the body hash plays on our ow
   step. Same bytes for the same contract again: the existing row is returned, nothing is stored twice (idempotent).
   The same fingerprint on another contract is allowed and raises a warning on the card (a copied scan), never a block.
 - **Confirm.** One action with the signing date and the origin; refused without a stored file, for a file already
-  confirmed, or for a date in the future. The confirmation checks the person's right on the contract's counterparty
+  confirmed, or for a date in the future (compared in the business time zone, not UTC). The confirmation checks the person's right on the contract's counterparty
   scope (same right as uploading the scan) and writes a change journal entry.
 - **Issue the sheet.** Only for a confirmed file; one sheet per file (a second call returns the first); never before
   confirmation. The stored PDF is what is shown and downloaded, never a re-render. A different file is a new
   confirmation and a new sheet; the older sheet stays valid for its own file.
-- **Amendments.** Same path with `amendmentId`: our own supplementary agreement is confirmed like a scan (the QR match
+- **Amendments.** Same path and the same counterparty scope check, with `amendmentId`: our own supplementary agreement is confirmed like a scan (the QR match
   of part B can help later), the client's own form is confirmed as "client form".
 - **Concurrency** (`docs/concurrency.md`): confirm and issue run in one transaction under the contract lock
   (`contract:<id>`), re-read under the lock; two staff members confirming the same file at once end with one
@@ -75,7 +80,7 @@ Automatic reading of the scan (OCR, vision) for requisites stays out. A separate
   each; issue before confirm is refused; a sheet for a file of another contract is impossible; counterparty scope
   (hidden contract refused, visible one allowed); the fingerprint of the same bytes on another contract raises the
   warning without blocking.
-- **Access matrix:** who may upload, confirm and download the sheet per role; a role without the right is refused.
-- **Contract/render:** the issued PDF carries the QR on every page and the fingerprint text; the payload round-trips.
+- **Access matrix:** who may upload, confirm and download the sheet per role (download needs its own right, listed with the upload and confirm rights); amendment confirmation uses the same scope check; a role without the right is refused.
+- **Contract/render:** the issued PDF carries the QR on every page and the fingerprint text; the payload round-trips; the row records language, body and content hashes; ru and en default bodies render without an uploaded template.
 - **E2E:** one smoke path, upload a client-form scan, confirm, download the sheet (staging contour groups, not daytime).
 - Deliberately not covered: handwriting authenticity (a human decision by design).
