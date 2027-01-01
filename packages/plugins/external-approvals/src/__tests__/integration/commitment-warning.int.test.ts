@@ -183,7 +183,9 @@ describe('commitment warning task', () => {
         createActionTask.mockRejectedValueOnce(new Error('network'));
         await tick();
         expect((await rows())[0]).toMatchObject({ sendStatus: 'queued', retryCount: 1 });
-        await db.query(`UPDATE external_commitment_warning_task SET "nextRetryAt" = now()`);
+        await db.query(
+            `UPDATE external_commitment_warning_task SET "nextRetryAt" = now() - interval '1 minute'`,
+        );
         await sender.processDue();
         expect(createActionTask).toHaveBeenCalledTimes(2);
         expect((await rows())[0]).toMatchObject({ sendStatus: 'idle', pendingBody: null });

@@ -170,7 +170,9 @@ describe('contract term tasks', () => {
         createActionTask.mockRejectedValueOnce(new Error('network'));
         await pass('2026-12-20');
         expect((await rows())[0]).toMatchObject({ sendStatus: 'queued', retryCount: 1 });
-        await db.query(`UPDATE external_contract_term_task SET "nextRetryAt" = now()`);
+        await db.query(
+            `UPDATE external_contract_term_task SET "nextRetryAt" = now() - interval '1 minute'`,
+        );
         await sender.processDue();
         expect(createActionTask.mock.calls[1]).toEqual(createActionTask.mock.calls[0]);
         expect((await rows())[0]).toMatchObject({ sendStatus: 'idle', status: 'open' });

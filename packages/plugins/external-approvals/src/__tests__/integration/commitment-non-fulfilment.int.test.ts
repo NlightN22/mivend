@@ -312,7 +312,7 @@ describe('commitment non-fulfilment request', () => {
         const [first] = await rows();
         expect(first).toMatchObject({ status: 'queued', retryCount: 1 });
         await db.query(
-            `UPDATE external_commitment_non_fulfilment_request SET "nextRetryAt" = now()`,
+            `UPDATE external_commitment_non_fulfilment_request SET "nextRetryAt" = now() - interval '1 minute'`,
         );
         await sender.processDue();
         await planner.planAll(AFTER_DEADLINE);

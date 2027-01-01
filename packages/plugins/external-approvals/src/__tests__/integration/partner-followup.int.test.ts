@@ -175,7 +175,9 @@ describe('partner follow-up task', () => {
         createActionTask.mockRejectedValueOnce(new Error('network'));
         await pass();
         expect((await rows())[0]).toMatchObject({ sendStatus: 'queued', retryCount: 1 });
-        await db.query(`UPDATE external_partner_followup_task SET "nextRetryAt" = now()`);
+        await db.query(
+            `UPDATE external_partner_followup_task SET "nextRetryAt" = now() - interval '1 minute'`,
+        );
         await sender.processDue();
         expect(createActionTask).toHaveBeenCalledTimes(2);
         expect((await rows())[0]).toMatchObject({ sendStatus: 'idle' });

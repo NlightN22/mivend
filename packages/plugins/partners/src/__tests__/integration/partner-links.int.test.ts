@@ -241,12 +241,12 @@ describe('partner visibility and ownership', () => {
 
     it('lists the counterparties of a partner by reference with the count', async () => {
         const a = await partner('A');
-        const c = await f.counterparty('Alpha');
+        const c = await f.counterparty('Zulu');
         await f.links.link(f.ctx, a, c);
         expect((await f.read.get(f.ctx, a))?.counterpartyCount).toBe(2);
         const list = await f.read.counterparties(f.ctx, a, { take: 10 });
         expect(list.items.map(item => item.counterpartyId)).toEqual([expect.any(Number), c]);
-        expect(list.items.map(item => item.name)).toEqual(['A own', 'Alpha']);
+        expect(list.items.map(item => item.name)).toEqual(['A own', 'Zulu']);
         expect(list.items.map(item => item.isActive)).toEqual([true, true]);
         await f.dataSource.query('UPDATE counterparty SET "isActive" = false WHERE id = $1', [c]);
         const closed = await f.read.counterparties(f.ctx, a, { take: 10 });

@@ -261,7 +261,9 @@ describe('signed-copy reminder before the block', () => {
         await addContract('c1', 'manager-1');
         createActionTask.mockRejectedValueOnce(new Error('network'));
         await pass('2027-01-20');
-        await db.query(`UPDATE external_signed_copy_notice_task SET "nextRetryAt" = now()`);
+        await db.query(
+            `UPDATE external_signed_copy_notice_task SET "nextRetryAt" = now() - interval '1 minute'`,
+        );
         await sender.processDue();
         expect(createActionTask.mock.calls[1]).toEqual(createActionTask.mock.calls[0]);
         expect((await rows())[0]).toMatchObject({ sendStatus: 'idle', status: 'open' });

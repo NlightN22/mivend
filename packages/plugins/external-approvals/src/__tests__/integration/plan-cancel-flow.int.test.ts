@@ -197,7 +197,9 @@ describe('delivering the request', () => {
         await h.service.request(ctx, s.planId, 'Why');
         h.createApproval.mockResolvedValue({ status: 503, body: {} });
         await h.sender.processDue();
-        await h.dataSource.query(`UPDATE external_plan_cancel_request SET "nextRetryAt" = now()`);
+        await h.dataSource.query(
+            `UPDATE external_plan_cancel_request SET "nextRetryAt" = now() - interval '1 minute'`,
+        );
         await h.sender.processDue();
         expect(h.createApproval.mock.calls[1]).toEqual(h.createApproval.mock.calls[0]);
         expect((await requests())[0].status).toBe('queued');

@@ -178,7 +178,9 @@ describe('commitment decision task', () => {
         const [row] = await rows();
         expect(row).toMatchObject({ sendStatus: 'queued', retryCount: 1 });
         expect(row.pendingBody).not.toBeNull();
-        await db.query(`UPDATE external_commitment_decision_task SET "nextRetryAt" = now()`);
+        await db.query(
+            `UPDATE external_commitment_decision_task SET "nextRetryAt" = now() - interval '1 minute'`,
+        );
         await sender.processDue();
         expect(createActionTask).toHaveBeenCalledTimes(2);
         expect((await rows())[0]).toMatchObject({
