@@ -25,15 +25,19 @@ const lowered = (sql: string): FieldSpec => ({
 });
 const choice = (sql: string): FieldSpec => ({ kind: 'string', sql, operators: CHOICE });
 
-const OWNER = `SELECT %s FROM counterparty c WHERE c.id::text = k."counterpartyId" LIMIT 1`;
-const COUNTERPARTY_NAME_SQL = `lower((${OWNER.replace('%s', `COALESCE(NULLIF(c."shortName", ''), c."legalName")`)}))`;
-const MANAGER_SQL = `(${OWNER.replace('%s', 'c."managerErpId"')})`;
+const COUNTERPARTY_NAME_SQL = `lower(COALESCE(NULLIF(c."shortName", ''), c."legalName"))`;
+const MANAGER_SQL = 'c."managerErpId"';
 const MANAGER_NAME_SQL = `lower((SELECT eu."fullName" FROM erp_user eu WHERE eu."erpId" = ${MANAGER_SQL} LIMIT 1))`;
 export const SCAN_PRESENT_SQL = `EXISTS (SELECT 1 FROM contract_file sf
     WHERE sf."contractId" = k.id AND sf.kind = '${SCAN_KIND}')`;
-// The settled balance of the contract in the settlement ledger (debt is positive); no ledger row is zero.
-export const DEBT_SQL = `COALESCE((SELECT sum(b."closingBalance") FROM settlement_balance b
-    WHERE (b."contractId" = k.id::text OR b."contractErpId" = k."erpId") AND NOT b."isDeleted"), 0)`;
+// The settled balance of the contract: rows keyed by contract id, else (no id) by ERP id; the pre-aggregates are joined once.
+export const DEBT_BY_ID_ALIAS = 'dbi';
+export const DEBT_BY_ERP_ALIAS = 'dbe';
+export const DEBT_SQL = `(COALESCE(${DEBT_BY_ID_ALIAS}.bal, 0) + COALESCE(${DEBT_BY_ERP_ALIAS}.bal, 0))`;
+export const DEBT_BY_ID_SQL = `SELECT b."contractId" AS cid, sum(b."closingBalance") AS bal FROM settlement_balance b
+    WHERE NOT b."isDeleted" AND b."contractId" IS NOT NULL GROUP BY b."contractId"`;
+export const DEBT_BY_ERP_SQL = `SELECT b."contractErpId" AS eid, sum(b."closingBalance") AS bal FROM settlement_balance b
+    WHERE NOT b."isDeleted" AND b."contractId" IS NULL GROUP BY b."contractErpId"`;
 
 // The only fields a client may filter or sort by; the key is the GraphQL field name.
 const FIELDS: Record<string, FieldSpec> = {

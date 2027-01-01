@@ -1,16 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import type { SelectQueryBuilder } from 'typeorm';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { AccessScopeService } from '@mivend/plugin-access-control';
-import {
-    clampSkip,
-    clampTake,
-    ctxQuery,
-    getPageAndCount,
-    type ListFilter,
-    type ListSort,
-} from 'shared';
+import { clampSkip, clampTake, ctxQuery, type ListFilter, type ListSort } from 'shared';
 
 import {
+    DEBT_BY_ERP_ALIAS,
+    DEBT_BY_ERP_SQL,
+    DEBT_BY_ID_ALIAS,
+    DEBT_BY_ID_SQL,
     DEBT_SQL,
     REGISTER_ALIAS,
     SCAN_PRESENT_SQL,
@@ -66,6 +64,17 @@ export interface RegisterContractPage {
     totalItems: number;
 }
 
+// limit/offset, not take/skip: the joins are one to one and TypeORM's own paging cannot read the joined subqueries.
+async function pageOf(
+    qb: SelectQueryBuilder<Contract>,
+    take: number,
+    skip: number,
+): Promise<{ items: Contract[]; totalItems: number }> {
+    const totalItems = await qb.getCount();
+    if (take <= 0) return { items: [], totalItems };
+    return { items: await qb.limit(take).offset(skip).getMany(), totalItems };
+}
+
 interface Facts {
     id: string;
     scanPresent: boolean;
@@ -87,7 +96,7 @@ export class ContractRegisterService {
         const qb = await this.baseQuery(ctx);
         applyRegisterFilter(qb, options.filter);
         applyRegisterSort(qb, options.sort);
-        const page = await getPageAndCount(qb, clampTake(options.take), clampSkip(options.skip));
+        const page = await pageOf(qb, clampTake(options.take), clampSkip(options.skip));
         const [expiringDays, facts, counterparties] = await Promise.all([
             this.settings.expiringDays(ctx),
             this.facts(ctx, page.items),
@@ -139,9 +148,21 @@ export class ContractRegisterService {
             .createQueryBuilder('c')
             .select('c.id::text');
         await applyCounterpartyVisibilityScope(this.accessScope, ctx, visible, true);
+        const owner = this.connection.getRepository(ctx, Counterparty).target;
         return this.connection
             .getRepository(ctx, Contract)
             .createQueryBuilder(REGISTER_ALIAS)
+            .innerJoin(owner as never, 'c', `c.id::text = ${REGISTER_ALIAS}."counterpartyId"`)
+            .leftJoin(
+                `(${DEBT_BY_ID_SQL})`,
+                DEBT_BY_ID_ALIAS,
+                `${DEBT_BY_ID_ALIAS}.cid = ${REGISTER_ALIAS}.id::text`,
+            )
+            .leftJoin(
+                `(${DEBT_BY_ERP_SQL})`,
+                DEBT_BY_ERP_ALIAS,
+                `${DEBT_BY_ERP_ALIAS}.eid = ${REGISTER_ALIAS}."erpId"`,
+            )
             .where(`${REGISTER_ALIAS}."counterpartyId" IN (${visible.getQuery()})`)
             .setParameters(visible.getParameters());
     }
@@ -156,7 +177,10 @@ export class ContractRegisterService {
                 (SELECT sf.uuid::text FROM contract_file sf WHERE sf."contractId" = k.id
                     AND sf.kind = '${SCAN_KIND}' ORDER BY sf.id DESC LIMIT 1) AS "scanFileUuid",
                 ${DEBT_SQL}::text AS debt
-             FROM contract k WHERE k.id = ANY($1::int[])`,
+             FROM contract k
+             LEFT JOIN (${DEBT_BY_ID_SQL}) ${DEBT_BY_ID_ALIAS} ON ${DEBT_BY_ID_ALIAS}.cid = k.id::text
+             LEFT JOIN (${DEBT_BY_ERP_SQL}) ${DEBT_BY_ERP_ALIAS} ON ${DEBT_BY_ERP_ALIAS}.eid = k."erpId"
+             WHERE k.id = ANY($1::int[])`,
             [rows.map(r => r.id)],
         );
         return new Map(found.map(f => [f.id, f]));

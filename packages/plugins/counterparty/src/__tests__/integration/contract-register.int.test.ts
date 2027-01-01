@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, PrimaryGeneratedColumn, type SelectQueryBuilder } from 'typeorm';
 import { dropTestSchema, testRequestContext, type ListFilter, type ListSort } from 'shared';
 
+import { applyRegisterSort } from '../../contract-register-query';
 import { ContractRegisterService } from '../../contract-register.service';
 import { Counterparty } from '../../entities/counterparty.entity';
 import { baseInput, createHarness, type Harness } from './contract-amendment.harness';
@@ -189,5 +190,44 @@ describe('the contracts register', () => {
             register.list(ctx, { filter: { number: { contains: "'; DROP TABLE contract; --" } } }),
         ).resolves.toMatchObject({ totalItems: 0 });
         expect((await keys()).length).toBe(3);
+    });
+});
+
+describe('the register stays one plan over the whole set (no per-contract subquery)', () => {
+    // A correlated lookup per contract costs about contracts x ledger rows; one hash join stays near their sum.
+    const COST_CEILING = 5000;
+
+    async function planCost(sort: ListSort): Promise<number> {
+        const qb = await (
+            register as unknown as {
+                baseQuery: (c: typeof ctx) => Promise<SelectQueryBuilder<never>>;
+            }
+        ).baseQuery(ctx);
+        applyRegisterSort(qb as never, sort);
+        const [sql, params] = qb.limit(50).getQueryAndParameters();
+        const [row] = await h.dataSource.query(`EXPLAIN (FORMAT JSON) ${sql}`, params);
+        return row['QUERY PLAN'][0].Plan['Total Cost'] as number;
+    }
+
+    beforeAll(async () => {
+        await h.dataSource
+            .query(`INSERT INTO counterparty ("legalName", "shortName", "branchId", "managerErpId")
+            SELECT 'Legal ' || g, 'Short ' || g, 'branch-a', 'm-1' FROM generate_series(1, 1500) g`);
+        await h.dataSource
+            .query(`INSERT INTO contract (number, version, "counterpartyId", "organizationId", "priceTypeId", "contractKind", "contractType", "erpId")
+            SELECT 'N' || g, 0, ((g % 1500) + 1)::text, 'org-1', 'pt-1', 'k', 't', 'erp-' || g FROM generate_series(1, 4000) g`);
+        await h.dataSource
+            .query(`INSERT INTO settlement_balance ("contractId", "contractErpId", "closingBalance")
+            SELECT (g + 5)::text, 'erp-' || g, g FROM generate_series(1, 3000) g`);
+        await h.dataSource.query(
+            'ANALYZE contract; ANALYZE counterparty; ANALYZE settlement_balance',
+        );
+    });
+
+    it.each([
+        ['debt', { debt: 'DESC' } as ListSort],
+        ['counterparty name', { counterpartyName: 'ASC' } as ListSort],
+    ])('plans a sort by %s without a per-row lookup', async (_name, sort) => {
+        expect(await planCost(sort)).toBeLessThan(COST_CEILING);
     });
 });
