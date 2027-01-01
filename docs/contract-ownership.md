@@ -571,8 +571,26 @@ numbered from the `contract-document` sequence, QR on every page, PDF in the pri
   `ManageContracts`, contract visible to the caller). The equipment list is free text typed in the dialog; the value, share,
   brand and term come from the contract equipment terms and the annex prints no unrepaid amount. Refused without
   the equipment terms, without the description, or while the brand turnover cannot be read (never zeros). The printed terms
-  are kept on the row (`annex*` columns) so the unrepaid part at the term end can be computed later by the settlement act.
-- **Settlement act**: the next slice, built after Work 9.2.0 `equipment.settlement`; it settles the annex only by the approved result.
-- **Signed copy.** The signed paper is attached to the contract as the scan, and the contract-level predicate
-  `hasVerifiedSignedCopy` (`docs/client-form-contracts.md`) counts it; there is no per-kind predicate and the
-  scan-verification route of #548 B is not built yet.
+  are kept on the row (`annex*` columns) so the unrepaid part at the term end can be computed later.
+- Columns: the `annex*` terms and `previousAnnexUuid` come from migration 1791897000000; the act columns (`actState`, `actDetails`, `actAnnexUuid`, `actOutcome`, `settledByActUuid`, `settlement`, `settledAt`, `returnedEquipment`) and the partial unique index on `actAnnexUuid` come from migration 1791905000000.
+- **Settlement act** (`contract-equipment-settlement-act`, `issueEquipmentSettlementAct`, `ManageContracts`), issued after the
+  annex term with an unrepaid part of at least one minor unit. The parties choose the outcome: `write_off`, `carry_over`
+  (brand, share and term of the next annex are typed) or `return` (free text of the returned equipment). Issuing only files
+  the act with `actState = pending` and freezes its facts in `actDetails` (amount, equipment figures, `carryOverCount`, the
+  reserved next annex); the annex is **not** settled and no next annex exists yet. Under the lock `equipment-annex:<uuid>` a
+  second act is refused while one is pending (`actPending`) or after the annex is settled; the unique index on the annex uuid
+  covers states `pending` and `approved`, so a voided act frees the annex.
+- **Approval** (Work kind `equipment.settlement`, contract 9.2.0, `docs/external-approvals.md`): every outcome goes through
+  the external service, no local sign-off. States of the act: `pending` (waiting for approval), `approved`, `voided` (shown as
+  rejected), `cancelled` (withdrawn or cancelled in Work; frees the annex like `voided`). The answer is applied by `EquipmentSettlementApplyService` under the same annex lock: `approved` marks the annex
+  settled (outcome, time, act uuid) and, for `carry_over`, issues the next annex in the same transaction (value is the unrepaid
+  part, `previousAnnexUuid` links it, and it takes the uuid and number reserved at issue, so the number printed on the act and
+  sent to Work is the real one); `rejected` voids the act and leaves the annex open for a new act; `cancelled` does the same with state `cancelled`. The manager withdraws a pending act (`withdrawEquipmentSettlementAct`) only before it was sent to Work (`docs/external-approvals.md`), else `actAlreadySent`.
+  `ContractDocument` is journaled (change journal scope), so every act transition (pending, approved, voided, cancelled) and the annex settlement are recorded as ordinary row changes. An answer for an unknown, voided
+  or already approved act changes nothing and is logged. `carryOverCount` sent to Work is the number of earlier carry-overs of
+  the debt: the annexes behind this one in the chain of `previousAnnexUuid` links (0 for an original annex; set for carry-over only,
+  Work refuses it for the other outcomes).
+- The sentence of the chosen outcome is built from `settlement-act-outcomes.ts`; the frame around it is the template body.
+- **Signed copies.** Both forms are contract forms: the signed paper is attached to the contract as the scan, and the
+  contract-level predicate `hasVerifiedSignedCopy` (`docs/client-form-contracts.md`) counts it; there is no per-kind
+  predicate and the scan-verification route of #548 B is not built yet.

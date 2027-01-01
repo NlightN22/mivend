@@ -24,7 +24,8 @@ interface RequestRow {
 
 const COLUMNS = `id, uuid, "documentUuid", "documentVersion", status, "freezeState"`;
 const FIND = `SELECT ${COLUMNS} FROM external_commitment_non_fulfilment_request
-    WHERE "approvalId" = $1 OR ($2::text IS NOT NULL AND "idempotencyKey"::text = $2)
+    WHERE "requestBody"->>'approvalType' <> 'equipment.settlement'
+      AND ("approvalId" = $1 OR ($2::text IS NOT NULL AND "idempotencyKey"::text = $2))
     ORDER BY COALESCE("approvalId" = $1, false) DESC, "documentVersion" DESC LIMIT 1`;
 
 export type NonFulfilmentResultOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';

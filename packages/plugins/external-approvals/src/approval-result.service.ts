@@ -21,6 +21,7 @@ import { GrantResultHandler } from './grant/grant-result.handler';
 import { ContractLimitResultHandler } from './contract-limit/contract-limit-result.handler';
 import { PartnerCreditResultHandler } from './partner-credit/partner-credit-result.handler';
 import { RebateAgreementResultHandler } from './rebate-agreement/rebate-agreement-result.handler';
+import { EquipmentSettlementResultHandler } from './equipment-settlement/equipment-settlement-result.handler';
 import { NonFulfilmentResultHandler } from './commitment-non-fulfilment/non-fulfilment-result.handler';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
 import { TradingPointResultHandler } from './trading-point/trading-point-result.handler';
@@ -77,6 +78,7 @@ export class ApprovalResultService {
         private readonly emptyCloses: PartnerEmptyCloseHandler,
         private readonly termCloses: ContractTermCloseHandler,
         private readonly nonFulfilmentResults: NonFulfilmentResultHandler,
+        private readonly equipmentSettlementResults: EquipmentSettlementResultHandler,
     ) {}
 
     async handle(message: ResultMessage, txCtx?: RequestContext): Promise<HandleOutcome> {
@@ -113,6 +115,11 @@ export class ApprovalResultService {
         if (partnerCredit) return partnerCredit;
         const rebate = await this.rebateResults.tryHandle(ctx, message.value);
         if (rebate) return rebate;
+        const equipmentSettlement = await this.equipmentSettlementResults.tryHandle(
+            ctx,
+            message.value,
+        );
+        if (equipmentSettlement) return equipmentSettlement;
         const nonFulfilment = await this.nonFulfilmentResults.tryHandle(ctx, message.value);
         if (nonFulfilment) return nonFulfilment;
         const reservationTerm = await this.reservationTermResults.tryHandle(ctx, message.value);

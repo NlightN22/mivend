@@ -7,6 +7,7 @@ import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { DeferredPaymentPlugin } from '@mivend/plugin-deferred-payment';
+import { DocumentsPlugin } from '@mivend/plugin-documents';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { PartnersPlugin } from '@mivend/plugin-partners';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
@@ -54,6 +55,13 @@ import { ExternalTerritoryTaskEpisode } from './entities/external-territory-task
 import { ExternalCommitmentDecisionTask } from './entities/external-commitment-decision-task.entity';
 import { ExternalCommitmentWarningTask } from './entities/external-commitment-warning-task.entity';
 import { ExternalCommitmentNonFulfilmentRequest } from './entities/external-commitment-non-fulfilment-request.entity';
+import { EquipmentSettlementPlannerService } from './equipment-settlement/equipment-settlement-planner.service';
+import {
+    EquipmentSettlementWithdrawResolver,
+    equipmentSettlementWithdrawSchema,
+} from './equipment-settlement/equipment-settlement-withdraw.resolver';
+import { EquipmentSettlementWithdrawService } from './equipment-settlement/equipment-settlement-withdraw.service';
+import { EquipmentSettlementResultHandler } from './equipment-settlement/equipment-settlement-result.handler';
 import { NonFulfilmentFactsService } from './commitment-non-fulfilment/non-fulfilment-facts.service';
 import { EquipmentShortfallPlannerService } from './equipment-shortfall/equipment-shortfall-planner.service';
 import { NonFulfilmentPlannerService } from './commitment-non-fulfilment/non-fulfilment-planner.service';
@@ -197,6 +205,7 @@ import type { ExternalApprovalsOptions } from './types';
         ChecksPlugin,
         CounterpartyPlugin,
         DeferredPaymentPlugin,
+        DocumentsPlugin,
         ErpOrderPlugin,
         NotificationPlugin,
         NumberingPlugin,
@@ -353,6 +362,9 @@ import type { ExternalApprovalsOptions } from './types';
         EquipmentShortfallPlannerService,
         NonFulfilmentSenderService,
         NonFulfilmentResultHandler,
+        EquipmentSettlementPlannerService,
+        EquipmentSettlementResultHandler,
+        EquipmentSettlementWithdrawService,
         ContractTermFactsService,
         ContractTermTaskStore,
         ContractTermPlannerService,
@@ -379,6 +391,7 @@ import type { ExternalApprovalsOptions } from './types';
             externalApprovalListSchema,
             workTasksSchema,
             prepaymentApprovalSchema,
+            equipmentSettlementWithdrawSchema,
             unpaidDifferenceSchema,
             approvalCausesSchema,
             approvalResendSchema,
@@ -393,6 +406,7 @@ import type { ExternalApprovalsOptions } from './types';
             WorkTasksResolver,
             TransferApprovalUrlResolver,
             PrepaymentApprovalResolver,
+            EquipmentSettlementWithdrawResolver,
             UnpaidDifferenceResolver,
             ApprovalCausesResolver,
             ApprovalResendResolver,

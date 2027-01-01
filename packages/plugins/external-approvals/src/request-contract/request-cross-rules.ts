@@ -1,3 +1,4 @@
+import { equipmentSettlementRules } from './request-equipment-rules';
 import {
     rebateParticipationRules,
     rebateProgramRules,
@@ -277,6 +278,8 @@ export function crossFieldProblems(body: unknown, now: Date = new Date()): strin
             return rebateSettlementRules(body);
         case 'rebate.participation':
             return rebateParticipationRules(body);
+        case 'equipment.settlement':
+            return equipmentSettlementRules(body);
         case 'sales-plan.approval':
             return planRules(body);
         case 'sales-plan.cancellation':

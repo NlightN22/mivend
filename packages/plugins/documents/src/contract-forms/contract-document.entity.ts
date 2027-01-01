@@ -2,6 +2,11 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
+import type { SettlementActDetails } from './settlement-act-details';
+
+export type SettlementOutcome = 'write_off' | 'carry_over' | 'return';
+export type SettlementActState = 'pending' | 'approved' | 'voided' | 'cancelled';
+
 // One printed contract form; the stored PDF is what is shown later, never a new render of a newer template.
 @Entity('contract_document')
 @Index('IDX_contract_document_contract', ['contractId', 'issuedAt'])
@@ -76,4 +81,35 @@ export class ContractDocument extends UuidEntity {
     })
     @Column({ type: 'uuid', nullable: true })
     previousAnnexUuid!: string | null;
+
+    // Equipment annex: the outcome of the settlement act that settled it, when and by which act.
+    @Column({ type: 'varchar', nullable: true })
+    settlement!: SettlementOutcome | null;
+
+    @Column({ type: 'timestamp', nullable: true })
+    settledAt!: Date | null;
+
+    @Column({ type: 'uuid', nullable: true })
+    settledByActUuid!: string | null;
+
+    // Equipment settlement act: the annex it settles (one live act per annex), its outcome and the returned equipment.
+    @Index('UQ_contract_document_act_annex', {
+        unique: true,
+        where: `"actAnnexUuid" IS NOT NULL AND "actState" IN ('pending', 'approved')`,
+    })
+    @Column({ type: 'uuid', nullable: true })
+    actAnnexUuid!: string | null;
+
+    // Pending until the approval answers: approved settles the annex, voided (rejected) and cancelled (withdrawn) leave it open.
+    @Column({ type: 'varchar', nullable: true })
+    actState!: SettlementActState | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    actDetails!: SettlementActDetails | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    actOutcome!: SettlementOutcome | null;
+
+    @Column({ type: 'text', nullable: true })
+    returnedEquipment!: string | null;
 }

@@ -30,6 +30,9 @@
             "path": "../deferred-payment"
         },
         {
+            "path": "../documents"
+        },
+        {
             "path": "../erp-order"
         },
         {

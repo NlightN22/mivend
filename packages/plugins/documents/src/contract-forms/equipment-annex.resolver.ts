@@ -6,6 +6,10 @@ import { SiteLanguageService } from '@mivend/plugin-site-language';
 import { parseTemplateLanguage } from '../templates/template-language';
 import { view } from './contract-document.resolver';
 import { EquipmentAnnexInput, EquipmentAnnexService } from './equipment-annex.service';
+import {
+    EquipmentSettlementService,
+    type EquipmentSettlementInput,
+} from './equipment-settlement.service';
 
 type AnnexArgs = Omit<EquipmentAnnexInput, 'language'> & {
     contractId: string;
@@ -16,6 +20,7 @@ type AnnexArgs = Omit<EquipmentAnnexInput, 'language'> & {
 export class EquipmentAnnexResolver {
     constructor(
         private readonly annexes: EquipmentAnnexService,
+        private readonly settlements: EquipmentSettlementService,
         private readonly siteLanguage: SiteLanguageService,
     ) {}
 
@@ -47,6 +52,24 @@ export class EquipmentAnnexResolver {
         const { contractId, language, ...rest } = args.input;
         return view(
             await this.annexes.issue(ctx, contractId, {
+                ...rest,
+                language: language
+                    ? parseTemplateLanguage(language)
+                    : await this.siteLanguage.resolve(ctx),
+            }),
+        );
+    }
+
+    @Mutation()
+    @Allow(CustomPermission.ManageContracts.Permission)
+    async issueEquipmentSettlementAct(
+        @Ctx() ctx: RequestContext,
+        @Args()
+        args: { input: Omit<EquipmentSettlementInput, 'language'> & { language?: string | null } },
+    ): Promise<Record<string, unknown>> {
+        const { language, ...rest } = args.input;
+        return view(
+            await this.settlements.issue(ctx, {
                 ...rest,
                 language: language
                     ? parseTemplateLanguage(language)

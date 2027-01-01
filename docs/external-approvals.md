@@ -479,7 +479,7 @@ places the order; it is held with `CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER` until
 
 ## Commitment warning task (`commitment.warning`, #546)
 
-Built against Work contract 8.5.0; the service pin is 9.2.0 (9.2.0 adds the kind `equipment.settlement`, sender not built yet; 9.1.0 adds the optional `equipment` object to the credit-change kinds; 9.0.0 slice sets send members and rules). Planner every minute (central), sender every 15 s,
+Built against Work contract 8.5.0; the service pin is 9.2.0 (9.2.0 adds the kind `equipment.settlement`, see "Equipment settlement act"; 9.1.0 adds the optional `equipment` object to the credit-change kinds; 9.0.0 slice sets send members and rules). Planner every minute (central), sender every 15 s,
 the decision task pattern: table `external_commitment_warning_task`, claim, HTTP call without a lock, record.
 
 - Trigger: the forecast condition of the commitment tracking (`docs/contract-commitment-tracking.md`, Forecast): live commitment, judged (not `GRACE`,
@@ -673,6 +673,31 @@ request, in the same planner task and with the same outbox table, sender and res
 - A row that Work refuses or that gives up after the retry window stays `failed`: the sender backs off and retries transient errors, then stops; nothing resets it or files a second request, and the contract is never a candidate again. Re-filing is a manual decision (delete the row).
 - Candidates are contracts with a digits-only number, an initiator and a partner name, newest term end first, capped at 5000, so a contract that can never be filed does not crowd out others. The planner task runs the commitment and equipment planners both every tick and fails afterwards if either failed.
 - The contract uuid links no special terms, so the freeze and restore steps change nothing and `freezeState` is set only when a freeze changed something.
+
+## Equipment settlement act (`equipment.settlement`, #492)
+
+Built against Work contract 9.2.0. Issuing the act (`docs/contract-ownership.md`, "Equipment annex and settlement act") files it as pending;
+nothing is settled until Work answers. Every outcome (`write_off`, `carry_over`, `return`) goes through Work; there is no local sign-off.
+
+- Planner: a pending act without an outbox row gets one in the non-fulfilment planner task (every tick, central), in the same outbox table
+  `external_commitment_non_fulfilment_request`, sender and lock key as the commitment and equipment notices (`documentUuid` is the act uuid,
+  unique with the issue date, so one request per act; the `Idempotency-Key` is stored on the row). The documents plugin knows nothing of
+  Work: the planner reads `contract_document` and the body frozen in `actDetails`.
+- Body: `documentId` the act uuid, `documentNumber` the act number (digits), `documentUrl` the contract page of the manager portal (host from
+  `MANAGER_PUBLIC_URL`), `currency` required, `initiator` the counterparty's manager else the partner's responsible manager, `participants.manager`
+  the counterparty's manager, `equipmentSettlement` = `partner`, `counterparty`, `contract` (id, name, url), `amountMinor` (the unrepaid part,
+  1 to `equipment.valueMinor`), `equipment` (`valueMinor`, `writtenOffMinor`, `remainingMinor`, `termEnd`, always in full), `annexNumber`, `outcome`, a fixed
+  English `reason`. `nextAnnexNumber` and `carryOverCount` only for `carry_over`, `returnedEquipment` only for `return`; the builder files nothing and logs a
+  warning when a value breaks these rules, and `request-contract` refuses them like Work (`request-equipment-rules.ts`).
+- Shared table, not a pattern: the equipment settlement requests live in the notice table `external_commitment_non_fulfilment_request`, told apart only by `requestBody->>'approvalType'`
+  (the lookup, the sender and the lock key are shared with the commitment notices). The next approval kind gets its own request table or a deliberate shared design; do not copy this.
+- Answer, per Work outcome (`EquipmentSettlementResultHandler`, tried before the commitment handler, which skips these rows; `applyResult` runs under the annex lock and returns `settled`, `voided`, `cancelled` or `ignored` with a reason):
+  `approval.completed` approved settles the annex, rejected voids the act (shown as Rejected); `approval.cancelled` (cancelled in Work or withdrawn) sets the act state `cancelled` (shown as Cancelled) and frees the annex for a new act;
+  `approval.returned` (returned for rework) changes nothing: it is stored as a stale result with a warning, the request stays open and the act stays pending until Work sends `approval.completed` after the rework.
+  A redelivery is a stored duplicate. An answer that applies nothing (act no longer pending, annex already settled, contract gone, another document) is stored as `stale` with the reason, never `applied`, and leaves the act untouched.
+- Withdraw (`withdrawEquipmentSettlementAct(actUuid)`, `ManageContracts`, contract visible): there is no generic cancel path for this request table (the order cancel sender works on `external_approval_request` by order). So the act is cancelled locally only while its request row is `queued` (or
+  absent): the row is completed with outcome `cancelled` and the act state becomes `cancelled`. Once the sender has claimed the row (`sent`, `accepted`, `failed`) the mutation is refused with `actAlreadySent`; an act that is not pending is refused with `actNotPending`. It takes the request lock, then the annex lock, the same order as the result handler.
+- A request Work refuses stays `failed` like the other notices; the act stays pending until the row is handled by hand.
 
 ## Commitment non-fulfilment approvals (`commitment.non-fulfilment`, #539)
 

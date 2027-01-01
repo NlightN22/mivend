@@ -10,6 +10,7 @@ import {
     CONTRACT_DEFERRED_PAYMENT_KIND,
     CONTRACT_REGISTRATION_SHEET_KIND,
     CONTRACT_EQUIPMENT_ANNEX_KIND,
+    CONTRACT_EQUIPMENT_SETTLEMENT_KIND,
 } from '../../contract-forms/contract-form-kinds';
 import {
     changeRows,
@@ -237,7 +238,10 @@ describe('contract form values', () => {
 
     it('names the buyer signer in every contract form, not only the framework contract', () => {
         for (const kind of CONTRACT_FORM_KIND_CODES.filter(
-            k => k !== CONTRACT_REGISTRATION_SHEET_KIND && k !== CONTRACT_EQUIPMENT_ANNEX_KIND,
+            k =>
+                k !== CONTRACT_REGISTRATION_SHEET_KIND &&
+                k !== CONTRACT_EQUIPMENT_ANNEX_KIND &&
+                k !== CONTRACT_EQUIPMENT_SETTLEMENT_KIND,
         )) {
             expect(contractFormValues(kind, source({ amendment }))).toMatchObject({
                 signerName: 'A. Signer',

@@ -24,6 +24,8 @@ export interface AnnexResidual {
     currency: string | null;
     shortfallMinor: string | null;
     valueMinor: string;
+    writtenOffMinor: string | null;
+    remainingMinor: string | null;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -98,6 +100,8 @@ export class EquipmentAnnexService {
             currency: contract.currency,
             shortfallMinor: block.shortfallMinor,
             valueMinor: block.valueMinor,
+            writtenOffMinor: block.writtenOffMinor,
+            remainingMinor: block.remainingMinor,
         };
     }
 

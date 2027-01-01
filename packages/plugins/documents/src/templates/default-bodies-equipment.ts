@@ -1,4 +1,7 @@
-import { CONTRACT_EQUIPMENT_ANNEX_KIND } from '../contract-forms/contract-form-kinds';
+import {
+    CONTRACT_EQUIPMENT_ANNEX_KIND,
+    CONTRACT_EQUIPMENT_SETTLEMENT_KIND,
+} from '../contract-forms/contract-form-kinds';
 import { page } from './default-bodies-layout';
 
 const SIGN = '____________';
@@ -29,6 +32,27 @@ const EN = page(
 <p>Supplier: ${SIGN} / {{organizationSignerName}} /<br>Buyer: ${SIGN} / {{signerName}} /</p>`,
 );
 
+const ACT_RU = page(
+    'Акт урегулирования по оборудованию № {{documentNumber}} от {{issueDate}}<br>к Приложению № {{annexNumber}} от {{annexDate}} к договору № {{contractNumber}} от {{contractDate}}',
+    `<p><b>1. Стороны.</b> {{organizationLegalName}} (далее — Поставщик) и {{counterpartyName}} (далее — Покупатель) подписали настоящий Акт о нижеследующем.</p>
+<p><b>2. Итоги срока.</b> Срок погашения по Приложению № {{annexNumber}} истёк {{termEnd}}. Стоимость оборудования — {{equipmentValue}} {{currency}}, погашено — {{repaid}} {{currency}}, недопогашенная часть — {{shortfall}} {{currency}}.</p>
+<p><b>3. Решение сторон.</b> Стороны согласовали следующее урегулирование недопогашенной части: {{outcomeText}}</p>
+<p><b>4. Прочее.</b> С даты подписания настоящего Акта Приложение № {{annexNumber}} считается урегулированным. Акт является неотъемлемой частью Договора.</p>
+<p><b>5. Подписи сторон.</b></p>
+<p>Поставщик: ${SIGN} / {{organizationSignerName}} /<br>Покупатель: ${SIGN} / {{signerName}} /</p>`,
+);
+
+const ACT_EN = page(
+    'Equipment Settlement Act No. {{documentNumber}} dated {{issueDate}}<br>to Annex No. {{annexNumber}} dated {{annexDate}} to Contract No. {{contractNumber}} dated {{contractDate}}',
+    `<p><b>1. Parties.</b> {{organizationLegalName}} (the Supplier) and {{counterpartyName}} (the Buyer) sign this Act as follows.</p>
+<p><b>2. Result of the term.</b> The repayment term under Annex No. {{annexNumber}} ended on {{termEnd}}. The value of the equipment is {{equipmentValue}} {{currency}}, repaid {{repaid}} {{currency}}, unrepaid part {{shortfall}} {{currency}}.</p>
+<p><b>3. Decision of the parties.</b> The parties agree on the following settlement of the unrepaid part: {{outcomeText}}</p>
+<p><b>4. General.</b> From the date this Act is signed, Annex No. {{annexNumber}} is settled. The Act is an integral part of the Contract.</p>
+<p><b>5. Signatures.</b></p>
+<p>Supplier: ${SIGN} / {{organizationSignerName}} /<br>Buyer: ${SIGN} / {{signerName}} /</p>`,
+);
+
 export const EQUIPMENT_DEFAULT_BODIES = {
     [CONTRACT_EQUIPMENT_ANNEX_KIND]: { ru: RU, en: EN },
+    [CONTRACT_EQUIPMENT_SETTLEMENT_KIND]: { ru: ACT_RU, en: ACT_EN },
 };

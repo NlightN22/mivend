@@ -30,6 +30,32 @@ export const CONTRACT_FORM_ERRORS = {
     ],
     useAnnexAction: ['CONTRACT_FORM_USE_ANNEX_ACTION', 'This form is issued with its own action'],
     annexNotFound: ['CONTRACT_FORM_ANNEX_NOT_FOUND', 'Equipment annex not found'],
+    annexSettled: ['CONTRACT_FORM_ANNEX_SETTLED', 'The equipment annex is already settled'],
+    actPending: [
+        'CONTRACT_FORM_ACT_PENDING',
+        'A settlement act of this annex is waiting for approval',
+    ],
+    actNotPending: [
+        'CONTRACT_FORM_ACT_NOT_PENDING',
+        'The settlement act is not waiting for approval',
+    ],
+    actAlreadySent: [
+        'CONTRACT_FORM_ACT_ALREADY_SENT',
+        'The settlement act was already sent to the approvals service and cannot be withdrawn here',
+    ],
+    noShortfall: [
+        'CONTRACT_FORM_NO_SHORTFALL',
+        'The equipment annex has no unrepaid part after its term',
+    ],
+    annexTermsInvalid: [
+        'CONTRACT_FORM_ANNEX_TERMS_INVALID',
+        'The annex needs a brand, a share from 0 to 100 and a term with the start not after the end',
+    ],
+    outcomeUnknown: ['CONTRACT_FORM_OUTCOME_UNKNOWN', 'Unknown settlement outcome'],
+    returnedEquipmentRequired: [
+        'CONTRACT_FORM_RETURNED_EQUIPMENT_REQUIRED',
+        'List the returned equipment, up to 4000 characters',
+    ],
     useSheetAction: [
         'CONTRACT_FORM_USE_SHEET_ACTION',
         'The registration sheet is issued for a confirmed file',

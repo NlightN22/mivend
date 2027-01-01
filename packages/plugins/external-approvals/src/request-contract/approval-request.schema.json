@@ -33,7 +33,8 @@
                 "rebate.settlement",
                 "rebate.overlap",
                 "rebate.participation",
-                "commitment.non-fulfilment"
+                "commitment.non-fulfilment",
+                "equipment.settlement"
             ]
         },
         "documentId": { "$ref": "#/$defs/t128" },
@@ -83,6 +84,7 @@
         "creditTermExtension": { "$ref": "#/$defs/creditTermExtension" },
         "contractCreditChange": { "$ref": "#/$defs/contractCreditChange" },
         "commitmentNonFulfilment": { "$ref": "#/$defs/commitmentNonFulfilment" },
+        "equipmentSettlement": { "$ref": "#/$defs/equipmentSettlement" },
         "partnerCreditChange": { "$ref": "#/$defs/partnerCreditChange" },
         "rebateAgreement": { "$ref": "#/$defs/rebateAgreement" },
         "rebateProgram": { "$ref": "#/$defs/rebateProgram" },
@@ -282,6 +284,30 @@
                         "participants",
                         "documentUrl",
                         "commitmentNonFulfilment"
+                    ]
+                },
+                "properties": {
+                    "documentId": { "$ref": "#/$defs/uuid" },
+                    "documentNumber": { "pattern": "^\\d{1,18}$" }
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "equipment.settlement" } } },
+            "then": {
+                "required": ["currency", "documentNumber", "documentUrl", "equipmentSettlement"],
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "currency",
+                        "participants",
+                        "documentUrl",
+                        "equipmentSettlement"
                     ]
                 },
                 "properties": {
@@ -1765,6 +1791,63 @@
                     }
                 },
                 "consequenceNote": { "$ref": "#/$defs/t4000" }
+            }
+        },
+        "equipmentSettlement": {
+            "type": "object",
+            "required": [
+                "partner",
+                "counterparty",
+                "contract",
+                "amountMinor",
+                "equipment",
+                "annexNumber",
+                "outcome",
+                "reason"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "partner": {
+                    "type": "object",
+                    "required": ["id", "number"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "id": { "$ref": "#/$defs/t128" },
+                        "name": { "type": ["string", "null"], "maxLength": 200 },
+                        "number": { "type": "string", "minLength": 1, "maxLength": 64 },
+                        "url": { "$ref": "#/$defs/link" }
+                    }
+                },
+                "counterparty": { "$ref": "#/$defs/equipmentRef" },
+                "contract": { "$ref": "#/$defs/equipmentRef" },
+                "amountMinor": { "type": "integer", "minimum": 1, "maximum": 1000000000000000 },
+                "equipment": {
+                    "type": "object",
+                    "required": ["valueMinor", "writtenOffMinor", "remainingMinor", "termEnd"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "valueMinor": { "$ref": "#/$defs/equipmentMinor" },
+                        "writtenOffMinor": { "$ref": "#/$defs/equipmentMinor" },
+                        "remainingMinor": { "$ref": "#/$defs/equipmentMinor" },
+                        "termEnd": { "$ref": "#/$defs/date" }
+                    }
+                },
+                "annexNumber": { "type": "string", "pattern": "^\\d{1,18}$" },
+                "outcome": { "enum": ["write_off", "carry_over", "return"] },
+                "nextAnnexNumber": { "type": ["string", "null"], "pattern": "^\\d{1,18}$" },
+                "returnedEquipment": { "type": ["string", "null"], "maxLength": 2000 },
+                "carryOverCount": { "type": ["integer", "null"], "minimum": 0, "maximum": 1000 },
+                "reason": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" }
+            }
+        },
+        "equipmentRef": {
+            "type": "object",
+            "required": ["id", "name"],
+            "additionalProperties": false,
+            "properties": {
+                "id": { "$ref": "#/$defs/t128" },
+                "name": { "$ref": "#/$defs/t200" },
+                "url": { "$ref": "#/$defs/link" }
             }
         },
         "contractCreditChange": {

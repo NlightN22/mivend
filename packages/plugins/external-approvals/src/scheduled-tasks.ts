@@ -8,6 +8,7 @@ import { OrderApprovalFlowService } from './order-approval-flow.service';
 import { ResultRetentionService } from './result-retention';
 import { CommitmentWarningPlannerService } from './commitment-warning/commitment-warning-planner.service';
 import { CommitmentDecisionPlannerService } from './commitment-decision/commitment-decision-planner.service';
+import { EquipmentSettlementPlannerService } from './equipment-settlement/equipment-settlement-planner.service';
 import { NonFulfilmentPlannerService } from './commitment-non-fulfilment/non-fulfilment-planner.service';
 import { runAllPlanners } from './equipment-shortfall/run-all-planners';
 import { EquipmentShortfallPlannerService } from './equipment-shortfall/equipment-shortfall-planner.service';
@@ -116,6 +117,7 @@ export function createNonFulfilmentPlanTask(options: ExternalApprovalsOptions): 
             return runAllPlanners({
                 commitments: () => injector.get(NonFulfilmentPlannerService).planAll(),
                 equipment: () => injector.get(EquipmentShortfallPlannerService).planAll(),
+                settlementActs: () => injector.get(EquipmentSettlementPlannerService).planAll(),
             });
         },
     });

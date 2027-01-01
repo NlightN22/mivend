@@ -6,7 +6,7 @@ Rule and checklist: `.claude/skills/printed-documents/SKILL.md`. This page is th
 
 | Kind group | Record entity | Table |
 | --- | --- | --- |
-| Contract forms (framework, deferred payment, commitment annex, supplementary agreement, registration sheet of a confirmed contract file; one sheet per file; equipment annex, see `docs/contract-ownership.md`) | `ContractDocument` | `contract_document` |
+| Contract forms (framework, deferred payment, commitment annex, supplementary agreement, registration sheet of a confirmed contract file; one sheet per file; equipment annex and equipment settlement act, see `docs/contract-ownership.md`) | `ContractDocument` | `contract_document` |
 | Rebate forms (supplement, annex, accrual report) | `RebateAgreementDocument` | `rebate_agreement_document` |
 | Special-terms commitment form | `SpecialTermsForm` | `special_terms_form` |
 

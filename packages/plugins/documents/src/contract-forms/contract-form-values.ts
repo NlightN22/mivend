@@ -4,11 +4,13 @@ import type { Contract, ContractAmendment, ContractCommitment } from '@mivend/pl
 import type { OrganizationSignatory } from '../entities/organization-requisites.entity';
 import { formatDocumentDate, type DocumentLanguage } from './contract-date-format';
 import { equipmentAnnexValues, type EquipmentAnnexSource } from './contract-equipment-annex';
+import { settlementActValues, type SettlementActSource } from './contract-equipment-settlement';
 import { headSigner } from './organization-signer';
 import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
     CONTRACT_DEFERRED_PAYMENT_KIND,
     CONTRACT_EQUIPMENT_ANNEX_KIND,
+    CONTRACT_EQUIPMENT_SETTLEMENT_KIND,
     CONTRACT_FRAMEWORK_KIND,
     CONTRACT_REGISTRATION_SHEET_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
@@ -63,6 +65,7 @@ export interface ContractFormSource {
     amendment: ContractAmendment | null;
     file?: RegisteredFile | null;
     equipment?: EquipmentAnnexSource | null;
+    settlement?: SettlementActSource | null;
     priceTypeName?: string | null;
     number: string;
     issueDate: string;
@@ -200,6 +203,11 @@ export function contractFormValues(
             return {
                 ...declaredOnly(kind, values),
                 ...equipmentAnnexValues(s.equipment, lang),
+            };
+        case CONTRACT_EQUIPMENT_SETTLEMENT_KIND:
+            return {
+                ...declaredOnly(kind, values),
+                ...settlementActValues(s.settlement, lang),
             };
         case CONTRACT_REGISTRATION_SHEET_KIND: {
             const f = s.file;

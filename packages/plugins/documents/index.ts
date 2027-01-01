@@ -13,3 +13,7 @@ export { LegalNameAbbreviation } from './src/entities/legal-name-abbreviation.en
 export { DocumentTemplate } from './src/entities/document-template.entity';
 export { TemplateError } from './src/templates/template-errors';
 export { TEMPLATE_KINDS } from './src/templates/template-kinds';
+export { EquipmentSettlementApplyService } from './src/contract-forms/equipment-settlement-apply.service';
+export type { SettlementApplyOutcome } from './src/contract-forms/equipment-settlement-apply.service';
+export type { SettlementActDetails } from './src/contract-forms/settlement-act-details';
+export { ContractFormError } from './src/contract-forms/contract-form-error';

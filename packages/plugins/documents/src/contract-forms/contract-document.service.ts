@@ -26,6 +26,7 @@ import type { TemplateLanguage } from '../templates/template-language';
 import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
     CONTRACT_EQUIPMENT_ANNEX_KIND,
+    CONTRACT_EQUIPMENT_SETTLEMENT_KIND,
     CONTRACT_REGISTRATION_SHEET_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
     isContractFormKind,
@@ -71,7 +72,8 @@ export class ContractDocumentService {
         if (!isContractFormKind(kind)) throw new ContractFormError('unknownKind');
         if (kind === CONTRACT_REGISTRATION_SHEET_KIND)
             throw new ContractFormError('useSheetAction');
-        if (kind === CONTRACT_EQUIPMENT_ANNEX_KIND) throw new ContractFormError('useAnnexAction');
+        if (kind === CONTRACT_EQUIPMENT_ANNEX_KIND || kind === CONTRACT_EQUIPMENT_SETTLEMENT_KIND)
+            throw new ContractFormError('useAnnexAction');
         const contract = await this.edits.findVisible(ctx, contractId);
         if (!contract) throw new ContractFormError('contractNotFound');
         const amendment =
@@ -102,13 +104,15 @@ export class ContractDocumentService {
         ctx: RequestContext,
         contract: Contract,
         kind: ContractFormKind,
-        parts: Partial<Pick<ContractFormSource, 'commitments' | 'amendment' | 'equipment'>>,
+        parts: Partial<
+            Pick<ContractFormSource, 'commitments' | 'amendment' | 'equipment' | 'settlement'>
+        >,
         requestedLanguage: TemplateLanguage,
         extra: Partial<ContractDocument> = {},
     ): Promise<ContractDocument> {
         const language = await this.renderer.printLanguage(ctx, kind, requestedLanguage);
-        const uuid = randomUUID();
-        const number = await this.numbering.next(ctx, 'contract-document');
+        const uuid = extra.uuid ?? randomUUID();
+        const number = extra.number ?? (await this.numbering.next(ctx, 'contract-document'));
         const values = contractFormValues(
             kind,
             {
@@ -133,6 +137,12 @@ export class ContractDocumentService {
             { uuid, contractId: Number(contract.id), kind, number, ...extra },
             issued,
         );
+    }
+
+    async discard(row: ContractDocument): Promise<void> {
+        await this.store.delete(row.fileKey).catch(err => {
+            Logger.error(`Could not remove file ${row.fileKey}: ${String(err)}`, loggerCtx);
+        });
     }
 
     // One sheet per confirmed file: a second call returns the first; runs under the file lock of the contract.
@@ -276,7 +286,8 @@ export class ContractDocumentService {
                     bodySource: issued.bodySource,
                     contentSha256: issued.contentSha256,
                     issuedAt: new Date(),
-                    issuedByName: await administratorName(this.connection, ctx),
+                    issuedByName:
+                        rest.issuedByName ?? (await administratorName(this.connection, ctx)),
                 }),
             );
         } catch (e) {

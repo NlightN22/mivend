@@ -1396,6 +1396,9 @@ importers:
       '@mivend/plugin-deferred-payment':
         specifier: workspace:*
         version: link:../deferred-payment
+      '@mivend/plugin-documents':
+        specifier: workspace:*
+        version: link:../documents
       '@mivend/plugin-erp-order':
         specifier: workspace:*
         version: link:../erp-order
