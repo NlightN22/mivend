@@ -115,13 +115,15 @@ export class NonFulfilmentSenderService {
                     ],
                 );
                 if (updated.length > 0 && plan.status === 'accepted' && plan.approvalId) {
-                    await this.freezes.freeze(txCtx, row.documentUuid);
-                    await ctxQuery(
-                        this.connection,
-                        txCtx,
-                        `UPDATE external_commitment_non_fulfilment_request SET "freezeState" = 'frozen' WHERE id = $1`,
-                        [row.id],
-                    );
+                    const frozen = await this.freezes.freeze(txCtx, row.documentUuid);
+                    if (frozen > 0) {
+                        await ctxQuery(
+                            this.connection,
+                            txCtx,
+                            `UPDATE external_commitment_non_fulfilment_request SET "freezeState" = 'frozen' WHERE id = $1`,
+                            [row.id],
+                        );
+                    }
                 }
                 if (plan.status === 'failed') {
                     Logger.warn(

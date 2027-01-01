@@ -196,6 +196,22 @@ describe('equipment shortfall request', () => {
         expect(await rows()).toHaveLength(1);
     });
 
+    it('skips contracts that can never be filed and lists the newest term end first', async () => {
+        await addContract({ uuid: randomUUID(), number: 'A-7', erpId: 'ct-2' });
+        await addContract({
+            uuid: randomUUID(),
+            number: '8',
+            erpId: 'ct-3',
+            validTo: '2026-12-15',
+        });
+        const result = await planner.planAll(AFTER_END);
+        expect(result.candidates).toBe(2);
+        const numbers = (await rows()).map(
+            r => (r.requestBody as { documentNumber: string }).documentNumber,
+        );
+        expect(numbers).toEqual(['3', '8']);
+    });
+
     it('files one request when two planners run at once', async () => {
         const other = makePlanner();
         await Promise.all([planner.planAll(AFTER_END), other.planAll(AFTER_END)]);

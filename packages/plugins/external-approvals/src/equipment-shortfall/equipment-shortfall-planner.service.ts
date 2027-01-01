@@ -15,7 +15,7 @@ const MAX_CANDIDATES = 5_000;
 const DAY = (column: string): string => `to_char(${column}, 'YYYY-MM-DD')`;
 
 // One request per contract ever: the contract uuid is the document id and a request of any period blocks a second one.
-const SELECT = `SELECT c.uuid::text AS "contractUuid", c.number AS "contractNumber", c.id AS "contractId",
+const BASE = `SELECT c.uuid::text AS "contractUuid", c.number AS "contractNumber", c.id AS "contractId",
         COALESCE(m.name, c."brandManufacturerId") AS "brandName", c."equipmentValueMinor"::text AS "valueMinor",
         c."equipmentWriteOffPercent"::text AS "writeOffPercent", ${DAY('c."validFrom"')} AS "periodStart",
         ${DAY('c."validTo"')} AS "periodEnd",
@@ -31,7 +31,12 @@ const SELECT = `SELECT c.uuid::text AS "contractUuid", c.number AS "contractNumb
     LEFT JOIN administrator a ON a.id::text = p."assignedManagerId" AND a."deletedAt" IS NULL
     WHERE c."isActive" AND p."isActive" AND c."equipmentValueMinor" IS NOT NULL
       AND c."equipmentWriteOffPercent" IS NOT NULL AND c."validTo" < $1::date
+      AND c.number ~ '^[0-9]{1,18}$'
       AND NOT EXISTS (SELECT 1 FROM external_commitment_non_fulfilment_request r WHERE r."documentUuid" = c.uuid)`;
+
+// What can be decided in SQL is decided here, so a contract that can never be filed does not occupy the capped candidate list; newest term ends first.
+const select = (extra: string, order: string): string =>
+    `SELECT * FROM (${BASE} ${extra}) s WHERE s."initiatorErpId" <> '' AND s."partnerName" <> '' ${order}`;
 
 type Candidate = Omit<EquipmentShortfallFacts, 'writtenOffMinor' | 'currency'>;
 
@@ -52,7 +57,7 @@ export class EquipmentShortfallPlannerService {
         const candidates = await ctxQueryBounded<Candidate>(
             this.connection,
             ctx,
-            `${SELECT} ORDER BY c.id`,
+            select('', 'ORDER BY s."periodEnd" DESC, s."contractId"'),
             [today],
             MAX_CANDIDATES,
         );
@@ -80,7 +85,7 @@ export class EquipmentShortfallPlannerService {
             const [candidate] = await ctxQueryBounded<Candidate>(
                 this.connection,
                 txCtx,
-                `${SELECT} AND c.uuid = $2`,
+                select('AND c.uuid = $2', ''),
                 [today, uuid],
                 1,
             );

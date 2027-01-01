@@ -668,7 +668,9 @@ request, in the same planner task and with the same outbox table, sender and res
 - `documentId` is the contract uuid, `documentNumber` and the commitment number the contract number (digits only, else nothing is filed and a warning is logged), `participants.manager` as for commitments.
 - One result row: `planned` the equipment value, `actual` the amount written off by the brand turnover (minor units), severity from their ratio; `goalText` states value, percent, brand and term.
 - Idempotency: one request per contract uuid ever (a request of any period blocks a second), unique `(documentUuid, periodEnd)`, written under the same aggregate lock; an `UNAVAILABLE` block files nothing and is retried on the next tick.
-- The contract uuid links no special terms, so the freeze and restore steps of the result handler change nothing.
+- A row that Work refuses or that gives up after the retry window stays `failed`: the sender backs off and retries transient errors, then stops; nothing resets it or files a second request, and the contract is never a candidate again. Re-filing is a manual decision (delete the row).
+- Candidates are contracts with a digits-only number, an initiator and a partner name, newest term end first, capped at 5000, so a contract that can never be filed does not crowd out others. The planner task runs the commitment and equipment planners both every tick and fails afterwards if either failed.
+- The contract uuid links no special terms, so the freeze and restore steps change nothing and `freezeState` is set only when a freeze changed something.
 
 ## Commitment non-fulfilment approvals (`commitment.non-fulfilment`, #539)
 

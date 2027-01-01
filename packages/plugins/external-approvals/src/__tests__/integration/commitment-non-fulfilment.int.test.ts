@@ -288,6 +288,14 @@ describe('commitment non-fulfilment request', () => {
         const [row] = await rows();
         expect(createApproval.mock.calls[0][1]).toBe(row.idempotencyKey);
         expect(row).toMatchObject({ status: 'accepted', approvalId: APPROVAL });
+        expect(row.freezeState).toBeNull();
+    });
+
+    it('records frozen only when the freeze changed something', async () => {
+        freezes.freeze.mockResolvedValueOnce(2);
+        await planner.planAll(AFTER_DEADLINE);
+        await sender.processDue();
+        expect((await rows())[0].freezeState).toBe('frozen');
     });
 
     it('two senders at once publish the claimed row once', async () => {
