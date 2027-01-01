@@ -15020,6 +15020,9 @@ type Query {
   orderStatuses: [OrderStatusInfo!]!
   orders(options: OrderListOptions): OrderList!
   organizationRequisites: [OrganizationRequisites!]!
+
+  """Sales of every customer the caller may see, no brand split."""
+  ownSalesDynamics(input: SalesDynamicsCardInput!): SalesDynamicsCard!
   partner(id: ID!): Partner
 
   """

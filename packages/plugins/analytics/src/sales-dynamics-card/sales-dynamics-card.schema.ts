@@ -53,6 +53,8 @@ export const salesDynamicsCardSchema = gql`
             counterpartyId: ID!
             input: SalesDynamicsCardInput!
         ): SalesDynamicsCard!
+        "Sales of every customer the caller may see, no brand split."
+        ownSalesDynamics(input: SalesDynamicsCardInput!): SalesDynamicsCard!
         contractSalesDynamics(contractId: ID!, input: SalesDynamicsCardInput!): SalesDynamicsCard!
     }
 `;

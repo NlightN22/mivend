@@ -27,6 +27,8 @@ export interface SalesDynamicsCardInput {
     // Brand names to split by (whole names, at most 50); empty means one total series.
     brandNames: string[];
     timeZone?: string | null;
+    // Every customer is visible to the caller: no counterparty filter at all.
+    allCounterparties?: boolean;
 }
 
 export interface SalesDynamicsCard {
@@ -56,7 +58,11 @@ export class SalesDynamicsCardService {
         if (!months) throw new UserInputError('The period must be whole calendar months');
         const base = { months, lineBasis: input.brandNames.length > 0 };
         try {
-            if (input.counterpartyErpIds.length === 0 && input.contractErpIds.length === 0)
+            if (
+                !input.allCounterparties &&
+                input.counterpartyErpIds.length === 0 &&
+                input.contractErpIds.length === 0
+            )
                 return { state: 'OK', ...base, ...EMPTY };
             const brands = await this.brands(ctx, input.brandNames);
             if (input.brandNames.length > 0 && brands.length === 0)

@@ -1,5 +1,6 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext } from '@vendure/core';
+import { QueryTooLargeError } from 'shared';
 import { CustomPermission } from '@mivend/plugin-access-control';
 import { ContractService } from '@mivend/plugin-counterparty';
 
@@ -60,11 +61,32 @@ export class SalesDynamicsCardResolver {
         );
     }
 
+    @Query()
+    @Allow(CustomPermission.ReadAnalytics.Permission)
+    async ownSalesDynamics(
+        @Ctx() ctx: RequestContext,
+        @Args('input') input: CardArgs,
+    ): Promise<unknown> {
+        try {
+            const ids = await this.scope.visibleCustomerErpIds(ctx);
+            const card =
+                ids === null
+                    ? await this.read(ctx, { ...input, brandNames: [] }, [], [], true)
+                    : await this.read(ctx, { ...input, brandNames: [] }, ids, []);
+            return toGraphqlCard(card);
+        } catch (error) {
+            if (error instanceof QueryTooLargeError)
+                return toGraphqlCard({ ...EMPTY_CARD(input), state: 'TOO_LARGE' });
+            throw error;
+        }
+    }
+
     private read(
         ctx: RequestContext,
         input: CardArgs,
         counterpartyErpIds: string[],
         contractErpIds: string[],
+        allCounterparties = false,
     ): Promise<SalesDynamicsCard> {
         return this.service.query(ctx, {
             counterpartyErpIds,
@@ -73,6 +95,7 @@ export class SalesDynamicsCardResolver {
             to: input.to,
             brandNames: input.brandNames ?? [],
             timeZone: input.timeZone,
+            allCounterparties,
         });
     }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RequestContext } from '@vendure/core';
+import { QueryTooLargeError } from 'shared';
 
 import { SalesDynamicsCardResolver } from '../../sales-dynamics-card/sales-dynamics-card.resolver';
 
@@ -16,9 +17,23 @@ const card = {
     unresolvedCurrencies: [],
 };
 
-const make = (visibleErpId: string | null, contract: object | null = null) => {
+const make = (
+    visibleErpId: string | null,
+    contract: object | null = null,
+    visibleAll: string[] | null | Error = [],
+): {
+    service: { query: ReturnType<typeof vi.fn> };
+    scope: { customerErpIdFor: ReturnType<typeof vi.fn> };
+    resolver: SalesDynamicsCardResolver;
+} => {
     const service = { query: vi.fn().mockResolvedValue(card) };
-    const scope = { customerErpIdFor: vi.fn().mockResolvedValue(visibleErpId) };
+    const scope = {
+        customerErpIdFor: vi.fn().mockResolvedValue(visibleErpId),
+        visibleCustomerErpIds: vi.fn().mockImplementation(async () => {
+            if (visibleAll instanceof Error) throw visibleAll;
+            return visibleAll;
+        }),
+    };
     const contracts = { findById: vi.fn().mockResolvedValue(contract) };
     return {
         service,
@@ -67,5 +82,42 @@ describe('SalesDynamicsCardResolver scope', () => {
             await resolver.contractSalesDynamics(ctx, '9', input);
             expect(service.query).not.toHaveBeenCalled();
         }
+    });
+});
+
+describe('SalesDynamicsCardResolver ownSalesDynamics', () => {
+    it('sends the visible customers and no brand split', async () => {
+        const { resolver, service } = make(null, null, ['a', 'b']);
+        await resolver.ownSalesDynamics(ctx, { ...input, brandNames: ['X'] });
+        expect(service.query.mock.calls[0][1]).toMatchObject({
+            counterpartyErpIds: ['a', 'b'],
+            brandNames: [],
+            allCounterparties: false,
+        });
+    });
+
+    it('sends the unfiltered flag when every customer is visible', async () => {
+        const { resolver, service } = make(null, null, null);
+        await resolver.ownSalesDynamics(ctx, input);
+        expect(service.query.mock.calls[0][1]).toMatchObject({
+            counterpartyErpIds: [],
+            allCounterparties: true,
+        });
+    });
+
+    it('passes an empty scope to the service, which answers an empty card', async () => {
+        const { resolver, service } = make(null, null, []);
+        await resolver.ownSalesDynamics(ctx, input);
+        expect(service.query.mock.calls[0][1]).toMatchObject({
+            counterpartyErpIds: [],
+            allCounterparties: false,
+        });
+    });
+
+    it('answers TOO_LARGE when the visible set is over the ceiling', async () => {
+        const { resolver, service } = make(null, null, new QueryTooLargeError(20_000));
+        const result = (await resolver.ownSalesDynamics(ctx, input)) as { state: string };
+        expect(result.state).toBe('TOO_LARGE');
+        expect(service.query).not.toHaveBeenCalled();
     });
 });

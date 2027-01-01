@@ -109,6 +109,27 @@ describe('SalesDynamicsCardService', () => {
         expect(client.getSalesTurnover).not.toHaveBeenCalled();
     });
 
+    it('reads without any counterparty filter when every customer is visible', async () => {
+        const client = {
+            getSalesTurnover: vi.fn().mockResolvedValue({
+                rows: [],
+                correctionsWithoutEffect: 0,
+                unresolvedCurrencies: [],
+            }),
+            getSalesDynamics: vi.fn().mockResolvedValue({ rows: [], unresolvedCurrencies: [] }),
+        };
+        const card = await make(client).query(ctx, {
+            ...input,
+            counterpartyErpIds: [],
+            allCounterparties: true,
+        });
+        expect(card.state).toBe('OK');
+        expect(client.getSalesTurnover.mock.calls[0][0]).toMatchObject({
+            dimension: 'NONE',
+            counterpartyIds: [],
+        });
+    });
+
     it('answers TOO_LARGE, never a partial total, above the set limit', async () => {
         const client = { getSalesTurnover: vi.fn(), getSalesDynamics: vi.fn() };
         const ids = Array.from({ length: 10_001 }, (_, i) => `c${i}`);
