@@ -22,6 +22,10 @@ With future share attribution the sum of primary credit weights equals 1; do not
 
 Dated links and SCD2 for historical directories. Where needed distinguish effective time and recorded time. Fix the calculation date, source watermark, versions of the metric, attribution, plan and snapshots. Published KPI results are not recalculated silently. When historical assignments cannot be restored, mark the uncertainty; do not present current data as historical.
 
+## Invariant: one primary territory per date (2027-01-01)
+
+A partner's sales are attributed to exactly one primary territory per business date, whatever the sales segment; the same fact never reaches two primary territories, so roll-ups over the hierarchy and the company do not double count. At a transfer the old membership interval closes and the new one opens ([from,to)): operations before the date stay with the old territory, later ones go to the new one, exactly once each. As Was, As Is and As Planned work unchanged on these dated intervals (ADR-003 Decision update).
+
 ## Mandatory attribution matrix
 
 | Result | Rule |
