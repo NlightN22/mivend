@@ -19,6 +19,7 @@ export const operations = `
         failedIntegrationInboxEvents(
             options: FailedIntegrationInboxEventListOptions
         ): FailedIntegrationInboxEventList!
+        failedIntegrationInboxSummary: [FailedIntegrationInboxStreamSummary!]!
         "Non-blocking VAT-code review flags raised while importing products, newest first (issue #79)."
         recentProductTaxCodeFlags(options: ProductTaxCodeFlagListOptions): ProductTaxCodeFlagList!
         "Open entity-completeness discrepancies against Integration Service's reconciliation summary (issue #84), newest first."

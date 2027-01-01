@@ -12,7 +12,9 @@ import {
 import { fetchExpiringDiscountGrants } from '../api/discounts';
 import {
     fetchFailedIntegrationInboxEvents,
+    fetchFailedIntegrationInboxSummary,
     type FailedIntegrationInboxEvent,
+    type FailedIntegrationInboxStreamSummary,
 } from '../api/integration-health';
 import { fetchNotifications } from '../api/notifications';
 import { fetchDepartments } from '../api/team';
@@ -38,10 +40,11 @@ export interface UseDashboard {
     departmentName: Ref<string | null>;
     expiringDiscounts: ComputedRef<ExpiringDiscount[]>;
     failedInboxEvents: ComputedRef<FailedIntegrationInboxEvent[]>;
+    failedInboxSummary: ComputedRef<FailedIntegrationInboxStreamSummary[]>;
     reservationIssues: ComputedRef<NotificationItem[]>;
     paymentIssues: ComputedRef<NotificationItem[]>;
     grantsError: Ref<string | null>;
-    inboxError: Ref<string | null>;
+    inboxError: ComputedRef<string | null>;
     notificationsError: Ref<string | null>;
     loading: Ref<boolean>;
     load: () => Promise<void>;
@@ -54,6 +57,7 @@ export function useDashboard(): UseDashboard {
     const departmentName = ref<string | null>(null);
     const grants = useBlockLoad(() => fetchExpiringDiscountGrants(EXPIRING_SOON_DAYS));
     const inboxEvents = useBlockLoad(() => fetchFailedIntegrationInboxEvents(HEALTH_PANEL_TAKE));
+    const inboxSummary = useBlockLoad(() => fetchFailedIntegrationInboxSummary());
     const notifications = useBlockLoad(() =>
         fetchNotifications({ status: 'unread' }).then(page => page.items),
     );
@@ -72,6 +76,10 @@ export function useDashboard(): UseDashboard {
     const failedInboxEvents = computed<FailedIntegrationInboxEvent[]>(
         () => inboxEvents.data.value ?? [],
     );
+    const failedInboxSummary = computed<FailedIntegrationInboxStreamSummary[]>(
+        () => inboxSummary.data.value ?? [],
+    );
+    const inboxError = computed(() => inboxEvents.error.value ?? inboxSummary.error.value);
     const issuesOf = (sourceType: string): NotificationItem[] =>
         (notifications.data.value ?? [])
             .filter(n => n.sourceType === sourceType)
@@ -103,7 +111,9 @@ export function useDashboard(): UseDashboard {
             const [dashboard] = await Promise.all([
                 fetchDashboardData(authStore.hasPermission('ReadPartners'), noReserveCodes),
                 grants.load(),
-                authStore.hasPermission('ManageAccessControl') ? inboxEvents.load() : undefined,
+                authStore.hasPermission('ManageAccessControl')
+                    ? Promise.all([inboxEvents.load(), inboxSummary.load()])
+                    : undefined,
                 // Both reconciliation panels read one generic unread-notifications query, split by sourceType.
                 wantsReconciliationPanels ? notifications.load() : undefined,
             ]);
@@ -121,10 +131,11 @@ export function useDashboard(): UseDashboard {
         departmentName,
         expiringDiscounts,
         failedInboxEvents,
+        failedInboxSummary,
         reservationIssues,
         paymentIssues,
         grantsError: grants.error,
-        inboxError: inboxEvents.error,
+        inboxError,
         notificationsError: notifications.error,
         loading,
         load,

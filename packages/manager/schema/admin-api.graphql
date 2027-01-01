@@ -5922,6 +5922,7 @@ type FadingStateCount {
 type FailedIntegrationInboxEvent {
   attempts: Int!
   entityId: String!
+  firstFailedAt: DateTime
   id: ID!
   lastError: String
   stream: String!
@@ -5936,6 +5937,12 @@ type FailedIntegrationInboxEventList {
 input FailedIntegrationInboxEventListOptions {
   skip: Int
   take: Int
+}
+
+type FailedIntegrationInboxStreamSummary {
+  failedCount: Int!
+  oldestFailedAt: DateTime
+  stream: String!
 }
 
 """
@@ -15082,6 +15089,7 @@ type Query {
   Dead-lettered inbound Kafka events, newest first — for the manager-portal dashboard's integration-health panel (issue #76).
   """
   failedIntegrationInboxEvents(options: FailedIntegrationInboxEventListOptions): FailedIntegrationInboxEventList!
+  failedIntegrationInboxSummary: [FailedIntegrationInboxStreamSummary!]!
   flatDiscountReport(options: FlatDiscountReportOptions): FlatDiscountReport!
   floorPrice(variantId: ID!): Float
   floorPricesForVariants(variantIds: [ID!]!): [FloorPriceEntry!]!

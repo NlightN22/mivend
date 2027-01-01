@@ -18,7 +18,14 @@ export const coreTypes = `
         entityId: String!
         lastError: String
         attempts: Int!
+        firstFailedAt: DateTime
         updatedAt: DateTime!
+    }
+
+    type FailedIntegrationInboxStreamSummary {
+        stream: String!
+        failedCount: Int!
+        oldestFailedAt: DateTime
     }
 
     type FailedIntegrationInboxEventList {

@@ -23,6 +23,12 @@ export interface IntegrationInboxBacklogByStream {
     oldestPendingAt: Date | null;
 }
 
+export interface FailedInboxSummaryByStream {
+    stream: InboundStream;
+    failedCount: number;
+    oldestFailedAt: Date | null;
+}
+
 // Read models for the integration-health page (backlog and no-op counts), split from
 // IntegrationInboxService so the claim/retry code stays small.
 @Injectable()
@@ -80,6 +86,30 @@ export class IntegrationInboxHealthService {
             byStream.set(row.stream, entry);
         }
         return [...byStream.values()];
+    }
+
+    // Failed rows per stream with the oldest first failure, newest-affected stream first.
+    async getFailedSummaryByStream(ctx: RequestContext): Promise<FailedInboxSummaryByStream[]> {
+        const rows = await getRawManyBounded<{
+            stream: InboundStream;
+            failedCount: string;
+            oldestFailedAt: Date | null;
+        }>(
+            this.connection
+                .getRepository(ctx, IntegrationInboxEvent)
+                .createQueryBuilder('event')
+                .select('event.stream', 'stream')
+                .addSelect('COUNT(*)', 'failedCount')
+                .addSelect('MIN(event.firstFailedAt)', 'oldestFailedAt')
+                .where('event.status = :status', { status: 'failed' })
+                .groupBy('event.stream')
+                .orderBy('MAX(event.updatedAt)', 'DESC'),
+        );
+        return rows.map(row => ({
+            stream: row.stream,
+            failedCount: Number(row.failedCount),
+            oldestFailedAt: row.oldestFailedAt ? new Date(row.oldestFailedAt) : null,
+        }));
     }
 
     // Processed rows whose handler recorded a no-op in the last 24 h, per stream (#200).

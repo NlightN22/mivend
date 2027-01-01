@@ -37,6 +37,7 @@ const {
     departmentName,
     expiringDiscounts,
     failedInboxEvents,
+    failedInboxSummary,
     reservationIssues,
     paymentIssues,
     grantsError,
@@ -225,7 +226,7 @@ onMounted(load);
                         :title="t('common.blockLoadFailed')"
                         :message="inboxError"
                     />
-                    <IntegrationInboxErrorsPanel v-else :events="failedInboxEvents" />
+                    <IntegrationInboxErrorsPanel v-else :events="failedInboxEvents" :summary="failedInboxSummary" />
                 </MvPanel>
 
                 <MvPanel

@@ -1,6 +1,7 @@
 import { adminApi } from './client';
 import {
     FailedIntegrationInboxEventsDocument,
+    FailedIntegrationInboxSummaryDocument,
     OrderCheckHealthDocument,
     RunErpReconciliationDocument,
 } from './generated/graphql';
@@ -14,7 +15,21 @@ export interface FailedIntegrationInboxEvent {
     entityId: string;
     lastError: string | null;
     attempts: number;
+    firstFailedAt: string | null;
     updatedAt: string;
+}
+
+export interface FailedIntegrationInboxStreamSummary {
+    stream: string;
+    failedCount: number;
+    oldestFailedAt: string | null;
+}
+
+export async function fetchFailedIntegrationInboxSummary(): Promise<
+    FailedIntegrationInboxStreamSummary[]
+> {
+    const result = await adminApi(FailedIntegrationInboxSummaryDocument);
+    return result.failedIntegrationInboxSummary;
 }
 
 export async function fetchFailedIntegrationInboxEvents(

@@ -6,8 +6,17 @@ query FailedIntegrationInboxEvents($options: FailedIntegrationInboxEventListOpti
             entityId
             lastError
             attempts
+            firstFailedAt
             updatedAt
         }
+    }
+}
+
+query FailedIntegrationInboxSummary {
+    failedIntegrationInboxSummary {
+        stream
+        failedCount
+        oldestFailedAt
     }
 }
 

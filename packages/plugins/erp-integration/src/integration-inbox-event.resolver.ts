@@ -4,6 +4,7 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { IntegrationInboxEvent } from './entities/integration-inbox-event.entity';
 import {
+    FailedInboxSummaryByStream,
     IntegrationInboxBacklogByStream,
     IntegrationInboxHealthService,
 } from './integration-inbox-health.service';
@@ -31,6 +32,14 @@ export class IntegrationInboxEventResolver {
         @Args() args: { options?: FailedInboxEventListOptions },
     ): Promise<PaginatedList<IntegrationInboxEvent>> {
         return this.integrationInboxService.findFailed(ctx, args.options);
+    }
+
+    @Query()
+    @Allow(CustomPermission.ManageAccessControl.Permission)
+    async failedIntegrationInboxSummary(
+        @Ctx() ctx: RequestContext,
+    ): Promise<FailedInboxSummaryByStream[]> {
+        return this.inboxHealth.getFailedSummaryByStream(ctx);
     }
 
     @Query()
