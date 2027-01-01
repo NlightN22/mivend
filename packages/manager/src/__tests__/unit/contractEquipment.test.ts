@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    equipmentProblem,
-    majorOf,
-    minorOf,
-    settlementActNoteNeeded,
-} from '../../api/contractEquipment';
+import { equipmentProblem, majorOf, minorOf } from '../../api/contractEquipment';
 
 const form = (over: Partial<Parameters<typeof equipmentProblem>[0]> = {}) => ({
     equipmentValue: '10000.50',
@@ -38,18 +33,5 @@ describe('equipment form rules', () => {
             'percentInvalid',
         );
         expect(equipmentProblem(form({ brandManufacturerId: '' }))).toBe('brandRequired');
-    });
-});
-
-describe('settlementActNoteNeeded', () => {
-    const today = new Date(2027, 0, 1);
-    it('needs no note without a term end or at exactly three months', () => {
-        expect(settlementActNoteNeeded(null, today)).toBe(false);
-        expect(settlementActNoteNeeded('2027-04-01', today)).toBe(false);
-        expect(settlementActNoteNeeded('2028-01-01', today)).toBe(false);
-    });
-    it('needs the note one day before three months and for a past term end', () => {
-        expect(settlementActNoteNeeded('2027-03-31', today)).toBe(true);
-        expect(settlementActNoteNeeded('2026-12-01', today)).toBe(true);
     });
 });

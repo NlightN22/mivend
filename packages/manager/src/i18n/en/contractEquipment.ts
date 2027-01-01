@@ -19,8 +19,6 @@ export default {
         issue: 'Issue equipment annex',
         dialogHint:
             'The value, write-off share, brand and term come from the contract; the equipment list is typed here.',
-        settlementActNote:
-            'The settlement act is prepared manually until the settlement act is available in the product.',
         description: 'Equipment description',
         language: 'Document language',
         languageHint: 'The interface language by default; the Russian text is binding.',
