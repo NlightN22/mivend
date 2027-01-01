@@ -46,6 +46,10 @@ import { SalesConcentrationResolver } from './sales-concentration/sales-concentr
 import { salesConcentrationSchema } from './sales-concentration/sales-concentration.schema';
 import { addConcentrationSettings } from './sales-concentration/sales-concentration-settings';
 import { SalesConcentrationService } from './sales-concentration/sales-concentration.service';
+import { OrderFrequencyClient } from './order-frequency/order-frequency.client';
+import { OrderFrequencyResolver } from './order-frequency/order-frequency.resolver';
+import { orderFrequencySchema } from './order-frequency/order-frequency.schema';
+import { OrderFrequencyService } from './order-frequency/order-frequency.service';
 import { SalesDynamicsCardResolver } from './sales-dynamics-card/sales-dynamics-card.resolver';
 import { salesDynamicsCardSchema } from './sales-dynamics-card/sales-dynamics-card.schema';
 import { SalesDynamicsCardService } from './sales-dynamics-card/sales-dynamics-card.service';
@@ -89,6 +93,8 @@ import type { AnalyticsPluginOptions } from './types';
         SalesDynamicsCardService,
         SalesConcentrationClient,
         SalesConcentrationService,
+        OrderFrequencyClient,
+        OrderFrequencyService,
     ],
     exports: [
         WeightFactReader,
@@ -108,6 +114,7 @@ import type { AnalyticsPluginOptions } from './types';
             discountBonusReportSchema,
             salesDynamicsCardSchema,
             salesConcentrationSchema,
+            orderFrequencySchema,
         ]),
         resolvers: [
             AnalyticsResolver,
@@ -117,6 +124,7 @@ import type { AnalyticsPluginOptions } from './types';
             DiscountBonusReportResolver,
             SalesDynamicsCardResolver,
             SalesConcentrationResolver,
+            OrderFrequencyResolver,
         ],
     },
     configuration: addConcentrationSettings,
