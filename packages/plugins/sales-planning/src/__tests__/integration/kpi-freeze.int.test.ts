@@ -1,5 +1,5 @@
 import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
@@ -86,12 +86,16 @@ beforeAll(async () => {
     );
 });
 
+afterEach(() => vi.useRealTimers());
+
 afterAll(async () => {
     await dataSource.destroy();
     await dropTestSchema(schema);
 });
 
 beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
     await dataSource.query(
         'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_metric, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, manufacturer RESTART IDENTITY',
     );
