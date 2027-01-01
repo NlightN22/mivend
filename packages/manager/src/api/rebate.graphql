@@ -206,7 +206,10 @@ query RebateSettlementCard($uuid: String!) {
         erpTransferStatus
         erpId
         erpTransferNote
-        outboxSkipReason
+        outboxSkip {
+            code
+            text
+        }
         calculatedAmount
         adjustmentAmount
         revision

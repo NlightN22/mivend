@@ -9,6 +9,7 @@ import {
 
 import { ctxQuery } from 'shared';
 
+import { REBATE_SKIP_TEXT } from './rebate-settlement-skip-codes';
 import { outboundNoop, outboundSend, outboundSkip } from './outbound-gateway';
 import type { OutboundLine, RebateSettlementOutbound } from '@mivend/plugin-rebate';
 import type { OutboundBuildResult, OutboundEventDraft } from './outbound-gateway';
@@ -34,15 +35,13 @@ export class RebateSettlementReadyBuilder {
         );
         if (queued) return outboundNoop('the settlement is already queued or sent');
         const s = await this.settlements.load(ctx, settlementUuid);
-        if (!s) return outboundSkip(`no rebate settlement ${settlementUuid}`);
+        if (!s) return outboundSkip(REBATE_SKIP_TEXT.settlementMissing(settlementUuid));
         if (s.counterpartyErpIds.length === 0)
-            return outboundSkip('the partner had no counterparty in the period');
-        if (!s.recipientErpId)
-            return outboundSkip('no unambiguous recipient counterparty of the bonus');
-        if (s.organizationIds.length === 0)
-            return outboundSkip('no organization in the contracts of the partner');
+            return outboundSkip(REBATE_SKIP_TEXT.noPartnerCounterparty);
+        if (!s.recipientErpId) return outboundSkip(REBATE_SKIP_TEXT.recipientUnknown);
+        if (s.organizationIds.length === 0) return outboundSkip(REBATE_SKIP_TEXT.noOrganization);
         const lines = await this.settlements.loadLines(ctx, settlementUuid);
-        if (lines.length === 0) return outboundSkip('the settlement has no lines');
+        if (lines.length === 0) return outboundSkip(REBATE_SKIP_TEXT.noLines);
         const single = s.organizationIds.length === 1;
         const documents = single
             ? [
@@ -61,11 +60,9 @@ export class RebateSettlementReadyBuilder {
                   lines,
               );
         if (!documents) {
-            return outboundSkip(
-                'a line of the settlement cannot be assigned to one organization of its contracts',
-            );
+            return outboundSkip(REBATE_SKIP_TEXT.lineUnassigned);
         }
-        if (documents.length === 0) return outboundSkip('no organization has an amount to pay');
+        if (documents.length === 0) return outboundSkip(REBATE_SKIP_TEXT.noAmountToPay);
         const events: OutboundEventDraft[] = [];
         for (const doc of documents) {
             const picked = single
@@ -80,15 +77,11 @@ export class RebateSettlementReadyBuilder {
                       s.currencyCode,
                   );
             if (picked.currencyMismatch) {
-                return outboundSkip(
-                    'the recipient counterparty has no contract in the currency of the settlement',
-                );
+                return outboundSkip(REBATE_SKIP_TEXT.recipientContractCurrency);
             }
             const contract = picked.erpId;
             if (!contract) {
-                return outboundSkip(
-                    'the recipient counterparty of the bonus has no contract with the organization of the settlement',
-                );
+                return outboundSkip(REBATE_SKIP_TEXT.recipientWithoutContract);
             }
             const linked = s.linkedSettlementUuid
                 ? await this.parts.linkedDocumentUuid(

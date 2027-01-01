@@ -75,10 +75,16 @@ export const rebateRegisterSchema: DocumentNode = gql`
         totalItemsCapped: Boolean!
     }
 
+    "A recorded skip: a stable code for known reasons (null for an unknown one) and the server text in English."
+    type RebateOutboxSkip {
+        code: String
+        text: String!
+    }
+
     "One settlement with what the stored row holds; the breakdown is read by rebateSettlementLines."
     type RebateSettlementCard {
-        "Why the confirmed, not yet sent settlement was not handed to the ERP (the latest recorded skip, in English); null when none. Resolved by the ERP integration."
-        outboxSkipReason: String
+        "Why the confirmed, not yet sent settlement was not handed to the ERP (the latest recorded skip); null when none. Resolved by the ERP integration."
+        outboxSkip: RebateOutboxSkip
         uuid: String!
         number: String!
         sourceKind: String!

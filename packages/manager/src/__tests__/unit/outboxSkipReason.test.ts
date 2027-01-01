@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { outboxReason } from '../../components/exchange-health/outboxSkipReason';
+import {
+    outboxReason,
+    outboxSkipLabel,
+    OUTBOX_SKIP_CODES,
+} from '../../components/exchange-health/outboxSkipReason';
+import en from '../../i18n/en/partnerRebate';
+import ru from '../../i18n/ru/partnerRebate';
 
 describe('outboxReason', () => {
     it('translates the currency reason by code and passes unknown text through', () => {
@@ -30,5 +36,23 @@ describe('outboxReason, every settlement reason', () => {
         ['no rebate settlement 11111111-1111-4111-8111-111111111111', 'settlementMissing'],
     ])('%s', (text, code) => {
         expect(outboxReason(text, t)).toBe(`t:partnerRebate.outboxSkip.${code}`);
+    });
+});
+
+describe('outboxSkipLabel', () => {
+    const t = (k: string): string => `t:${k}`;
+    it('maps the server code and falls back to the text for an unknown or missing code', () => {
+        expect(outboxSkipLabel({ code: 'noLines', text: 'x' }, t)).toBe(
+            't:partnerRebate.outboxSkip.noLines',
+        );
+        expect(outboxSkipLabel({ code: 'newCode', text: 'server text' }, t)).toBe('server text');
+        expect(outboxSkipLabel({ code: null, text: 'server text' }, t)).toBe('server text');
+    });
+
+    it('has a ru and en label for every code', () => {
+        for (const code of OUTBOX_SKIP_CODES) {
+            expect(Object.keys(en.outboxSkip)).toContain(code);
+            expect(Object.keys(ru.outboxSkip)).toContain(code);
+        }
     });
 });

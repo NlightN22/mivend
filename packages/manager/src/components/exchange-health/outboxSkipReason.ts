@@ -18,3 +18,23 @@ export const outboxReason = (reason: string, t: (key: string) => string): string
     const code = NO_SETTLEMENT.test(reason) ? 'settlementMissing' : CODES[reason];
     return code ? t(`partnerRebate.outboxSkip.${code}`) : reason;
 };
+
+export const OUTBOX_SKIP_CODES = [
+    'settlementMissing',
+    'noPartnerCounterparty',
+    'recipientUnknown',
+    'noOrganization',
+    'noLines',
+    'lineUnassigned',
+    'noAmountToPay',
+    'recipientContractCurrency',
+    'recipientWithoutContract',
+];
+
+export const outboxSkipLabel = (
+    skip: { code?: string | null; text: string },
+    t: (key: string) => string,
+): string =>
+    skip.code && OUTBOX_SKIP_CODES.includes(skip.code)
+        ? t(`partnerRebate.outboxSkip.${skip.code}`)
+        : skip.text;

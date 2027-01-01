@@ -1,6 +1,7 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { Ctx, RequestContext, TransactionalConnection } from '@vendure/core';
 
+import { rebateSkipCode } from './rebate-settlement-skip-codes';
 import { latestSkipReasons } from './rebate-settlement-skip-reason';
 
 type Card = { uuid: string; status?: string; erpTransferStatus?: string };
@@ -11,12 +12,13 @@ export class RebateSettlementSkipReasonResolver {
     constructor(private readonly connection: TransactionalConnection) {}
 
     @ResolveField()
-    async outboxSkipReason(
+    async outboxSkip(
         @Ctx() ctx: RequestContext,
         @Parent() parent: Card,
-    ): Promise<string | null> {
+    ): Promise<{ code: string | null; text: string } | null> {
         if (parent.status !== 'confirmed' || parent.erpTransferStatus !== 'not_sent') return null;
         const found = await latestSkipReasons(this.connection, ctx, [parent.uuid]);
-        return found.get(parent.uuid) ?? null;
+        const text = found.get(parent.uuid);
+        return text ? { code: rebateSkipCode(text), text } : null;
     }
 }

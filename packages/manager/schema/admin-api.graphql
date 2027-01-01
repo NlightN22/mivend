@@ -16123,6 +16123,14 @@ type RebateGrowthProgress {
   state: String!
 }
 
+"""
+A recorded skip: a stable code for known reasons (null for an unknown one) and the server text in English.
+"""
+type RebateOutboxSkip {
+  code: String
+  text: String!
+}
+
 type RebatePartnerAgreement {
   agreement: RebateAgreement!
   confirmedAmount: Float!
@@ -16411,9 +16419,9 @@ type RebateSettlementCard {
   number: String!
 
   """
-  Why the confirmed, not yet sent settlement was not handed to the ERP (the latest recorded skip, in English); null when none. Resolved by the ERP integration.
+  Why the confirmed, not yet sent settlement was not handed to the ERP (the latest recorded skip); null when none. Resolved by the ERP integration.
   """
-  outboxSkipReason: String
+  outboxSkip: RebateOutboxSkip
   partnerId: ID
   partnerName: String
   partnerUuid: String!

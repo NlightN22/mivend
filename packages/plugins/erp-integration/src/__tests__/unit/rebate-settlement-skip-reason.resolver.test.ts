@@ -21,18 +21,31 @@ describe('RebateSettlementSkipReasonResolver', () => {
     it('returns the recorded skip of a confirmed, not sent settlement', async () => {
         const { resolver } = resolverWith(skipped);
         await expect(
-            resolver.outboxSkipReason(ctx, {
+            resolver.outboxSkip(ctx, {
                 uuid: UUID,
                 status: 'confirmed',
                 erpTransferStatus: 'not_sent',
             }),
-        ).resolves.toBe('the settlement has no lines');
+        ).resolves.toEqual({ code: 'noLines', text: 'the settlement has no lines' });
+    });
+
+    it('returns a null code with the text for an unknown reason', async () => {
+        const { resolver } = resolverWith([
+            { uuid: UUID, status: 'skipped', reason: 'new reason' },
+        ]);
+        await expect(
+            resolver.outboxSkip(ctx, {
+                uuid: UUID,
+                status: 'confirmed',
+                erpTransferStatus: 'not_sent',
+            }),
+        ).resolves.toEqual({ code: null, text: 'new reason' });
     });
 
     it('is null when the latest outbox row is not a skip', async () => {
         const { resolver } = resolverWith([{ uuid: UUID, status: 'published', reason: 'old' }]);
         await expect(
-            resolver.outboxSkipReason(ctx, {
+            resolver.outboxSkip(ctx, {
                 uuid: UUID,
                 status: 'confirmed',
                 erpTransferStatus: 'not_sent',
@@ -46,7 +59,7 @@ describe('RebateSettlementSkipReasonResolver', () => {
     ])('does not read the outbox for %s / %s', async (status, erpTransferStatus) => {
         const { resolver, query } = resolverWith(skipped);
         await expect(
-            resolver.outboxSkipReason(ctx, { uuid: UUID, status, erpTransferStatus }),
+            resolver.outboxSkip(ctx, { uuid: UUID, status, erpTransferStatus }),
         ).resolves.toBeNull();
         expect(query).not.toHaveBeenCalled();
     });
