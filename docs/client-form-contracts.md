@@ -54,9 +54,13 @@ payload `mv1:<uuid>:<number>:<hash8>`; `hash8` stays the first eight characters 
   confirmation and a new sheet; the older sheet stays valid for its own file.
 - **Amendments.** Same path and the same counterparty scope check, with `amendmentId`: our own supplementary agreement is confirmed like a scan (the QR match
   of part B can help later), the client's own form is confirmed as "client form".
-- **Concurrency** (`docs/concurrency.md`): confirm and issue run in one transaction under the contract lock
-  (`contract:<id>`), re-read under the lock; two staff members confirming the same file at once end with one
-  confirmation and one sheet, the second call gets the first result.
+- **Concurrency** (`docs/concurrency.md`): confirm and issue run in one transaction under the file lock
+  (`contract-file:<contractId>`), the file re-read under the lock; two staff members confirming the same file at once
+  end with one confirmation, the second is refused as already confirmed and the person corrects instead; a second
+  sheet call for the same file returns the first sheet.
+- **Replacing the scan.** Uploading other bytes replaces the scan and the new one starts unconfirmed, so the contract
+  loses its verified state. The journal of the file shows the removal and the card says it; the same bytes return the
+  existing row with its confirmation.
 - **Verified signed copy.** One predicate, `hasVerifiedSignedCopy(contract)`: a confirmed file of kind scan exists.
   Part B adds automatic checks for own-form files (code, hash, page count) as flags for the human; it does not replace
   the confirmation. The order-blocking switch, when the owner sets it, reads only this predicate, so client-form
