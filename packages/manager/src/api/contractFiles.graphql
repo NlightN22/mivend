@@ -33,6 +33,9 @@ query CounterpartyContracts(
                 signedOn
                 confirmedAt
                 confirmedBy
+                verificationStatus
+                verificationFacts
+                mismatchAcknowledged
             }
         }
         totalItems
@@ -77,15 +80,35 @@ query ContractAmendmentFiles($contractId: ID!) {
     }
 }
 
-mutation ConfirmContractFile($uuid: String!, $origin: String!, $signedOn: String!) {
-    confirmContractFile(uuid: $uuid, origin: $origin, signedOn: $signedOn) {
+mutation ConfirmContractFile(
+    $uuid: String!
+    $origin: String!
+    $signedOn: String!
+    $acknowledgeMismatch: Boolean
+) {
+    confirmContractFile(
+        uuid: $uuid
+        origin: $origin
+        signedOn: $signedOn
+        acknowledgeMismatch: $acknowledgeMismatch
+    ) {
         id
         uuid
     }
 }
 
-mutation CorrectContractFileConfirmation($uuid: String!, $origin: String!, $signedOn: String!) {
-    correctContractFileConfirmation(uuid: $uuid, origin: $origin, signedOn: $signedOn) {
+mutation CorrectContractFileConfirmation(
+    $uuid: String!
+    $origin: String!
+    $signedOn: String!
+    $acknowledgeMismatch: Boolean
+) {
+    correctContractFileConfirmation(
+        uuid: $uuid
+        origin: $origin
+        signedOn: $signedOn
+        acknowledgeMismatch: $acknowledgeMismatch
+    ) {
         id
         uuid
     }

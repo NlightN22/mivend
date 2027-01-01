@@ -35,6 +35,6 @@ test renders every kind in both languages with its declared placeholders.
 - No template history: a reprint after a template change is a new document with its own uuid and number; the old one
   stays valid for its own scan.
 - The PDF hash cannot be inside the QR it prints; the QR carries the body hash, the record carries both.
-- Verification of an uploaded scan (reading the code, comparing, page count) is designed in `docs/scan-verification.md` (#548 B); the scan flag on
+- Verification of an uploaded scan (reading the code, comparing, page count) is built as B1 (`docs/scan-verification.md`): the worker reads the code, matches it with the issued record and stores an advisory result; staff still confirm; the scan flag on
   the manager card stays a warning until then; blocking orders is a separate switch the owner will announce.
 - Contracts signed on the client's own form (fingerprint, manual confirmation, registration sheet) are designed in `docs/client-form-contracts.md` (#548 C).

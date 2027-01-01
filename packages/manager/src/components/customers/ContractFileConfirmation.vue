@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
+    MvCheckbox,
     MvCopyButton,
     MvDateField,
     MvNotice,
@@ -16,6 +17,7 @@ import {
     type ContractFileItem,
 } from '../../api/contractFiles';
 import { contractFileErrorMessage } from '../../api/contractFileErrors';
+import ContractFileVerification from './ContractFileVerification.vue';
 import { usePermissionGate } from '../../composables/usePermissionGate';
 import { formatDate } from '../../i18n/format';
 
@@ -31,6 +33,11 @@ const busy = ref(false);
 const error = ref('');
 
 const confirmed = computed(() => props.file.confirmedAt != null);
+const acknowledge = ref(false);
+// A scan whose code names another document is confirmed only after the person says they checked it.
+const needsAcknowledgement = computed(
+    () => props.file.verificationStatus === 'mismatch' && !props.file.mismatchAcknowledged,
+);
 const originOptions = computed(() =>
     CONTRACT_FILE_ORIGINS.map(value => ({
         value,
@@ -42,7 +49,13 @@ async function save(): Promise<void> {
     busy.value = true;
     error.value = '';
     try {
-        await confirmContractFile(props.file.uuid, origin.value, signedOn.value, confirmed.value);
+        await confirmContractFile(
+            props.file.uuid,
+            origin.value,
+            signedOn.value,
+            confirmed.value,
+            acknowledge.value,
+        );
         editing.value = false;
         emit('changed');
     } catch (e) {
@@ -94,6 +107,7 @@ async function save(): Promise<void> {
                 }}
             </MvPermissionButton>
         </div>
+        <ContractFileVerification :file="file" />
         <span class="file-confirmation__sub file-confirmation__print">
             {{ t('customers.contracts.confirmation.fingerprint') }}
             <code :title="file.sha256 ?? ''">{{ file.sha256?.slice(0, 12) }}</code>
@@ -110,8 +124,20 @@ async function save(): Promise<void> {
                 :title="t('customers.contracts.confirmation.originLabel')"
             />
             <MvDateField v-model="signedOn" :error="!!error" />
+            <MvCheckbox
+                v-if="needsAcknowledgement"
+                v-model="acknowledge"
+                :disabled="busy"
+                data-testid="acknowledge-mismatch"
+            >
+                {{ t('customers.contracts.verification.acknowledge') }}
+            </MvCheckbox>
             <div class="file-confirmation__actions">
-                <MvButton size="sm" :disabled="busy || !signedOn" @click="save">
+                <MvButton
+                    size="sm"
+                    :disabled="busy || !signedOn || (needsAcknowledgement && !acknowledge)"
+                    @click="save"
+                >
                     {{ t('customers.contracts.confirmation.save') }}
                 </MvButton>
                 <MvButton size="sm" variant="secondary" :disabled="busy" @click="editing = false">

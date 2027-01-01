@@ -12,6 +12,12 @@ Work notice.
 
 ## B1. Verification on upload
 
+**Built** (`documents/src/scan-verification/`, columns on `contract_file`, the confirm dialog of the contract files modal).
+The status words stored are `pending`, `found`, `partial`, `mismatch`, `no-code`, `unreadable`. Scope of the lookup: the
+issued contract forms (`contract_document`); scans of other issued kinds are read and reported as `mismatch`
+(`document-unknown`) until a later slice extends the lookup. The upload announces itself with
+`ContractFileUploadedEvent` (counterparty), the worker of the documents plugin runs the job `contract-scan-verify`.
+
 What it is: a read-only **aid for the staff member who confirms the scan**. It never confirms, never blocks and never
 judges a handwritten signature; the confirmation stays human (`ContractFileConfirmService`).
 

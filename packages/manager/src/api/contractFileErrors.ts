@@ -17,6 +17,8 @@ const ERROR_KEYS: Record<string, string> = {
     CONTRACT_FILE_NOT_CONFIRMED: 'customers.contracts.errors.notConfirmed',
     CONTRACT_FILE_INVALID_ORIGIN: 'customers.contracts.errors.invalidOrigin',
     CONTRACT_FILE_INVALID_SIGNED_ON: 'customers.contracts.errors.invalidSignedOn',
+    CONTRACT_FILE_MISMATCH_NEEDS_ACKNOWLEDGEMENT:
+        'customers.contracts.errors.mismatchNeedsAcknowledgement',
 };
 
 const TOO_LARGE_NO_LIMIT_KEY = 'customers.contracts.errors.tooLargeNoLimit';

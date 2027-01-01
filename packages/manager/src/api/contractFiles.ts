@@ -55,8 +55,9 @@ export async function confirmContractFile(
     origin: string,
     signedOn: string,
     correction: boolean,
+    acknowledgeMismatch = false,
 ): Promise<void> {
-    const variables = { uuid, origin, signedOn };
+    const variables = { uuid, origin, signedOn, acknowledgeMismatch };
     if (correction) await adminApi(CorrectContractFileConfirmationDocument, variables);
     else await adminApi(ConfirmContractFileDocument, variables);
 }
