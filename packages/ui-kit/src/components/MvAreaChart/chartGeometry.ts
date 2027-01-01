@@ -1,8 +1,9 @@
 export interface ChartSeries {
     key: string;
     label: string;
-    // One value per category; null is a gap (a bar is not drawn, a line breaks).
+    // One value per category; null is a gap (nothing is drawn, a line breaks).
     values: Array<number | null>;
+    legendLabel?: string;
 }
 
 export interface ChartBox {
@@ -80,34 +81,13 @@ export function linePath(
     return path.trim();
 }
 
-// A thin overlay line (year-ago comparison, moving average) over the same categories.
+// A thin overlay line (for example the year-ago comparison) over the same categories.
 export interface TrendChartLine {
     label: string;
     values: Array<number | null>;
-}
-
-export function barRects(
-    series: ChartSeries,
-    seriesIndex: number,
-    seriesCount: number,
-    barWidth: number,
-    count: number,
-    range: { min: number; max: number },
-    box: ChartBox,
-): Array<{ x: number; y: number; h: number }> {
-    const offset = (seriesIndex - (seriesCount - 1) / 2) * barWidth;
-    const zeroY = scaleY(0, range, box);
-    return series.values.flatMap((value, index) => {
-        if (value === null) return [];
-        const y = scaleY(value, range, box);
-        return [
-            {
-                x: bandX(index, count, box) + offset - barWidth / 2,
-                y: Math.min(y, zeroY),
-                h: Math.abs(zeroY - y),
-            },
-        ];
-    });
+    legendLabel?: string;
+    // Tooltip label per category (for example the real year of each compared month).
+    pointLabels?: string[];
 }
 
 export function dotPoints(
@@ -120,3 +100,33 @@ export function dotPoints(
         value === null ? [] : [{ x: bandX(index, count, box), y: scaleY(value, range, box) }],
     );
 }
+
+// Closed area under each contiguous run of values, down to the baseline.
+export function areaPath(
+    values: Array<number | null>,
+    range: { min: number; max: number },
+    box: ChartBox,
+): string {
+    const base = scaleY(Math.max(range.min, 0), range, box).toFixed(1);
+    const runs: number[][] = [[]];
+    values.forEach((value, index) => {
+        if (value === null) {
+            if (runs[runs.length - 1].length) runs.push([]);
+        } else runs[runs.length - 1].push(index);
+    });
+    return runs
+        .filter(run => run.length > 1)
+        .map(run => {
+            const point = (i: number): string =>
+                `${bandX(i, values.length, box).toFixed(1)} ${scaleY(values[i] as number, range, box).toFixed(1)}`;
+            const first = bandX(run[0], values.length, box).toFixed(1);
+            const last = bandX(run[run.length - 1], values.length, box).toFixed(1);
+            return `M${first} ${base} ${run.map(i => `L${point(i)}`).join(' ')} L${last} ${base} Z`;
+        })
+        .join(' ');
+}
+
+export const lastIndexOf = (values: Array<number | null>): number | null => {
+    for (let i = values.length - 1; i >= 0; i--) if (values[i] !== null) return i;
+    return null;
+};

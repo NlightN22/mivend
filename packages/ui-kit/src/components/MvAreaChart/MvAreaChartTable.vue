@@ -8,7 +8,7 @@ defineProps<{
 </script>
 
 <template>
-    <div class="mv-trend-chart__sr">
+    <div class="mv-area-chart__sr">
         <table>
             <caption>
                 {{
@@ -35,7 +35,7 @@ defineProps<{
 
 <style scoped>
 /* The wrapper is a block box, so overflow clips the table and its caption; a clipped table alone leaks its caption. */
-.mv-trend-chart__sr {
+.mv-area-chart__sr {
     position: absolute;
     width: 1px;
     height: 1px;

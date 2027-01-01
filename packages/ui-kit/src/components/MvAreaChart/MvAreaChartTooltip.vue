@@ -11,22 +11,22 @@ defineProps<{ title: string; rows: TooltipRow[]; left: number; flip: boolean }>(
 
 <template>
     <div
-        class="mv-trend-tooltip"
-        :class="{ 'mv-trend-tooltip--flip': flip }"
+        class="mv-area-tooltip"
+        :class="{ 'mv-area-tooltip--flip': flip }"
         :style="{ left: `${left}%` }"
         aria-hidden="true"
     >
         <strong>{{ title }}</strong>
-        <div v-for="row in rows" :key="row.key" class="mv-trend-tooltip__row">
-            <span class="mv-trend-tooltip__dot" :style="{ backgroundColor: row.color }" />
+        <div v-for="row in rows" :key="row.key" class="mv-area-tooltip__row">
+            <span class="mv-area-tooltip__dot" :style="{ backgroundColor: row.color }" />
             <span>{{ row.label }}</span>
-            <span class="mv-trend-tooltip__value">{{ row.text }}</span>
+            <span class="mv-area-tooltip__value">{{ row.text }}</span>
         </div>
     </div>
 </template>
 
 <style scoped>
-.mv-trend-tooltip {
+.mv-area-tooltip {
     position: absolute;
     top: 0;
     z-index: 1;
@@ -40,20 +40,20 @@ defineProps<{ title: string; rows: TooltipRow[]; left: number; flip: boolean }>(
     transform: translateX(8px);
     pointer-events: none;
 }
-.mv-trend-tooltip--flip {
+.mv-area-tooltip--flip {
     transform: translateX(calc(-100% - 8px));
 }
-.mv-trend-tooltip__row {
+.mv-area-tooltip__row {
     display: flex;
     gap: 6px;
     align-items: center;
 }
-.mv-trend-tooltip__dot {
+.mv-area-tooltip__dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
 }
-.mv-trend-tooltip__value {
+.mv-area-tooltip__value {
     margin-left: auto;
     padding-left: 12px;
     font-weight: 600;
