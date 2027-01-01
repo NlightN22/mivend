@@ -1,6 +1,7 @@
 // Every entity the change journal records; a server unit test keeps it equal to JOURNALED_ENTITIES.
 export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'Address',
+    'ContractFile',
     'Administrator',
     'ApiKey',
     'ApiKeyTranslation',
