@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { CounterpartyService, localIsoDay } from '@mivend/plugin-counterparty';
-import { ctxQueryBounded } from 'shared';
+import { CounterpartyService } from '@mivend/plugin-counterparty';
+import { ctxQueryBounded, localIsoDay } from 'shared';
 
 import {
     rollUpBrands,

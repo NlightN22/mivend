@@ -4,9 +4,8 @@ import {
     Contract,
     ContractAmendmentService,
     ContractVersionedEvent,
-    localIsoDay,
 } from '@mivend/plugin-counterparty';
-import { ctxQuery, withAggregateLock } from 'shared';
+import { ctxQuery, localIsoDay, withAggregateLock } from 'shared';
 import { Counterparty } from '@mivend/plugin-counterparty';
 
 import { staleReason } from './contract-limit-stale-check';

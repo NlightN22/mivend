@@ -1,10 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { In, IsNull, Not } from 'typeorm';
-import { findBounded } from 'shared';
+import { findBounded, localIsoDay } from 'shared';
 
 import { consumedOf } from './commitment-consumed';
-import { localIsoDay } from './contract-term';
 import { ContractConsumptionPort } from './contract-consumption.port';
 import { equipmentWriteOff } from './equipment-writeoff';
 import { Contract } from './entities/contract.entity';

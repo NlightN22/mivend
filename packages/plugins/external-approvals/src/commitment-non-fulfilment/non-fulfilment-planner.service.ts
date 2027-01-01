@@ -5,10 +5,9 @@ import {
     ContractCommitment,
     Contract,
     ContractCommitmentConsumptionService,
-    localIsoDay,
 } from '@mivend/plugin-counterparty';
+import { ctxQuery, localIsoDay, withAggregateLock } from 'shared';
 import { randomUUID } from 'crypto';
-import { ctxQuery, withAggregateLock } from 'shared';
 
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from '../types';
 import type { ExternalApprovalsOptions } from '../types';

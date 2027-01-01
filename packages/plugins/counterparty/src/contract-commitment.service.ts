@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { ctxQuery, withAggregateLock } from 'shared';
+import { ctxQuery, localIsoDay, withAggregateLock } from 'shared';
 
 import { buildAmendmentDiff } from './contract-amendment';
 import { ContractAmendmentService } from './contract-amendment.service';
@@ -13,7 +13,6 @@ import {
     type CommitmentShape,
 } from './contract-commitment';
 import { ContractEditService } from './contract-edit.service';
-import { localIsoDay } from './contract-term';
 import { ContractCommitment } from './entities/contract-commitment.entity';
 import type { Contract } from './entities/contract.entity';
 

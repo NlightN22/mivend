@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery, withAggregateLock } from 'shared';
+import { ctxQuery, localIsoDay, withAggregateLock } from 'shared';
 
-import { localIsoDay } from '../contract-term';
 import { ContractFile } from '../entities/contract-file.entity';
 import { ContractFileRefusalError } from './contract-file-errors';
 import { ContractFileService } from './contract-file.service';

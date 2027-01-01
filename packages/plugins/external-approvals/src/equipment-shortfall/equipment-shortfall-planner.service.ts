@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { Contract, ContractEquipmentBlockService, localIsoDay } from '@mivend/plugin-counterparty';
+import { Contract, ContractEquipmentBlockService } from '@mivend/plugin-counterparty';
+import { ctxQuery, ctxQueryBounded, localIsoDay, partnerOwnerSql, withAggregateLock } from 'shared';
 import { randomUUID } from 'crypto';
-import { ctxQuery, ctxQueryBounded, partnerOwnerSql, withAggregateLock } from 'shared';
 
 import { nonFulfilmentLockKey } from '../commitment-non-fulfilment/non-fulfilment-body';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from '../types';

@@ -1,8 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { localIsoDay } from '@mivend/plugin-counterparty';
-import { ctxQuery, withAggregateLock } from 'shared';
+import { ctxQuery, localIsoDay, withAggregateLock } from 'shared';
 
 import { isRejectedBodyStatus } from '../response-mapping';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from '../types';

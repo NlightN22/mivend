@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { localIsoDay, type CommitmentSubject } from '@mivend/plugin-counterparty';
+import { type CommitmentSubject } from '@mivend/plugin-counterparty';
+import { localIsoDay, withAggregateLock } from 'shared';
 import { NotificationSender } from '@mivend/plugin-notification';
-import { withAggregateLock } from 'shared';
 
 import { nextCandidates, type Candidate } from './commitment-candidates.query';
 import {

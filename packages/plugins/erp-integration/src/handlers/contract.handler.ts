@@ -4,9 +4,9 @@ import {
     ContractService,
     CounterpartyService,
     canonicalUuid,
-    localIsoDay,
     PowerOfAttorneyErpService,
 } from '@mivend/plugin-counterparty';
+import { localIsoDay } from 'shared';
 import { OrderCheckStaleService } from '@mivend/plugin-reservation';
 import { SettlementPendingService } from '@mivend/plugin-settlement';
 

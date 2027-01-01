@@ -7,10 +7,9 @@ import { nonCreditContractTypes } from './contract-credit-types';
 import { ContractErpMirrorService } from './contract-erp-mirror.service';
 import { Contract } from './entities/contract.entity';
 import { reopenIfExtended } from './contract-reopen';
-import { localIsoDay } from './contract-term';
+import { findBounded, localIsoDay, withAggregateLock } from 'shared';
 import { chooseOrderContract } from './order-contract-rule';
 import { loggerCtx } from './types';
-import { findBounded, withAggregateLock } from 'shared';
 import { IsNull, Not } from 'typeorm';
 
 // Fields from the `contract` Kafka stream (ContractChanged, issue #105) — `undefined` means "not

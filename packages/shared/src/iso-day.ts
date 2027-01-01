@@ -8,3 +8,9 @@ export function assertIsoDay(value: string, field: string): string {
     if (!valid) throw new UserInputError(`${field} must be a calendar day YYYY-MM-DD`);
     return value;
 }
+
+// The business day in the process zone (TZ is set to the business zone), never the UTC date.
+export function localIsoDay(now: Date = new Date()): string {
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

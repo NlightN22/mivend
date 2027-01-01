@@ -2,7 +2,8 @@ import type { RequestContext } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { ContractSettingsService } from './contract-settings.service';
-import { contractStatus, localIsoDay } from './contract-term';
+import { contractStatus } from './contract-term';
+import { localIsoDay } from 'shared';
 import type { Contract } from './entities/contract.entity';
 
 function toView(

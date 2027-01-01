@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery, withAggregateLock } from 'shared';
+import { ctxQuery, localIsoDay, withAggregateLock } from 'shared';
 import { MoreThan } from 'typeorm';
 
 import { isDueForAutoRenewal } from './contract-auto-renew-rules';
 import { autoRenewalAllowedSql, noAutoRenewalContractTypes } from './contract-credit-types';
 import { ContractRenewalService } from './contract-renewal.service';
-import { localIsoDay } from './contract-term';
 import { Contract } from './entities/contract.entity';
 
 export const AUTO_RENEWAL_TERM_MONTHS = 12;

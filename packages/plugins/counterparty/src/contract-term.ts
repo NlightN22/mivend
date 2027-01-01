@@ -62,12 +62,6 @@ export function assertValidTerm(
     }
 }
 
-// The business day in the process zone (TZ is set to the business zone), never the UTC date.
-export function localIsoDay(now: Date = new Date()): string {
-    const pad = (n: number): string => String(n).padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 // The code is part of the bulk result contract; the portal translates it.
 export class RenewalRefusedError extends UserInputError {
     constructor(

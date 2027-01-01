@@ -21,7 +21,7 @@ export { ContractStreamFileService } from './src/contract-file/contract-stream-f
 export { detectErpFileMime } from './src/contract-file/contract-file-signature';
 export { MAX_CONTRACT_FILE_BYTES } from './src/contract-file/contract-file.constants';
 export { ContractAmendmentService } from './src/contract-amendment.service';
-export { addDays, localIsoDay } from './src/contract-term';
+export { addDays } from './src/contract-term';
 export { ContractEditService } from './src/contract-edit.service';
 export { ContractEquipmentResolver } from './src/contract-equipment.resolver';
 export { ContractMovementsPort } from './src/contract-movements.port';

@@ -225,7 +225,7 @@ export type {
     SelectionPeriod,
     SelectionPropertyFilter,
 } from './product-selection';
-export { assertIsoDay } from './iso-day';
+export { assertIsoDay, localIsoDay } from './iso-day';
 export * from './contract-renewal-refusals';
 export * from './derived-territory-membership-sql';
 export * from './ownership-filter';

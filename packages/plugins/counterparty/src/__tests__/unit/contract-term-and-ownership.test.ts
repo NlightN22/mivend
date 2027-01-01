@@ -9,7 +9,8 @@ import {
     assertValidValues,
     type ContractCreateInput,
 } from '../../contract-edit-validation';
-import { assertValidTerm, contractStatus, localIsoDay } from '../../contract-term';
+import { assertValidTerm, contractStatus } from '../../contract-term';
+import { localIsoDay } from 'shared';
 
 const base: ContractCreateInput = {
     counterpartyId: '1',

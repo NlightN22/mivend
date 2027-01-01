@@ -3,7 +3,7 @@ import { ID } from '@vendure/common/lib/shared-types';
 import { EventBus, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { AccessScopeService, PriceTypeAccessService } from '@mivend/plugin-access-control';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { findBounded, withAggregateLock } from 'shared';
+import { findBounded, localIsoDay, withAggregateLock } from 'shared';
 
 import { CounterpartyService } from './counterparty.service';
 import { ContractMovementsPort } from './contract-movements.port';
@@ -31,7 +31,7 @@ import {
     type ContractLegalInput,
 } from './contract-legal-fields';
 import { ContractAmendmentService } from './contract-amendment.service';
-import { assertValidTerm, localIsoDay } from './contract-term';
+import { assertValidTerm } from './contract-term';
 import { defaultPriceTypeExternalId } from './contract-default-price-type';
 import { ContractVersionedEvent } from './contract-versioned.event';
 import { ContractReferenceService } from './contract-reference.service';

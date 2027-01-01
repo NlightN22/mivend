@@ -6,9 +6,8 @@ import {
     Contract,
     ContractAmendmentService,
     ContractVersionedEvent,
-    localIsoDay,
 } from '@mivend/plugin-counterparty';
-import { ctxQuery, withAggregateLock } from 'shared';
+import { ctxQuery, localIsoDay, withAggregateLock } from 'shared';
 
 import { ContractLimitReconcileLog } from '../entities/contract-limit-reconcile-log.entity';
 import { PartnerStructureLogService } from '../partner-structure-log.service';

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
-import { withAggregateLock } from 'shared';
+import { localIsoDay, withAggregateLock } from 'shared';
 import { type FindOptionsWhere, IsNull, LessThan, MoreThan, MoreThanOrEqual, Not } from 'typeorm';
 
 import { type ContractCloseReason, isDueForClosing } from './contract-close-rules';
@@ -8,7 +8,6 @@ import { saveMatching } from './contract-commitment-batch';
 import { ContractDependentRegistry } from './contract-dependent.registry';
 import { openMovements } from './contract-open-movements';
 import { reopenIfExtended } from './contract-reopen';
-import { localIsoDay } from './contract-term';
 import { ContractCommitment } from './entities/contract-commitment.entity';
 import { Contract } from './entities/contract.entity';
 
