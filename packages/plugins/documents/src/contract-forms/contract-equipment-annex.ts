@@ -30,6 +30,5 @@ export function equipmentAnnexValues(
         writeOffPercent: e?.writeOffPercent ?? null,
         termStart: formatDocumentDate(e?.validFrom, lang),
         termEnd: formatDocumentDate(e?.validTo, lang),
-        shortfall: e ? minorToDecimal(e.remainingMinor) : null,
     };
 }

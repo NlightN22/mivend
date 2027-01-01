@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Additive: the printed terms of an equipment annex, its follow-up link, the settlement act link and the outcome; null for every other form.
-export class EquipmentAnnexTerms1791896000000 implements MigrationInterface {
-    name = 'EquipmentAnnexTerms1791896000000';
+export class EquipmentAnnexTerms1791897000000 implements MigrationInterface {
+    name = 'EquipmentAnnexTerms1791897000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`ALTER TABLE "contract_document"

@@ -101,13 +101,12 @@ describe('equipment annex values and default bodies', () => {
             p => p.code,
         ).sort();
         expect(Object.keys(values('ru')).sort()).toEqual(declared);
-        expect(Object.keys(equipmentAnnexValues(null, 'ru'))).toHaveLength(7);
+        expect(Object.keys(equipmentAnnexValues(null, 'ru'))).toHaveLength(6);
     });
 
     it('prints dates and money per language', () => {
         expect(values('ru')).toMatchObject({
             equipmentValue: '12500.50',
-            shortfall: '9000.00',
             termStart: '10.01.2026',
             termEnd: '09.01.2030',
         });

@@ -178,7 +178,6 @@ export const CONTRACT_FORM_PLACEHOLDERS: Record<
         text('writeOffPercent', 'Share of the brand turnover written off, percent', 'contract'),
         text('termStart', 'Repayment term start', 'contract'),
         text('termEnd', 'Repayment term end', 'contract'),
-        text('shortfall', 'Unrepaid part of the value at the print date', 'contract'),
     ],
     [CONTRACT_EQUIPMENT_SETTLEMENT_KIND]: [
         ...COMMON.filter(p => ANNEX_COMMON.includes(p.code)).map(p => ({
