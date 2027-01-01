@@ -55,11 +55,11 @@ function onlyMatch(primaries: OpenPrimary[], admin: string | null): OpenPrimary 
     return hits.length === 1 ? hits[0] : null;
 }
 
-// The currency of the largest single counterparty amount; counterparties rank by it, then by lower ERP id (the counterparty's identity).
-export function rankCounterparties(
+// The currency of the largest single counterparty amount; counterparties group into tiers of equal amount, largest first.
+export function turnoverTiers(
     counterparties: CounterpartyFact[],
     book: TurnoverBook,
-): CounterpartyFact[] {
+): CounterpartyFact[][] {
     let currency: string | null = null;
     let best = -Infinity;
     for (const cp of counterparties) {
@@ -72,19 +72,27 @@ export function rankCounterparties(
     }
     const amountOf = (cp: CounterpartyFact): number =>
         currency === null ? 0 : (book.get(cp.erpId)?.get(currency) ?? 0);
-    return [...counterparties].sort(
-        (a, b) => amountOf(b) - amountOf(a) || (a.erpId < b.erpId ? -1 : a.erpId > b.erpId ? 1 : 0),
-    );
+    const tiers = new Map<number, CounterpartyFact[]>();
+    for (const cp of counterparties)
+        tiers.set(amountOf(cp), [...(tiers.get(amountOf(cp)) ?? []), cp]);
+    return [...tiers.entries()].sort(([x], [y]) => y - x).map(([, tier]) => tier);
 }
 
+// The first tier whose managers point anywhere decides only when they all point to the same territory; a split tier goes to the next rule.
 function byManagers(
     primaries: OpenPrimary[],
     counterparties: CounterpartyFact[],
     book: TurnoverBook,
 ): OpenPrimary | null {
-    for (const cp of rankCounterparties(counterparties, book)) {
-        const hit = onlyMatch(primaries, cp.managerAdminId);
-        if (hit) return hit;
+    for (const tier of turnoverTiers(counterparties, book)) {
+        const hits = new Set(
+            tier.flatMap(cp => {
+                const hit = onlyMatch(primaries, cp.managerAdminId);
+                return hit ? [hit] : [];
+            }),
+        );
+        if (hits.size === 1) return [...hits][0];
+        if (hits.size > 1) return null;
     }
     return null;
 }

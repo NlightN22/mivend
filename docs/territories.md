@@ -344,5 +344,6 @@ Until the data step has run, the entity and the database still hold the unique o
 
 - The dry-run output carries its assumptions: the segment channel names matched, the turnover window (`turnoverFrom`, `turnoverTo`), the run date, and the counts of resolved, unresolved, refused and degraded partners.
 - Unresolved and refused partners are resolved by a manager by hand with the normal transfer flow; then the step is repeated from a fresh dry run. The index is created only when zero partners with two open primaries remain.
+- Rule 2 never breaks a turnover tie by an identifier: counterparties with equal turnover whose managers point to different territories send the partner to rule 3, then 4; the report records that rule.
 - The confirmation token covers a 12-month turnover read. A sale landing between the dry run and the real run can change rule 2 and make the token mismatch; this is fail-safe: repeat the dry run.
 - The mutation is superadmin only; a non-superadmin is refused even with a valid token.

@@ -117,7 +117,7 @@ export async function loadCases(
                LEFT JOIN "counterparty_group_erp" g ON g."erpId" = c."erpGroupLabel"
               WHERE pc."partnerId" = ANY($1::int[]) AND pc."validFrom" <= $2::date
                 AND (pc."validTo" IS NULL OR pc."validTo" > $2::date) AND c."isActive" = true
-              ORDER BY pc."partnerId", c."erpId"`,
+              ORDER BY pc."partnerId"`,
             [ids, day],
             COUNTERPARTY_ROW_CEILING,
         );

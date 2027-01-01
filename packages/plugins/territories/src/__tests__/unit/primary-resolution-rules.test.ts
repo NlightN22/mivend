@@ -4,9 +4,9 @@ import {
     decide,
     groupSegment,
     needsTurnover,
-    rankCounterparties,
     reportRow,
     reportToken,
+    turnoverTiers,
     type CounterpartyFact,
     type OpenPrimary,
     type PartnerCase,
@@ -75,38 +75,44 @@ describe('rule 2: managers of the counterparties by turnover', () => {
         const list = [cp('u3', 'Z'), cp('u1', 'A')];
         expect(keptOf(decide(partner({ counterparties: list }), sales, DAY))).toEqual([2, 10]);
     });
-    it('breaks equal turnover by the lower counterparty ERP id', () => {
+    it('falls to the next rule when equal-turnover counterparties point to different territories', () => {
         const sales = book([
             ['erp-u1', { RUB: 7 }],
             ['erp-u2', { RUB: 7 }],
         ]);
-        expect(keptOf(decide(partner({ counterparties }), sales, DAY))).toEqual([2, 10]);
+        expect(keptOf(decide(partner({ counterparties }), sales, DAY))).toEqual([4, 20]);
+        expect(keptOf(decide(partner({ counterparties }), book([]), DAY))).toEqual([4, 20]);
     });
-    it('orders an equal-turnover tie by ERP id whatever the input order', () => {
-        const tie = book([
+    it('decides when the tied counterparties all point to one territory or only one points anywhere', () => {
+        const sales = book([
             ['erp-u1', { RUB: 7 }],
-            ['erp-u2', { RUB: 7 }],
+            ['erp-u3', { RUB: 7 }],
+            ['erp-u4', { RUB: 7 }],
         ]);
-        const ids = (list: CounterpartyFact[]): string[] =>
-            rankCounterparties(list, tie).map(c => c.erpId);
-        expect(ids([cp('u2', 'B'), cp('u1', 'A')])).toEqual(['erp-u1', 'erp-u2']);
-        expect(ids([cp('u1', 'A'), cp('u2', 'B')])).toEqual(['erp-u1', 'erp-u2']);
-        expect(
-            rankCounterparties([cp('u2', 'B'), cp('u1', 'A')], book([])).map(c => c.erpId),
-        ).toEqual(['erp-u1', 'erp-u2']);
+        const same = [cp('u1', 'A'), cp('u3', 'A')];
+        expect(keptOf(decide(partner({ counterparties: same }), sales, DAY))).toEqual([2, 10]);
+        const one = [cp('u4', 'Z'), cp('u1', 'A')];
+        expect(keptOf(decide(partner({ counterparties: one }), sales, DAY))).toEqual([2, 10]);
     });
-    it('ranks in the currency of the largest single amount and never adds currencies', () => {
-        const list = [cp('u1', 'A'), cp('u2', 'B')];
+    it('a single leader decides even when the tier below is split', () => {
+        const sales = book([
+            ['erp-u1', { RUB: 9 }],
+            ['erp-u2', { RUB: 3 }],
+            ['erp-u3', { RUB: 3 }],
+        ]);
+        const list = [cp('u2', 'B'), cp('u3', 'A'), cp('u1', 'A')];
+        expect(keptOf(decide(partner({ counterparties: list }), sales, DAY))).toEqual([2, 10]);
+    });
+    it('groups counterparties into tiers of equal amount, largest first, in one currency', () => {
+        const list = [cp('u1', 'A'), cp('u2', 'B'), cp('u3', 'B')];
         const sales = book([
             ['erp-u1', { RUB: 100, USD: 1 }],
             ['erp-u2', { USD: 50 }],
+            ['erp-u3', { RUB: 100 }],
         ]);
-        expect(rankCounterparties(list, sales).map(c => c.erpId)).toEqual(['erp-u1', 'erp-u2']);
-        const usd = book([
-            ['erp-u1', { RUB: 1 }],
-            ['erp-u2', { USD: 50 }],
-        ]);
-        expect(rankCounterparties(list, usd).map(c => c.erpId)).toEqual(['erp-u2', 'erp-u1']);
+        const ids = (tiers: CounterpartyFact[][]): string[][] =>
+            tiers.map(t => t.map(c => c.erpId));
+        expect(ids(turnoverTiers(list, sales))).toEqual([['erp-u1', 'erp-u3'], ['erp-u2']]);
     });
     it('falls to rule 3 and marks the partner degraded when turnover is unavailable', () => {
         const groups = [cp('u1', 'A', 'B2C Town'), cp('u2', 'B', 'B2C Town')];

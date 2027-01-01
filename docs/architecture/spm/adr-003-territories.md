@@ -81,10 +81,16 @@ Owner rule, chat of 2027-01-01 (original, Russian):
 
 English translation: keep the territory of the segment whose responsible person equals the partner's responsible person. If they do not match, look at the partner's counterparties and whoever is responsible for them, and put the partner into that territory, by larger turnover first. There is also the counterparty group (B2B/B2C plus a city, for example "B2C <city>"), from which the segment can be read. If nothing at all is found, put the partner into B2C, when the memberships overlap.
 
+Owner decision on ties, chat of 2027-01-01 (original, Russian):
+
+> Ну если одинаково, переходи к следующему правилу.
+
+English translation: if the turnover is the same, go on to the next rule.
+
 Rules, applied in this order; the first that names exactly one of the two territories decides (the rule number is stored):
 
 1. The territory whose open assignee (`territory_assignee`, on the run date) is the partner's explicit owner (`partner_owner_assignment`, position resolved to its administrator). The owner derived from the territory itself is not used: it would always agree with one of the two.
-2. The managers of the partner's open counterparties, ranked by net sales over the last 12 complete calendar months before the run date (UTC; the analytics sales turnover, per counterparty, read in chunks of 500 through `SalesClientTotalsService.netByCounterparty`). Counterparties are ranked in the currency of the largest single counterparty amount; currencies are never added; equal amounts break by the lower counterparty `uuid`; counterparties without sales rank after those with sales, by `uuid`. The first counterparty whose manager (`assignedManagerId`, else the administrator with that ERP id) is the assignee of exactly one of the two territories decides.
+2. The managers of the partner's open counterparties, ranked by net sales over the last 12 complete calendar months before the run date (UTC; the analytics sales turnover, per counterparty, read in chunks of 500 through `SalesClientTotalsService.netByCounterparty`). Counterparties are ranked in the currency of the largest single counterparty amount; currencies are never added; counterparties with equal amounts (counterparties without sales all tie at zero) form one tier. The tiers are walked from the largest down; a counterparty points to a territory when its manager (`assignedManagerId`, else the administrator with that ERP id) is the assignee of exactly one of the two. The first tier in which any counterparty points somewhere decides when they all point to the same territory; when they point to different territories the tie is not broken by any ordering and the partner falls to rule 3 (then 4). The report rows are ordered by partner id only.
 3. The counterparty group name (`counterparty_group_erp.name`, else the label): a name containing B2B (or B2C) as a word gives that segment; the segment of the majority of the partner's counterparties decides; a tie or no recognisable name falls through.
 4. The B2C territory. The segments are the sales channels named B2B and B2C (matched by name, ignoring case; the names are arguments of the service).
 
