@@ -559,6 +559,19 @@
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "equipment": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                "valueMinor": { "$ref": "#/$defs/equipmentMinor" },
+                "writtenOffMinor": { "$ref": "#/$defs/equipmentMinor" },
+                "remainingMinor": { "$ref": "#/$defs/equipmentMinor" },
+                "shortfallMinor": { "$ref": "#/$defs/equipmentMinor" },
+                "termEnd": { "$ref": "#/$defs/date" }
+            }
+        },
+        "equipmentMinor": { "type": "integer", "minimum": 0, "maximum": 1000000000000000 },
         "link": { "type": "string", "maxLength": 1000, "pattern": "^https://." },
         "requestLinks": {
             "type": "array",
@@ -978,6 +991,7 @@
                     "maxItems": 200,
                     "items": { "$ref": "#/$defs/creditLine" }
                 },
+                "equipment": { "$ref": "#/$defs/equipment" },
                 "contractLines": {
                     "type": "array",
                     "maxItems": 200,
@@ -1797,6 +1811,7 @@
                         }
                     }
                 },
+                "equipment": { "$ref": "#/$defs/equipment" },
                 "creditQuality": {
                     "type": "object",
                     "required": [

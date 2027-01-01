@@ -584,7 +584,9 @@ and the entry become `expired` with the reason stored.
 
 `discountGrant.facts` of the pinned contract has no funding field, so a request that states `fundingOwnPercent` and/or `fundingSupplierPercent` gets a bilingual funding line at the start of `justification` (after the benefit note). Absent shares add nothing. They are information only and the route never reads them.
 
-A `partner.credit-change` and a `contract.credit-change` request whose counterparties hold a non-credit equipment contract (`docs/contract-ownership.md` "Equipment block") get one bilingual `EQUIPMENT` line per contract at the start of `justification`: value, written off, remaining, term end and shortfall, apart from the goods figures. The pinned contract has no field for it; a turnover that cannot be read says so in the line and does not stop the filing.
+A `partner.credit-change` and a `contract.credit-change` request whose counterparties hold a non-credit equipment contract (`docs/contract-ownership.md` "Equipment block") get one bilingual `EQUIPMENT` line per contract at the start of `justification`: value, written off, remaining, term end and shortfall, apart from the goods figures. The line stays for the approver view until Work shows the structured field; a turnover that cannot be read says so in the line and does not stop the filing.
+
+The same request also carries the optional informational `equipment` object (Work contract 9.1.0: `currency`, `valueMinor`, `writtenOffMinor`, `remainingMinor`, `shortfallMinor`, `termEnd`; it does not affect the route). `contract.credit-change` sends the block of the single contract its lines change; `partner.credit-change` sums the readable blocks of the partner's counterparties and takes the latest term end. It is omitted when no block is readable (never zeros for unknown), when the blocks have different currencies, or when the request changes several contracts; a member that is null or whose sum exceeds 1e15 is left out, and a null shortfall on a readable block adds nothing to the sum.
 
 ### Below the floor price (#487)
 

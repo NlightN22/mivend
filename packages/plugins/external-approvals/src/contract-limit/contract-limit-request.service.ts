@@ -10,6 +10,7 @@ import { ctxQuery } from 'shared';
 import { ExternalContractLimitApprovalRequest } from '../entities/external-contract-limit-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
+import { equipmentField, equipmentForContractLines } from '../equipment/equipment-field';
 import { equipmentNote } from '../equipment/equipment-note';
 import { buildContractLimitBody } from './contract-limit-body';
 import { CreditQualityService } from './credit-quality.service';
@@ -54,6 +55,7 @@ export class ContractLimitApprovalRequestService implements OnApplicationBootstr
             throw new UserInputError('The limit change request is not submitted');
         }
         const { payload } = row;
+        const blocks = await this.equipment.forCounterparties(ctx, [String(row.counterpartyId)]);
         const body = buildContractLimitBody(
             {
                 requestUuid: row.uuid,
@@ -70,9 +72,8 @@ export class ContractLimitApprovalRequestService implements OnApplicationBootstr
                     payload.currency,
                 ),
                 justification: payload.justification,
-                equipmentNote: equipmentNote(
-                    await this.equipment.forCounterparties(ctx, [String(row.counterpartyId)]),
-                ),
+                equipmentNote: equipmentNote(blocks),
+                equipment: equipmentField(equipmentForContractLines(blocks, payload.lines)),
                 initiatorErpId: row.initiatorErpId,
                 managerErpId: row.managerErpId,
             },

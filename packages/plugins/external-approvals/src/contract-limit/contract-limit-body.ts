@@ -1,4 +1,5 @@
 import { boundedDays, nonNegative } from '../credit-request-body';
+import type { EquipmentField } from '../equipment/equipment-field';
 import { justificationWithEquipment } from '../equipment/equipment-note';
 import {
     contractUrlFor,
@@ -45,6 +46,7 @@ export interface ContractLimitFacts {
     quality: CreditQuality;
     justification: string;
     equipmentNote?: string;
+    equipment?: EquipmentField;
     initiatorErpId: string;
     managerErpId: string | null;
 }
@@ -65,6 +67,7 @@ export interface ContractLimitBody {
         limitChanges: Array<Omit<LimitChangeLineFact, 'contractId'> & { url?: string }>;
         creditQuality: CreditQuality;
         justification: string;
+        equipment?: EquipmentField;
     };
 }
 
@@ -139,6 +142,7 @@ export function buildContractLimitBody(
                 facts.equipmentNote ?? '',
                 facts.justification,
             ),
+            ...(facts.equipment && { equipment: facts.equipment }),
         },
     };
 }

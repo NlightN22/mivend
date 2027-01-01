@@ -10,6 +10,7 @@ import { ctxQuery } from 'shared';
 import { ExternalPartnerCreditApprovalRequest } from '../entities/external-partner-credit-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
+import { equipmentField } from '../equipment/equipment-field';
 import { equipmentNote } from '../equipment/equipment-note';
 import { buildPartnerCreditBody, MAX_COUNTERPARTIES } from './partner-credit-body';
 import type { PartnerCreditCounterpartyFact } from './partner-credit-body';
@@ -84,6 +85,10 @@ export class PartnerCreditApprovalRequestService implements OnApplicationBootstr
             mainContractId: c.mainContractId === null ? null : Number(c.mainContractId),
         }));
         const { payload } = row;
+        const blocks = await this.equipment.forCounterparties(
+            ctx,
+            rows.map(c => String(c.counterpartyId)),
+        );
         const body = buildPartnerCreditBody(
             {
                 requestUuid: row.uuid,
@@ -101,12 +106,8 @@ export class PartnerCreditApprovalRequestService implements OnApplicationBootstr
                 counterparties,
                 counterpartiesTotal: rows.length ? Number(rows[0].total) : 0,
                 justification: payload.justification,
-                equipmentNote: equipmentNote(
-                    await this.equipment.forCounterparties(
-                        ctx,
-                        rows.map(c => String(c.counterpartyId)),
-                    ),
-                ),
+                equipmentNote: equipmentNote(blocks),
+                equipment: equipmentField(blocks),
                 initiatorErpId: row.initiatorErpId,
                 lines: payload.lines,
             },

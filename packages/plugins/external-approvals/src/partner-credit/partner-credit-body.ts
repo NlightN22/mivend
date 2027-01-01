@@ -1,4 +1,5 @@
 import { boundedDays, nonNegative } from '../credit-request-body';
+import { type EquipmentField } from '../equipment/equipment-field';
 import { justificationWithEquipment } from '../equipment/equipment-note';
 import {
     contractUrlFor,
@@ -61,6 +62,7 @@ export interface PartnerCreditFacts {
     counterpartiesTotal: number;
     justification: string;
     equipmentNote?: string;
+    equipment?: EquipmentField;
     initiatorErpId: string;
     lines?: PartnerCreditLineFact[];
 }
@@ -88,6 +90,7 @@ export interface PartnerCreditBody {
         }>;
         counterpartiesTotal: number;
         justification: string;
+        equipment?: EquipmentField;
         counterpartyLines?: PartnerCreditLine[];
         contractLines?: Array<PartnerCreditLine & { counterpartyId: string }>;
     };
@@ -170,6 +173,7 @@ export function buildPartnerCreditBody(
                 facts.equipmentNote ?? '',
                 facts.justification,
             ),
+            ...(facts.equipment && { equipment: facts.equipment }),
             ...(counterpartyLines.length > 0 && {
                 counterpartyLines: counterpartyLines.map(lineOf),
             }),

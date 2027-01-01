@@ -28,7 +28,7 @@ function line(b: EquipmentBlock): string {
     );
 }
 
-// The pinned contract has no equipment field, so the approver reads the block in the justification text.
+// The text line stays for the approver view until Work shows the structured equipment field.
 export function equipmentNote(blocks: readonly EquipmentBlock[]): string {
     return blocks.slice(0, MAX_BLOCKS).map(line).join('\n').slice(0, MAX_NOTE);
 }
