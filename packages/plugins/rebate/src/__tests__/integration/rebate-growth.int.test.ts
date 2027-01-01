@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTestConnection } from 'shared';
 
 import type { SaveDraftInput } from '../../rebate-agreement.service';
@@ -25,6 +25,12 @@ import {
 } from './rebate-assortment-harness';
 
 installAssortmentHarness();
+// The rules read today's date: pin it so the fixtures' dates (2026/2027) mean the same on every day.
+beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T12:00:00Z'));
+});
+afterAll(() => vi.useRealTimers());
 
 const growth = (patch: Record<string, unknown> = {}): SaveDraftInput =>
     draft({

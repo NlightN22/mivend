@@ -24,6 +24,10 @@ import {
     stopProgramHarness,
 } from './rebate-program-harness';
 
+// A program that starts after today keeps the rejoin rules the same on every day (the exit date defaults to the database's current date).
+const Y = new Date().getUTCFullYear() + 1;
+const NEXT_YEAR = { periodFrom: `${Y}-01-01`, periodTo: `${Y}-12-31` };
+
 // Real Postgres: joining a program inside the scope, goal of a participation, idempotency, races and exit.
 
 beforeAll(() => startProgramHarness('rebate_program_join'));
@@ -32,7 +36,7 @@ beforeEach(resetProgramHarness);
 
 describe('RebateProgramJoinService on real Postgres', () => {
     it('joins a partner inside the scope with the program goal and the version', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         await join(uuid);
         const [row] = await reads.participants(ctx, uuid);
         expect(row).toMatchObject({
@@ -47,10 +51,10 @@ describe('RebateProgramJoinService on real Postgres', () => {
     });
 
     it('copies the target of a partner commitment and refuses both goals', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         const [{ uuid: link }] = await db.query(
             `INSERT INTO partner_commitment (uuid, "partnerId", kind, currency, target, status, "validFrom", "validTo")
-             VALUES (gen_random_uuid(), 1, 'amount', 'RUB', 70.25, 'effective', '2027-01-01', '2027-12-31') RETURNING uuid`,
+             VALUES (gen_random_uuid(), 1, 'amount', 'RUB', 70.25, 'effective', '${Y}-01-01', '${Y}-12-31') RETURNING uuid`,
         );
         const both = join(uuid, PARTNER_A, 300, link);
         await expect(both).rejects.toMatchObject({ code: 'INVALID', issues: ['GOAL_AMBIGUOUS'] });
@@ -67,7 +71,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
     });
 
     it('refuses a partner outside or unknown to the scope, fail closed', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         setVerdict('not_matched');
         expect(await code(join(uuid))).toBe('OUT_OF_SCOPE');
         setVerdict('unknown');
@@ -78,7 +82,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
     it('refuses joining a draft, a suspended program, an unknown partner and invalid figures', async () => {
         const draftUuid = await programs.saveDraft(ctx, input(), 1);
         expect(await code(join(draftUuid))).toBe('PROGRAM_NOT_ACTIVE');
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         await programs.transition(ctx, uuid, 'suspended');
         expect(await code(join(uuid))).toBe('PROGRAM_NOT_ACTIVE');
         await programs.resume(ctx, uuid);
@@ -89,10 +93,10 @@ describe('RebateProgramJoinService on real Postgres', () => {
     });
 
     it('refuses to join while a live rebate of the partner overlaps, and joins when the period is apart (#503)', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         await db.query(
             `INSERT INTO rebate_agreement (uuid, number, "partnerUuid", status, "periodFrom", "periodTo")
-             VALUES (gen_random_uuid(), '1000000077', $1, 'active', '2027-03-01', '2027-04-01')`,
+             VALUES (gen_random_uuid(), '1000000077', $1, 'active', '${Y}-03-01', '${Y}-04-01')`,
             [PARTNER_A],
         );
         expect(await code(join(uuid))).toBe('OVERLAP');
@@ -105,7 +109,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
     });
 
     it('is idempotent: a repeat join and parallel joins of one partner give one row', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         const first = await join(uuid);
         expect(await join(uuid)).toBe(first);
         const results = await Promise.all(Array.from({ length: 6 }, () => join(uuid, PARTNER_B)));
@@ -114,7 +118,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
     });
 
     it('serializes a join racing a suspend: no participation appears after the suspend won', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         const [joined, suspended] = await Promise.all([
             code(join(uuid)),
             code(programs.transition(ctx, uuid, 'suspended')),
@@ -126,14 +130,14 @@ describe('RebateProgramJoinService on real Postgres', () => {
     });
 
     it('exits by date only, keeps the row and is idempotent', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         expect(await code(joins.exit(ctx, uuid, PARTNER_A, null))).toBe('NOT_JOINED');
         await join(uuid);
-        await joins.exit(ctx, uuid, PARTNER_A, '2027-03-15');
-        await joins.exit(ctx, uuid, PARTNER_A, '2027-09-01');
+        await joins.exit(ctx, uuid, PARTNER_A, `${Y}-03-15`);
+        await joins.exit(ctx, uuid, PARTNER_A, `${Y}-09-01`);
         expect(await reads.participation(ctx, uuid, PARTNER_A)).toMatchObject({
             status: 'exited',
-            exitedOn: '2027-03-15',
+            exitedOn: `${Y}-03-15`,
         });
         // The new turnover would start inside the period already counted for the old participation.
         expect(await code(join(uuid))).toBe('REJOIN_TOO_EARLY');
@@ -142,7 +146,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
     });
 
     it('files a rejoin as a new participation that joins only when approved', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         const first = await join(uuid);
         await joins.exit(ctx, uuid, PARTNER_A, null);
         setActorErpId(null);
@@ -155,7 +159,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
         expect(filings).toEqual([{ participationUuid: second, initiatorErpId: 'erp-1' }]);
         expect(await reads.participation(ctx, uuid, PARTNER_A)).toMatchObject({
             status: 'approval',
-            countedFrom: '2027-01-01',
+            countedFrom: `${Y}-01-01`,
         });
 
         const decision = { participationUuid: second, attempt: 1, outcome: 'approved' as const };
@@ -169,7 +173,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
     });
 
     it('withdraws a pending rejoin: a late decision cannot revive it and it can be filed again', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         await join(uuid);
         await joins.exit(ctx, uuid, PARTNER_A, null);
         const second = await join(uuid);
@@ -184,7 +188,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
     });
 
     it('files a declined rejoin again as its next version', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         await join(uuid);
         await joins.exit(ctx, uuid, PARTNER_A, null);
         const second = await join(uuid);
@@ -204,7 +208,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
     });
 
     it('takes the goal of a participant from where the goal kind says', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         const kind = (value: string): Promise<unknown> =>
             db.query(`UPDATE rebate_program SET "goalKind" = $1, "goalAmount" = NULL`, [value]);
         await kind('agreed');
@@ -232,7 +236,7 @@ describe('a portal application of the client', () => {
     const publish = (): Promise<unknown> =>
         db.query(`UPDATE rebate_program SET "publishedToClient" = true`);
     const left = async (): Promise<string> => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         await join(uuid);
         await db.query(
             `UPDATE rebate_program_participation SET status = 'exited', "exitedOn" = current_date - 1,
@@ -276,7 +280,7 @@ describe('a portal application of the client', () => {
     });
 
     it('files a first joining for approval, without an exit date, once under parallel calls', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         expect(await code(apply(uuid))).toBe('NOT_FOUND');
         await publish();
         filings.length = 0;
@@ -297,7 +301,7 @@ describe('a portal application of the client', () => {
     });
 
     it('lets a declined first application be filed again after the pause', async () => {
-        const uuid = await activeProgram();
+        const uuid = await activeProgram(NEXT_YEAR);
         await publish();
         const first = await apply(uuid);
         await db.query(
