@@ -44,6 +44,8 @@ export default {
             'Territory rules still use this product scope. Move or close them first.',
         productRuleScopeConflict:
             'A rule has either its own conditions or a product scope, and a product scope rule cannot exclude.',
+        partnerHasPrimary:
+            'The partner already has a primary territory for the whole company: {territory}. Move the partner from there instead of adding it again.',
     },
     dateInvalid: 'Use a valid date',
     list: {

@@ -29,6 +29,7 @@ const REASONS = new Map<string, string>(
         PRODUCT_SCOPE_VERSION_NOT_PUBLISHED: 'territories.errors.productScopeVersionNotPublished',
         PRODUCT_SCOPE_IN_USE: 'territories.errors.productScopeInUse',
         PRODUCT_RULE_SCOPE_CONFLICT: 'territories.errors.productRuleScopeConflict',
+        PARTNER_ALREADY_HAS_PRIMARY_TERRITORY: 'territories.errors.partnerHasPrimary',
         FORBIDDEN: 'territories.errors.forbidden',
     }),
 );
@@ -36,4 +37,12 @@ const REASONS = new Map<string, string>(
 export function territoryErrorKey(error: unknown, fallback: string): string {
     const code = error instanceof AdminApiError ? error.code : undefined;
     return (code && REASONS.get(code)) || fallback;
+}
+
+// The territory that already holds the partner, when the server refused a second primary territory.
+export function heldTerritoryName(error: unknown): string | null {
+    if (!(error instanceof AdminApiError) || error.code !== 'PARTNER_ALREADY_HAS_PRIMARY_TERRITORY')
+        return null;
+    const name = error.extensions?.territoryName;
+    return typeof name === 'string' ? name : null;
 }

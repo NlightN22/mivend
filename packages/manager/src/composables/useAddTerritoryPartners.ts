@@ -3,6 +3,8 @@ import { useLatestRequest } from '@mivend/ui-kit/src/composables/useLatestReques
 import { fetchPartners, type PartnerListItem } from '../api/partnersList';
 import { addTerritoryPartners } from '../api/territories';
 import { serverMessage } from '../api/territoryProductRules';
+import { i18n } from '../i18n';
+import { heldTerritoryName } from './territoryErrors';
 
 const SEARCH_DELAY_MS = 300;
 const CANDIDATE_TAKE = 20;
@@ -82,7 +84,11 @@ export function useAddTerritoryPartners(territoryId: Ref<string>): AddTerritoryP
         } catch (e) {
             console.warn('[territories] could not add the partners:', e);
             saveFailed.value = true;
-            saveMessage.value = serverMessage(e);
+            const held = heldTerritoryName(e);
+            saveMessage.value =
+                held === null
+                    ? serverMessage(e)
+                    : i18n.global.t('territories.errors.partnerHasPrimary', { territory: held });
             return false;
         } finally {
             saving.value = false;

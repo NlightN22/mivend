@@ -9,11 +9,22 @@ vi.mock('../../api/client', async importOriginal => ({
 import { AdminApiError } from '../../api/client';
 import { fetchHeadCandidates } from '../../api/territories';
 import { TerritoryHeadCandidatesDocument } from '../../api/generated/graphql';
-import { territoryErrorKey } from '../../composables/territoryErrors';
+import { heldTerritoryName, territoryErrorKey } from '../../composables/territoryErrors';
 import en from '../../i18n/en/territories';
 import ru from '../../i18n/ru/territories';
 
 const refused = (code: string): AdminApiError => new AdminApiError('refused', { code });
+
+describe('heldTerritoryName', () => {
+    it('reads the holder of a refused second primary territory and nothing else', () => {
+        const code = 'PARTNER_ALREADY_HAS_PRIMARY_TERRITORY';
+        expect(heldTerritoryName(new AdminApiError('x', { code, territoryName: 'North' }))).toBe(
+            'North',
+        );
+        expect(heldTerritoryName(new AdminApiError('x', { code }))).toBeNull();
+        expect(heldTerritoryName(refused('TERRITORY_INACTIVE'))).toBeNull();
+    });
+});
 
 describe('territoryErrorKey', () => {
     it.each([
@@ -36,6 +47,7 @@ describe('territoryErrorKey', () => {
         ['PRODUCT_SCOPE_VERSION_NOT_PUBLISHED', 'productScopeVersionNotPublished'],
         ['PRODUCT_SCOPE_IN_USE', 'productScopeInUse'],
         ['PRODUCT_RULE_SCOPE_CONFLICT', 'productRuleScopeConflict'],
+        ['PARTNER_ALREADY_HAS_PRIMARY_TERRITORY', 'partnerHasPrimary'],
         ['FORBIDDEN', 'forbidden'],
     ] as const)('explains %s in both languages', (code, name) => {
         expect(territoryErrorKey(refused(code), 'fallback')).toBe(`territories.errors.${name}`);
