@@ -6681,6 +6681,14 @@ type InvalidFulfillmentHandlerError implements ErrorResult {
   message: String!
 }
 
+input IssueEquipmentAnnexInput {
+  contractId: ID!
+
+  """Free text list of the equipment, up to 4000 characters."""
+  equipmentDescription: String!
+  language: String
+}
+
 """Returned if the specified items are already part of a Fulfillment"""
 type ItemsAlreadyFulfilledError implements ErrorResult {
   errorCode: ErrorCode!
@@ -6712,14 +6720,6 @@ type Job implements Node {
 type JobBufferSize {
   bufferId: String!
   size: Int!
-}
-
-input IssueEquipmentAnnexInput {
-  contractId: ID!
-
-  """Free text list of the equipment, up to 4000 characters."""
-  equipmentDescription: String!
-  language: String
 }
 
 input JobFilterParameter {
@@ -8485,9 +8485,7 @@ type Mutation {
   """
   issueContractFileSheet(fileUuid: String!, language: String): ContractDocument!
 
-  """
-  Issues an equipment annex of the contract from its equipment terms.
-  """
+  """Issues an equipment annex of the contract from its equipment terms."""
   issueEquipmentAnnex(input: IssueEquipmentAnnexInput!): ContractDocument!
   joinRebateProgram(
     baseAmount: Float

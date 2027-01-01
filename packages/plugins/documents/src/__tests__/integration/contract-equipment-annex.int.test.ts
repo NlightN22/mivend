@@ -139,9 +139,9 @@ describe('equipment annex issue', () => {
             equipmentDescription: 'Fridge, 2 pcs',
             equipmentValue: '12500.50',
             brandName: 'Brand One',
-            shortfall: '9000.00',
             documentNumber: row.number,
         });
+        expect(values[0]).not.toHaveProperty('shortfall');
     });
 
     it('makes a new document with its own uuid and number on every print', async () => {
