@@ -15533,11 +15533,6 @@ type Query {
   salesPlanCompanyAssignments(month: String!, versionId: ID): [SalesPlanCompanyAssignment!]!
 
   """
-  Company-wide scope only. One row per channel and count KPI of a company plan version; a channel without territory has no row.
-  """
-  salesPlanCompanyCountChannels(versionId: ID!): [SalesPlanCompanyCountChannel!]!
-
-  """
   Information only. Needs ReadSalesPlans and the company-wide plan scope; anyone else is refused.
   """
   salesPlanCompanyGap(month: String!): SalesPlanCompanyGap!
@@ -17686,28 +17681,6 @@ input SalesPlanCompanyAssignmentInput {
   territoryId: ID!
 }
 
-"""
-The company figure of a count KPI in one sales channel: counts are never added up across channels.
-"""
-type SalesPlanCompanyCountChannel {
-  channelId: ID!
-  channelName: String!
-
-  """
-  Sum of the count facts of the channel's approved territory plans; null with a reason when one territory has none.
-  """
-  fact: Int
-  metric: String!
-  metricName: String!
-
-  """The counts given to the heads of the channel's territories."""
-  target: Int!
-
-  """Active primary territories of the channel."""
-  territories: Int!
-  unavailableReason: String
-}
-
 type SalesPlanCompanyGap {
   """Null when no approved company plan covers the month."""
   companyPlanNumber: String
@@ -18067,7 +18040,9 @@ type SalesPlanKpi {
   """What date the fact is counted on: business_date."""
   timeSemantics: String!
 
-  """money, or count (a number of active units; never summed)."""
+  """
+  money, or count (a number of active units; never summed across months).
+  """
   unit: String!
   validFrom: DateTime
   validTo: DateTime

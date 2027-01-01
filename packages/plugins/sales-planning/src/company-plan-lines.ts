@@ -3,7 +3,6 @@ import { RequestContext, UserInputError } from '@vendure/core';
 import { ALL_COMPANIES, assertSingleMonth } from './company-plan-rules';
 import type { CompanyDirectoryService } from './company-directory.service';
 import { validateLineTree, type LineDraft } from './line-tree';
-import { COUNT_UNIT } from './count-kpi';
 import { assertKnownKpis } from './plan-kpi-lines';
 import type { PlanSnapshot } from './types';
 
@@ -50,24 +49,11 @@ export async function companyDraftsOf(
     assertNoMixedCompanies(drafts);
     validateLineTree(drafts);
     assertKnownKpis({ method: 'manual', filters: {}, baseline: null, ...input.frozen }, drafts);
-    assertNoCompanyCount(input.frozen.kpis, drafts);
     await companies.assertActive(
         ctx,
         drafts.map(line => line.subjectId),
     );
     return drafts;
-}
-
-// A count of active partners is planned per channel through the heads' assignments, never as one company figure.
-export function assertNoCompanyCount(
-    kpis: PlanSnapshot['kpis'],
-    lines: ReadonlyArray<{ kind: string; metric: string }>,
-): void {
-    if (lines.some(l => l.kind === 'company' && kpis[l.metric]?.unit === COUNT_UNIT)) {
-        throw new UserInputError(
-            'A count KPI has no company line: assign it to the heads per channel',
-        );
-    }
 }
 
 export function assertNoMixedCompanies(

@@ -1,11 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ForbiddenError } from '@vendure/core';
 import { SalesChannel, Territory } from '@mivend/plugin-territories';
 import { createTestConnection } from 'shared';
 
-import { CompanyCountChannelService } from '../../company-count/company-count-channels.service';
+import { CompanyCountFactService } from '../../company-count-fact.service';
 import { CompanyWeightFactService } from '../../company-weight-fact.service';
-import { SalesPlanCompanyAssignment } from '../../entities/sales-plan-company-assignment.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
@@ -19,14 +17,13 @@ import {
     versionOf,
 } from './company-plan-fixture';
 
-// Real Postgres: the company line of a count KPI is one row per channel, facts from a fake count reader.
+// Real Postgres: the company count is the sum of the territory counts; the reader counts partners by a one-territory-per-partner map.
 useCompanyFixture();
 
 const conn = () => createTestConnection(f.dataSource);
 let code: string;
 let versionId: number;
 let facts: Map<number, number | null>;
-let scope: { kind: string };
 let sequence = 0;
 
 const channel = async (name: string): Promise<number> =>
@@ -94,31 +91,18 @@ async function territoryPlan(territoryId: number, fact: number | null, status = 
     facts.set(territoryId, fact);
 }
 
-const assign = (territoryId: number, amount: number) =>
-    f.dataSource
-        .getRepository(SalesPlanCompanyAssignment)
-        .save(new SalesPlanCompanyAssignment({ versionId, territoryId, metric: code, amount }));
-
-const service = (): CompanyCountChannelService =>
-    new CompanyCountChannelService(
-        conn(),
-        { resolve: async () => scope } as never,
-        new CompanyWeightFactService(conn(), {} as never),
-        {
-            read: async (_c: unknown, input: { plan: { territoryId: number } }) => () => ({
-                fact: facts.get(input.plan.territoryId) ?? null,
-                reason: 'analytics unavailable',
-                outside: null,
-            }),
-        } as never,
-    );
+const service = (): CompanyCountFactService =>
+    new CompanyCountFactService(conn(), new CompanyWeightFactService(conn(), {} as never), {
+        read: async (_c: unknown, input: { plan: { territoryId: number } }) => () => ({
+            fact: facts.get(input.plan.territoryId) ?? null,
+            reason: 'analytics unavailable',
+            outside: null,
+        }),
+    } as never);
 
 beforeEach(async () => {
-    await f.dataSource.query(
-        'TRUNCATE territory, sales_channel, sales_plan_company_assignment RESTART IDENTITY CASCADE',
-    );
+    await f.dataSource.query('TRUNCATE territory, sales_channel RESTART IDENTITY CASCADE');
     facts = new Map();
-    scope = { kind: 'all' };
     code = (
         await new SalesPlanKpiService(conn()).create(ctx, {
             name: 'Active base',
@@ -129,79 +113,82 @@ beforeEach(async () => {
     ).code;
     versionId = await versionOf(
         await createCompanyPlan({
+            basis: 'sales',
             kpiCodes: ['turnover', code],
-            companyLines: [company('org-1', 1)],
+            companyLines: [company('all-companies', 1), company('all-companies', 40, code)],
         }),
     );
 });
 
-const rows = async (read = true) =>
-    (await service().read(ctx, versionId, read)).map(r => [
-        r.channelName,
-        r.territories,
-        r.target,
-        r.fact,
-        r.unavailableReason,
-    ]);
+const companyFact = async () => {
+    const version = await f.dataSource
+        .getRepository(SalesPlanVersion)
+        .findOneByOrFail({ id: versionId });
+    const plan = await f.dataSource
+        .getRepository(SalesPlan)
+        .findOneByOrFail({ id: version.planId });
+    const read = { budget: { exceeded: false }, scope: null } as never;
+    const outcome = (await service().read(ctx, { version, plan, code }, read))(1);
+    return [outcome.fact, outcome.reason];
+};
 
-describe('company count per channel', () => {
-    it('sums inside a channel only, never across channels, and skips a channel without territory', async () => {
-        const [retail, wholesale] = [await channel('Retail'), await channel('Wholesale')];
-        await channel('Empty');
-        const [r1, r2] = [await territory('R1', retail), await territory('R2', retail)];
-        const [w1, w2] = [await territory('W1', wholesale), await territory('W2', wholesale)];
-        await territory('P', wholesale, 'product');
-        for (const [id, fact] of [
-            [r1, 10],
-            [r2, 5],
-            [w1, 7],
-            [w2, 3],
-        ] as const) {
-            await territoryPlan(id, fact);
-        }
-        for (const [id, amount] of [
-            [r1, 12],
-            [r2, 6],
-            [w1, 8],
-            [w2, 4],
-        ] as const) {
-            await assign(id, amount);
-        }
-        expect(await rows()).toEqual([
-            ['Retail', 2, 18, 15, null],
-            ['Wholesale', 2, 12, 10, null],
-        ]);
+describe('company count of active partners', () => {
+    it('stores one company figure for a count KPI like turnover', async () => {
+        const line = await f.dataSource
+            .getRepository(SalesPlanLine)
+            .findOneByOrFail({ versionId, metric: code, kind: 'company' });
+        expect([line.amount, line.targetAmount]).toEqual([40, 40]);
     });
 
-    it('gives the reason for a channel with a territory without an approved plan, not a partial figure', async () => {
+    it('sums the territory counts over all channels; a product territory and an empty channel add nothing', async () => {
         const [retail, wholesale] = [await channel('Retail'), await channel('Wholesale')];
-        await territoryPlan(await territory('R1', retail), 4);
-        await territoryPlan(await territory('W1', wholesale), 7);
-        await territoryPlan(await territory('W2', wholesale), 3, 'draft');
-        expect(await rows()).toEqual([
-            ['Retail', 1, 0, 4, null],
-            ['Wholesale', 2, 0, null, 'territory without plan'],
+        await channel('Empty');
+        for (const [name, ch, fact] of [
+            ['R1', retail, 10],
+            ['R2', retail, 5],
+            ['W1', wholesale, 7],
+        ] as const) {
+            await territoryPlan(await territory(name, ch), fact);
+        }
+        await territory('P', wholesale, 'product');
+        expect(await companyFact()).toEqual([22, null]);
+    });
+
+    it('counts a partner once when it moved between territories in the month', async () => {
+        const [retail, wholesale] = [await channel('Retail'), await channel('Wholesale')];
+        const [r1, w1] = [await territory('R1', retail), await territory('W1', wholesale)];
+        const owner = new Map([
+            ['p1', r1],
+            ['p2', r1],
+            ['p3', w1],
         ]);
+        const perTerritory = (id: number) => [...owner.values()].filter(t => t === id).length;
+        await territoryPlan(r1, perTerritory(r1));
+        await territoryPlan(w1, perTerritory(w1));
+        expect(await companyFact()).toEqual([3, null]);
+        owner.set('p2', w1);
+        facts.set(r1, perTerritory(r1));
+        facts.set(w1, perTerritory(w1));
+        expect(await companyFact()).toEqual([3, null]);
+    });
+
+    it('gives the reason when a territory has no approved plan, never a partial sum', async () => {
+        const retail = await channel('Retail');
+        await territoryPlan(await territory('R1', retail), 4);
+        await territoryPlan(await territory('R2', retail), 3, 'draft');
+        expect(await companyFact()).toEqual([null, 'territory without plan']);
     });
 
     it('counts a territory once when closed plans sit beside its live one', async () => {
-        const retail = await channel('Retail');
-        const r1 = await territory('R1', retail);
+        const r1 = await territory('R1', await channel('Retail'));
         await territoryPlan(r1, 99, 'cancelled');
         await territoryPlan(r1, 99, 'rejected');
         await territoryPlan(r1, 6);
-        expect(await rows()).toEqual([['Retail', 1, 0, 6, null]]);
+        expect(await companyFact()).toEqual([6, null]);
     });
 
-    it('keeps the reason of a territory whose count is unavailable and of a viewer without analytics', async () => {
-        const retail = await channel('Retail');
-        await territoryPlan(await territory('R1', retail), null);
-        expect(await rows()).toEqual([['Retail', 1, 0, null, 'analytics unavailable']]);
-        expect(await rows(false)).toEqual([['Retail', 1, 0, null, 'no analytics right']]);
-    });
-
-    it('is for the company-wide scope only', async () => {
-        scope = { kind: 'department' };
-        await expect(service().read(ctx, versionId, true)).rejects.toThrow(ForbiddenError);
+    it('keeps the reason of a territory whose count is unavailable', async () => {
+        await territoryPlan(await territory('R1', await channel('Retail')), null);
+        expect(await companyFact()).toEqual([null, 'analytics unavailable']);
     });
 });

@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { assertAssignments } from '../../assignment/company-assignment-rules';
 import { CompanyFactService } from '../../company-fact.service';
-import { assertNoCompanyCount } from '../../company-plan-lines';
 import { assertCountLines, assertCountPlanHasTerritory } from '../../count-kpi';
 import { assertDistributionKpis } from '../../distribution-plan-rules';
 import { SUPPORTED_FACT_SOURCES, SUPPORTED_UNITS } from '../../kpi-rules';
@@ -28,11 +27,9 @@ const snapshot = { kpis: KPIS } as unknown as PlanSnapshot;
 
 const SUPPORTED = 'supported';
 const NOT_ADDITIVE = 'METRIC_NOT_ADDITIVE';
-const COMPANY_COUNT = 'A count KPI has no company line: assign it to the heads per channel';
 const NEEDS_TERRITORY = 'COUNT_KPI_NEEDS_TERRITORY';
 const DISTRIBUTION = (code: string): string =>
     `The KPI ${code} cannot be used in a distribution plan: pick a count KPI of partners without slice sets`;
-const COMPANY_FACT = 'unsupported for a company line';
 
 type Cell = typeof SUPPORTED | string;
 interface Row {
@@ -74,11 +71,11 @@ const MATRIX: Record<string, Row> = {
         distributionPlan: DISTRIBUTION('weight_kg'),
     },
     count: {
-        companyLine: COMPANY_COUNT,
+        companyLine: SUPPORTED,
         headAssignment: SUPPORTED,
         managerSplit: SUPPORTED,
         partnerLine: 'COUNT_PARTNER_LINE',
-        companyFact: COMPANY_FACT,
+        companyFact: SUPPORTED,
         departmentPlan: NEEDS_TERRITORY,
         distributionPlan: SUPPORTED,
     },
@@ -105,6 +102,9 @@ const factOf = async (code: string): Promise<Cell> => {
     const companyGross = {
         read: vi.fn(async () => () => ({ fact: 1, reason: null, outside: null })),
     };
+    const companyCounts = {
+        read: vi.fn(async () => () => ({ fact: 1, reason: null, outside: null })),
+    };
     const none = {} as never;
     const service = new SalesPlanFactService(
         none,
@@ -121,6 +121,7 @@ const factOf = async (code: string): Promise<Cell> => {
         undefined,
         companyWeights as never,
         companyGross as never,
+        companyCounts as never,
     );
     const outcomes = await service.forKpi(
         {} as never,
@@ -143,7 +144,11 @@ const actual = async (code: string): Promise<Row> => {
     const summable = hierarchySummableKpis(snapshot);
     const one = { [code]: kpi };
     return {
-        companyLine: settle(() => assertNoCompanyCount(one, [{ kind: 'company', metric: code }])),
+        companyLine: settle(() =>
+            assertCountLines({ kpis: one } as unknown as PlanSnapshot, [
+                { kind: 'company', metric: code, targetAmount: 1, amount: 1, proposalAmount: null },
+            ]),
+        ),
         headAssignment: settle(() =>
             assertAssignments([{ territoryId: 1, metric: code, amount: 1 }], summable),
         ),

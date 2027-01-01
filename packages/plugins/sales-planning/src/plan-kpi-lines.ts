@@ -9,7 +9,7 @@ export const additiveKpis = (snapshot: PlanSnapshot | null): Set<string> =>
             .map(([code]) => code),
     );
 
-// KPIs summed up the reporting hierarchy: additive ones, and counts of active partners (one owner per channel, a single
+// KPIs summed up the reporting hierarchy: additive ones, and counts of active partners (a partner has one owner, a single
 // KPI is one slice of one month); never summed across KPIs, slices or months.
 export const hierarchySummableKpis = (snapshot: PlanSnapshot | null): Set<string> =>
     new Set(

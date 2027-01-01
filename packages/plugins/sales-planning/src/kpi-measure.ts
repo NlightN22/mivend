@@ -12,7 +12,7 @@ export interface KpiMeasure {
     countParams: KpiCountParams | null;
 }
 
-// Unit and fact source go together: a count is always of active units and never adds up.
+// Unit and fact source go together: a count is always of active units and is not summed across months.
 export function measureOf(input: {
     unit?: string | null;
     additive: boolean;

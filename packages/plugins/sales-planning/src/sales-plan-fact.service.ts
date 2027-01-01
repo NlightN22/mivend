@@ -11,6 +11,7 @@ import {
     CompanyGrossProfitFactService,
     type TerritoryOutcomes,
 } from './company-gross-profit-fact.service';
+import { CompanyCountFactService } from './company-count-fact.service';
 import { CompanyWeightFactService } from './company-weight-fact.service';
 import { CompanyFactService } from './company-fact.service';
 import { GrossProfitFactService } from './gross-profit-fact.service';
@@ -63,6 +64,7 @@ export class SalesPlanFactService {
         private readonly weights?: WeightFactService,
         private readonly companyWeights?: CompanyWeightFactService,
         private readonly companyGross?: CompanyGrossProfitFactService,
+        private readonly companyCounts?: CompanyCountFactService,
     ) {}
 
     async fact(
@@ -176,6 +178,10 @@ export class SalesPlanFactService {
             return weight?.read(ctx, input, read) ?? noFact('no fact source');
         }
         const gross = kpi.factSource === 'gross-profit';
+        if (kpi.unit === COUNT_UNIT && kpiLines.some(line => line.kind === 'company')) {
+            const counted = this.companyCounts?.read(ctx, { version, plan, code }, read);
+            return counted ?? noFact('no fact source');
+        }
         if (kpiLines.some(line => line.kind === 'company')) {
             if (!gross) return this.companies.read(ctx, { version, plan, code, lines: kpiLines });
             const reader: TerritoryOutcomes = (v, l, p) =>

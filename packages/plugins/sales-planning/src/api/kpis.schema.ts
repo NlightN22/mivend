@@ -110,7 +110,7 @@ export const kpisSdl = `
     type SalesPlanKpi {
         code: String!
         name: String!
-        "money, or count (a number of active units; never summed)."
+        "money, or count (a number of active units; never summed across months)."
         unit: String!
         additive: Boolean!
         "The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis; activeUnits: the count unit); null = no fact."
