@@ -47,11 +47,13 @@ export function factOutcomes(input: OutcomeInput): Outcomes {
     const outside = input.territory
         ? outsideOfLines(lines, input.managers, fact)
         : new Map<number, number>();
+    // A scoped viewer's table omits the customers outside the scope: a missing figure is hidden, not a failure.
+    const hidden = [input.managers, input.customers].some(t => t !== null && !t.complete);
     return lineId => {
         const value = fact.get(lineId) ?? null;
         return {
             fact: value,
-            reason: value === null ? 'analytics unavailable' : null,
+            reason: value === null ? (hidden ? 'customers hidden' : 'analytics unavailable') : null,
             outside: outside.get(lineId) ?? null,
             linesWithoutVat: value !== null && input.linesWithoutVat,
         };
