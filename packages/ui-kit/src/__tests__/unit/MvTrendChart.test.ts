@@ -3,8 +3,14 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import MvTrendChart from '../../components/MvTrendChart/MvTrendChart.vue';
-import { chartRange, linePath, niceMax } from '../../components/MvTrendChart/chartGeometry';
+import {
+    categoryAt,
+    chartRange,
+    linePath,
+    niceMax,
+} from '../../components/MvTrendChart/chartGeometry';
 
 const box = { width: 600, height: 220, left: 56, right: 8, top: 8, bottom: 24 };
 
@@ -25,6 +31,12 @@ describe('chart geometry', () => {
             min: -50,
             max: 10,
         });
+    });
+
+    it('finds the category under the pointer and none outside the plot', () => {
+        expect(categoryAt(box.left + 1, 3, box)).toBe(0);
+        expect(categoryAt(box.width - box.right - 1, 3, box)).toBe(2);
+        expect(categoryAt(box.left - 5, 3, box)).toBeNull();
     });
 
     it('breaks the line at a gap', () => {
@@ -80,7 +92,7 @@ describe('MvTrendChart', () => {
         const fills = many.findAll('svg g[fill]').map(g => g.attributes('fill'));
         expect(fills[0]).toMatch(/^var\(--app-chart-1\)$/);
         expect(fills[2]).toMatch(/^url\(#mv-hatch-/);
-        expect(many.findAll('.mv-trend-chart__swatch--hatch-0')).toHaveLength(1);
+        expect(many.findAll('.mv-trend-legend__swatch--hatch-0')).toHaveLength(1);
         const line = mount(MvTrendChart, { props: { ...props, kind: 'line' } });
         expect(line.findAll('pattern')).toHaveLength(0);
     });
@@ -106,22 +118,74 @@ describe('MvTrendChart', () => {
         expect(wrapper.text()).toBe('No sales');
     });
 
-    it('keeps the accessible table inside a clipped block wrapper that takes no layout space', () => {
-        const wrapper = mount(MvTrendChart, { props });
-        const table = wrapper.get('table');
-        expect(table.element.parentElement?.className).toBe('mv-trend-chart__sr');
-        const css = readFileSync(
-            resolve(__dirname, '../../components/MvTrendChart/MvTrendChart.vue'),
-            'utf8',
-        );
-        const rule = css.slice(css.indexOf('.mv-trend-chart__sr {'));
-        for (const d of [
-            'position: absolute',
-            'width: 1px',
-            'height: 1px',
-            'overflow: hidden',
-            'clip-path: inset(50%)',
-        ])
-            expect(rule).toContain(d);
+    describe('comparison, trend, tooltip and hidden label', () => {
+        const one = {
+            categories: ['Jan', 'Feb', 'Mar'],
+            series: [{ key: 'total', label: 'Current', values: [10, 20, 30] }],
+            comparison: { label: 'Year ago', values: [8, 16, null] },
+            trend: { label: 'Trend', values: [null, null, 20] },
+            label: 'Sales by month',
+            emptyLabel: 'No sales',
+            height: 170,
+            formatValue: (v: number) => `${v} u`,
+        };
+
+        it('draws thin comparison and dashed trend lines and a short legend', () => {
+            const wrapper = mount(MvTrendChart, { props: one });
+            expect(wrapper.findAll('rect')).toHaveLength(3);
+            expect(wrapper.find('.mv-trend-chart__overlay--comparison').exists()).toBe(true);
+            expect(wrapper.find('.mv-trend-chart__overlay--trend').exists()).toBe(true);
+            expect(wrapper.findAll('.mv-trend-legend li').map(li => li.text())).toEqual([
+                'Current',
+                'Year ago',
+                'Trend',
+            ]);
+            expect(wrapper.get('svg').attributes('height')).toBe('170');
+        });
+
+        it('has no legend for one plain series and no overlays without data', () => {
+            const wrapper = mount(MvTrendChart, {
+                props: { ...one, comparison: undefined, trend: undefined },
+            });
+            expect(wrapper.find('.mv-trend-legend').exists()).toBe(false);
+            expect(wrapper.find('.mv-trend-chart__overlay').exists()).toBe(false);
+        });
+
+        it('shows the current and the year-ago value in the tooltip on hover', async () => {
+            const wrapper = mount(MvTrendChart, { props: one });
+            const svg = wrapper.get('svg');
+            svg.element.getBoundingClientRect = () =>
+                ({ left: 0, width: 600, top: 0, height: 170 }) as DOMRect;
+            svg.element.dispatchEvent(new MouseEvent('pointermove', { clientX: 300 }));
+            await nextTick();
+            const tip = wrapper.get('.mv-trend-tooltip').text();
+            expect(tip).toContain('Feb');
+            expect(tip).toContain('Current');
+            expect(tip).toContain('20 u');
+            expect(tip).toContain('Year ago');
+            expect(tip).toContain('16 u');
+            await svg.trigger('pointerleave');
+            expect(wrapper.find('.mv-trend-tooltip').exists()).toBe(false);
+        });
+
+        it('keeps the accessible table inside a clipped block wrapper that takes no layout space', () => {
+            const wrapper = mount(MvTrendChart, { props: one });
+            const table = wrapper.get('table');
+            expect(table.element.parentElement?.className).toBe('mv-trend-chart__sr');
+            expect(table.element.parentElement?.parentElement).toBe(wrapper.element);
+            const css = readFileSync(
+                resolve(__dirname, '../../components/MvTrendChart/MvTrendChartTable.vue'),
+                'utf8',
+            );
+            const rule = css.slice(css.indexOf('.mv-trend-chart__sr {'));
+            for (const declaration of [
+                'position: absolute',
+                'width: 1px',
+                'height: 1px',
+                'overflow: hidden',
+                'clip-path: inset(50%)',
+            ])
+                expect(rule).toContain(declaration);
+        });
     });
 });

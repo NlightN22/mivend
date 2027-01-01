@@ -23,7 +23,10 @@ export function niceMax(value: number): number {
     return step * power;
 }
 
-export function chartRange(series: ChartSeries[]): { min: number; max: number } {
+export function chartRange(series: Array<ChartSeries | TrendChartLine>): {
+    min: number;
+    max: number;
+} {
     const all = series.flatMap(s => s.values).filter((v): v is number => v !== null);
     const high = Math.max(0, ...all);
     const low = Math.min(0, ...all);
@@ -44,10 +47,17 @@ export const bandX = (index: number, count: number, box: ChartBox): number => {
     return box.left + (inner / Math.max(count, 1)) * (index + 0.5);
 };
 
-export const ticks = (range: { min: number; max: number }): number[] => {
-    const step = (range.max - range.min) / 4;
-    return [0, 1, 2, 3, 4].map(i => range.min + step * i);
+export const ticks = (range: { min: number; max: number }, intervals = 4): number[] => {
+    const step = (range.max - range.min) / intervals;
+    return Array.from({ length: intervals + 1 }, (_, i) => range.min + step * i);
 };
+
+// Index of the category under a horizontal position inside the drawing, null outside the plot.
+export function categoryAt(x: number, count: number, box: ChartBox): number | null {
+    const inner = box.width - box.left - box.right;
+    if (count === 0 || x < box.left || x > box.left + inner) return null;
+    return Math.min(count - 1, Math.floor(((x - box.left) / inner) * count));
+}
 
 // Path of one series; a null value ends the current segment.
 export function linePath(
@@ -68,4 +78,45 @@ export function linePath(
         open = true;
     });
     return path.trim();
+}
+
+// A thin overlay line (year-ago comparison, moving average) over the same categories.
+export interface TrendChartLine {
+    label: string;
+    values: Array<number | null>;
+}
+
+export function barRects(
+    series: ChartSeries,
+    seriesIndex: number,
+    seriesCount: number,
+    barWidth: number,
+    count: number,
+    range: { min: number; max: number },
+    box: ChartBox,
+): Array<{ x: number; y: number; h: number }> {
+    const offset = (seriesIndex - (seriesCount - 1) / 2) * barWidth;
+    const zeroY = scaleY(0, range, box);
+    return series.values.flatMap((value, index) => {
+        if (value === null) return [];
+        const y = scaleY(value, range, box);
+        return [
+            {
+                x: bandX(index, count, box) + offset - barWidth / 2,
+                y: Math.min(y, zeroY),
+                h: Math.abs(zeroY - y),
+            },
+        ];
+    });
+}
+
+export function dotPoints(
+    series: ChartSeries,
+    count: number,
+    range: { min: number; max: number },
+    box: ChartBox,
+): Array<{ x: number; y: number }> {
+    return series.values.flatMap((value, index) =>
+        value === null ? [] : [{ x: bandX(index, count, box), y: scaleY(value, range, box) }],
+    );
 }
