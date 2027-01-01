@@ -13,4 +13,56 @@ export default {
     unavailable: 'The brand turnover cannot be read now',
     loadFailed: 'The equipment block could not be loaded',
     empty: 'No equipment contracts',
+    annex: {
+        title: 'Equipment annex',
+        hint: 'An annex to this contract listing the equipment, its value, the write-off share, the term and the unrepaid part at the print date. Every print creates a new document.',
+        issue: 'Issue equipment annex',
+        dialogHint:
+            'The value, write-off share, brand and term come from the contract; the unrepaid part is calculated at the print date.',
+        description: 'Equipment description',
+        language: 'Document language',
+        languageHint: 'The interface language by default; the Russian text is binding.',
+        empty: 'No equipment annex has been issued for this contract yet.',
+        block: {
+            noEquipment: 'The contract has no equipment value and write-off share.',
+            noBrand: 'The equipment contract has no brand.',
+            noTerm: 'The contract has no end date.',
+        },
+        settlement: {
+            settled: 'Settled: {outcome}, {at}',
+            settle: 'Issue settlement act',
+            actTitle: 'Equipment settlement act',
+            actHint:
+                'The act closes the annex after its term: the parties choose a write-off, a carry-over into a new annex or a return of the equipment.',
+            shortfall: 'Unrepaid part',
+            outcome: 'Decision of the parties',
+            outcomes: {
+                write_off: 'Write-off',
+                carry_over: 'Carry-over into a new annex',
+                return: 'Return of the equipment',
+            },
+            returned: 'Returned equipment',
+            nextAnnex: 'New annex (its value equals the unrepaid part)',
+            termFrom: 'Term from',
+            termTo: 'Term to',
+            carryProblem: {
+                description: 'Describe the equipment of the new annex',
+                brand: 'Choose a brand',
+                percent: 'Write-off share from 0 to 100',
+                term: 'Term: the start is not after the end',
+            },
+            returnRequired: 'List the returned equipment',
+            noShortfall: 'Nothing is left unrepaid, no act is needed.',
+            residualFailed: 'The unrepaid part could not be read',
+            act: 'Act {number}',
+            block: {
+                settled: 'The annex is already settled by an act.',
+                termRunning: 'The term of the annex has not ended yet.',
+            },
+        },
+        problem: {
+            required: 'Describe the equipment',
+            tooLong: 'Up to 4000 characters',
+        },
+    },
 };

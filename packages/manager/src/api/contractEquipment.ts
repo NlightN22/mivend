@@ -45,3 +45,52 @@ export async function fetchPartnerEquipmentBlocks(
 ): Promise<EquipmentBlockView[]> {
     return (await adminApi(PartnerEquipmentBlocksDocument, { partnerId })).partnerEquipmentBlocks;
 }
+
+export type EquipmentAnnexBlock = 'noEquipment' | 'noBrand' | 'noTerm' | null;
+
+// The annex is issued from the equipment terms of the contract; the reason is a key of contracts.equipment.annex.block.
+export function equipmentAnnexBlock(c: {
+    equipmentValueMinor?: string | null;
+    equipmentWriteOffPercent?: string | null;
+    brandManufacturerId?: string | null;
+    validTo?: string | null;
+}): EquipmentAnnexBlock {
+    if (!c.equipmentValueMinor || !c.equipmentWriteOffPercent) return 'noEquipment';
+    if (!c.brandManufacturerId) return 'noBrand';
+    return c.validTo ? null : 'noTerm';
+}
+
+export type EquipmentDescriptionProblem = 'required' | 'tooLong' | null;
+
+export function equipmentDescriptionProblem(text: string): EquipmentDescriptionProblem {
+    const trimmed = text.trim();
+    if (trimmed === '') return 'required';
+    return trimmed.length > 4000 ? 'tooLong' : null;
+}
+
+export type CarryOverProblem = 'description' | 'brand' | 'percent' | 'term' | null;
+
+export function carryOverProblem(c: {
+    equipmentDescription: string;
+    brandManufacturerId: string;
+    writeOffPercent: string;
+    termFrom: string;
+    termTo: string;
+}): CarryOverProblem {
+    if (equipmentDescriptionProblem(c.equipmentDescription)) return 'description';
+    if (!c.brandManufacturerId) return 'brand';
+    const percent = c.writeOffPercent.trim();
+    if (!WRITE_OFF_PERCENT.test(percent) || Number(percent) > 100) return 'percent';
+    return c.termFrom && c.termTo && c.termFrom <= c.termTo ? null : 'term';
+}
+
+export type SettlementBlock = 'settled' | 'termRunning' | null;
+
+// The act closes an annex after its term; the reason is a key of contracts.equipment.settlement.block.
+export function settlementBlock(
+    annex: { settlement?: string | null; annexTermTo?: string | null },
+    today: string,
+): SettlementBlock {
+    if (annex.settlement) return 'settled';
+    return annex.annexTermTo && annex.annexTermTo < today ? null : 'termRunning';
+}

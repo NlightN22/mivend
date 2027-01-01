@@ -3,7 +3,11 @@ import {
     ContractDocumentsDocument,
     IssueContractFileSheetDocument,
     PrintContractDocumentDocument,
+    IssueEquipmentAnnexDocument,
+    IssueEquipmentSettlementActDocument,
+    EquipmentAnnexResidualDocument,
     type ContractDocumentsQuery,
+    type EquipmentAnnexResidualQuery,
 } from './generated/graphql';
 
 export type ContractDocumentRow = ContractDocumentsQuery['contractDocuments'][number];
@@ -26,6 +30,45 @@ export async function printContractDocument(
     amendmentId: string | null,
 ): Promise<void> {
     await adminApi(PrintContractDocumentDocument, { contractId, kind, amendmentId });
+}
+
+export const EQUIPMENT_ANNEX_KIND = 'contract-equipment-annex';
+export const EQUIPMENT_ACT_KIND = 'contract-equipment-settlement-act';
+export const SETTLEMENT_OUTCOMES = ['write_off', 'carry_over', 'return'] as const;
+export type SettlementOutcome = (typeof SETTLEMENT_OUTCOMES)[number];
+
+export interface CarryOverTerms {
+    equipmentDescription: string;
+    brandManufacturerId: string;
+    writeOffPercent: string;
+    termFrom: string;
+    termTo: string;
+}
+
+export async function issueEquipmentAnnex(
+    contractId: string,
+    equipmentDescription: string,
+    language: string,
+): Promise<void> {
+    await adminApi(IssueEquipmentAnnexDocument, {
+        input: { contractId, equipmentDescription, language },
+    });
+}
+
+export async function issueEquipmentSettlementAct(input: {
+    annexUuid: string;
+    outcome: SettlementOutcome;
+    language: string;
+    returnedEquipment?: string | null;
+    carryOver?: CarryOverTerms | null;
+}): Promise<void> {
+    await adminApi(IssueEquipmentSettlementActDocument, { input });
+}
+
+export async function fetchAnnexResidual(
+    annexUuid: string,
+): Promise<EquipmentAnnexResidualQuery['equipmentAnnexResidual']> {
+    return (await adminApi(EquipmentAnnexResidualDocument, { annexUuid })).equipmentAnnexResidual;
 }
 
 export async function issueContractFileSheet(fileUuid: string): Promise<void> {

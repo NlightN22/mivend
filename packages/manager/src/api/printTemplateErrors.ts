@@ -25,6 +25,18 @@ const KEYS: Record<string, string> = {
     CONTRACT_FORM_FILE_NOT_FOUND: 'printTemplates.errors.contractFormFileNotFound',
     CONTRACT_FORM_FILE_NOT_CONFIRMED: 'printTemplates.errors.contractFormFileNotConfirmed',
     CONTRACT_FORM_USE_SHEET_ACTION: 'printTemplates.errors.contractFormUseSheetAction',
+    CONTRACT_FORM_ANNEX_NOT_FOUND: 'printTemplates.errors.contractFormAnnexNotFound',
+    CONTRACT_FORM_ANNEX_SETTLED: 'printTemplates.errors.contractFormAnnexSettled',
+    CONTRACT_FORM_NO_SHORTFALL: 'printTemplates.errors.contractFormNoShortfall',
+    CONTRACT_FORM_ANNEX_TERMS_INVALID: 'printTemplates.errors.contractFormAnnexTermsInvalid',
+    CONTRACT_FORM_OUTCOME_UNKNOWN: 'printTemplates.errors.contractFormOutcomeUnknown',
+    CONTRACT_FORM_RETURNED_EQUIPMENT_REQUIRED:
+        'printTemplates.errors.contractFormReturnedEquipmentRequired',
+    CONTRACT_FORM_USE_ANNEX_ACTION: 'printTemplates.errors.contractFormUseOwnAction',
+    CONTRACT_FORM_NO_EQUIPMENT: 'printTemplates.errors.contractFormNoEquipment',
+    CONTRACT_FORM_EQUIPMENT_DESCRIPTION_REQUIRED:
+        'printTemplates.errors.contractFormEquipmentDescriptionRequired',
+    CONTRACT_FORM_EQUIPMENT_UNAVAILABLE: 'printTemplates.errors.contractFormEquipmentUnavailable',
     REBATE_ANNEX_SCOPE_UNKNOWN: 'printTemplates.errors.annexScopeUnknown',
     REBATE_REPORT_MONTH_INVALID: 'printTemplates.errors.reportMonthInvalid',
     REBATE_REPORT_NOT_ACTIVE: 'printTemplates.errors.reportNotActive',

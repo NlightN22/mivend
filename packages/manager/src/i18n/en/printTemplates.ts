@@ -12,6 +12,8 @@ export default {
         'contract-commitment-annex': 'Contract annex: purchase commitments',
         'contract-supplementary-agreement': 'Supplementary agreement to the contract',
         'contract-registration-sheet': 'Registration sheet of a signed contract file',
+        'contract-equipment-settlement-act': 'Equipment settlement act',
+        'contract-equipment-annex': 'Contract annex: equipment repaid by brand turnover',
     },
     languages: {
         ru: 'Russian',
@@ -182,6 +184,19 @@ export default {
         contractFormFileNotConfirmed: 'Confirm the signature of the file first',
         contractFormUseSheetAction:
             'The registration sheet is issued from the file of the contract',
+        contractFormAnnexNotFound: 'The equipment annex was not found',
+        contractFormAnnexSettled: 'The equipment annex is already settled by an act',
+        contractFormNoShortfall: 'The annex has no unrepaid part after its term',
+        contractFormAnnexTermsInvalid:
+            'Set a brand, a share from 0 to 100 and a term that starts before it ends',
+        contractFormOutcomeUnknown: 'Unknown settlement outcome',
+        contractFormReturnedEquipmentRequired:
+            'List the returned equipment (up to 4000 characters)',
+        contractFormUseOwnAction: 'This form is issued with its own action',
+        contractFormNoEquipment:
+            'The contract has no equipment value, write-off share and brand set',
+        contractFormEquipmentDescriptionRequired: 'Describe the equipment (up to 4000 characters)',
+        contractFormEquipmentUnavailable: 'The brand turnover cannot be read now, try again later',
         valueMissing: 'These values are empty for this agreement: {names}',
     },
 };

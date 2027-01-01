@@ -8,6 +8,8 @@ export default {
         'contract-commitment-annex': 'Приложение: обязательства по закупкам',
         'contract-supplementary-agreement': 'Дополнительное соглашение',
         'contract-registration-sheet': 'Лист регистрации',
+        'contract-equipment-settlement-act': 'Акт по оборудованию',
+        'contract-equipment-annex': 'Приложение: оборудование',
     },
     amendment: 'Изменение, по которому печатается дополнительное соглашение',
     noAmendments: 'У договора нет изменений',
