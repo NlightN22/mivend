@@ -339,8 +339,9 @@ contract id, unique per pair). One signed document per covered contract. Annex 1
 
 A running agreement holds no contract open; one still in checking or on approval holds its last live covered contract.
 
-**Open, for a lawyer and an accountant:** whether one legal entity may receive the bonus for another's purchases. If not, the
-payout has to be split by purchases, with only the scale shared.
+**Decided (owner, 2027-01-01):** a counterparty (legal entity) may receive the bonus for another counterparty's purchases
+only inside one partner; the partner is the only boundary. Never across partners. No legal review gate: the guards are
+`assertRecipientInPartner` / `recipientLeftPartner` above, and the counted counterparties are those of the same partner.
 
 ## A new version of a running agreement (#484)
 
@@ -671,7 +672,7 @@ Every reader of the turnover names the document it reads for, and the saved scop
 
 - **Settlement per organisation (#501):** one settlement per organisation of the partner's covered contracts, allowed only if it never overpays: the rate comes from the whole agreement turnover and the payout is split by each organisation's paid share, so the parts sum to one common settlement (pinned by a test).
 - **Enabling date:** the policies (#463) and the two notifications are on from 2026-12-28, when retro-bonuses start to be tried through employees.
-- **Another legal entity's purchases:** no bonus by default; only the recipient's own counterparties count unless a separate approval says otherwise.
+- **Another counterparty's purchases:** the recipient may be credited for the partner's other counterparties named in the agreement scope; never for another partner's (owner, 2027-01-01).
 - **Below the floor (2026-12-23, #529):** an agreement and a program each carry `belowFloorAllowed` (program column added with migration 1791856000000; draft input and read on both). While a partner has a live agreement with the attribute (`active` or `suspended`, which is still in force, period running), `RebateBelowFloorService.partnersAllowing` names it and the floor of its counterparties reserves no rebate step (the floor service skips them through `BelowFloorExemptionService`, which also covers discount grants). Other partners' counterparties keep their reserve. A program's flag lifts the reserve the same way for the partners that joined it (`joined`, program `active` or `suspended`, period running). Funding is two information fields on both documents, `fundingOwnPercent` and `fundingSupplierPercent` (0..100, at most two decimals, two stated shares make 100; issue `FUNDING_INVALID`); they change no price, no accrual and no booking. The form always sends both shares and a save without them clears them (unlike `belowFloorAllowed`, which an omitted input keeps). The approver payload (Work contract 8.0.0) carries `belowFloorAllowed`, `plannedEffect` (`null` when unknown, never zero) and both shares in `approverFacts` of the agreement and the program.
 - **Activities:** our own expense first; funding by a supplier is a separate sign, a receivable, booked in the ERP (debt correction or sale of services, not decided), and is not built.
 - **ERP setup documents** (opening balances and other service documents) are never counted in retro-bonuses; an opening balance only feeds the starting debt of the paid ageing.
