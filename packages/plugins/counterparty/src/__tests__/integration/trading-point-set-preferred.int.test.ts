@@ -52,6 +52,7 @@ class TestTradingPoint {
 const { schema, extra } = testSchemaOptions('trading_point_set_preferred');
 const ctx = {} as RequestContext;
 const update = vi.fn();
+const acting = { get: vi.fn(), setTradingPoint: vi.fn() };
 let dataSource: DataSource;
 let service: TradingPointService;
 let customerId: number;
@@ -74,6 +75,7 @@ beforeAll(async () => {
         {} as never,
         {} as never,
         { bump: async () => 1 } as never,
+        acting as never,
     );
 });
 
@@ -84,6 +86,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
     update.mockReset();
+    acting.get.mockReset().mockResolvedValue(null);
+    acting.setTradingPoint.mockReset();
     await dataSource.getRepository(TestTradingPoint).clear();
     await dataSource.getRepository(TestCustomer).clear();
     await dataSource.query(
@@ -135,6 +139,7 @@ describe('TradingPointService.setPreferred (real Postgres)', () => {
         ['another partner', { counterpartyId: 3 }],
         ['inactive', { isActive: false }],
         ['hidden by the customer', { customerStatus: 'hidden' }],
+        ['without an address', { address: '' }],
     ])('rejects a point of %s', async (_label, patch) => {
         await expect(service.setPreferred(ctx, customerId, await point(patch))).rejects.toThrow(
             'TradingPoint not found or access denied',
@@ -147,5 +152,41 @@ describe('TradingPointService.setPreferred (real Postgres)', () => {
             .getRepository(TestCustomer)
             .save({ customFieldsCounterpartyid: null });
         await expect(service.setPreferred(ctx, orphan.id, await point())).rejects.toThrow();
+    });
+
+    it('rejects a site whose partner link has ended', async () => {
+        const siteId = await point({ counterpartyId: 3 });
+        await dataSource
+            .getRepository(TestSiteLink)
+            .save({ partnerId: 10, siteId, validFrom: '2020-01-01', validTo: '2021-01-01' });
+        await expect(service.setPreferred(ctx, customerId, siteId)).rejects.toThrow(
+            'TradingPoint not found or access denied',
+        );
+        expect(update).not.toHaveBeenCalled();
+    });
+
+    it('accepts a partner site of another counterparty while its link is open', async () => {
+        const siteId = await point({ counterpartyId: 3 });
+        await dataSource
+            .getRepository(TestSiteLink)
+            .save({ partnerId: 10, siteId, validFrom: '2020-01-01' });
+        await service.setPreferred(ctx, customerId, siteId);
+        expect(update).toHaveBeenCalledTimes(1);
+    });
+
+    it('while acting as a customer stores the point in the acting context, not on the customer', async () => {
+        acting.get.mockResolvedValue({ customerId });
+        const id = await point();
+        await service.setPreferred(ctx, customerId, id);
+        expect(acting.setTradingPoint).toHaveBeenCalledWith(ctx, String(id));
+        expect(update).not.toHaveBeenCalled();
+    });
+
+    it('does not touch the acting context for a point that is refused', async () => {
+        acting.get.mockResolvedValue({ customerId });
+        await expect(
+            service.setPreferred(ctx, customerId, await point({ counterpartyId: 3 })),
+        ).rejects.toThrow();
+        expect(acting.setTradingPoint).not.toHaveBeenCalled();
     });
 });
