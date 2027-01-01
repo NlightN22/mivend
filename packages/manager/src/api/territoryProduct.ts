@@ -18,6 +18,10 @@ import type { TerritoryRuleItem, TerritoryRulesPreview } from './territoryProduc
 export interface RangeOption {
     id: string;
     label: string;
+    // Set by a hierarchical source: the bare name, ancestor names joined by a slash, and their count.
+    name?: string;
+    path?: string;
+    depth?: number;
 }
 
 export interface RangeFacetValue extends RangeOption {

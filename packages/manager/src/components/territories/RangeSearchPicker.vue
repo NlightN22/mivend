@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvInput } from '@mivend/ui-kit';
 import type { RangeOption } from '../../api/territoryProduct';
 import { useDebouncedSearch } from '../../composables/useDebouncedSearch';
+import GroupName from '../pickers/GroupName.vue';
 import RangeChips from './RangeChips.vue';
 
 const props = defineProps<{
@@ -43,7 +44,15 @@ const remove = (id: string): void =>
         <ul v-if="results.length" class="range-picker__results">
             <li v-for="item in results" :key="item.id">
                 <button type="button" class="range-picker__option" @click="add(item.id)">
-                    + {{ item.label }}
+                    <template v-if="item.path !== undefined">
+                        +
+                        <GroupName
+                            :name="item.name ?? item.label"
+                            :path="item.path"
+                            :depth="item.depth"
+                        />
+                    </template>
+                    <template v-else>+ {{ item.label }}</template>
                 </button>
             </li>
         </ul>
