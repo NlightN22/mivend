@@ -8,7 +8,11 @@ import {
     type CommitmentWarningFacts,
 } from '../../commitment-warning/commitment-warning-body';
 import { buildNonFulfilmentBody } from '../../commitment-non-fulfilment/non-fulfilment-body';
+import { FORECAST_DAYS as TRACKING_FORECAST_DAYS } from '../../../../commitment-tracking/src/commitment-evaluation';
+import { mapTaskResponse, planRecord } from '../../territory-task/territory-task-response';
+import type { ClaimedEpisode } from '../../territory-task/territory-task-response';
 import {
+    FORECAST_DAYS,
     daysBetween,
     forecastCondition,
     planWarning,
@@ -189,5 +193,42 @@ describe('commitment warning plan', () => {
         expect(forecastCondition({ ...base, forecastRatio: '1' })).toBe(false);
         expect(forecastCondition({ ...base, live: false })).toBe(false);
         expect(daysBetween('2026-12-24', '2026-12-31')).toBe(7);
+    });
+});
+
+describe('commitment warning sender answers', () => {
+    const row: ClaimedEpisode = {
+        id: 1,
+        taskKind: 'commitment.warning' as ClaimedEpisode['taskKind'],
+        subjectErpId: 'manager-1',
+        subjectKind: 'assignee',
+        revision: 2,
+        idempotencyKey: 'k:r2',
+        pendingBody: {},
+        pendingHash: 'h',
+        pendingCloses: false,
+        retryCount: 0,
+        firstFailedAt: null,
+    };
+    const now = new Date('2026-12-28T00:00:00Z');
+
+    it('closes the row with the outcome when the task was finished in Work, and never reopens it', () => {
+        const plan = planRecord(row, mapTaskResponse(409, { outcome: 'completed' }), now);
+        expect(plan).toMatchObject({
+            status: 'closed',
+            closedOutcome: 'completed',
+            sendStatus: 'idle',
+            clearPending: true,
+        });
+        const closed = { status: 'closed' as const, sendStatus: 'idle' as const };
+        const state = { ...closed, sentPercent: 20, rejected: false, untried: false };
+        const situation = { warn: true, percent: 40, filed: false };
+        expect(planWarning({ ...state, plannerRequeues: 0, failedForMs: 0 }, situation)).toBe(
+            'skip',
+        );
+    });
+
+    it('keeps one forecast window in the commitment tracking and here', () => {
+        expect(FORECAST_DAYS).toBe(TRACKING_FORECAST_DAYS);
     });
 });

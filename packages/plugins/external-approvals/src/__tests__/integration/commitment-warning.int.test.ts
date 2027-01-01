@@ -227,6 +227,53 @@ describe('commitment warning task', () => {
         expect(createActionTask).toHaveBeenCalledTimes(1);
     });
 
+    it('closes a queued untried warning locally when a filing lands before the first send', async () => {
+        await planner.planAll(NOW);
+        await db.query(
+            `INSERT INTO external_commitment_non_fulfilment_request ("documentUuid", "periodEnd") VALUES ($1, '2026-12-31')`,
+            [UUID],
+        );
+        await sender.processDue();
+        expect(createActionTask).not.toHaveBeenCalled();
+        expect((await rows())[0]).toMatchObject({
+            status: 'closed',
+            closedOutcome: 'auto-closed',
+            sendStatus: 'idle',
+            pendingBody: null,
+        });
+    });
+
+    it('closes the row on a 409 from Work and sends nothing more for it', async () => {
+        await tick();
+        await setForecast(0.7);
+        createActionTask.mockResolvedValueOnce({ status: 409, body: { outcome: 'completed' } });
+        await tick();
+        expect((await rows())[0]).toMatchObject({
+            status: 'closed',
+            closedOutcome: 'completed',
+            sendStatus: 'idle',
+        });
+        await setForecast(0.5);
+        await tick();
+        expect(createActionTask).toHaveBeenCalledTimes(2);
+    });
+
+    it('drops the answer when the revision moved while the call ran', async () => {
+        await planner.planAll(NOW);
+        createActionTask.mockImplementationOnce(async () => {
+            await db.query(
+                `UPDATE external_commitment_warning_task SET revision = 2, "sendStatus" = 'queued', "pendingBody" = '{}'::jsonb`,
+            );
+            return { status: 201, body: { state: 'open' } };
+        });
+        await sender.processDue();
+        expect((await rows())[0]).toMatchObject({
+            revision: 2,
+            sendStatus: 'queued',
+            lastSentAt: null,
+        });
+    });
+
     it('files nothing without a manager and for a terminated contract', async () => {
         await db.query(`UPDATE administrator SET "customFieldsErpid" = NULL`);
         await db.query(`UPDATE counterparty SET "managerErpId" = NULL`);

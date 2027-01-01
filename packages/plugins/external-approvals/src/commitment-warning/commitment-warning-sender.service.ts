@@ -38,8 +38,9 @@ export class CommitmentWarningSenderService {
     }
 
     private claimDue(ctx: RequestContext, now: Date): Promise<ClaimedTask[]> {
-        return this.connection.withTransaction(ctx, txCtx =>
-            ctxQuery<ClaimedTask[]>(
+        return this.connection.withTransaction(ctx, async txCtx => {
+            await this.closeFiled(txCtx, now);
+            return ctxQuery<ClaimedTask[]>(
                 this.connection,
                 txCtx,
                 `WITH due AS (
@@ -55,7 +56,23 @@ export class CommitmentWarningSenderService {
                            r."retryCount", r."firstFailedAt")
                  SELECT * FROM claimed`,
                 [now, new Date(now.getTime() + LEASE_MS)],
-            ),
+            );
+        });
+    }
+
+    // A first warning queued before a non-fulfilment filing is closed here instead of sent after it.
+    private closeFiled(ctx: RequestContext, now: Date): Promise<unknown> {
+        return ctxQuery(
+            this.connection,
+            ctx,
+            `UPDATE external_commitment_warning_task w
+                SET status = 'closed', "closedOutcome" = 'auto-closed', "sendStatus" = 'idle',
+                    "pendingBody" = NULL, "pendingCloses" = false, "nextRetryAt" = NULL, "updatedAt" = now()
+              WHERE w."sendStatus" = 'queued' AND w.status = 'open' AND w."nextRetryAt" <= $1
+                AND w."lastSentAt" IS NULL AND w."retryCount" = 0 AND w."plannerRequeues" = 0
+                AND EXISTS (SELECT 1 FROM external_commitment_non_fulfilment_request r
+                             WHERE r."documentUuid" = w."commitmentUuid" AND r."periodEnd" = w."periodEnd")`,
+            [now],
         );
     }
 

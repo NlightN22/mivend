@@ -494,7 +494,9 @@ the decision task pattern: table `external_commitment_warning_task`, claim, HTTP
 - Revisions: 1 opens. A higher revision with the full payload only when the percent moved by at least 1 point from the last revision queued.
   Close = higher revision, `closed: true`, no `commitmentWarning` (and the same `documentUrl`) when the forecast reaches 1, the commitment is met, ended or its contract terminated.
   A closed task is never reopened. An open task keeps its first assignee. If the person finishes it in Work, the next revision is answered 409 and the row closes.
-- After a `commitment.non-fulfilment` request is filed for the period nothing more is sent (Work closes the warnings itself).
+- After a `commitment.non-fulfilment` request is filed for the period nothing more is sent (Work closes the warnings itself). The sender claim first closes
+  locally (`auto-closed`, same transaction) every queued, never-tried first warning whose filing exists; a filing that commits between that check and the claim
+  can still let one warning out, which Work then closes itself.
 - Concurrency: the planner decides under the advisory lock `commitment-warning:<uuid>` in one transaction; two parallel runs queue one row. A failed send stays
   queued and is retried, then re-queued by the planner; the failed count shows in the approvals health.
 
