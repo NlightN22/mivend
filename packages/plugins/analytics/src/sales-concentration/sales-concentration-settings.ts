@@ -9,30 +9,30 @@ export interface ConcentrationThresholds {
     classBPercent: number;
 }
 
-const field = (name: string, value: number, label: string): IntCustomFieldConfig => ({
-    name,
+const field = (config: { name: string; value: number; label: string }): IntCustomFieldConfig => ({
+    name: config.name,
     type: 'int',
     nullable: true,
     public: false,
     min: 1,
     max: 99,
-    defaultValue: value,
-    label: [{ languageCode: LanguageCode.en, value: label }],
+    defaultValue: config.value,
+    label: [{ languageCode: LanguageCode.en, value: config.label }],
 });
 
 export function addConcentrationSettings(config: RuntimeVendureConfig): RuntimeVendureConfig {
     config.customFields.GlobalSettings = [
         ...(config.customFields.GlobalSettings ?? []),
-        field(
-            'concentrationClassAPercent',
-            DEFAULT_CLASS_A_PERCENT,
-            'Concentration: class A share (%)',
-        ),
-        field(
-            'concentrationClassBPercent',
-            DEFAULT_CLASS_B_PERCENT,
-            'Concentration: class B share (%)',
-        ),
+        field({
+            name: 'concentrationClassAPercent',
+            value: DEFAULT_CLASS_A_PERCENT,
+            label: 'Concentration: class A share (%)',
+        }),
+        field({
+            name: 'concentrationClassBPercent',
+            value: DEFAULT_CLASS_B_PERCENT,
+            label: 'Concentration: class B share (%)',
+        }),
     ];
     return config;
 }
