@@ -1,4 +1,9 @@
 import type { RequestContext } from '@vendure/core';
+import {
+    MAX_SALES_CALLS_PER_READ,
+    newSliceCallBudget,
+    type SliceCallBudget,
+} from '@mivend/plugin-analytics';
 
 import type { KpiFactSourceService, LineTables, SplitRead } from './kpi-fact-source.service';
 import type { FactFilterPlan, FactSegment } from './kpi-rules';
@@ -18,6 +23,10 @@ import type { RangeWindow, SplitMode } from './territory-range-split';
 import type { PlanBasis } from './types';
 
 const FACT_CONCURRENCY = 4;
+
+// Each KPI gets a full call budget: one shared budget let the first KPIs starve a later one into TOO_LARGE.
+export const kpiBudget = (basis: string): SliceCallBudget =>
+    newSliceCallBudget(basis === 'sales' ? MAX_SALES_CALLS_PER_READ : undefined);
 
 // What one fact read spends: the slice budget, the plain calls and the plain sales calls added by member windows.
 export type FactRead = SplitRead & { calls: number; salesWindowCalls: number };

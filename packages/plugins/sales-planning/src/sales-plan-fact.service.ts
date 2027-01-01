@@ -18,12 +18,8 @@ import { GrossProfitFactService } from './gross-profit-fact.service';
 import { CountFactService } from './count-fact.service';
 import { DistributionFactService } from './distribution-fact.service';
 import { KpiFactSourceService } from './kpi-fact-source.service';
-import { factTables, type FactRead, type SegmentRead } from './kpi-fact-tables';
-import {
-    MAX_CALLS_PER_READ,
-    MAX_SALES_CALLS_PER_READ,
-    newSliceCallBudget,
-} from '@mivend/plugin-analytics';
+import { factTables, kpiBudget, type FactRead, type SegmentRead } from './kpi-fact-tables';
+import { MAX_CALLS_PER_READ } from '@mivend/plugin-analytics';
 import { factOutcomes, noFact, type FactOutcome, type Outcomes } from './kpi-fact-outcome';
 import { salesWindows, segmentSelection } from './kpi-product-selection';
 import {
@@ -95,14 +91,13 @@ export class SalesPlanFactService {
         const read: FactRead = {
             calls,
             salesWindowCalls: 0,
-            budget: newSliceCallBudget(
-                version.basis === 'sales' ? MAX_SALES_CALLS_PER_READ : undefined,
-            ),
+            budget: kpiBudget(version.basis),
             scope: null,
         };
         const outcomes = new Map<number, FactOutcome>();
         for (const code of kpiCodes) {
             const kpiLines = shown.filter(line => line.metric === code);
+            read.budget = kpiBudget(version.basis);
             const outcome =
                 calls > MAX_FACT_CALLS
                     ? noFact('fact request too large')

@@ -47,6 +47,7 @@ interface Setup {
     metrics?: string[];
     fetchImpl?: (...args: unknown[]) => Promise<unknown>;
     pendingChanges?: Array<{ effectiveFrom: string }>;
+    counts?: { read: (...args: unknown[]) => unknown };
 }
 
 function make(setup: Setup = {}): {
@@ -99,7 +100,7 @@ function make(setup: Setup = {}): {
         { windows: async () => null } as never,
         { membership: async () => LINKS } as never,
         {} as never,
-        {} as never,
+        (setup.counts ?? {}) as never,
         {} as never,
     );
     return { service, fetch };
@@ -112,6 +113,27 @@ const filters = (call: unknown[]): { manufacturerIds: string[] } =>
     call[4] as { manufacturerIds: string[] };
 
 describe('salesPlanFact', () => {
+    it('gives every KPI of a sales read its own full call budget', async () => {
+        const budgets: Array<{ remaining: number }> = [];
+        const counts = {
+            read: async (...args: unknown[]) => {
+                const { budget } = (args[1] as { read: { budget: { remaining: number } } }).read;
+                budgets.push({ ...budget });
+                budget.remaining = 0;
+                return () => ({ fact: 1, reason: null, outside: null });
+            },
+        };
+        const countKpi = kpi([], { unit: 'count', factSource: 'count' });
+        const { service } = make({
+            basis: 'sales',
+            kpis: { turnover: countKpi, a: countKpi, b: countKpi },
+            metrics: ['a', 'b'],
+            counts,
+        });
+        await service.fact(ctx, 1, 1, true);
+        expect(budgets.map(b => b.remaining)).toEqual([4, 4, 4]);
+    });
+
     it('answers for the visible lines only: a manager gets no row for the department or a colleague', async () => {
         const { service } = make({ visible: [2] });
         const { rows } = await service.fact(ctx, 1, null, true);
@@ -124,13 +146,26 @@ describe('salesPlanFact', () => {
         const { service } = make({ complete: false });
         const { rows } = await service.fact(ctx, 1, 1, true);
         expect(row(rows, '2')).toMatchObject({ fact: 12_345 });
-        expect(row(rows, '3')).toMatchObject({ fact: null, gap: null });
+        expect(row(rows, '3')).toMatchObject({
+            fact: null,
+            gap: null,
+            unavailableReason: 'customers hidden',
+        });
     });
 
     it('counts a missing key as zero only when the answer covered everything', async () => {
         const { service } = make({ complete: true });
         const { rows } = await service.fact(ctx, 1, 1, true);
         expect(row(rows, '3')).toMatchObject({ fact: 0, unavailableReason: null });
+    });
+
+    it('says analytics unavailable, not hidden, when the table itself is missing', async () => {
+        const { service } = make({ table: 'unavailable' });
+        const { rows } = await service.fact(ctx, 1, 1, true);
+        expect(row(rows, '2')).toMatchObject({
+            fact: null,
+            unavailableReason: 'analytics unavailable',
+        });
     });
 
     it('asks for nothing without the analytics right and says why', async () => {
