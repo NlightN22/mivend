@@ -226,7 +226,11 @@ onMounted(load);
                         :title="t('common.blockLoadFailed')"
                         :message="inboxError"
                     />
-                    <IntegrationInboxErrorsPanel v-else :events="failedInboxEvents" :summary="failedInboxSummary" />
+                    <IntegrationInboxErrorsPanel
+                        v-else
+                        :events="failedInboxEvents"
+                        :summary="failedInboxSummary"
+                    />
                 </MvPanel>
 
                 <MvPanel
