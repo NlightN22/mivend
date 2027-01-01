@@ -3,9 +3,7 @@ import { computed, ref, useId } from 'vue';
 import {
     areaPath,
     bandX,
-    categoryAt,
     chartRange,
-    lastIndexOf,
     linePath,
     scaleY,
     ticks,
@@ -16,6 +14,7 @@ import {
 import MvAreaChartLegend from './MvAreaChartLegend.vue';
 import MvAreaChartTable from './MvAreaChartTable.vue';
 import MvAreaChartTooltip from './MvAreaChartTooltip.vue';
+import { useChartCursor } from './useChartCursor';
 import { useElementWidth } from './useElementWidth';
 
 const props = withDefaults(
@@ -45,7 +44,10 @@ const box = computed<ChartBox>(() => ({
     top: 10,
     bottom: 24,
 }));
-const everySeries = computed(() => [...props.series, ...(props.comparison ? [props.comparison] : [])]);
+const everySeries = computed(() => [
+    ...props.series,
+    ...(props.comparison ? [props.comparison] : []),
+]);
 const range = computed(() => chartRange(everySeries.value));
 const empty = computed(() => props.series.every(s => s.values.every(v => v === null)));
 const gridLines = computed(() =>
@@ -83,31 +85,11 @@ const legendItems = computed(() =>
     entries.value.map(e => ({ key: e.key, label: e.legend, color: e.color })),
 );
 
-const pointer = ref<number | null>(null);
-const focused = ref<number | null>(null);
-const activeIndex = computed(
-    () => pointer.value ?? focused.value ?? lastIndexOf(props.series[0]?.values ?? []),
+const { activeIndex, showTooltip, pointer, focused, hover, onKey } = useChartCursor(
+    () => props.categories.length,
+    () => props.series[0]?.values ?? [],
+    () => box.value,
 );
-const showTooltip = computed(() => pointer.value !== null || focused.value !== null);
-function hover(event: PointerEvent): void {
-    const rect = (event.currentTarget as SVGElement).getBoundingClientRect();
-    const x = (event.clientX - rect.left) * (box.value.width / (rect.width || box.value.width));
-    pointer.value = categoryAt(x, props.categories.length, box.value);
-}
-function onKey(event: KeyboardEvent): void {
-    const last = props.categories.length - 1;
-    const now = focused.value ?? lastIndexOf(props.series[0]?.values ?? []) ?? 0;
-    const next: Record<string, number> = {
-        ArrowLeft: Math.max(0, now - 1),
-        ArrowRight: Math.min(last, now + 1),
-        Home: 0,
-        End: last,
-    };
-    if (event.key === 'Escape') focused.value = null;
-    else if (event.key in next) focused.value = next[event.key];
-    else return;
-    event.preventDefault();
-}
 const tooltip = computed(() => {
     const i = activeIndex.value;
     if (i === null) return null;
