@@ -1,62 +1,61 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { changeParts } from '../../api/salesDynamics';
-import { formatPercent } from '../../i18n/format';
+import { formatMoney, formatPercent } from '../../i18n/format';
 import type { SalesDynamicsCard } from '../../api/salesDynamics';
 
 type Tile = NonNullable<SalesDynamicsCard['currencies'][number]['tile']>;
 
-defineProps<{ currency: string; tile: Tile; format: (value: number) => string }>();
+const props = defineProps<{ currency: string; tile: Tile }>();
 const { t } = useI18n();
 
-function percentText(percent: number | null): string {
-    return percent === null
-        ? t('salesDynamics.noBase')
-        : `${percent > 0 ? '+' : ''}${formatPercent(percent)} %`;
+const money = (value: number, signed = false): string =>
+    formatMoney(value * 100, props.currency, {
+        maximumFractionDigits: 0,
+        signDisplay: signed ? 'exceptZero' : 'auto',
+    });
+
+function changeText(change: Tile['previous']): string {
+    const { delta, percent } = changeParts(change);
+    if (percent === null) return t('salesDynamics.noBase');
+    return `${money(delta, true)} · ${percent > 0 ? '+' : ''}${formatPercent(Math.round(percent))} %`;
 }
 </script>
 
 <template>
-    <div class="sd-tile" data-testid="sales-dynamics-tile">
-        <p class="sd-tile__amount">{{ format(Number(tile.amount)) }} {{ currency }}</p>
-        <dl class="sd-tile__changes">
-            <div v-for="key in ['previous', 'yearAgo'] as const" :key="key" class="sd-tile__change">
-                <dt>{{ t(`salesDynamics.${key}`) }}</dt>
-                <dd>
-                    <span>{{ format(changeParts(tile[key]).delta) }}</span>
-                    <span class="sd-tile__percent">{{
-                        percentText(changeParts(tile[key]).percent)
-                    }}</span>
-                </dd>
-            </div>
-        </dl>
-    </div>
+    <dl class="sd-tile" data-testid="sales-dynamics-tile">
+        <div class="sd-tile__row sd-tile__row--main">
+            <dt>{{ t('salesDynamics.current') }}</dt>
+            <dd>{{ money(Number(tile.amount)) }}</dd>
+        </div>
+        <div v-for="key in ['previous', 'yearAgo'] as const" :key="key" class="sd-tile__row">
+            <dt>{{ t(`salesDynamics.${key}`) }}</dt>
+            <dd>{{ changeText(tile[key]) }}</dd>
+        </div>
+    </dl>
 </template>
 
 <style scoped>
-.sd-tile__amount {
+.sd-tile {
+    display: grid;
+    gap: 2px;
     margin: 0;
-    color: var(--app-text-deep);
-    font-size: 24px;
+}
+.sd-tile__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    color: var(--app-text-body2);
+    font-size: 14px;
+}
+.sd-tile__row dt {
+    color: var(--app-text-grey);
+}
+.sd-tile__row dd {
+    margin: 0;
     font-weight: 600;
 }
-.sd-tile__changes {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: 8px 24px;
-    margin: 8px 0 0;
-}
-.sd-tile__change dt {
-    color: var(--app-text-grey);
-    font-size: 13px;
-}
-.sd-tile__change dd {
-    display: flex;
-    gap: 8px;
-    margin: 0;
-    color: var(--app-text-body2);
-}
-.sd-tile__percent {
-    color: var(--app-text-grey);
+.sd-tile__row--main dd {
+    color: var(--app-text-deep);
 }
 </style>

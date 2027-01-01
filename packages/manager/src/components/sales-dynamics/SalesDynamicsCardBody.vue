@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvNotice, MvSkeleton, MvTrendChart } from '@mivend/ui-kit';
+import { currencySymbol, MvNotice, MvSkeleton, MvTrendChart } from '@mivend/ui-kit';
 import type { SalesDynamicsCard } from '../../api/salesDynamics';
 import { moneyTag } from '../../i18n/format';
 import SalesDynamicsTile from './SalesDynamicsTile.vue';
@@ -13,8 +13,7 @@ const compact = (value: number): string =>
     new Intl.NumberFormat(moneyTag(), { notation: 'compact', maximumFractionDigits: 1 }).format(
         value,
     );
-const whole = (value: number): string =>
-    new Intl.NumberFormat(moneyTag(), { maximumFractionDigits: 0 }).format(value);
+const symbol = (currency: string): string => currencySymbol(currency, moneyTag());
 const monthLabels = computed(() =>
     (props.card?.months ?? []).map(m =>
         new Intl.DateTimeFormat(moneyTag(), {
@@ -45,14 +44,9 @@ const stateKey = computed(() => {
                 {{ t('salesDynamics.empty') }}
             </p>
             <section v-for="c in card.currencies" :key="c.currency" class="sd-currency">
-                <SalesDynamicsTile
-                    v-if="c.tile"
-                    :currency="c.currency"
-                    :tile="c.tile"
-                    :format="whole"
-                />
+                <SalesDynamicsTile v-if="c.tile" :currency="c.currency" :tile="c.tile" />
                 <h4 class="sd-currency__title">
-                    {{ t('salesDynamics.chartTitle', { currency: c.currency }) }}
+                    {{ t('salesDynamics.chartTitle', { currency: symbol(c.currency) }) }}
                 </h4>
                 <MvTrendChart
                     :categories="monthLabels"
@@ -63,7 +57,7 @@ const stateKey = computed(() => {
                             values: s.values.map(Number),
                         }))
                     "
-                    :label="t('salesDynamics.chartLabel', { currency: c.currency })"
+                    :label="t('salesDynamics.chartLabel', { currency: symbol(c.currency) })"
                     :empty-label="t('salesDynamics.empty')"
                     :format-value="compact"
                 />

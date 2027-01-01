@@ -202,27 +202,29 @@ function bars(
                     {{ s.label }}
                 </li>
             </ul>
-            <table class="mv-trend-chart__data">
-                <caption>
-                    {{
-                        label
-                    }}
-                </caption>
-                <thead>
-                    <tr>
-                        <td />
-                        <th v-for="s in series" :key="s.key">{{ s.label }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="(category, i) in categories" :key="category + i">
-                        <th>{{ category }}</th>
-                        <td v-for="s in series" :key="s.key">
-                            {{ s.values[i] === null ? '' : formatValue(s.values[i] as number) }}
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <div class="mv-trend-chart__sr">
+                <table>
+                    <caption>
+                        {{
+                            label
+                        }}
+                    </caption>
+                    <thead>
+                        <tr>
+                            <td />
+                            <th v-for="s in series" :key="s.key">{{ s.label }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(category, i) in categories" :key="category + i">
+                            <th>{{ category }}</th>
+                            <td v-for="s in series" :key="s.key">
+                                {{ s.values[i] === null ? '' : formatValue(s.values[i] as number) }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </template>
     </figure>
 </template>
@@ -303,11 +305,15 @@ function bars(
     margin: 0;
     color: var(--app-text-grey);
 }
-.mv-trend-chart__data {
+/* A block wrapper clips the table and its caption; a clipped table alone leaks the caption over the text below. */
+.mv-trend-chart__sr {
     position: absolute;
     width: 1px;
     height: 1px;
+    margin: -1px;
+    padding: 0;
     overflow: hidden;
     clip-path: inset(50%);
+    white-space: nowrap;
 }
 </style>

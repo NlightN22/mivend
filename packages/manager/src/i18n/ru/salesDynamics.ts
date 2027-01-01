@@ -1,7 +1,8 @@
 export default {
     title: 'Динамика продаж',
-    previous: 'К предыдущим 12 месяцам',
-    yearAgo: 'К тем же 12 месяцам годом ранее',
+    current: 'Текущий месяц',
+    previous: 'К прошлому месяцу',
+    yearAgo: 'К тому же месяцу год назад',
     noBase: 'нет базы',
     chartTitle: 'Чистые продажи по месяцам, {currency}',
     chartLabel: 'Чистые продажи по месяцам в {currency}',

@@ -392,3 +392,4 @@ export {
 export { default as MvLineChangeCell } from './components/MvLineChangeCell/MvLineChangeCell.vue';
 export { formatSigned } from './components/MvLineChangeCell/lineChange';
 export type { LineChangeViewEvent } from './components/MvLineChangeCell/lineChange';
+export { currencySymbol } from './utils/uiFormat';

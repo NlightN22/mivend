@@ -1,7 +1,8 @@
 export default {
     title: 'Sales dynamics',
-    previous: 'Against the previous 12 months',
-    yearAgo: 'Against the same 12 months a year ago',
+    current: 'Current month',
+    previous: 'Against last month',
+    yearAgo: 'Against the same month a year ago',
     noBase: 'no base',
     chartTitle: 'Net sales by month, {currency}',
     chartLabel: 'Net sales by month in {currency}',

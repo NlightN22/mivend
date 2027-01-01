@@ -80,6 +80,47 @@ describe('SalesDynamicsCard', () => {
         expect(wrapper.find('svg').exists()).toBe(true);
     });
 
+    it('writes the tile in plain words, one line each, and money with the currency sign in Russian', async () => {
+        await setLocale('ru');
+        api.fetchSalesDynamics.mockResolvedValue(
+            card({
+                currencies: [
+                    {
+                        currency: 'RUB',
+                        series: [{ key: 'total', label: '', values: ['10.00', '0.00'] }],
+                        tile: {
+                            amount: '19527.00',
+                            previous: change('13516.00', '224.85'),
+                            yearAgo: change('19527.00', null),
+                        },
+                    },
+                ],
+            }),
+        );
+        const wrapper = await mountPanel();
+        const rows = wrapper.findAll('[data-testid="sales-dynamics-tile"] > div');
+        expect(
+            rows.map(r => `${r.get('dt').text()} ${r.get('dd').text().replace(/\s+/g, ' ')}`),
+        ).toEqual([
+            expect.stringMatching(/^Текущий месяц 19\s527 ₽$/),
+            expect.stringMatching(/^К прошлому месяцу \+13\s516 ₽ · \+225 %$/),
+            'К тому же месяцу год назад нет базы',
+        ]);
+        expect(wrapper.text()).not.toContain('RUB');
+        expect(wrapper.text()).toContain('Чистые продажи по месяцам, ₽');
+    });
+
+    it('writes the same tile in English with the dollar-style money format', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(card());
+        const wrapper = await mountPanel();
+        const text = wrapper.get('[data-testid="sales-dynamics-tile"]').text();
+        expect(text).toContain('Current month');
+        expect(text).toContain('Against last month');
+        expect(text).toContain('Against the same month a year ago');
+        expect(text).toContain('₽1,200');
+        expect(text).not.toContain('RUB');
+    });
+
     it('says the brand split is line revenue without VAT', async () => {
         api.fetchSalesDynamics.mockResolvedValue(card({ lineBasis: true }));
         const wrapper = await mountPanel();

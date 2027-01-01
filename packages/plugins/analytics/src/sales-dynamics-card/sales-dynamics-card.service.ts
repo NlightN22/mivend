@@ -108,6 +108,7 @@ export class SalesDynamicsCardService {
                 input,
                 brands.map(b => b.id),
             );
+            // The chart reads the whole window; the tile is the last month only.
             const [turnover, dynamics] = await Promise.allSettled([
                 this.timed('turnover', started, () =>
                     this.client.getSalesTurnover(
@@ -117,7 +118,11 @@ export class SalesDynamicsCardService {
                 ),
                 this.timed('dynamics', started, () =>
                     this.client.getSalesDynamics(
-                        { ...this.request(input, []), granularity: 'NONE' },
+                        {
+                            ...this.request(input, []),
+                            from: new Date(`${months[months.length - 1]}T00:00:00Z`),
+                            granularity: 'NONE',
+                        },
                         CARD_DEADLINE_MS,
                     ),
                 ),

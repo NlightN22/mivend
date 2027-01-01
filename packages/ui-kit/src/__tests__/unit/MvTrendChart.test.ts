@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import MvTrendChart from '../../components/MvTrendChart/MvTrendChart.vue';
@@ -102,5 +104,24 @@ describe('MvTrendChart', () => {
         });
         expect(wrapper.find('svg').exists()).toBe(false);
         expect(wrapper.text()).toBe('No sales');
+    });
+
+    it('keeps the accessible table inside a clipped block wrapper that takes no layout space', () => {
+        const wrapper = mount(MvTrendChart, { props });
+        const table = wrapper.get('table');
+        expect(table.element.parentElement?.className).toBe('mv-trend-chart__sr');
+        const css = readFileSync(
+            resolve(__dirname, '../../components/MvTrendChart/MvTrendChart.vue'),
+            'utf8',
+        );
+        const rule = css.slice(css.indexOf('.mv-trend-chart__sr {'));
+        for (const d of [
+            'position: absolute',
+            'width: 1px',
+            'height: 1px',
+            'overflow: hidden',
+            'clip-path: inset(50%)',
+        ])
+            expect(rule).toContain(d);
     });
 });

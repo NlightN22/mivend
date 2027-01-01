@@ -109,6 +109,33 @@ describe('SalesDynamicsCardService', () => {
         expect(client.getSalesTurnover).not.toHaveBeenCalled();
     });
 
+    it('reads the window in one monthly call and points the tile at the last month only', async () => {
+        const client = {
+            getSalesTurnover: vi.fn().mockResolvedValue({
+                rows: [],
+                correctionsWithoutEffect: 0,
+                unresolvedCurrencies: [],
+            }),
+            getSalesDynamics: vi.fn().mockResolvedValue({ rows: [], unresolvedCurrencies: [] }),
+        };
+        const card = await make(client).query(ctx, {
+            ...input,
+            from: new Date('2026-02-01T00:00:00Z'),
+            to: new Date('2027-02-01T00:00:00Z'),
+        });
+        expect(card.months).toHaveLength(12);
+        expect(client.getSalesTurnover).toHaveBeenCalledTimes(1);
+        expect(client.getSalesTurnover.mock.calls[0][0]).toMatchObject({
+            granularity: 'MONTH',
+            from: new Date('2026-02-01T00:00:00Z'),
+            to: new Date('2027-02-01T00:00:00Z'),
+        });
+        expect(client.getSalesDynamics.mock.calls[0][0]).toMatchObject({
+            from: new Date('2027-01-01T00:00:00Z'),
+            to: new Date('2027-02-01T00:00:00Z'),
+        });
+    });
+
     it('reads without any counterparty filter when every customer is visible', async () => {
         const client = {
             getSalesTurnover: vi.fn().mockResolvedValue({
