@@ -1,0 +1,108 @@
+# Signed-scan verification and the signed-copy rollout (#548 B)
+
+Design note with the test plan, written before any code. Rule text of the order check stays in
+`docs/order-contracts.md` (check 4, `contract.signed-copy-required`); the printed records and the QR are in
+`docs/printed-documents.md`; client-form contracts in `docs/client-form-contracts.md`. Owner decisions (2027-01-01,
+relayed): verification of an uploaded scan is wanted; the signed-copy policy row ships as **one month of warning**, a
+**Work notification two weeks before the block starts**, then the block; the schedule is **data in the policy row**
+(warn-from, block-from); the row is **not enabled in prod**, the owner sets the dates.
+
+Three slices, each its own audit: **B1** verification on upload, **B2** the schedule in the policy row, **B3** the
+Work notice.
+
+## B1. Verification on upload
+
+What it is: a read-only **aid for the staff member who confirms the scan**. It never confirms, never blocks and never
+judges a handwritten signature; the confirmation stays human (`ContractFileConfirmService`).
+
+- **When.** `upload` stores the file as today and marks the row `verification = pending`; a job of the worker process
+  (`contract-file-verify`, a Vendure job, not the request) renders and reads it. The upload request never waits for
+  rendering. A file that is not a PDF or image the reader supports, too large, or unreadable ends as `unreadable`.
+- **Reading.** Each page of the scan is rendered (PDF pages by a PDF renderer, PNG/JPEG as one page) and searched for
+  a QR code; the text is parsed as `mv1:<uuid>:<number>:<hash8>`. Limits: at most 30 pages, a fixed render scale, a
+  time budget per file; exceeding one ends as `unreadable` with the reason, never an open-ended job.
+- **Matching** (all against the issued records `contract_document`, never a template):
+  1. `document-found`: the uuid is a `contract_document` of **this contract** (for an amendment file: bound to that
+     amendment); a uuid of another contract is `other-contract`.
+  2. `number-matches`: the printed number equals the record's number.
+  3. `hash-matches`: `hash8` equals the first eight characters of the record's `bodySha256` (old rows without the hash
+     can only be `document-found`).
+  4. `pages-match`: the number of scan pages equals the page count of the stored issued PDF (read from the private
+     bucket when needed; a difference is a warning, a scan may carry extra pages).
+  5. `single-document`: every QR found on every page names the same document; pages without a code are counted
+     (`pagesWithoutCode`).
+- **Result** is stored on the file row: `verificationStatus` (`pending`, `matched`, `partial`, `mismatch`, `no-code`,
+  `unreadable`), `verifiedAt`, `verifiedDocumentUuid` and a small `verificationFacts` jsonb (pages, pagesWithoutCode,
+  the failed rules). Statuses: `matched` = rules 1 to 3 and 5 hold and pages match; `partial` = the document is found
+  but pages or coverage differ; `mismatch` = a code names another document, contract or hash; `no-code` = readable
+  but no code (an old form, a client-form document, a poor scan). Additive migration (nullable columns).
+- **What staff see.** The confirm dialog and the file row show the result in words with the reason (ru and en, by
+  code, never raw ids) and the issued document number that matched. Confirmation is allowed in every status: the
+  result informs, a `mismatch` asks for an explicit tick "I checked the document myself" recorded with the
+  confirmation. Client-form files are never expected to match (`no-code` is normal for them).
+- **Deliberately not built** (reported as omissions): detecting an empty signature area (the body is an owner-edited
+  template, there is no fixed geometry of a signature block to compare against; the human check covers it), OCR or a
+  vision model for requisites (the owner said later).
+- **Libraries.** A PDF renderer (`pdfjs-dist`, legacy Node build), a canvas to hold the pixels (`@napi-rs/canvas`,
+  prebuilt binary) and a QR decoder on raw pixels (`jsqr`), all pure JavaScript or prebuilt, no system packages. The
+  audit confirms the choice (maintenance, licence GPL-compatible, binary for the server image) before the install.
+- **Concurrency and idempotency.** The job is keyed by the file uuid and re-runnable: it takes the row lock, skips a
+  row that is no longer `pending`, and writes the result in one update. A second upload of the same bytes reuses the
+  existing row (sha256 already), so no second job. A replaced scan removes the old row and its result with it.
+
+## B2. The schedule in the policy row
+
+A `check_policy` row gets two nullable dates, `warnFrom` and `blockFrom` (generic to any check, not a flag of this one):
+
+| Today | Effect of an enabled row |
+| --- | --- |
+| before `warnFrom` (when set) | the provider is skipped, as for a disabled row |
+| from `warnFrom`, before `blockFrom` | the consequence is capped at `warn` (a weaker configured one, `info`, stays) |
+| from `blockFrom` (or `blockFrom` null) | the configured consequence applies |
+
+Both null = today's behaviour (no change for any existing row). Dates are days in the process zone (`localIsoDay`,
+the same as contract terms). The cap is applied where a policy is resolved, so `runChecks`, `resolve` and the policies
+page read one rule. `blockFrom` earlier than `warnFrom` is refused; editing records `check_policy_history` like any
+change; the editor on the policies page shows two date fields and "apply to all stages of this check". The
+`contract.signed-copy-required` rows stay `enabled = false` in prod: no migration enables them, the owner sets the
+dates and the switch.
+
+## B3. The Work notice before the block
+
+Type `contract.signed-copy-block-soon`, registered as a notification type (enabling date in System settings, as every
+type, `docs/notification-types.md`). Trigger: daily, for a row with `blockFrom` set, from `blockFrom - 14 days` until
+`blockFrom`. Recipient: the responsible manager of each counterparty that has an active customer contract without a
+verified signed copy (Work task by ERP user id, through the external approvals service like `plan.review`): **one task
+per manager** with the number of contracts and a link to the contracts register filtered to `scanConfirmed = no`
+(#553). Idempotent by (manager, `blockFrom`); the task is closed when the manager has no such contract left or the
+block starts. A counterparty without a manager goes to the head in the reporting hierarchy, as for the territory
+notice. No text of ours in Work beyond the generic title and counts.
+
+## Test plan
+
+- **Changed behavior:** uploaded scans get a verification result; policy rows can carry a warn/block schedule; a
+  reminder task exists before the block.
+- **Invariants:** verification never confirms and never blocks; a result belongs to the file row it was computed for;
+  a code of another contract never matches; a row without dates behaves exactly as before; a policy date never turns
+  a disabled row on.
+- **Scope and ownership:** results are read through the existing contract-file visibility (counterparty scope); the
+  job reads only the file and issued records of its own contract; the notice goes only to the counterparty's own
+  manager or head.
+- **Failure modes:** corrupt or huge PDF, a PDF with no pages, a photo with a skewed code, a code of the right format
+  with the wrong hash, a stored PDF missing from the bucket, the job running twice, the worker killed between render
+  and write, the replaced scan while its job runs.
+- **Patterns:** idempotency and retry (job keyed by file uuid), atomicity of the result write, scope, authorisation
+  (who may see the result), partial failure (bucket read fails: `unreadable`, retried by the next upload only).
+- **Placement.** Unit: the code parser, the matching rules over fixtures (matched, partial, mismatch, no-code), the
+  date arithmetic of the schedule (every row of the table above, boundary days, null dates, reversed dates), the
+  notice plan (open/skip/close, like `planWarning`). Integration (real Postgres and bucket fake): a printed issued
+  document is rendered to PDF with the real print service, turned into a scan fixture (PDF and PNG) and verified end
+  to end; the job idempotency and the replaced-scan race; `check_policy` dates through `runChecks` at each side of
+  both dates; the notice planner over seeded contracts, one task per manager. Access: the result field is visible only
+  with the contract. Component: the confirm dialog shows each status in ru and en (no raw ids) and requires the tick
+  on `mismatch`. E2E: none new (the checks are below the UI); the policies page date fields get one manager spec in
+  the existing policies group.
+- **Reused:** `contract-file-confirm.int.test.ts` fixtures, the print service tests that already render issued PDFs,
+  `order-signed-copy.int.test.ts` for the check itself, `plan-review` planner tests as the notice template.
+- **Omissions:** empty-signature-area detection and OCR (see B1); handwritten-signature authenticity (never
+  automatic); verification of an ERP-delivered scan (they arrive already confirmed or stay a warning).
