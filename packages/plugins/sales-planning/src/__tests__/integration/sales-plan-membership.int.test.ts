@@ -167,7 +167,7 @@ describe('days nobody held the customer', () => {
         const gap = `${period.from.slice(0, 8)}02`;
         await forget();
         await record(f.primary, '2026-01-01', gap);
-        await record(elsewhere, '2026-01-01', null, Number(other.id));
+        await record(elsewhere, gap, today, Number(other.id));
         await record(await targetTerritory(), today, today);
         await record(target, today, null);
         expect(await days(f.primary)).toEqual([{ from: '2026-01-01', to: gap }]);
