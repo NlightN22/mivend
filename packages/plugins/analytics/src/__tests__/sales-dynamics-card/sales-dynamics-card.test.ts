@@ -130,6 +130,53 @@ describe('SalesDynamicsCardService', () => {
         });
     });
 
+    const turnoverOk = { rows: [], correctionsWithoutEffect: 0, unresolvedCurrencies: [] };
+
+    it('still draws the chart when only the tile call fails, and waits for analytics with a deadline', async () => {
+        const client = {
+            getSalesTurnover: vi.fn().mockResolvedValue(turnoverOk),
+            getSalesDynamics: vi.fn().mockRejectedValue(new OrderMetricsError('UNAVAILABLE', 'x')),
+        };
+        const card = await make(client).query(ctx, input);
+        expect(card.state).toBe('OK');
+        expect(client.getSalesTurnover.mock.calls[0][1]).toBe(10_000);
+        expect(client.getSalesDynamics.mock.calls[0][1]).toBe(10_000);
+    });
+
+    it('answers UNAVAILABLE when the monthly series call fails', async () => {
+        const client = {
+            getSalesTurnover: vi.fn().mockRejectedValue(new OrderMetricsError('UNAVAILABLE', 'x')),
+            getSalesDynamics: vi.fn().mockResolvedValue({ rows: [], unresolvedCurrencies: [] }),
+        };
+        expect((await make(client).query(ctx, input)).state).toBe('UNAVAILABLE');
+    });
+
+    it('reads analytics once for the same scope twice in a row, but not for another scope', async () => {
+        const client = {
+            getSalesTurnover: vi.fn().mockResolvedValue(turnoverOk),
+            getSalesDynamics: vi.fn().mockResolvedValue({ rows: [], unresolvedCurrencies: [] }),
+        };
+        const service = make(client);
+        await service.query(ctx, input);
+        await service.query(ctx, { ...input, counterpartyErpIds: ['c1'] });
+        expect(client.getSalesTurnover).toHaveBeenCalledTimes(1);
+        await service.query(ctx, { ...input, counterpartyErpIds: ['c2'] });
+        expect(client.getSalesTurnover).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not keep an UNAVAILABLE answer', async () => {
+        const client = {
+            getSalesTurnover: vi
+                .fn()
+                .mockRejectedValueOnce(new OrderMetricsError('UNAVAILABLE', 'x'))
+                .mockResolvedValue(turnoverOk),
+            getSalesDynamics: vi.fn().mockResolvedValue({ rows: [], unresolvedCurrencies: [] }),
+        };
+        const service = make(client);
+        expect((await service.query(ctx, input)).state).toBe('UNAVAILABLE');
+        expect((await service.query(ctx, input)).state).toBe('OK');
+    });
+
     it('answers TOO_LARGE, never a partial total, above the set limit', async () => {
         const client = { getSalesTurnover: vi.fn(), getSalesDynamics: vi.fn() };
         const ids = Array.from({ length: 10_001 }, (_, i) => `c${i}`);

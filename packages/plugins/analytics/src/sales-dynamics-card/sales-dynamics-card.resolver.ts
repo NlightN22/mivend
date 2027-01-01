@@ -1,10 +1,11 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
-import { Allow, Ctx, ID, RequestContext } from '@vendure/core';
+import { Allow, Ctx, ID, Logger, RequestContext } from '@vendure/core';
 import { QueryTooLargeError } from 'shared';
 import { CustomPermission } from '@mivend/plugin-access-control';
 import { ContractService } from '@mivend/plugin-counterparty';
 
 import { OrderAnalyticsScopeService } from '../order-analytics/order-analytics-scope.service';
+import { loggerCtx } from '../types';
 import { SalesDynamicsCardService } from './sales-dynamics-card.service';
 import type { SalesDynamicsCard } from './sales-dynamics-card.service';
 import { toGraphqlCard } from './sales-dynamics-card-graphql';
@@ -68,7 +69,11 @@ export class SalesDynamicsCardResolver {
         @Args('input') input: CardArgs,
     ): Promise<unknown> {
         try {
+            const begun = Date.now();
             const ids = await this.scope.visibleCustomerErpIds(ctx);
+            if (Date.now() - begun > 1_000) {
+                Logger.warn(`Sales dynamics scope read ${Date.now() - begun} ms`, loggerCtx);
+            }
             const card =
                 ids === null
                     ? await this.read(ctx, { ...input, brandNames: [] }, [], [], true)

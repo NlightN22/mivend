@@ -14,6 +14,7 @@ import type {
 } from '../sales-analytics/sales-metrics.types';
 import { loggerCtx } from '../types';
 import { buildCurrencies, monthWindow } from './sales-dynamics-card';
+import { ShortLivedCache } from './sales-dynamics-card-cache';
 import type { CardCurrency } from './sales-dynamics-card';
 
 export type SalesDynamicsCardState = 'OK' | 'NOT_CONFIGURED' | 'TOO_LARGE' | 'UNAVAILABLE';
@@ -44,16 +45,52 @@ const MAX_BRANDS = 50;
 const PER_BRAND_LIMIT = 200;
 const MAX_COUNTERPARTY_SET = 10_000;
 const EMPTY = { currencies: [], unresolvedCurrencies: [] };
+// A card waits for analytics at most this long, then answers the unavailable notice instead of an endless skeleton.
+const CARD_DEADLINE_MS = 10_000;
+const CACHE_TTL_MS = 5 * 60_000;
+const CACHE_MAX_ENTRIES = 200;
+const EMPTY_DYNAMICS: SalesDynamics = {
+    rows: [],
+    previousFrom: null,
+    previousTo: null,
+    yearAgoFrom: null,
+    yearAgoTo: null,
+    correctionsWithoutEffect: 0,
+    unresolvedCurrencies: [],
+};
 
 @Injectable()
 export class SalesDynamicsCardService {
+    private readonly cache = new ShortLivedCache<SalesDynamicsCard>(
+        CACHE_TTL_MS,
+        CACHE_MAX_ENTRIES,
+        card => card.state === 'OK',
+    );
+
     constructor(
         private readonly client: SalesMetricsClient,
         private readonly currencies: SalesCurrencyResolverService,
         private readonly entityNames: OrderAnalyticsEntityNamesService,
     ) {}
 
-    async query(ctx: RequestContext, input: SalesDynamicsCardInput): Promise<SalesDynamicsCard> {
+    query(ctx: RequestContext, input: SalesDynamicsCardInput): Promise<SalesDynamicsCard> {
+        const key = ShortLivedCache.keyOf([
+            input.allCounterparties === true,
+            [...input.counterpartyErpIds].sort(),
+            [...input.contractErpIds].sort(),
+            input.from,
+            input.to,
+            input.brandNames,
+            input.timeZone ?? '',
+        ]);
+        return this.cache.get(key, () => this.compute(ctx, input));
+    }
+
+    private async compute(
+        ctx: RequestContext,
+        input: SalesDynamicsCardInput,
+    ): Promise<SalesDynamicsCard> {
+        const started = Date.now();
         const months = monthWindow(input.from, input.to);
         if (!months) throw new UserInputError('The period must be whole calendar months');
         const base = { months, lineBasis: input.brandNames.length > 0 };
@@ -71,17 +108,50 @@ export class SalesDynamicsCardService {
                 input,
                 brands.map(b => b.id),
             );
-            const [turnover, dynamics] = await Promise.all([
-                this.client.getSalesTurnover({ ...request, granularity: 'MONTH' }),
-                this.client.getSalesDynamics({ ...this.request(input, []), granularity: 'NONE' }),
+            const [turnover, dynamics] = await Promise.allSettled([
+                this.timed('turnover', started, () =>
+                    this.client.getSalesTurnover(
+                        { ...request, granularity: 'MONTH' },
+                        CARD_DEADLINE_MS,
+                    ),
+                ),
+                this.timed('dynamics', started, () =>
+                    this.client.getSalesDynamics(
+                        { ...this.request(input, []), granularity: 'NONE' },
+                        CARD_DEADLINE_MS,
+                    ),
+                ),
             ]);
+            // The chart needs the monthly series; the tile is optional, its failure must not blank the card.
+            if (turnover.status === 'rejected') throw turnover.reason;
             return {
                 state: 'OK',
                 ...base,
-                ...(await this.shape(ctx, months, turnover, dynamics, brands)),
+                ...(await this.shape(
+                    ctx,
+                    months,
+                    turnover.value,
+                    dynamics.status === 'fulfilled' ? dynamics.value : EMPTY_DYNAMICS,
+                    brands,
+                )),
             };
         } catch (error) {
             return { ...this.failure(error), ...base, ...EMPTY };
+        }
+    }
+
+    private async timed<R>(name: string, started: number, run: () => Promise<R>): Promise<R> {
+        const begun = Date.now();
+        try {
+            return await run();
+        } finally {
+            const took = Date.now() - begun;
+            if (took > 1_000) {
+                Logger.warn(
+                    `Sales dynamics card ${name} call ${took} ms (card ${Date.now() - started} ms)`,
+                    loggerCtx,
+                );
+            }
         }
     }
 

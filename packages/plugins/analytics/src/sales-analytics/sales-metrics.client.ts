@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as grpc from '@grpc/grpc-js';
+import { Logger } from '@vendure/core';
 import * as protoLoader from '@grpc/proto-loader';
 import * as protobuf from 'protobufjs';
 import { readFile } from 'node:fs/promises';
@@ -7,7 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { ORDER_METRICS_PROTO, TIMESTAMP_PROTO } from '../order-analytics/order-metrics.proto';
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import type { OrderMetricsErrorKind } from '../order-analytics/order-metrics.types';
-import { ANALYTICS_PLUGIN_OPTIONS } from '../types';
+import { ANALYTICS_PLUGIN_OPTIONS, loggerCtx } from '../types';
 import type { AnalyticsPluginOptions } from '../types';
 import { ORDER_SLICES_PROTO } from '../order-slices/order-slices.proto';
 import { SALES_DYNAMICS_PROTO } from './sales-dynamics.proto';
@@ -21,6 +22,7 @@ import type {
 } from './sales-metrics.types';
 
 const CALL_TIMEOUT_MS = 20_000;
+const SLOW_CALL_MS = 1_000;
 
 interface WireTimestamp {
     seconds: string | number;
@@ -168,12 +170,16 @@ export class SalesMetricsClient {
         @Inject(ANALYTICS_PLUGIN_OPTIONS) private readonly options: AnalyticsPluginOptions,
     ) {}
 
-    async getSalesTurnover(request: SalesMetricsRequest): Promise<SalesTurnover> {
+    async getSalesTurnover(
+        request: SalesMetricsRequest,
+        deadlineMs?: number,
+    ): Promise<SalesTurnover> {
         const response = await this.call<WireResponse>(
             client => (client as SalesClient).GetSalesTurnover.bind(client),
             'sales',
             toWireRequest(request),
             { rows: [], correctionsWithoutEffect: 0, unresolvedCurrencies: [] },
+            deadlineMs,
         );
         return {
             rows: response.rows.map(row => ({
@@ -190,12 +196,16 @@ export class SalesMetricsClient {
         };
     }
 
-    async getSalesDynamics(request: SalesMetricsRequest): Promise<SalesDynamics> {
+    async getSalesDynamics(
+        request: SalesMetricsRequest,
+        deadlineMs?: number,
+    ): Promise<SalesDynamics> {
         const response = await this.call<WireDynamicsResponse>(
             client => (client as DynamicsClient).GetSalesDynamics.bind(client),
             'dynamics',
             { query: toWireRequest(request) },
             { rows: [], correctionsWithoutEffect: 0, unresolvedCurrencies: [] },
+            deadlineMs,
         );
         const change = (wire?: WireChange | null): SalesChange => ({
             amount: wire?.amount ?? '0.00',
@@ -226,7 +236,9 @@ export class SalesMetricsClient {
         service: 'sales' | 'dynamics',
         payload: object,
         empty: R,
+        deadlineMs: number = CALL_TIMEOUT_MS,
     ): Promise<R> {
+        const started = Date.now();
         const key = await this.readKey();
         const metadata = new grpc.Metadata();
         metadata.set('authorization', `Bearer ${key}`);
@@ -235,16 +247,21 @@ export class SalesMetricsClient {
             method(client)(
                 payload,
                 metadata,
-                { deadline: Date.now() + CALL_TIMEOUT_MS },
-                (error, result) =>
-                    error
+                { deadline: Date.now() + deadlineMs },
+                (error, result) => {
+                    const took = Date.now() - started;
+                    if (took > SLOW_CALL_MS) {
+                        Logger.warn(`Sales metrics ${service} call took ${took} ms`, loggerCtx);
+                    }
+                    return error
                         ? reject(
                               new OrderMetricsError(
                                   ERROR_KINDS[error.code] ?? 'UNAVAILABLE',
                                   `sales metrics call failed with status ${error.code}`,
                               ),
                           )
-                        : resolve(result ?? empty),
+                        : resolve(result ?? empty);
+                },
             );
         });
     }
