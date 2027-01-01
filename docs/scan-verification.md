@@ -116,6 +116,8 @@ sender, closing message from Work).
 - **One task per (recipient, `blockFrom`)**, business key `<ERP id>:<date>`; a closed pair is never reopened. The task
   carries the date, the number of contracts and one link to the register filtered to `scanConfirmed = no`; the number
   is the count at opening, not updated.
+- **No manager address.** Without an https `MANAGER_PUBLIC_URL` nothing is planned, and the closing pass is skipped too, so an
+  open reminder stays open until the address is fixed; the fault is logged as an error (Work refuses the task without its link).
 - **Closing.** A closing revision when the recipient has no such contract left or the block date has come; Work closing
   it by hand marks the row closed.
 
