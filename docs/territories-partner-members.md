@@ -2,51 +2,18 @@
 
 `partner_territory_member` is the stored territory membership: `uuid`, `partnerId`, `territoryId`, `channelId` and `kind`
 (copied from the territory), `validFrom`, `validTo` with `[from, to)` rules, foreign keys to partner, territory and channel.
-One open primary member per partner and channel (partial unique index); a product member only once per partner and territory.
-Since the write switch (P3.2 C1) it is the only table anything writes; `territory_member` (counterparty-keyed) is frozen
-read-only history and no live reader or writer touches it.
+One open primary member per partner across all channels (partial unique index `IDX_partner_territory_member_open_partner`, #555); a product member only once per partner and territory.
+The legacy counterparty table `territory_member` and the cutover backfill, parity and conflict tools are gone (#555).
 
 - **Writer**: `PartnerTerritoryMemberService` (`add`, `close`; the GraphQL mutations arrived with the write switch below). It takes
   the `territory-channel:<id>` advisory lock and reads the members under it; `close` ends a
   running member today and withdraws one that starts today.
-- **Backfill**: `backfillPartnerTerritoryMembers(dryRun)` (`EditTerritories`, whole-company territory and partner scope)
-  derives members from the open counterparty members (`validTo` null) of the counterparties linked to a live partner by the
-  `partner_counterparty` link valid on the run day. A member starts on the run day (a scheduled future start is kept).
-  Batches of at most 200 partners and at most 50000 counterparty rows (the first partner of a batch always stays), at most 50 batches per call (`hasMore`); every batch locks `partner-unlink:<partner>` and all channel
-  locks first, reads after, commits on its own and writes one `partner_territory_backfill_log` row (actor, day, partners,
-  member count). A rerun writes nothing that exists (`alreadyPresent`). A dry run writes nothing.
-- **Conflicts** (owner decision: no partner is left with a territory conflict): when the open primary members of a
-  partner's counterparties sit in different territories of one channel, the backfill resolves it. Per partner and
-  channel the territory of the FIRST counterparty wins: the earliest `partner_counterparty.validFrom` of the live
-  link, then the lowest counterparty id, among the counterparties that have an open primary member in that channel
-  (`resolveMembers`, one pure function). The partner gets that one member; product members never conflict (one per
-  partner and territory). The old counterparty members are not touched: the other counterparties stay where they are
-  in the old model and follow the partner after the read switch (accepted consequence). The result reports
-  `resolvedConflictPartners` and a bounded sample `resolvedConflicts { partnerId, channelId, chosenTerritoryId,
-  movedCounterpartyCount }`; the dry run and the real run report the same numbers, a rerun reports the same
-  resolution again while the old tables still differ. Partners without a link valid today are counted in `withoutOpenLink`.
-- **Differences** (`partnerTerritoryConflicts`, whole-company territory and partner scope, read-only): per partner and
-  channel, the partner member territory and the other territories that still hold counterparties of the partner with
-  their counterparty counts: exactly the counterparties that change territory at the read switch. It is empty before
-  the first backfill.
-- **Cutover gate (the numeric rule; the release steps live only in the section "Read switch")**: after the backfill, on
-  the same day, `territoryCutoverParity` summed over its channels must show `otherTerritory` equal to the sum of
-  `counterpartyCount` over the `territories` of every item of `partnerTerritoryConflicts` (read the whole list, it is
-  paged), which equals the sum of `movedCounterpartyCount` over all resolved partners. `resolvedConflicts` of the backfill
-  result is a sample of 5, not the list, and `resolvedConflictPartners` is only the partner count. `kindDiffers` and
-  `partnerHasNoTerritory` must be 0; `noPartner` is the only other allowed difference. `derivedOnly` must equal
-  `otherTerritory` plus the product spread: every moved counterparty has its derived twin in the chosen territory, and a
-  partner product member also covers the partner's other counterparties (pairs with `kind` product and reason
-  `not-in-stored` in the parity sample; the owner reads them). Any other number blocks the release. Pinned by
-  `partner-territory-gate.int.test.ts`.
 - **Reads** (`ReadTerritories`): `territoryPartnerMembers(territoryId)` and `partnerTerritoryMembers(partnerId)` return only
   members of territories the caller sees (an invisible territory answers as missing); the partner number and name are
   shown only to a caller whose partner scope covers the partner (`asOf` and `includeClosed` as for counterparty members).
 
 
-## Derived counterparty view and parity (#471, P3.2 package A)
-
-Read-side foundation of the cutover; no reader uses it yet and no write changes.
+## Derived counterparty view
 
 - **Derived view**: `derivedMembershipSql(dayParam?)` (`partner-territory/derived-membership-sql.ts`) is the one shared
   SQL fragment. A counterparty belongs to a territory while a `partner_counterparty` link and a `partner_territory_member`
@@ -54,27 +21,15 @@ Read-side foundation of the cutover; no reader uses it yet and no write changes.
   intersected `[validFrom, validTo)` (null = open). Touching periods share no day. With a day placeholder only rows valid on
   that day come back. Nothing is stored or materialized. Index `IDX_partner_counterparty_start`
   (`counterpartyId`, `validFrom`) serves the join.
-- **Unassigned reasons** (parity report only; the coverage list no longer shows a reason, it lists partners, #513): a linked partner without a member in the
-  channel is `partner-has-no-territory`; a linked partner sitting in another territory than the stored member is
-  `partner-in-other-territory`; the same counterparty and territory held on both sides with a different kind is
-  `kind-differs` on both rows (counted in `kindDiffers`, not in the other counters); a derived member without a stored twin is `not-in-stored` (`territory-parity-rules.ts`).
-- **Parity**: `territoryCutoverParity(asOf, take)` (`ReadTerritories`, whole-company territory and partner scope, like
-  `partnerTerritoryConflicts`) compares the frozen `territory_member` rows valid on the day (default today) with the derived
-  rows per channel, keyed by counterparty, channel, territory and kind. It returns counts per channel (`stored`, `derived`,
-  `matching`, `noPartner`, `partnerHasNoTerritory`, `otherTerritory`, `kindDiffers`, `derivedOnly`) and a sample of differences
-  (`take` clamped like the other lists, the counterparty ERP id and the reason). Read-only; a fixed number of statements
-  whatever the number of differences. Before the write step the difference must equal the no-partner list; after the release the stored side no longer moves, so a
-  difference then shows a change made since the switch and is read as such.
 - **Lock order** for the member writers and the structure writers: the `partner-unlink:<id>` locks of the partners involved in
   one `lockAggregates` statement (hash order, the same for every taker), then the `partner-link:<counterparty>` locks, then
-  the `territory-channel:<id>` locks (a separate statement). The backfill, the structure service, the add, close, fill and
+  the `territory-channel:<id>` locks (a separate statement). The structure service, the add, close, fill and
   transfer decision all take them like this, so no two of them wait on each other in a cycle.
 
 ## Read switch (#471, P3.2 package B)
 
 Package B and the write switch (package C1) ship in one release, and that is the state in the code: the readers derive from
-the partner tables and every writer writes them. **Nothing writes `territory_member` any more**, so a territory edit is
-visible at once; the stored table is read-only history. The readers of the counterparty view use `derivedMembershipSql`
+the partner tables and every writer writes them. A territory edit is visible at once. The readers of the counterparty view use `derivedMembershipSql`
 (exported from the territories index). The code has no flag.
 
 - **Switched readers**: the territory member list and member counts, the coverage cards, the "without territory" list and feed
@@ -87,25 +42,10 @@ visible at once; the stored table is read-only history. The readers of the count
   product slice refresh.
 - **Still counterparty-keyed**: `territory_counterparty_product` with its readers (the violations, the uncovered control, the
   pair limit), built from the derived view; package C2 re-keys it to the partner.
-- **Release gate** (every step is an owner decision or a read-only check, in this order):
-  1. Dry run of `backfillPartnerTerritoryMembers`; show the owner the numbers (partners and members to write, `alreadyPresent`,
-     `withoutOpenLink`, `conflictPartners`, which must be 0).
-  2. The owner's word for the write step.
-  3. Run the backfill in batches until `hasMore` is false.
-  4. `territoryCutoverParity`: the only differences left are counterparties without a partner (`noPartner`); any
-     `otherTerritory`, `kindDiffers`, `derivedOnly` or `partnerHasNoTerritory` blocks the release.
-  5. Rerun the backfill and the parity right before the release (the old code still writes `territory_member` until it is
-     replaced; the backfill is idempotent), and repeat the parity check after the new code starts. After the release nothing
-     writes the stored table, so the second run only confirms the `noPartner` list is unchanged.
-  6. After the backfill, on the prod copy, run `EXPLAIN (ANALYZE)` of the `OPEN_MEMBER_SQL` check (the coverage list) and of the
-     without-territory feed query, and read the plans and timings (release and owner step; the derived join is unmeasured at
-     prod size).
-  Counterparties without a partner leave their territory at the switch (the coverage control lists partners, #513).
-
 ## Write switch, members (#471, P3.2 package C1)
 
 `PartnerTerritoryMemberService` is the only writer of territory membership; `TerritoryMemberService` and the stored
-counterparty write path are gone (no flag). `territory_member` stays as read-only history.
+counterparty write path are gone (no flag). The table `territory_member` was dropped (#555).
 
 - **Entry points take partner ids**: `addTerritoryPartners` and `closeTerritoryPartners` (the old `addTerritoryMembers` and
   `closeTerritoryMembers` are removed), `createTerritoryTransferRequest(partnerIds)`, and the fill, which matches counterparties
@@ -134,8 +74,8 @@ counterparty write path are gone (no flag). `territory_member` stays as read-onl
   `fillSetChanged` when the set read under the locks has a partner it did not lock.
 - **Product slices** (`territory_counterparty_product`) are still counterparty keyed in this package; they are built from the
   derived fragment and rebuilt for every counterparty ever linked to the changed partners. Package C2 re-keys them to the partner.
-- Test seam: fixtures drive the real writers through a mirror partner per counterparty (`mirrorPartnerOf`); the stored-table
-  mirror trigger is opt-in and only for suites that seed stored history.
+- Test seam: fixtures drive the real writers through a mirror partner per counterparty (`mirrorPartnerOf`).
+  `seedPartnerMember` seeds a member of a mirror partner.
 
 ## Package D, manager UI (#471, P3.2)
 

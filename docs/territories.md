@@ -177,7 +177,7 @@ of a counterparty transfer; the move takes the day of the approval, never picked
 ## Journal
 
 Every entity above is journaled by the change journal subscriber (`docs/change-journal.md`): who, what, before, after,
-when. The territory card Journal tab reads the territory, its members and its assignees together (`territoryJournal`, newest first, paginated, searchable, needs `ReadTerritories` and `ReadChangeJournal`); the territory scope decides, and `Territory`, `TerritoryMember`, `TerritoryAssignee`, `TerritoryTransferRequest`, `TerritoryProductRule` have their scope rule in the versioning registry (a transfer is visible through its source or its target territory; the card journal gathers it too).
+when. The territory card Journal tab reads the territory, its members and its assignees together (`territoryJournal`, newest first, paginated, searchable, needs `ReadTerritories` and `ReadChangeJournal`); the territory scope decides, and `Territory`, `PartnerTerritoryMember`, `TerritoryAssignee`, `TerritoryTransferRequest`, `TerritoryProductRule` have their scope rule in the versioning registry (a transfer is visible through its source or its target territory; the card journal gathers it too).
 
 ## Admin API
 

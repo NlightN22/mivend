@@ -211,7 +211,6 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'SalesChannel',
     'TerritoryControl',
     'Territory',
-    'TerritoryMember',
     'PartnerTerritoryMember',
     'TerritoryAssignee',
     'TerritoryProductRule',

@@ -51,7 +51,6 @@ const changeJournal: typeof en = {
         OrderLine: 'Строка заказа',
         User: 'Пользователь',
         Territory: 'Территория',
-        TerritoryMember: 'Контрагент территории',
         PartnerTerritoryMember: 'Партнёр территории',
         PartnerOwnerAssignment: 'Ответственный за партнёра',
         StaffPosition: 'Должность сотрудника',

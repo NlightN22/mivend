@@ -98,6 +98,8 @@ A partner whose two territories are not one B2B and one B2C territory, and who n
 
 Closing date: the loser membership gets `validTo` = the run date (today, UTC like `CURRENT_DATE`). Nothing is deleted. The kept membership already exists and stays open, so the intervals do not overlap and every date has one primary territory (ADR-007): the days before the run date keep reading the loser territory through its dated interval (as-was unchanged), the run date and later read the kept one. ADR-007 (one territory per date) holds from the run date: the loser keeps `[validFrom, run date)`, so past dates still show two primaries in the member table, and frozen plan editions and every reader of past dates are unchanged. No approved territory plan existed on prod at decision time (2027-01-01). Product territory rows are untouched. Each closing is a journaled update of the membership (`PartnerTerritoryMember`), and one row per partner goes to `partner_primary_territory_resolution` (partner, kept, closed, rule, degraded flag, run id, run date, administrator who ran it, open primaries before 2 and after 1).
 
+The legacy counterparty table `territory_member` and the cutover backfill, parity and conflict tools are removed (migration `1791902000000`, owner decision 2027-01-01); membership exists only as `partner_territory_member`.
+
 Safety:
 
 - `dryRun: true` writes nothing (no resolution row, no journal, no index) and returns the whole report with totals per rule and a `confirmationToken` = SHA-256 of the ordered report. `dryRun: false` recomputes the report and refuses unless the token matches, so it cannot run on data the owner did not see.

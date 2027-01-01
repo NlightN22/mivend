@@ -2,7 +2,6 @@ export { TerritoriesPlugin } from './src/territories.plugin';
 export { Territory } from './src/entities/territory.entity';
 export { SalesChannel } from './src/entities/sales-channel.entity';
 export { TerritoryControl } from './src/entities/territory-control.entity';
-export { TerritoryMember } from './src/entities/territory-member.entity';
 export { TerritoryAssignee } from './src/entities/territory-assignee.entity';
 export * from './src/types';
 export { TerritoryReadService } from './src/territory-read.service';
@@ -50,7 +49,6 @@ export { TerritoryProductControlRefresh } from './src/entities/territory-product
 export { TerritoryProductSize } from './src/entities/territory-product-size.entity';
 export { derivedMembershipSql } from 'shared';
 export { PartnerTerritoryMember } from './src/entities/partner-territory-member.entity';
-export { PartnerTerritoryBackfillLog } from './src/entities/partner-territory-backfill-log.entity';
 export { PartnerTerritoryMemberService } from './src/partner-territory/partner-territory-member.service';
 export { ProductScope } from './src/entities/product-scope.entity';
 export { ProductScopeVersion } from './src/entities/product-scope-version.entity';

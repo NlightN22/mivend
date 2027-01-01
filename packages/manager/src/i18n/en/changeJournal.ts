@@ -49,7 +49,6 @@ export default {
         OrderLine: 'Order line',
         User: 'User',
         Territory: 'Territory',
-        TerritoryMember: 'Territory member',
         PartnerTerritoryMember: 'Partner territory member',
         PartnerOwnerAssignment: 'Partner account owner',
         StaffPosition: 'Staff position',

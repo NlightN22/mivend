@@ -21,7 +21,6 @@ import {
 import { SalesChannel } from '../../entities/sales-channel.entity';
 import { TerritoryControl } from '../../entities/territory-control.entity';
 import { Territory } from '../../entities/territory.entity';
-import { PartnerTerritoryBackfillLog } from '../../entities/partner-territory-backfill-log.entity';
 import { PartnerPrimaryTerritoryResolution } from '../../entities/partner-primary-territory-resolution.entity';
 import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
@@ -45,7 +44,6 @@ const ENTITIES = [
     CounterpartyGroupErp,
     Territory,
     PartnerTerritoryMember,
-    PartnerTerritoryBackfillLog,
     PartnerPrimaryTerritoryResolution,
     Partner,
     PartnerCounterparty,

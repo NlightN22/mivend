@@ -6,7 +6,6 @@ import { In } from 'typeorm';
 
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
-import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryProductRule } from './entities/territory-product-rule.entity';
 import { TerritoryRangeGainApplication } from './entities/territory-range-gain-application.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
@@ -15,7 +14,6 @@ import { TerritoryReadService } from './territory-read.service';
 const ROW_CEILING = 100;
 
 type ChildEntity =
-    | typeof TerritoryMember
     | typeof PartnerTerritoryMember
     | typeof TerritoryAssignee
     | typeof TerritoryProductRule
@@ -32,9 +30,6 @@ export class EntityVersionScopeRegistrar implements OnApplicationBootstrap {
 
     onApplicationBootstrap(): void {
         this.registry.register('Territory', (ctx, ids) => this.visibleTerritories(ctx, ids));
-        this.registry.register('TerritoryMember', (ctx, ids) =>
-            this.visibleChildren(ctx, ids, TerritoryMember),
-        );
         this.registry.register('PartnerTerritoryMember', (ctx, ids) =>
             this.visibleChildren(ctx, ids, PartnerTerritoryMember),
         );

@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-// Creates the per-partner unique index only while no partner holds two open primaries; it never re-runs,
-// so the data step service creates the index itself as its last step.
+// One open primary territory per partner across all channels. While any partner still holds two, nothing changes
+// and the service refusal is the only guard; the data step runs earlier in the same release and clears them.
 export class PartnerPrimaryTerritoryUnique1791899000000 implements MigrationInterface {
     name = 'PartnerPrimaryTerritoryUnique1791899000000';
 

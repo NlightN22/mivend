@@ -27,7 +27,7 @@ Size: S under a week, M one to three weeks, L more. Stage numbers follow `implem
 
 | ADR requirement | What exists today | Gap | Size | Stage |
 |---|---|---|---|---|
-| Territory members are partners (commercial) and sites (coverage) (ADR-003) | `territory_member.counterpartyId`, channel, `kind`, `validFrom/validTo` (`territories/src/entities/territory-member.entity.ts`) | Key is counterparty; no partner or site membership; no typed `territory_site_membership` | L | 3 |
+| Territory members are partners (commercial) and sites (coverage) (ADR-003) | `partner_territory_member` (partner, channel, `kind`, `validFrom/validTo`; the counterparty table `territory_member` was dropped in #555) | Key is partner; no partner or site membership; no typed `territory_site_membership` | L | 3 |
 | One account owner per partner, inherited from the primary territory, individual dated override | `Partner.responsibleAdministratorId` (comment: interim); counterparty manager derived from its territory (`docs/territories.md`) | Owner is an administrator column, not a dated assignment; derived on the counterparty, not the partner | M | 3 |
 | Assignment targets a staff position, vacancy keeps the area | `territory_assignee.administratorId` (person); `ErpPosition` exists in access-control | Assignee is a person, no position link in territories (no link found; **unverified** beyond entity reads) | M | 3 |
 | Overlap matrix, blocked publishing, unassigned gaps recorded | Partial unique index: one open primary member per counterparty and channel; product overlap refused with the other territory named; `counterpartiesWithoutTerritory`; coverage pages | Checks are per counterparty and channel, not per partner or site x product scope; no simulation of a new version before publishing found | M | 3 |
@@ -55,7 +55,7 @@ Size: S under a week, M one to three weeks, L more. Stage numbers follow `implem
 
 ### Current key (read in code and docs)
 
-- `territory_member(counterpartyId, channelId, kind, validFrom, validTo)`; open primary member unique per (counterparty, channel).
+- `partner_territory_member(partnerId, channelId, kind, validFrom, validTo)`; open primary member unique per partner (#555; the counterparty table `territory_member` was dropped).
 - `sales_plan_line(kind, subjectId, metric)`; customer lines carry the counterparty ERP id; `sales_plan_version_range.customerErpId`;
   `snapshot.members` are counterparty ERP ids (limit 50,000 ids per plan).
 - Territory transfer requests snapshot counterparties; product ranges, violations and the count KPI work on counterparties.

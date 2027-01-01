@@ -27,8 +27,6 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'append-only computed history of state changes, itself the audit record',
     PartnerLifecycleRecord:
         'append-only manager reason and action records with author and time, itself the audit record',
-    PartnerTerritoryBackfillLog:
-        'append-only record of the partner membership backfill command, itself the audit record',
     PartnerPrimaryTerritoryResolution:
         'append-only result rows of the dual-segment data step, itself the audit record; the closed memberships are journaled',
     ContractAmendment: HISTORY,
@@ -380,7 +378,6 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'SalesChannel',
     'TerritoryControl',
     'Territory',
-    'TerritoryMember',
     'PartnerTerritoryMember',
     'TerritoryAssignee',
     'TerritoryProductRule',

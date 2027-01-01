@@ -39,7 +39,6 @@ import { ProductScopeService } from './product-scope/product-scope.service';
 import { ScopePinService } from './product-scope/scope-pin.service';
 import { ProductRuleRowsService } from './product/product-rule-rows.service';
 import { partnerTerritorySchema } from './api/partner-territory.schema';
-import { PartnerTerritoryBackfillLog } from './entities/partner-territory-backfill-log.entity';
 import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
 import { PartnerMembershipSyncService } from './partner-territory/partner-membership-sync.service';
 import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
@@ -107,7 +106,6 @@ import { TerritoryRangeChange } from './entities/territory-range-change.entity';
 import { TerritoryRangeChangeService } from './product/territory-range-change.service';
 import { TerritoryProductRange } from './entities/territory-product-range.entity';
 import { TerritoryProductRule } from './entities/territory-product-rule.entity';
-import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { SalesChannelResolver } from './sales-channel.resolver';
 import { SalesChannelService } from './sales-channel.service';
@@ -151,9 +149,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         SalesChannel,
         TerritoryControl,
         Territory,
-        TerritoryMember,
         PartnerTerritoryMember,
-        PartnerTerritoryBackfillLog,
         PartnerPrimaryTerritoryResolution,
         TerritoryAssignee,
         TerritoryTransferRequest,

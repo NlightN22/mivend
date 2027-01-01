@@ -1,9 +1,8 @@
-// DRAFT, not loaded by the migration glob (apps/server/src/migrations only). Moves to src/migrations on the owner's word
-// with a before/after list; ships together with removing the TerritoryMember entity, its registrations and the test mirror seam (#555 step 3).
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class DropTerritoryMember1791899500000 implements MigrationInterface {
-    name = 'DropTerritoryMember1791899500000';
+// Territory membership is partner based (#555): the legacy counterparty member table and the cutover backfill log go.
+export class DropTerritoryMember1791902000000 implements MigrationInterface {
+    name = 'DropTerritoryMember1791902000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`DROP TABLE IF EXISTS "partner_territory_backfill_log"`);
