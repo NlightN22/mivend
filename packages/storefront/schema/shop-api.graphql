@@ -1869,6 +1869,21 @@ enum GlobalFlag {
   TRUE
 }
 
+type GrantedDiscountShipment {
+  currencyCode: String
+  documentDate: DateTime
+  documentNumber: String!
+  items: [GrantedDiscountShipmentItem!]!
+}
+
+type GrantedDiscountShipmentItem {
+  """Minor currency units, summed per product in the shipment"""
+  amountMinor: Money!
+  productId: ID
+  productName: String
+  sku: String
+}
+
 """
 Returned when attempting to set the Customer on a guest checkout when the configured GuestCheckoutStrategy does not allow it.
 """
@@ -4877,6 +4892,11 @@ type Query {
   """A list of Facets available to the shop"""
   facets(options: FacetListOptions): FacetList!
   geoConfig: GeoConfig!
+
+  """
+  Confirmed shipment-time discounts of the caller's own order, by shipment document; empty for any other order
+  """
+  grantedDiscountsForOrder(orderId: ID!): [GrantedDiscountShipment!]!
   legalAcceptanceHistory(skip: Int, take: Int): LegalAcceptanceList!
   legalConsentOffer: [LegalConsentOffer!]!
   legalDocument(kind: String!, locale: String): LegalDocument
