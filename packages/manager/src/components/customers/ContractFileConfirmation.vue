@@ -6,6 +6,7 @@ import {
     MvCopyButton,
     MvDateField,
     MvNotice,
+    MvPermissionButton,
     MvSelect,
     MvStatusBadge,
 } from '@mivend/ui-kit';
@@ -15,10 +16,13 @@ import {
     type ContractFileItem,
 } from '../../api/contractFiles';
 import { contractFileErrorMessage } from '../../api/contractFileErrors';
+import { usePermissionGate } from '../../composables/usePermissionGate';
+import { formatDate } from '../../i18n/format';
 
-const props = defineProps<{ file: ContractFileItem; canManage: boolean }>();
+const props = defineProps<{ file: ContractFileItem }>();
 const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
+const gate = usePermissionGate('ManageContractFiles');
 
 const editing = ref(false);
 const origin = ref<string>(props.file.origin ?? 'client-form');
@@ -63,7 +67,7 @@ async function save(): Promise<void> {
             </MvStatusBadge>
             <span v-if="confirmed" class="file-confirmation__sub">
                 {{ t(`customers.contracts.confirmation.origin.${file.origin}`) }} ·
-                {{ file.signedOn }}
+                {{ file.signedOn ? formatDate(`${file.signedOn}T00:00:00`) : '' }}
                 <template v-if="file.confirmedBy">
                     ·
                     {{
@@ -73,10 +77,12 @@ async function save(): Promise<void> {
                     }}
                 </template>
             </span>
-            <MvButton
-                v-if="canManage && !editing"
+            <MvPermissionButton
+                v-if="!editing"
                 size="sm"
                 variant="secondary"
+                :allowed="gate.allowed.value"
+                :reason="gate.reason.value"
                 @click="editing = true"
             >
                 {{
@@ -86,7 +92,7 @@ async function save(): Promise<void> {
                             : 'customers.contracts.confirmation.confirm',
                     )
                 }}
-            </MvButton>
+            </MvPermissionButton>
         </div>
         <span class="file-confirmation__sub file-confirmation__print">
             {{ t('customers.contracts.confirmation.fingerprint') }}

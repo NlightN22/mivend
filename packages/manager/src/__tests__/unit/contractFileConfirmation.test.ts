@@ -5,6 +5,17 @@ import { AdminApiError } from '../../api/client';
 import { i18n, setLocale } from '../../i18n';
 
 const api = vi.hoisted(() => ({ confirmContractFile: vi.fn() }));
+const gate = vi.hoisted(() => ({ allowed: true }));
+vi.mock('../../composables/usePermissionGate', () => ({
+    usePermissionGate: () => ({
+        allowed: {
+            get value() {
+                return gate.allowed;
+            },
+        },
+        reason: { value: 'You have no right for managing contract files.' },
+    }),
+}));
 vi.mock('../../api/contractFiles', () => ({
     CONTRACT_FILE_ORIGINS: ['own-form', 'client-form'],
     confirmContractFile: api.confirmContractFile,
@@ -24,8 +35,10 @@ const file = (over: object = {}): never =>
         ...over,
     }) as never;
 
-const mountIt = (f: never, canManage = true): ReturnType<typeof mount> =>
-    mount(ContractFileConfirmation, { props: { file: f, canManage }, global: { plugins: [i18n] } });
+const mountIt = (f: never, allowed = true): ReturnType<typeof mount> => {
+    gate.allowed = allowed;
+    return mount(ContractFileConfirmation, { props: { file: f }, global: { plugins: [i18n] } });
+};
 
 describe('ContractFileConfirmation', () => {
     beforeEach(async () => {
@@ -59,14 +72,17 @@ describe('ContractFileConfirmation', () => {
         );
         expect(wrapper.text()).toContain('Signature confirmed');
         expect(wrapper.text()).toContain('Client form');
-        expect(wrapper.text()).toContain('2026-12-01');
+        expect(wrapper.text()).toContain('01/12/2026');
         expect(wrapper.text()).toContain('Correct');
         expect(wrapper.text()).not.toContain('Confirm signature');
     });
 
-    it('offers no action without the manage right', () => {
+    it('shows the action disabled with the reason, never hidden, without the manage right', () => {
         const wrapper = mountIt(file(), false);
-        expect(wrapper.text()).not.toContain('Confirm signature');
+        const blocked = wrapper.find('[data-testid="permission-blocked"]');
+        expect(blocked.exists()).toBe(true);
+        expect(blocked.text()).toContain('Confirm signature');
+        expect(blocked.attributes('title')).toContain('managing contract files');
     });
 
     it('uses the correction call for a confirmed file and the first call otherwise', async () => {

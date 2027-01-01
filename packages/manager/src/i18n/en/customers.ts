@@ -324,6 +324,7 @@ export default {
             fingerprint: 'SHA-256',
             confirm: 'Confirm signature',
             correct: 'Correct',
+            reupload: 'Stored before fingerprints existed: upload the scan again to confirm it.',
             save: 'Save',
             cancel: 'Cancel',
             verifiedContract: 'Verified signed copy',

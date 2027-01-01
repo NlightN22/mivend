@@ -325,6 +325,8 @@ const customers: typeof en = {
             fingerprint: 'SHA-256',
             confirm: 'Подтвердить подпись',
             correct: 'Исправить',
+            reupload:
+                'Сохранён до появления отпечатков: загрузите скан заново, чтобы подтвердить его.',
             save: 'Сохранить',
             cancel: 'Отмена',
             verifiedContract: 'Подписанный экземпляр проверен',

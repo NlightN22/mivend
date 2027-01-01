@@ -76,9 +76,15 @@ function upload(): void {
                         <ContractFileConfirmation
                             v-if="f.sha256 && f.kind === 'scan'"
                             :file="f"
-                            :can-manage="canManage"
                             @changed="emit('changed')"
                         />
+                        <span
+                            v-else-if="f.kind === 'scan'"
+                            class="contract-files__sub"
+                            data-testid="reupload-hint"
+                        >
+                            {{ t('customers.contracts.confirmation.reupload') }}
+                        </span>
                     </div>
                     <MvEntityActionButton
                         v-if="canManage"

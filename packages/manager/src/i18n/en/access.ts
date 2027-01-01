@@ -14,6 +14,7 @@ export default {
         ManageRebateProgram: 'managing mass rebate programs',
         ManageMarketingActivity: 'managing marketing activities',
         ManageContracts: 'managing contracts',
+        ManageContractFiles: 'managing contract files',
         ManageCommercialSettings: 'managing commercial settings',
         ManageCommercialScope: 'managing the commercial scope',
         ManagePartnerStructure: 'managing the partner structure',

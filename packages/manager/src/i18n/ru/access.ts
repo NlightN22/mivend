@@ -15,6 +15,7 @@ export default {
         ManageRebateProgram: 'управление массовыми программами ретробонуса',
         ManageMarketingActivity: 'управление маркетинговыми активностями',
         ManageContracts: 'управление договорами',
+        ManageContractFiles: 'управление файлами договоров',
         ManageCommercialSettings: 'управление коммерческими настройками',
         ManageCommercialScope: 'управление коммерческим охватом',
         ManagePartnerStructure: 'управление структурой партнёров',
