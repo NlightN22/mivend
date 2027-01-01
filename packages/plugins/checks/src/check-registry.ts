@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
+import {
+    applySchedule,
+    CHECK_SCHEDULE_ERRORS,
+    CheckScheduleRefusedError,
+    PolicySchedule,
+} from './check-schedule';
 import type { CheckProvider, SubjectTypeDefinition } from './registry-types';
 import { CONSEQUENCES, CONSEQUENCE_STRENGTH, DEFAULT_CONSEQUENCE } from './types';
 
@@ -141,6 +147,32 @@ export class CheckRegistry {
                 ? 'hold'
                 : policy.consequence;
         return { ...policy, enabled: true, consequence };
+    }
+
+    // The policy every reader applies: the schedule first, then the floor of a hard control.
+    effectivePolicy<P extends { consequence: Consequence; enabled: boolean } & PolicySchedule>(
+        provider: CheckProvider,
+        stage: string,
+        policy: P,
+        today: string,
+    ): P {
+        return this.enforceHard(provider, stage, applySchedule(policy, today));
+    }
+
+    scheduleRefusal(
+        provider: CheckProvider,
+        stage: string,
+    ): keyof typeof CHECK_SCHEDULE_ERRORS | null {
+        if (provider.hard && GATING_STAGES.includes(stage)) return 'hardControl';
+        const subjectType = this.getSubjectType(provider.subjectType);
+        return this.allowedConsequences(subjectType, stage).includes('warn')
+            ? null
+            : 'warnNotAllowed';
+    }
+
+    assertSchedulable(provider: CheckProvider, stage: string): void {
+        const refusal = this.scheduleRefusal(provider, stage);
+        if (refusal) throw new CheckScheduleRefusedError(refusal);
     }
 
     defaultEnabled(provider: CheckProvider, stage: string): boolean {

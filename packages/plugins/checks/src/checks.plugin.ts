@@ -2,6 +2,7 @@ import { PluginCommonModule, RuntimeVendureConfig, VendurePlugin } from '@vendur
 import gql from 'graphql-tag';
 
 import { CheckPolicyService } from './check-policy.service';
+import { CheckScheduleService } from './check-schedule.service';
 import { CheckRegistry } from './check-registry';
 import { CheckPolicy } from './entities/check-policy.entity';
 import { CheckPolicyHistory } from './entities/check-policy-history.entity';
@@ -25,6 +26,7 @@ const adminApiSchema = gql`
         stageConsequences: JSON
         stageDefaults: JSON
         defaultEnabled: JSON!
+        scheduleRefusals: JSON!
     }
 
     type CheckPolicy {
@@ -36,6 +38,9 @@ const adminApiSchema = gql`
         consequence: String!
         recipient: String
         enabled: Boolean!
+        warnFrom: String
+        blockFrom: String
+        scheduleState: String!
         updatedAt: DateTime!
     }
 
@@ -63,6 +68,14 @@ const adminApiSchema = gql`
         enabled: Boolean!
     }
 
+    input SetCheckScheduleInput {
+        checkCode: String!
+        stage: String
+        branchId: String
+        warnFrom: String
+        blockFrom: String
+    }
+
     extend type Query {
         checkResults(subjectType: String!, subjectId: String!): [CheckResult!]!
         checkDefinitions(subjectType: String): [CheckDefinition!]!
@@ -72,6 +85,7 @@ const adminApiSchema = gql`
     extend type Mutation {
         updateCheckPolicy(input: UpdateCheckPolicyInput!): CheckPolicy!
         resetCheckPolicyOverride(checkCode: String!, stage: String!, branchId: String!): Boolean!
+        setCheckSchedule(input: SetCheckScheduleInput!): [CheckPolicy!]!
     }
 `;
 
@@ -81,6 +95,7 @@ const adminApiSchema = gql`
     providers: [
         CheckRegistry,
         CheckPolicyService,
+        CheckScheduleService,
         ChecksService,
         CheckStaleRequestWriter,
         CheckStaleRequestService,

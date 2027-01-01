@@ -36,4 +36,11 @@ export class CheckPolicy extends UuidEntity {
 
     @Column({ type: 'boolean', default: true })
     enabled!: boolean;
+
+    // Schedule days (process zone): skipped before warnFrom, capped at warn before blockFrom.
+    @Column({ type: 'date', nullable: true })
+    warnFrom!: string | null;
+
+    @Column({ type: 'date', nullable: true })
+    blockFrom!: string | null;
 }

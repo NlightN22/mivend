@@ -99,6 +99,8 @@ describe('CheckPolicyService.effectiveForStage', () => {
             consequence: 'block',
             enabled: false,
             recipient: null,
+            warnFrom: null,
+            blockFrom: null,
         });
     });
 

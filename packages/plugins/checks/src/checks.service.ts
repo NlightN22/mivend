@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery, findBounded, withAggregateLock } from 'shared';
+import { ctxQuery, findBounded, localIsoDay, withAggregateLock } from 'shared';
 
 import { CheckPolicyService } from './check-policy.service';
 import { CheckRegistry } from './check-registry';
@@ -140,7 +140,8 @@ export class ChecksService {
         const resolved: ResolvedFinding[] = [];
         for (const provider of providers) {
             const stored = policies.get(provider.code);
-            const policy = stored && this.registry.enforceHard(provider, stage, stored);
+            const policy =
+                stored && this.registry.effectivePolicy(provider, stage, stored, localIsoDay());
             if (!policy?.enabled) {
                 continue;
             }

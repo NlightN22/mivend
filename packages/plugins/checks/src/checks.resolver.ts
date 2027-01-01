@@ -2,7 +2,12 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
-import { CheckPolicyService, UpdateCheckPolicyInput } from './check-policy.service';
+import {
+    CheckPolicyService,
+    SetCheckScheduleInput,
+    UpdateCheckPolicyInput,
+} from './check-policy.service';
+import { CheckScheduleService } from './check-schedule.service';
 import { CheckRegistry } from './check-registry';
 import { CheckPolicy } from './entities/check-policy.entity';
 import { CheckResult } from './entities/check-result.entity';
@@ -14,6 +19,7 @@ export class ChecksResolver {
     constructor(
         private checks: ChecksService,
         private policies: CheckPolicyService,
+        private schedules: CheckScheduleService,
         private registry: CheckRegistry,
     ) {}
 
@@ -40,6 +46,12 @@ export class ChecksResolver {
                 this.registry.getSubjectType(p.subjectType).stageConsequences ?? null,
             stageDefaults: p.stageDefaults ?? null,
             defaultEnabled: p.defaultEnabled ?? true,
+            scheduleRefusals: Object.fromEntries(
+                p.stages.flatMap(stage => {
+                    const refusal = this.registry.scheduleRefusal(p, stage);
+                    return refusal ? [[stage, refusal]] : [];
+                }),
+            ),
         }));
     }
 
@@ -70,5 +82,15 @@ export class ChecksResolver {
         @Args() args: { checkCode: string; stage: string; branchId: string },
     ): Promise<boolean> {
         return this.policies.resetOverride(ctx, args.checkCode, args.stage, args.branchId);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(CustomPermission.ManageCheckPolicies.Permission)
+    setCheckSchedule(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { input: SetCheckScheduleInput },
+    ): Promise<CheckPolicy[]> {
+        return this.schedules.set(ctx, args.input);
     }
 }

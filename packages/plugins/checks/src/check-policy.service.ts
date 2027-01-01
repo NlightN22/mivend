@@ -2,13 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { EventBus, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { randomUUID } from 'node:crypto';
 import { Branch } from '@mivend/plugin-access-control';
-import { findBounded, withAggregateLock } from 'shared';
+import { findBounded, localIsoDay, withAggregateLock } from 'shared';
 import { In, IsNull, Repository } from 'typeorm';
 
 import { CheckRegistry } from './check-registry';
 import { CheckPolicyChangedEvent } from './check-policy-changed.event';
 import { CheckPolicy } from './entities/check-policy.entity';
-import { CheckPolicyHistory } from './entities/check-policy-history.entity';
+import { CheckPolicyHistory, CheckPolicySnapshot } from './entities/check-policy-history.entity';
+import { PolicySchedule, scheduleState } from './check-schedule';
 import { CHECK_CODE_KIND, CheckStaleRequestWriter } from './check-stale-request.writer';
 import type { CheckProvider } from './registry-types';
 import { CONSEQUENCES, Consequence } from './types';
@@ -23,10 +24,27 @@ export interface UpdateCheckPolicyInput {
     enabled: boolean;
 }
 
-export interface EffectivePolicy {
+export interface SetCheckScheduleInput extends Partial<PolicySchedule> {
+    checkCode: string;
+    // Omitted edits every stage of the check.
+    stage?: string | null;
+    branchId?: string | null;
+}
+
+export interface EffectivePolicy extends PolicySchedule {
     consequence: Consequence;
     enabled: boolean;
     recipient: string | null;
+}
+
+export function snapshotOf(row: CheckPolicy): CheckPolicySnapshot & { consequence: Consequence } {
+    return {
+        consequence: row.consequence,
+        recipient: row.recipient,
+        enabled: row.enabled,
+        warnFrom: row.warnFrom,
+        blockFrom: row.blockFrom,
+    };
 }
 
 @Injectable()
@@ -115,6 +133,8 @@ export class CheckPolicyService {
                 consequence: row?.consequence ?? this.registry.defaultConsequence(p, stage),
                 enabled: row?.enabled ?? this.registry.defaultEnabled(p, stage),
                 recipient: row?.recipient ?? null,
+                warnFrom: row?.warnFrom ?? null,
+                blockFrom: row?.blockFrom ?? null,
             });
         }
         return effective;
@@ -136,16 +156,25 @@ export class CheckPolicyService {
         const row =
             (branchId ? await repo.findOne({ where: { checkCode, stage, branchId } }) : null) ??
             (await repo.findOne({ where: { checkCode, stage, branchId: IsNull() } }));
-        return this.registry.enforceHard(
+        const { consequence, enabled } = this.registry.effectivePolicy(
             provider,
             stage,
             row
-                ? { consequence: row.consequence, enabled: row.enabled }
+                ? {
+                      consequence: row.consequence,
+                      enabled: row.enabled,
+                      warnFrom: row.warnFrom,
+                      blockFrom: row.blockFrom,
+                  }
                 : {
                       consequence: this.registry.defaultConsequence(provider, stage),
                       enabled: this.registry.defaultEnabled(provider, stage),
+                      warnFrom: null,
+                      blockFrom: null,
                   },
+            localIsoDay(),
         );
+        return { consequence, enabled };
     }
 
     async list(ctx: RequestContext, subjectType?: string): Promise<CheckPolicy[]> {
@@ -162,13 +191,18 @@ export class CheckPolicyService {
             },
             2000,
         );
-        // The list shows what runs: a hard control is never shown weaker than the gate applies it.
+        // The list shows what runs: a hard control is never shown weaker than the gate applies it, and the
+        // schedule state says whether the configured consequence is in force today.
         const byCode = new Map(providers.map(p => [p.code, p]));
+        const today = localIsoDay();
         return rows.map(row => {
             const provider = byCode.get(row.checkCode);
+            const state = scheduleState(row, today);
             return provider
-                ? Object.assign(row, this.registry.enforceHard(provider, row.stage, row))
-                : row;
+                ? Object.assign(row, this.registry.enforceHard(provider, row.stage, row), {
+                      scheduleState: state,
+                  })
+                : Object.assign(row, { scheduleState: state });
         });
     }
 
@@ -207,11 +241,7 @@ export class CheckPolicyService {
                 await this.ensureForStage(txCtx, [provider], input.stage);
                 const repo = this.connection.getRepository(txCtx, CheckPolicy);
                 const row = await this.rowFor(repo, input.checkCode, input.stage, branchId);
-                const before = {
-                    consequence: row.consequence,
-                    recipient: row.recipient,
-                    enabled: row.enabled,
-                };
+                const before = snapshotOf(row);
                 row.consequence = input.consequence;
                 row.recipient =
                     input.recipient ?? (branchId ? await this.globalRecipient(repo, input) : null);
@@ -222,11 +252,7 @@ export class CheckPolicyService {
                         checkPolicyId: Number(saved.id),
                         changedByUserId: ctx.activeUserId ? String(ctx.activeUserId) : null,
                         before,
-                        after: {
-                            consequence: saved.consequence,
-                            recipient: saved.recipient,
-                            enabled: saved.enabled,
-                        },
+                        after: snapshotOf(saved),
                     }),
                 );
                 const changed =
@@ -261,11 +287,7 @@ export class CheckPolicyService {
                     new CheckPolicyHistory({
                         checkPolicyId: Number(row.id),
                         changedByUserId: ctx.activeUserId ? String(ctx.activeUserId) : null,
-                        before: {
-                            consequence: row.consequence,
-                            recipient: row.recipient,
-                            enabled: row.enabled,
-                        },
+                        before: snapshotOf(row),
                         after: { removed: true },
                     }),
                 );
@@ -304,7 +326,7 @@ export class CheckPolicyService {
     }
 
     // A branch row is created as a copy of the effective global row, then edited.
-    private async rowFor(
+    async rowFor(
         repo: Repository<CheckPolicy>,
         checkCode: string,
         stage: string,
@@ -325,6 +347,8 @@ export class CheckPolicyService {
                 consequence: global.consequence,
                 recipient: global.recipient,
                 enabled: global.enabled,
+                warnFrom: global.warnFrom,
+                blockFrom: global.blockFrom,
             })
         );
     }

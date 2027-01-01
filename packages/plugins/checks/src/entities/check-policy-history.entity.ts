@@ -6,6 +6,8 @@ export interface CheckPolicySnapshot {
     consequence: string;
     recipient: string | null;
     enabled: boolean;
+    warnFrom?: string | null;
+    blockFrom?: string | null;
 }
 
 export interface CheckPolicyRemoved {
