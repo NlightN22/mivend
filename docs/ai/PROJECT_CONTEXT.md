@@ -1,6 +1,6 @@
 # Project Context
 
-Updated: 2026-12-28 11:30
+Updated: 2027-01-01 12:00
 
 ## State after releases 1.1.224-1.1.227 (2026-12-28; deployed tag 1.1.227)
 
@@ -63,6 +63,11 @@ Docs: `docs/contract-ownership.md` (fields, term, amendments), `docs/contract-co
 
 ## #405 contract files (shipped 1.1.50; full text in git history)
 - `ContractFile` (counterparty plugin, table `contract_file`), private object `contract-files/<uuid>` in `${S3_BUCKET}-files`, never sent to the ERP, download only via `GET /contract-file/:uuid`; right `ManageContractFiles`; a scan is required only for an active customer contract. Rest: full text in git history.
+
+## #547/#548 printed documents and signed copy (2027-01-01)
+- Every template kind ships neutral ru/en default bodies (`documents/src/templates/default-bodies*.ts`); an approved upload overrides per language, an unapproved upload refuses the print. Issued rows carry `bodySource` (`default`/`uploaded`, migration 1791895000000) and the manager shows a badge on a default print. Docs: `docs/printed-documents.md`.
+- #548 C shipped 1.1.251: fingerprint, origin, manual confirmation, registration sheet (`docs/client-form-contracts.md`). #548 B order blocking is the policy check `contract.signed-copy-required` (off by default; the owner turns the policy row on, `docs/order-contracts.md` check 4). Left: verification of an uploaded scan, confirmation UI for amendment files.
+- Health standard `/health/live` + `/health/ready` is agreed for every service (`docs/health-endpoints.md`, #477). Date-dependent tests pin a clock; run a clock-shift scan (vi.setSystemTime in a setup file) when touching fixtures with fixed validity dates.
 
 ## #398 inbox level order (in progress)
 - `claimBatch` orders by Integration Service dependency level (`/api/ops/v1/exchange-priorities`, cached by hash, empty table = FIFO), unlisted streams last, a quarter of each batch reserved for parked rows; see `docs/integration-health.md`. Rest: full text in git history.

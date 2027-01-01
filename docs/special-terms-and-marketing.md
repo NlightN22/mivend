@@ -243,7 +243,7 @@ A special terms row with named customers has a printable form for the customer t
 benefit, the commitment goal and what happens if it is missed (the row's miss action), in Russian and English.
 
 - It is a document template kind, `special-terms-commitment-form`, rendered by the shared document-template engine
-  from an admin-uploaded, approved HTML body (`/commercial-terms/print-templates`); no approved body, no print.
+  from an admin-uploaded, approved HTML body (`/commercial-terms/print-templates`), or from the neutral default body of the kind while no upload exists (`docs/printed-documents.md`, #547); an unapproved upload refuses the print.
 - Each print gets a numeric number from its own sequence and is named `<terms number>-<form number>`. The PDF is kept in
   the private files bucket and served by `/special-terms-form/<uuid>` to a viewer who may see the terms; a stored form is
   never re-rendered. Printing needs the right to file special terms.

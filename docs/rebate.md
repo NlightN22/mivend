@@ -389,7 +389,7 @@ never in the asset bucket. The repository carries the mechanism, the placeholder
 
 ## Annex 1 and the monthly accrual report (#484)
 
-Two more template kinds on the same mechanism as the supplement (body is data, uploaded and approved by people, stored in the
+Two more template kinds on the same mechanism as the supplement (body is data, uploaded and approved by people, or the neutral default body of the kind until one exists, stored in the
 files bucket; every print is a new numbered row of `rebate_agreement_document` with the PDF kept). Every print, supplement
 included, takes a digits-only number from `mivend_number_seq_rebate_document` (`documentNumber` placeholder); `number` is null
 only for prints issued before (migration `1791835000000`).

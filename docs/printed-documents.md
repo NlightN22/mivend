@@ -11,7 +11,7 @@ Rule and checklist: `.claude/skills/printed-documents/SKILL.md`. This page is th
 | Special-terms commitment form | `SpecialTermsForm` | `special_terms_form` |
 
 Each row has its own `uuid`, `number`, the PDF key in the private bucket, and since #548 `language`, `bodySha256` (the
-approved body that printed) and `contentSha256` (the issued PDF). Rows issued before the QR keep these null.
+approved body that printed) and `contentSha256` (the issued PDF), and since #547 `bodySource` (`default` or `uploaded`: the manager shows a note on a print made from the default body). Rows issued before keep these null.
 
 ## QR
 

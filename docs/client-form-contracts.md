@@ -90,6 +90,6 @@ Automatic reading of the scan (OCR, vision) for requisites stays out. A separate
   (hidden contract refused, visible one allowed); the fingerprint of the same bytes on another contract raises the
   warning without blocking.
 - **Access matrix:** who may upload, confirm and download the sheet per role (issuing needs `ManageContractFiles`; the sheet is downloaded and listed like every contract document, with `ReadCounterparty` on a visible contract); amendment confirmation uses the same scope check; a role without the right is refused.
-- **Contract/render:** the issued PDF carries the QR on every page and the fingerprint text; the payload round-trips; the row records language, body and content hashes; the sheet prints in ru and en from an approved body and is refused without one.
+- **Contract/render:** the issued PDF carries the QR on every page and the fingerprint text; the payload round-trips; the row records language, body and content hashes; the sheet prints in ru and en from its default body, or from an approved upload that overrides it, and records which one (`bodySource`); an unapproved upload refuses the print.
 - **E2E:** one smoke path, upload a client-form scan, confirm, download the sheet (staging contour groups, not daytime).
 - Deliberately not covered: handwriting authenticity (a human decision by design).
