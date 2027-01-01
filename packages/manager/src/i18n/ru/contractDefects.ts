@@ -17,7 +17,7 @@ export default {
         number: 'Договор',
         partner: 'Партнёр',
         organization: 'Организация',
-        termEnd: 'Окончание срока',
+        termEnd: 'Срок до',
         manager: 'Менеджер',
     },
 };
