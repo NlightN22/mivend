@@ -93,6 +93,7 @@ beforeAll(async () => {
     await dataSource.query(
         `CREATE TABLE external_commitment_decision_task (id SERIAL PRIMARY KEY, "sendStatus" varchar NOT NULL DEFAULT 'idle')`,
     );
+    // Add every table ApprovalHealthService reads, or the health tests fail on a fresh database.
     await dataSource.query(
         `CREATE TABLE external_commitment_warning_task (id SERIAL PRIMARY KEY, "sendStatus" varchar NOT NULL DEFAULT 'idle')`,
     );
