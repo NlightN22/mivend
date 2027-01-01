@@ -272,7 +272,8 @@ describe('ContractFileService', () => {
         const rows = await dataSource
             .getRepository(ContractFile)
             .find({ where: [{ uuid: first.uuid }, { uuid: second.uuid }] });
-        expect(new Set(rows.map(r => r.sha256)).size).toBe(1);
+        const expected = createHash('sha256').update(content).digest('hex');
+        expect(rows.map(r => r.sha256)).toEqual([expected, expected]);
     });
 
     it('replacing the scan removes the previous object', async () => {
