@@ -29,3 +29,4 @@ its document number; the QR carries only the form number (the row's), which a sc
 - The PDF hash cannot be inside the QR it prints; the QR carries the body hash, the record carries both.
 - Verification of an uploaded scan (reading the code, comparing, page count) is a later part (#548 B); the scan flag on
   the manager card stays a warning until then; blocking orders is a separate switch the owner will announce.
+- Contracts signed on the client's own form (fingerprint, manual confirmation, registration sheet) are designed in `docs/client-form-contracts.md` (#548 C).
