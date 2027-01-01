@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { creditChangeLocation } from '../../utils/creditChangeLocation';
 import { useI18n } from 'vue-i18n';
@@ -99,6 +99,17 @@ async function changed(next: ContractView, message = ''): Promise<void> {
     await Promise.all([amendments.reload(), commitments.reload()]);
 }
 
+// A link with #contract-forms opens the card scrolled to that panel once the card is drawn.
+watch(
+    () => [card.contract.value, route.hash] as const,
+    async ([contract, hash]) => {
+        if (!contract || !hash) return;
+        await nextTick();
+        document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+    },
+    { immediate: true },
+);
+
 if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.value = list));
 </script>
 
@@ -130,6 +141,13 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
             <MvNotice v-if="scanMissing" variant="warning" data-testid="contract-no-scan">{{
                 t('contracts.card.noScan')
             }}</MvNotice>
+            <ContractFormsPanel
+                :contract-id="card.contract.value.id"
+                :counterparty-id="card.contract.value.counterpartyId"
+                :amendments="amendments.items.value"
+                :can-print="canManage"
+                :can-open-templates="canOpenTemplates"
+            />
             <ContractTermsPanel
                 :contract="card.contract.value"
                 :lookups="lookups"
@@ -153,12 +171,6 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :state="commitments"
                 :can-manage="canManage"
                 @changed="amendments.reload()"
-            />
-            <ContractFormsPanel
-                :contract-id="card.contract.value.id"
-                :amendments="amendments.items.value"
-                :can-print="canManage"
-                :can-open-templates="canOpenTemplates"
             />
             <ContractAmendmentsPanel
                 :state="amendments"

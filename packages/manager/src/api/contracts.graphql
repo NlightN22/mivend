@@ -260,6 +260,7 @@ query ContractsRegister($options: RegisterContractListOptions) {
             debtDaysLimit
             scanPresent
             scanConfirmed
+            scanDownloadUrl
             debt
         }
         totalItems

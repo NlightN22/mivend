@@ -153,9 +153,9 @@ export const REGISTER_COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('actions');
         },
-        width: 130,
-        priority: 8,
-        minWidth: 110,
+        width: 220,
+        priority: 10,
+        minWidth: 200,
         filterConfig: NOT_FILTERED,
     },
 ];

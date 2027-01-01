@@ -279,6 +279,16 @@ function applyView(state: TableViewState): void {
                         t('contracts.list.open')
                     }}</MvButton>
                 </RouterLink>
+                <RouterLink
+                    v-if="terms.get((data as ContractRow).id)"
+                    :to="`/contracts/${(data as ContractRow).id}#contract-forms`"
+                    class="contracts-open"
+                    data-testid="contract-print"
+                >
+                    <MvButton size="sm" variant="secondary">{{
+                        t('contracts.register.print')
+                    }}</MvButton>
+                </RouterLink>
                 <MvButton size="sm" variant="secondary" @click="selected = data as ContractRow">
                     {{ t(canManage ? 'customers.contracts.manage' : 'customers.contracts.open') }}
                 </MvButton>

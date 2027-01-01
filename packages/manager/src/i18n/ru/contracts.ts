@@ -268,6 +268,8 @@ const contracts: typeof en = {
         },
     },
     register: {
+        scanOpen: 'Открыть скан',
+        print: 'Печать',
         title: 'Договоры',
         nav: 'Договоры',
         search: 'Поиск по номеру договора…',

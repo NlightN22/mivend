@@ -266,6 +266,8 @@ export default {
         },
     },
     register: {
+        scanOpen: 'Open scan',
+        print: 'Print',
         title: 'Contracts',
         nav: 'Contracts',
         search: 'Search by contract number…',
