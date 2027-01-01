@@ -34,11 +34,9 @@ const member = (
 const partner = async (name: string): Promise<number> =>
     Number((await f.partners.partner(name)).id);
 const counterparty = async (): Promise<number> => Number((await f.counterparty(true, 'dept-1')).id);
-const storedRows = async (): Promise<number> =>
-    Number((await f.dataSource.query('SELECT count(*) AS n FROM territory_member'))[0].n);
 
 beforeAll(async () => {
-    f = await createFixture('territories_derived_reads', { mirror: false });
+    f = await createFixture('territories_derived_reads');
 });
 
 beforeEach(async () => {
@@ -68,7 +66,6 @@ describe('readers derive the counterparty view from partner members', () => {
         await member(p1, '2026-01-01');
 
         const page = await f.read.members(f.ctx, territory, {});
-        expect(await storedRows()).toBe(0);
         expect(page.totalItems).toBe(2);
         expect(page.items.map(i => [i.counterpartyId, i.validFrom]).sort()).toEqual(
             [
@@ -107,7 +104,6 @@ describe('readers derive the counterparty view from partner members', () => {
         const list = await f.coverage.withoutTerritory(f.ctx, channelId, {});
         expect(list.items.map(i => i.id)).toEqual([String(p2)]);
         expect(list.items[0]).toMatchObject({ name: 'p2', counterpartiesCount: 1 });
-        expect(await storedRows()).toBe(0);
     });
 
     it('a closed partner member returns the partner to the list with the days since the end; a partner whose link ended is not controlled', async () => {

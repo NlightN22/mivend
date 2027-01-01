@@ -17,7 +17,7 @@ const names = async (search?: string): Promise<string[]> =>
     );
 
 beforeAll(async () => {
-    f = await createFixture('territories_partner_rows', { mirror: false });
+    f = await createFixture('territories_partner_rows');
 });
 
 beforeEach(async () => {

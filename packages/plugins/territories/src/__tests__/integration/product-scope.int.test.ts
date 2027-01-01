@@ -18,7 +18,7 @@ const brand = (id: number): ProductScopeRuleInput[] => [
 ];
 
 beforeAll(async () => {
-    const db = await createFixtureDatabase('product_scope', false, false);
+    const db = await createFixtureDatabase('product_scope', false);
     schemaName = db.schema;
     dataSource = db.dataSource;
     const connection = createTestConnection(dataSource, { lockScope: schemaName });

@@ -8,7 +8,6 @@ import {
     SalesChannel,
     Territory,
     TerritoryCounterpartyProduct,
-    TerritoryMember,
     PartnerTerritoryMember,
     TerritoryProductRange,
     TerritoryProductRule,
@@ -18,12 +17,12 @@ import {
 import {
     createTestConnection,
     createTestSchema,
-    installPartnerMemberMirror,
     mirrorPartnerOf,
     dropTestSchema,
     testDataSourceConnectionOptions,
     testRequestContext,
     testSchemaOptions,
+    seedPartnerMember,
 } from 'shared';
 
 import { SalesPlanVersionRange } from '../../entities/sales-plan-version-range.entity';
@@ -42,7 +41,6 @@ const ENTITIES = [
     TerritoryProductRule,
     ProductScope,
     ProductScopeVersion,
-    TerritoryMember,
     PartnerTerritoryMember,
     Partner,
     PartnerCounterparty,
@@ -137,7 +135,6 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
-    await installPartnerMemberMirror(dataSource);
     await dataSource.query(
         `CREATE TABLE "product" ("id" serial PRIMARY KEY, "customFieldsExternalid" varchar)`,
     );
@@ -155,7 +152,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        'TRUNCATE "sales_plan_version_range", "sales_plan_version_rule", "territory_counterparty_product", "territory_member", "partner_territory_member", "partner_counterparty", "partner", "territory", "sales_channel", "counterparty", "product" RESTART IDENTITY CASCADE',
+        'TRUNCATE "sales_plan_version_range", "sales_plan_version_rule", "territory_counterparty_product", "partner_territory_member", "partner_counterparty", "partner", "territory", "sales_channel", "counterparty", "product" RESTART IDENTITY CASCADE',
     );
     await dataSource.query(
         `INSERT INTO "sales_channel" ("uuid", "name", "active") VALUES (gen_random_uuid(), 'b2b', true), (gen_random_uuid(), 'retail', true)`,
@@ -213,11 +210,13 @@ describe('TerritoryRangeRowsService', () => {
         const otherChannel = await territory('product', 2);
         await slice(c1, 1, productA, product1, '2026-01-01', null);
         await slice(c1, 2, productB, otherChannel, '2026-01-01', null);
-        await dataSource.query(
-            `INSERT INTO "territory_member" ("uuid", "territoryId", "counterpartyId", "channelId", "kind", "validFrom", "validTo")
-             VALUES (gen_random_uuid(), $1, $2, 1, 'primary', '2026-01-01', '2026-12-15')`,
-            [primary, c1],
-        );
+        await seedPartnerMember(dataSource, {
+            territoryId: primary,
+            counterpartyId: c1,
+            channelId: 1,
+            validFrom: '2026-01-01',
+            validTo: '2026-12-15',
+        });
         const uuid = await mirror(c1);
         const found = await frozen(primary, [uuid]);
         expect(found).toEqual({

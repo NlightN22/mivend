@@ -98,7 +98,7 @@ describe('coverage outside the approved plan', () => {
         await c.approvePlan(c.f.primary);
         await c.f.addMember(2, c.f.ctx, '2999-01-01');
         await c.f.dataSource.query(
-            `UPDATE "territory_member" SET "validTo" = '2999-01-01' WHERE "validFrom" = '2026-01-01'`,
+            `UPDATE "partner_territory_member" SET "validTo" = '2999-01-01' WHERE "validFrom" = '2026-01-01'`,
         );
         expect(await customers('primary')).toEqual([]);
         expect((await c.coverage.territories(c.f.ctx, 'primary', {})).items[0]).toMatchObject({

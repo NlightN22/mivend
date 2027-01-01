@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, seedPartnerMember } from 'shared';
 
 import { CountFactMembersService } from '../../count-fact-members.service';
 import { PartnerLinksService } from '../../partner-links.service';
@@ -36,11 +36,14 @@ async function member(
     to: string | null,
     kind = 'primary',
 ): Promise<void> {
-    await f.dataSource.query(
-        `INSERT INTO "territory_member" ("uuid", "territoryId", "counterpartyId", "channelId", "kind", "validFrom", "validTo")
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6)`,
-        [territoryId, await customerId(erpId), f.channel, kind, from, to],
-    );
+    await seedPartnerMember(f.dataSource, {
+        territoryId,
+        counterpartyId: await customerId(erpId),
+        channelId: f.channel,
+        kind: kind === 'product' ? 'product' : 'primary',
+        validFrom: from,
+        validTo: to,
+    });
 }
 
 // cp-2 leaves the primary territory on 2026-11-15 (the end is exclusive) for another one of the channel.
@@ -198,9 +201,10 @@ describe('count fact over the sets of a territory', () => {
     });
 
     it('sends one set per distinct month-end membership, in one call, and counts a missing row as zero', async () => {
-        await f.dataSource.query(`DELETE FROM "territory_member" WHERE "territoryId" = $1`, [
-            f.primary + 1,
-        ]);
+        await f.dataSource.query(
+            `DELETE FROM "partner_territory_member" WHERE "territoryId" = $1`,
+            [f.primary + 1],
+        );
         await moveSecondCustomer();
         const asked: Array<Record<string, unknown>> = [];
         const outcome = await read(asked);

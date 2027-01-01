@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SalesChannel, Territory, TerritoryTransferRequest } from '@mivend/plugin-territories';
-import { dropTestSchema, mirrorPartnerOf } from 'shared';
+import { dropTestSchema, mirrorPartnerOf, seedPartnerMember } from 'shared';
 
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
@@ -135,14 +135,17 @@ describe('days nobody held the customer', () => {
         to: string | null,
         channel = f.channel,
     ): Promise<unknown> =>
-        f.dataSource.query(
-            `INSERT INTO "territory_member" ("uuid", "territoryId", "counterpartyId", "channelId", "kind", "validFrom", "validTo")
-             SELECT gen_random_uuid(), $1, "id", $2, 'primary', $3, $4 FROM "counterparty" WHERE "erpId" = 'cp-1'`,
-            [territoryId, channel, from, to],
+        f.dataSource.query(`SELECT "id" FROM "counterparty" WHERE "erpId" = 'cp-1'`).then(([cp]) =>
+            seedPartnerMember(f.dataSource, {
+                territoryId,
+                counterpartyId: Number(cp.id),
+                channelId: channel,
+                validFrom: from,
+                validTo: to,
+            }),
         );
     const forget = async (): Promise<unknown> => {
-        await f.dataSource.query(`DELETE FROM "partner_territory_member"`);
-        return f.dataSource.query(`DELETE FROM "territory_member"`);
+        return f.dataSource.query(`DELETE FROM "partner_territory_member"`);
     };
 
     it('counts a first assignment made today from the period start, records untouched', async () => {
@@ -150,7 +153,7 @@ describe('days nobody held the customer', () => {
         await record(f.primary, today, null);
         expect(await days(f.primary)).toEqual([{ from: period.from, to: null }]);
         const [row] = await f.dataSource.query(
-            `SELECT "validFrom"::text AS "from" FROM "territory_member"`,
+            `SELECT "validFrom"::text AS "from" FROM "partner_territory_member"`,
         );
         expect(row.from).toBe(today);
     });

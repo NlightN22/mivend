@@ -9,7 +9,6 @@ import {
     SalesChannel,
     Territory,
     TerritoryCounterpartyProduct,
-    TerritoryMember,
     PartnerTerritoryMember,
     TerritoryRangeChange,
     TerritoryRangeChangeService,
@@ -18,11 +17,11 @@ import {
 import {
     createTestConnection,
     createTestSchema,
-    installPartnerMemberMirror,
     dropTestSchema,
     testDataSourceConnectionOptions,
     testRequestContext,
     testSchemaOptions,
+    seedPartnerMember,
 } from 'shared';
 
 import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
@@ -41,7 +40,6 @@ const ENTITIES = [
     SalesPlanRangeDismissal,
     SalesChannel,
     Territory,
-    TerritoryMember,
     PartnerTerritoryMember,
     Partner,
     PartnerCounterparty,
@@ -107,11 +105,12 @@ export async function recordChange(
             )
         )[0].id,
     );
-    await dataSource.query(
-        `INSERT INTO "territory_member" ("uuid", "territoryId", "counterpartyId", "channelId", "kind", "validFrom")
-         VALUES (gen_random_uuid(), $1, $2, 1, 'primary', '2026-01-01') ON CONFLICT DO NOTHING`,
-        [primaryId, counterpartyId],
-    );
+    await seedPartnerMember(dataSource, {
+        territoryId: primaryId,
+        counterpartyId,
+        channelId: 1,
+        validFrom: '2026-01-01',
+    });
     await dataSource.query(
         `INSERT INTO "territory_counterparty_product" ("counterpartyId", "channelId", "productId", "territoryId", "validFrom")
          VALUES ($1, 1, $2, $3, $4)`,
@@ -145,7 +144,6 @@ export function useRangeChangeFixture(name: string): void {
             synchronize: true,
         });
         await dataSource.initialize();
-        await installPartnerMemberMirror(dataSource);
         await dataSource.query(
             `CREATE TABLE "product" ("id" serial PRIMARY KEY, "customFieldsExternalid" varchar)`,
         );
@@ -164,7 +162,7 @@ export function useRangeChangeFixture(name: string): void {
     beforeEach(async () => {
         ctx = Object.create(testRequestContext) as typeof testRequestContext;
         await dataSource.query(
-            'TRUNCATE "territory_transfer_request", "sales_plan_part", "territory_range_change", "territory_counterparty_product", "territory_member", "partner_territory_member", "partner_counterparty", "partner", "territory", "sales_channel", "counterparty", "product", "sales_plan_version", "sales_plan_range_dismissal", "sales_plan_line", "sales_plan" RESTART IDENTITY CASCADE',
+            'TRUNCATE "territory_transfer_request", "sales_plan_part", "territory_range_change", "territory_counterparty_product", "partner_territory_member", "partner_counterparty", "partner", "territory", "sales_channel", "counterparty", "product", "sales_plan_version", "sales_plan_range_dismissal", "sales_plan_line", "sales_plan" RESTART IDENTITY CASCADE',
         );
         await dataSource.query(
             `INSERT INTO "sales_channel" ("uuid", "name", "active") VALUES (gen_random_uuid(), 'b2b', true)`,

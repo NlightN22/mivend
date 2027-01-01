@@ -8,7 +8,7 @@ import { Territory } from './territory.entity';
 
 import type { TerritoryType } from '../types';
 
-// Valid on [validFrom, validTo); validTo null = open. One open primary member per partner across all channels.
+// Valid on [validFrom, validTo); validTo null = open. One open primary per partner across channels; the data step creates the unique index last.
 @Entity()
 @Index('IDX_partner_territory_member_open_partner', ['partnerId'], {
     unique: true,

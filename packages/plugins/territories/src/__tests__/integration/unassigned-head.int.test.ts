@@ -10,7 +10,7 @@ let feed: TerritoryUnassignedFeedService;
 let partnerId: number;
 
 beforeAll(async () => {
-    f = await createFixture('territories_unassigned_head', { mirror: false });
+    f = await createFixture('territories_unassigned_head');
     feed = new TerritoryUnassignedFeedService(createTestConnection(f.dataSource));
 });
 

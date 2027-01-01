@@ -5,7 +5,6 @@ import { createTestConnection, dropTestSchema } from 'shared';
 import { EntityVersionScopeRegistrar } from '../../entity-version-scope.registrar';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
-import { TerritoryMember } from '../../entities/territory-member.entity';
 import { createFixture, type Fixture } from './fixture';
 
 // Real Postgres: the journal of members and assignees follows the scope of their territory.
@@ -13,10 +12,8 @@ let f: Fixture;
 let filters: Record<string, EntityVisibilityFilter>;
 let own: number;
 let foreign: number;
-let ownMember: string;
 let ownPartnerMember: string;
 let foreignPartnerMember: string;
-let foreignMember: string;
 let ownAssignee: string;
 let foreignAssignee: string;
 
@@ -62,25 +59,6 @@ beforeEach(async () => {
             )
         ).id,
     );
-    const members = f.dataSource.getRepository(TerritoryMember);
-    const make = async (territoryId: number, channelId: number): Promise<string> => {
-        const c = await f.counterparty(true);
-        return String(
-            (
-                await members.save(
-                    new TerritoryMember({
-                        territoryId,
-                        counterpartyId: Number(c.id),
-                        channelId,
-                        validFrom: '2020-01-01',
-                        validTo: null,
-                    }),
-                )
-            ).id,
-        );
-    };
-    ownMember = await make(own, Number((await f.channel('b2b')).id));
-    foreignMember = await make(foreign, Number((await f.channel('b2c')).id));
     const partnerMember = async (territoryId: number, channelId: number): Promise<string> => {
         const partner = await f.partners.partner(`p${territoryId}`);
         return String(
@@ -112,9 +90,6 @@ describe('territory journal visibility', () => {
         f.state.scope = { kind: 'own', administratorId: '3' };
         expect([...(await filters.Territory(f.ctx, [String(own), String(foreign)]))]).toEqual([
             String(own),
-        ]);
-        expect([...(await filters.TerritoryMember(f.ctx, [ownMember, foreignMember]))]).toEqual([
-            ownMember,
         ]);
         expect([
             ...(await filters.PartnerTerritoryMember(f.ctx, [
@@ -150,6 +125,6 @@ describe('territory journal visibility', () => {
     it('scope all sees everything and a malformed id is never visible', async () => {
         f.state.scope = { kind: 'all', administratorId: '1' };
         expect((await filters.Territory(f.ctx, [String(own), String(foreign), 'x'])).size).toBe(2);
-        expect((await filters.TerritoryMember(f.ctx, ['x', '99999'])).size).toBe(0);
+        expect((await filters.PartnerTerritoryMember(f.ctx, ['x', '99999'])).size).toBe(0);
     });
 });

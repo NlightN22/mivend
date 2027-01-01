@@ -26,7 +26,7 @@ const merge = (): Promise<void> =>
     f.partners.structure(f.ctx, [source, target], tx => f.partners.sync.merge(tx, source, target));
 
 beforeAll(async () => {
-    f = await createFixture('territories_membership_sync', { mirror: false });
+    f = await createFixture('territories_membership_sync');
 });
 
 beforeEach(async () => {

@@ -85,7 +85,8 @@ describe('plan range acknowledgement', () => {
         await first;
         const primary = plan.territoryId as number;
         const [row] = await dataSource.query(
-            `SELECT "counterpartyId" FROM "territory_member" LIMIT 1`,
+            `SELECT pc."counterpartyId" FROM "partner_territory_member" m
+             JOIN "partner_counterparty" pc ON pc."partnerId" = m."partnerId" LIMIT 1`,
         );
         const late = await recordChange(primary, row.counterpartyId, '2026-12-02');
         await expect(

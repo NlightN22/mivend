@@ -11,10 +11,14 @@ import {
 } from '@mivend/plugin-analytics';
 import type { EchoOrderMetricsServer } from '@mivend/plugin-analytics';
 import { CounterpartyGroupErp } from '@mivend/plugin-counterparty';
-import { createTestConnection, dropTestSchema } from 'shared';
+import {
+    createTestConnection,
+    dropTestSchema,
+    seedPartnerMember,
+    type SeedPartnerMember,
+} from 'shared';
 
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
-import { TerritoryMember } from '../../entities/territory-member.entity';
 import { FadingBaseService } from '../../fading/fading-base.service';
 import { FadingDetailsService } from '../../fading/fading-details.service';
 import { FadingService } from '../../fading/fading.service';
@@ -36,23 +40,19 @@ const erp = (...names: string[]): string[] => names.map(n => ids[n]).sort();
 async function member(
     name: string,
     territoryId: number,
-    over: Partial<TerritoryMember> = {},
+    over: Partial<SeedPartnerMember> = {},
 ): Promise<void> {
     const cp = await f.counterparty(true);
     ids[name] = cp.erpId;
     ids[`${name}#id`] = String(cp.id);
     const territory = await f.read.getUnscoped(f.ctx, territoryId);
-    await f.dataSource.getRepository(TerritoryMember).save(
-        new TerritoryMember({
-            territoryId,
-            counterpartyId: Number(cp.id),
-            channelId: Number(territory?.channelId),
-            kind: 'primary',
-            validFrom: '2020-01-01',
-            validTo: null,
-            ...over,
-        }),
-    );
+    await seedPartnerMember(f.dataSource, {
+        territoryId,
+        counterpartyId: Number(cp.id),
+        channelId: Number(territory?.channelId),
+        validFrom: '2020-01-01',
+        ...over,
+    });
 }
 
 const assign = (territoryId: number, administratorId: string): Promise<TerritoryAssignee> =>
@@ -61,7 +61,7 @@ const assign = (territoryId: number, administratorId: string): Promise<Territory
         .save(new TerritoryAssignee({ territoryId, administratorId, validFrom: '2020-01-01' }));
 
 beforeAll(async () => {
-    f = await createFixture('territories_fading', { mirror: true });
+    f = await createFixture('territories_fading');
     server = await startEchoOrderMetricsServer('test-key');
     dir = await mkdtemp(join(tmpdir(), 'fading-key-'));
     await writeFile(join(dir, 'key'), 'test-key');

@@ -18,7 +18,6 @@ import { ProductSliceService } from '@mivend/plugin-territories/dist/src/product
 import {
     createTestConnection,
     createTestSchema,
-    installPartnerMemberMirror,
     mirrorPartnerOf,
     testDataSourceConnectionOptions,
     testRequestContext,
@@ -85,7 +84,6 @@ export async function createCompositionFixture(tag: string): Promise<Composition
         synchronize: true,
     });
     await dataSource.initialize();
-    await installPartnerMemberMirror(dataSource);
     await dataSource.query(TABLES_SQL);
     const connection = createTestConnection(dataSource, { lockScope: schema });
     const ctx = testRequestContext;

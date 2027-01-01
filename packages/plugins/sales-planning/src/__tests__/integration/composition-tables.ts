@@ -16,7 +16,6 @@ import {
 import {
     SalesChannel,
     Territory,
-    TerritoryMember,
     PartnerTerritoryMember,
     TerritoryAssignee,
     TerritoryProductRule,
@@ -47,7 +46,6 @@ export const ENTITIES = [
     SalesPlanRangeDismissal,
     SalesChannel,
     Territory,
-    TerritoryMember,
     PartnerTerritoryMember,
     Partner,
     PartnerCounterparty,
