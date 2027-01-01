@@ -237,6 +237,26 @@ export const CustomPermission = {
         description:
             'Move counterparties between partners, split and merge partners and resolve partner reviews, each with a reason and an audit entry (#474)',
     }),
+    ManagePartnerRisk: new PermissionDefinition({
+        name: 'ManagePartnerRisk',
+        description:
+            'Raise a partner risk level for a limited period, lower it by a decision and edit the risk rules inside the caller partner scope (#496)',
+    }),
+    SetPartnerBlock: new PermissionDefinition({
+        name: 'SetPartnerBlock',
+        description:
+            'Set a stop flag on a partner that refuses its new orders; the level of the block is derived from the hierarchy (#496)',
+    }),
+    RemovePartnerBlock: new PermissionDefinition({
+        name: 'RemovePartnerBlock',
+        description:
+            'Remove a stop flag of a partner: a manager only their own, a head own and subordinates, security any below it (#496)',
+    }),
+    PartnerSecurityLevel: new PermissionDefinition({
+        name: 'PartnerSecurityLevel',
+        description:
+            'Marks the security service: its partner blocks and risk raises carry the security level and outrank heads and managers (#496)',
+    }),
     ManageCommercialScope: new PermissionDefinition({
         name: 'ManageCommercialScope',
         description:

@@ -165,7 +165,9 @@ describe('default roles: the security officer reads all partners', () => {
         expect(role?.permissions).toContain('ReadPartners');
         expect(role?.permissions).toContain('ReadCounterpartyCredit');
         expect(role?.accessScopeConfig.partner).toBe('all');
-        expect(role?.permissions.filter(p => /^(Edit|Manage)Partner/.test(p))).toEqual([]);
+        // The risk rights (#496) are the security service's own decision tool, not an edit of partner data.
+        const writes = role?.permissions.filter(p => /^(Edit|Manage)Partner/.test(p));
+        expect(writes).toEqual(['ManagePartnerRisk']);
         const { PERMISSIONS_ADDED_BY_RELEASE, SCOPE_KEYS_ADDED_BY_RELEASE } =
             await import('../../default-role-release-grants');
         expect(

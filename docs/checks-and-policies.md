@@ -254,3 +254,9 @@ is calculated and raise no finding. The owner-changeable control is the publishe
 terms benefit above the cap of its commitment level, or a period longer than the maximum. The numbers are rows of
 `special_terms_limit` (`docs/special-terms-and-marketing.md` "Hard caps and commitment level"), not code; the consequence is the
 policy row of the check. The check evaluates only the special terms path; marketing filings never run it.
+
+### Partner block (#496)
+
+`partner.blocked` (subject `order`, stage `cart`, default consequence `block`) reports an active block of the buyer's partner. Like
+the multiplicity cart rule, the consequence is read from the policy row by the order guards (cart interceptor and the placement and
+payment transitions of the shop API); rule text: `docs/partner-risk.md`.

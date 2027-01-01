@@ -14,6 +14,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'single-use confirmation token state; the confirmed address is read by the legal gate',
     PriceDecisionTrace:
         'append-only record of the price decision of a confirmed order, itself the audit record',
+    PartnerRiskEvent:
+        'append-only history of every risk level change with source, reason and actor, itself the audit record',
     PartnerStructureLog: 'append-only audit of structure operations, itself the audit record',
     ContractLimitReconcileLog:
         'append-only record of each limit and term restored after an ERP change, itself the audit record',
@@ -393,6 +395,9 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'PartnerCounterparty',
     'PartnerCommitment',
     'PartnerCommitmentPart',
+    'PartnerRiskState',
+    'PartnerBlock',
+    'PartnerRiskRule',
     'PartnerSite',
     'RebateAgreement',
     'RebateProgram',

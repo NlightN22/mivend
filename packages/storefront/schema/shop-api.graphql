@@ -4036,6 +4036,11 @@ enum Permission {
   ManageMarketingActivity
 
   """
+  Raise a partner risk level for a limited period, lower it by a decision and edit the risk rules inside the caller partner scope (#496)
+  """
+  ManagePartnerRisk
+
+  """
   Move counterparties between partners, split and merge partners and resolve partner reviews, each with a reason and an audit entry (#474)
   """
   ManagePartnerStructure
@@ -4072,6 +4077,11 @@ enum Permission {
 
   """Owner means the user owns this entity, e.g. a Customer's own Order"""
   Owner
+
+  """
+  Marks the security service: its partner blocks and risk raises carry the security level and outrank heads and managers (#496)
+  """
+  PartnerSecurityLevel
 
   """Public means any unauthenticated user may perform the operation"""
   Public
@@ -4266,6 +4276,11 @@ enum Permission {
   """
   RemoveCounterpartyManager
 
+  """
+  Remove a stop flag of a partner: a manager only their own, a head own and subordinates, security any below it (#496)
+  """
+  RemovePartnerBlock
+
   """Create a credit-term approval request (layer 5)"""
   RequestCreditTermApproval
 
@@ -4279,6 +4294,11 @@ enum Permission {
   Confirm, return, adjust and recalculate rebate settlements (the financial check of a calculation) (#484)
   """
   ReviewRebateSettlement
+
+  """
+  Set a stop flag on a partner that refuses its new orders; the level of the block is derived from the hierarchy (#496)
+  """
+  SetPartnerBlock
 
   """
   Send a draft sales plan to the external approvals service; the decision itself belongs to that service, not to a mivend right

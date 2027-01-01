@@ -74,6 +74,10 @@ import { PartnerLifecycleTransition } from '../../lifecycle/entities/partner-lif
 import { LifecycleApplyService } from '../../lifecycle/lifecycle-apply.service';
 import { LifecycleReadService } from '../../lifecycle/lifecycle-read.service';
 import { LifecycleRecordService } from '../../lifecycle/lifecycle-record.service';
+import { PartnerBlock } from '../../risk/entities/partner-block.entity';
+import { PartnerRiskEvent } from '../../risk/entities/partner-risk-event.entity';
+import { PartnerRiskRule } from '../../risk/entities/partner-risk-rule.entity';
+import { PartnerRiskState } from '../../risk/entities/partner-risk-state.entity';
 
 const ENTITIES = [
     Contract,
@@ -96,6 +100,10 @@ const ENTITIES = [
     PartnerLifecycleTransition,
     PartnerLifecycleRecord,
     StaffPositionHolder,
+    PartnerRiskState,
+    PartnerRiskEvent,
+    PartnerRiskRule,
+    PartnerBlock,
     Counterparty,
     CounterpartyErp,
     CounterpartyGroupErp,

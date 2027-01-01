@@ -7,6 +7,7 @@ import { LimitChangeContractDependent } from './limit-change/limit-change-contra
 import { concatAST } from 'graphql';
 import { PluginCommonModule, VendurePlugin, type RuntimeVendureConfig } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import { ChecksPlugin } from '@mivend/plugin-checks';
 import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { CommitmentTrackingPlugin } from '@mivend/plugin-commitment-tracking';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
@@ -148,6 +149,22 @@ import { PartnerTaxIdWorklistResolver } from './partner-tax-id-worklist.resolver
 import { PartnerTaxIdWorklistService } from './partner-tax-id-worklist.service';
 import { partnerTaxIdWorklistApiExtensions } from './api/partner-tax-id-worklist.schema';
 import { PartnerWriteService } from './partner-write.service';
+import { partnerRiskApiExtensions } from './api/partner-risk.schema';
+import { PartnerBlock } from './risk/entities/partner-block.entity';
+import { PartnerRiskEvent } from './risk/entities/partner-risk-event.entity';
+import { PartnerRiskRule } from './risk/entities/partner-risk-rule.entity';
+import { PartnerRiskState } from './risk/entities/partner-risk-state.entity';
+import { PartnerBlockService } from './risk/partner-block.service';
+import { PartnerBlockedCheckRegistrar } from './risk/partner-blocked-check.registrar';
+import {
+    PartnerBlockedOrderInterceptor,
+    partnerBlockedOrderProcess,
+} from './risk/partner-blocked-order';
+import { PartnerRiskFiguresService } from './risk/partner-risk-figures.service';
+import { PartnerRiskResolver } from './risk/partner-risk.resolver';
+import { PartnerRiskRuleService } from './risk/partner-risk-rule.service';
+import { createPartnerRiskTask } from './risk/partner-risk.scheduled-task';
+import { PartnerRiskService } from './risk/partner-risk.service';
 import { PartnerCreditResolver } from './partner-credit.resolver';
 import { PartnerSyncSettingsResolver } from './partner-sync-settings.resolver';
 import { PartnerSyncAdminService } from './sync/partner-sync-admin.service';
@@ -167,6 +184,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PluginCommonModule,
         AccessControlPlugin,
         AnalyticsPlugin,
+        ChecksPlugin,
         CommitmentTrackingPlugin,
         CounterpartyPlugin,
         NumberingPlugin,
@@ -192,6 +210,10 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCreditChangeRequest,
         PartnerCommitment,
         PartnerCommitmentPart,
+        PartnerRiskState,
+        PartnerRiskEvent,
+        PartnerRiskRule,
+        PartnerBlock,
     ],
     providers: [
         LimitChangeContractDependent,
@@ -279,6 +301,11 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCommitmentReadService,
         PartnerCommitmentTransferService,
         PartnerCommitmentWarningService,
+        PartnerRiskService,
+        PartnerRiskRuleService,
+        PartnerRiskFiguresService,
+        PartnerBlockService,
+        PartnerBlockedCheckRegistrar,
     ],
     exports: [
         PartnerReadService,
@@ -305,11 +332,20 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         config.schedulerOptions.tasks = [
             ...(config.schedulerOptions.tasks ?? []),
             createPartnerSyncTask(),
+            createPartnerRiskTask(PartnersPlugin.options),
             createLifecycleRefreshTask(PartnersPlugin.options),
             createLimitReconcileTask({
                 instanceType: PartnersPlugin.options.instanceType,
                 enabled: PartnersPlugin.options.limitReconcileEnabled ?? false,
             }),
+        ];
+        config.orderOptions.process = [
+            ...(config.orderOptions.process ?? []),
+            partnerBlockedOrderProcess,
+        ];
+        config.orderOptions.orderInterceptors = [
+            ...(config.orderOptions.orderInterceptors ?? []),
+            new PartnerBlockedOrderInterceptor(),
         ];
         return config;
     },
@@ -335,6 +371,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerFinanceApiExtensions,
             partnerLifecycleApiExtensions,
             partnerCommitmentApiExtensions,
+            partnerRiskApiExtensions,
         ]),
         resolvers: [
             PartnersResolver,
@@ -358,6 +395,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerFinanceResolver,
             LifecycleResolver,
             PartnerCommitmentResolver,
+            PartnerRiskResolver,
         ],
     },
     compatibility: '>0.0.0',

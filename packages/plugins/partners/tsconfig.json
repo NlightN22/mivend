@@ -11,6 +11,7 @@
         { "path": "../access-control" },
         { "path": "../acting-session" },
         { "path": "../analytics" },
+        { "path": "../checks" },
         { "path": "../commitment-tracking" },
         { "path": "../counterparty" },
         { "path": "../numbering" },

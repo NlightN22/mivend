@@ -8589,6 +8589,7 @@ type Mutation {
   """
   login(password: String!, rememberMe: Boolean, username: String!): NativeAuthenticationResult!
   logout: Success!
+  lowerPartnerRisk(level: String!, partnerId: ID!, reason: String!): PartnerRisk!
   markNotificationRead(id: ID!): Notification!
 
   """
@@ -8665,12 +8666,14 @@ type Mutation {
   Shows the special terms to the named customers once the approval is settled; withdrawing is always allowed.
   """
   publishSpecialTerms(id: ID!, published: Boolean!): DiscountRegistryEntry!
+  raisePartnerRisk(level: String!, partnerId: ID!, reason: String!, until: String): PartnerRisk!
   reassignCounterpartyManager(administratorId: ID!, counterpartyId: ID!): Counterparty!
 
   """
   Rebuilds the event of a skipped outbox row from its source data (issue #200).
   """
   rebuildSkippedIntegrationOutbox(id: ID!): RebuildSkippedOutcome!
+  recalculatePartnerRisk(partnerId: ID!): PartnerRisk!
 
   """
   rereadBase asks a growth settlement to read its base again; without it the fixed base is kept.
@@ -8764,6 +8767,7 @@ type Mutation {
   """
   removeOptionGroupFromProduct(force: Boolean, optionGroupId: ID!, productId: ID!): RemoveOptionGroupFromProductResult!
   removeOrderLine(orderId: ID!, orderLineId: ID!): Boolean!
+  removePartnerBlock(blockId: ID!, reason: String!): PartnerBlock!
 
   """Removes PaymentMethods from the specified Channel"""
   removePaymentMethodsFromChannel(input: RemovePaymentMethodsFromChannelInput!): [PaymentMethod!]!
@@ -8994,6 +8998,7 @@ type Mutation {
   setOrganizationContractFacts(email: String, erpId: String!, signerBasis: String): OrganizationRequisites!
   setOrganizationEdoId(edoId: String, erpId: String!): OrganizationRequisites!
   setOrganizationLogo(assetId: ID!, erpId: String!): Boolean!
+  setPartnerBlock(partnerId: ID!, reason: String!): PartnerBlock!
   setPartnerCycleProfile(input: PartnerCycleProfileInput!): PartnerCycleProfile!
 
   """
@@ -9219,6 +9224,7 @@ type Mutation {
   updateOrderNote(input: UpdateOrderNoteInput!): HistoryEntry!
   updatePartner(id: ID!, input: PartnerInput!): Partner!
   updatePartnerCommitment(input: UpdatePartnerCommitmentInput!): PartnerCommitment!
+  updatePartnerRiskRule(ruleKey: String!, value: Float!): PartnerRiskRule!
 
   """Update an existing PaymentMethod"""
   updatePaymentMethod(input: UpdatePaymentMethodInput!): PaymentMethod!
@@ -11055,6 +11061,37 @@ type Partner {
   uuid: String!
 }
 
+type PartnerBlock {
+  active: Boolean!
+
+  """Whether the caller may remove it now"""
+  canRemove: Boolean!
+  id: ID!
+
+  """manager, head or security"""
+  level: String!
+  number: String!
+  partnerId: ID!
+  reason: String!
+  removalReason: String
+  removedAt: DateTime
+  removedByLevel: String
+  removedByName: String
+  setAt: DateTime!
+  setByName: String
+  uuid: String!
+}
+
+type PartnerBlockList {
+  """Newest first, removed ones stay as history"""
+  items: [PartnerBlock!]!
+
+  """
+  The level a block set by the caller gets; empty when the caller may not set one
+  """
+  mySetLevel: String
+}
+
 """A counterparty offered when a partner is created by hand."""
 type PartnerCandidate {
   counterpartyId: ID!
@@ -12113,6 +12150,46 @@ input PartnerProductGapSortParameter {
   uncovered: SortOrder
 }
 
+type PartnerRisk {
+  calculatedLevel: String!
+
+  """
+  low, medium or high; the worse of the calculated and the expert level, lowered only by a person
+  """
+  effectiveLevel: String!
+
+  """Newest first"""
+  events: [PartnerRiskEvent!]!
+  expertLevel: String
+
+  """Calendar day YYYY-MM-DD the expert level ends"""
+  expertUntil: String
+  partnerId: ID!
+}
+
+type PartnerRiskEvent {
+  actorName: String
+  createdAt: DateTime!
+  fromLevel: String!
+  id: ID!
+
+  """calculated, raise, lower or expiry"""
+  kind: String!
+  reason: String
+
+  """calculation, manager, security or schedule"""
+  source: String!
+  toLevel: String!
+
+  """Calendar day YYYY-MM-DD the raise ends"""
+  until: String
+}
+
+type PartnerRiskRule {
+  ruleKey: String!
+  value: String!
+}
+
 """
 A site of a partner: the evolution of the trading point, shown by reference with its address quality.
 """
@@ -12943,6 +13020,11 @@ enum Permission {
   ManageMarketingActivity
 
   """
+  Raise a partner risk level for a limited period, lower it by a decision and edit the risk rules inside the caller partner scope (#496)
+  """
+  ManagePartnerRisk
+
+  """
   Move counterparties between partners, split and merge partners and resolve partner reviews, each with a reason and an audit entry (#474)
   """
   ManagePartnerStructure
@@ -12979,6 +13061,11 @@ enum Permission {
 
   """Owner means the user owns this entity, e.g. a Customer's own Order"""
   Owner
+
+  """
+  Marks the security service: its partner blocks and risk raises carry the security level and outrank heads and managers (#496)
+  """
+  PartnerSecurityLevel
 
   """Public means any unauthenticated user may perform the operation"""
   Public
@@ -13173,6 +13260,11 @@ enum Permission {
   """
   RemoveCounterpartyManager
 
+  """
+  Remove a stop flag of a partner: a manager only their own, a head own and subordinates, security any below it (#496)
+  """
+  RemovePartnerBlock
+
   """Create a credit-term approval request (layer 5)"""
   RequestCreditTermApproval
 
@@ -13186,6 +13278,11 @@ enum Permission {
   Confirm, return, adjust and recalculate rebate settlements (the financial check of a calculation) (#484)
   """
   ReviewRebateSettlement
+
+  """
+  Set a stop flag on a partner that refuses its new orders; the level of the block is derived from the hierarchy (#496)
+  """
+  SetPartnerBlock
 
   """
   Send a draft sales plan to the external approvals service; the decision itself belongs to that service, not to a mivend right
@@ -15298,6 +15395,7 @@ type Query {
   """Sales of every customer the caller may see, no brand split."""
   ownSalesDynamics(input: SalesDynamicsCardInput!): SalesDynamicsCard!
   partner(id: ID!): Partner
+  partnerBlocks(partnerId: ID!, take: Int): PartnerBlockList!
 
   """
   Counterparties of the caller's scope by name or tax id, or one by id, at most 20, with the partner that holds them.
@@ -15388,6 +15486,8 @@ type Query {
   Whom the caller may name responsible: themselves and the reporting subtree (EditPartners).
   """
   partnerResponsibleCandidates: [PartnerPerson!]!
+  partnerRisk(partnerId: ID!): PartnerRisk!
+  partnerRiskRules: [PartnerRiskRule!]!
 
   """
   Monthly net sales and the dynamics tile of a partner over its visible open counterparties (ReadAnalytics); SalesDynamicsCard comes from the analytics plugin.

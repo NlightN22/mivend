@@ -37,6 +37,18 @@ export const PARTNER_ERROR_CODES = {
     lifecycleRecordEmpty: 'PARTNER_LIFECYCLE_RECORD_EMPTY',
     lifecycleFollowUpPast: 'PARTNER_LIFECYCLE_FOLLOW_UP_PAST',
     lifecycleTextTooLong: 'PARTNER_LIFECYCLE_TEXT_TOO_LONG',
+    riskPartnerUnknown: 'PARTNER_RISK_PARTNER_UNKNOWN',
+    riskDurationRulesMissing: 'PARTNER_RISK_DURATION_RULES_MISSING',
+    riskDurationOutOfRange: 'PARTNER_RISK_DURATION_OUT_OF_RANGE',
+    riskNotARaise: 'PARTNER_RISK_NOT_A_RAISE',
+    riskLowerBelowInputs: 'PARTNER_RISK_LOWER_BELOW_INPUTS',
+    riskNotALowering: 'PARTNER_RISK_NOT_A_LOWERING',
+    riskRuleUnknown: 'PARTNER_RISK_RULE_UNKNOWN',
+    riskRuleInvalid: 'PARTNER_RISK_RULE_INVALID',
+    blockNotAllowed: 'PARTNER_BLOCK_NOT_ALLOWED',
+    blockUnknown: 'PARTNER_BLOCK_UNKNOWN',
+    blockAlreadyRemoved: 'PARTNER_BLOCK_ALREADY_REMOVED',
+    blockNotRemovable: 'PARTNER_BLOCK_NOT_REMOVABLE',
 } as const;
 
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
@@ -76,6 +88,20 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     lifecycleRecordEmpty: 'Choose a reason',
     lifecycleFollowUpPast: 'The follow-up date must not be in the past',
     lifecycleTextTooLong: 'The text is too long',
+    riskPartnerUnknown: 'The partner does not exist or is outside your scope',
+    riskDurationRulesMissing: 'The duration rules of a risk raise are not configured',
+    riskDurationOutOfRange: 'The end date is outside the allowed duration of a risk raise',
+    riskNotARaise: 'The level is not worse than the current effective level',
+    riskLowerBelowInputs: 'The level cannot be better than the calculated or the expert level',
+    riskNotALowering: 'The level is not better than the current effective level',
+    riskRuleUnknown: 'The risk rule does not exist',
+    riskRuleInvalid: 'The value of the risk rule is not valid',
+    blockNotAllowed:
+        'You are not the manager of this partner, a head above the manager or security',
+    blockUnknown: 'The block does not exist',
+    blockAlreadyRemoved: 'The block is already removed',
+    blockNotRemovable:
+        'A block set at a higher level or by someone outside your team cannot be removed by you',
 };
 
 export class PartnerRefusalError extends GraphQLError {
