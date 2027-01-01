@@ -6077,6 +6077,8 @@ type GlobalSettings {
 
 type GlobalSettingsCustomFields {
   autoReserveOnPlacement: Boolean
+  concentrationClassAPercent: Int
+  concentrationClassBPercent: Int
   contractExpiringDays: Int
   contractMaxTermMonths: Int
   contractReminderDays: [Int!]
@@ -15147,6 +15149,11 @@ type Query {
   orders(options: OrderListOptions): OrderList!
   organizationRequisites: [OrganizationRequisites!]!
 
+  """
+  Counterparties of the caller's visibility scope ranked by net sales, one ranking per currency.
+  """
+  ownSalesConcentration(input: SalesConcentrationInput!): SalesConcentration!
+
   """Sales of every customer the caller may see, no brand split."""
   ownSalesDynamics(input: SalesDynamicsCardInput!): SalesDynamicsCard!
   partner(id: ID!): Partner
@@ -17308,6 +17315,57 @@ input SalesChannelListOptions {
   search: String
   skip: Int
   take: Int
+}
+
+type SalesConcentration {
+  """Class thresholds used, in percent of net sales."""
+  classAPercent: Int!
+  classBPercent: Int!
+  currencies: [SalesConcentrationCurrency!]!
+  """Rows requested per currency."""
+  rowLimit: Int!
+  state: OrderAnalyticsState!
+  unresolvedCurrencies: [String!]!
+}
+
+type SalesConcentrationClassTotal {
+  abcClass: String!
+  amount: String!
+  count: Int!
+  share: String!
+}
+
+type SalesConcentrationCurrency {
+  """A class without members is absent."""
+  classes: [SalesConcentrationClassTotal!]!
+  """The ranking has more rows than listed."""
+  cut: Boolean!
+  currency: String!
+  """Counterparties with zero or negative net sales: not ranked."""
+  notPositiveCount: Int!
+  rankedCount: Int!
+  rows: [SalesConcentrationRow!]!
+  totalAmount: String!
+}
+
+input SalesConcentrationInput {
+  from: DateTime!
+  timeZone: String
+  to: DateTime!
+}
+
+type SalesConcentrationRow {
+  """A, B or C."""
+  abcClass: String!
+  amount: String!
+  """Null when the counterparty is not named to the caller."""
+  counterpartyId: ID
+  cumulativeShare: String!
+  name: String
+  """1 is the largest."""
+  rank: Int!
+  """Percent of the ranked total of the currency."""
+  share: String!
 }
 
 type SalesDynamicsCard {
@@ -21374,6 +21432,8 @@ input UpdateFacetValueInput {
 
 input UpdateGlobalSettingsCustomFieldsInput {
   autoReserveOnPlacement: Boolean
+  concentrationClassAPercent: Int
+  concentrationClassBPercent: Int
   defaultLanguage: String
   deferredOrderMaxAgeDays: Int
   externalOrderRetentionMonths: Int
