@@ -1,5 +1,6 @@
 import { CONTRACT_REGISTRATION_SHEET_KIND } from '../contract-forms/contract-form-kinds';
 import { CONTRACT_DEFAULT_BODIES } from './default-bodies-contracts';
+import { EQUIPMENT_DEFAULT_BODIES } from './default-bodies-equipment';
 import { page, pairs } from './default-bodies-layout';
 import { REBATE_DEFAULT_BODIES } from './default-bodies-rebate';
 import type { TemplateLanguage } from './template-language';
@@ -44,6 +45,7 @@ type Bodies = Record<string, Partial<Record<TemplateLanguage, string>>>;
 const DEFAULT_BODIES: Bodies = {
     [CONTRACT_REGISTRATION_SHEET_KIND]: { ru: SHEET_RU, en: SHEET_EN },
     ...CONTRACT_DEFAULT_BODIES,
+    ...EQUIPMENT_DEFAULT_BODIES,
     ...REBATE_DEFAULT_BODIES,
 };
 

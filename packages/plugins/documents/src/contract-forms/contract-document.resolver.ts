@@ -7,7 +7,7 @@ import { CONTRACT_DOCUMENT_PATH, ContractDocumentService } from './contract-docu
 import type { ContractDocument } from './contract-document.entity';
 import { parseTemplateLanguage } from '../templates/template-language';
 
-function view(row: ContractDocument): Record<string, unknown> {
+export function view(row: ContractDocument): Record<string, unknown> {
     return {
         uuid: row.uuid,
         contractId: String(row.contractId),
@@ -15,6 +15,13 @@ function view(row: ContractDocument): Record<string, unknown> {
         number: row.number,
         amendmentId: row.amendmentId === null ? null : String(row.amendmentId),
         sourceFileUuid: row.sourceFileUuid,
+        previousAnnexUuid: row.previousAnnexUuid,
+        settlement: row.settlement,
+        settledAt: row.settledAt,
+        settledByActUuid: row.settledByActUuid,
+        actAnnexUuid: row.actAnnexUuid,
+        actOutcome: row.actOutcome,
+        annexTermTo: row.annexTermTo,
         issuedAt: row.issuedAt,
         issuedByName: row.issuedByName,
         downloadUrl: `${CONTRACT_DOCUMENT_PATH}/${row.uuid}`,

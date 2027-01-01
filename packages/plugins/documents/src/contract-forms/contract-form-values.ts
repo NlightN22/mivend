@@ -3,10 +3,14 @@ import type { Contract, ContractAmendment, ContractCommitment } from '@mivend/pl
 
 import type { OrganizationSignatory } from '../entities/organization-requisites.entity';
 import { formatDocumentDate, type DocumentLanguage } from './contract-date-format';
+import { equipmentAnnexValues, type EquipmentAnnexSource } from './contract-equipment-annex';
+import { settlementActValues, type SettlementActSource } from './contract-equipment-settlement';
 import { headSigner } from './organization-signer';
 import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
     CONTRACT_DEFERRED_PAYMENT_KIND,
+    CONTRACT_EQUIPMENT_ANNEX_KIND,
+    CONTRACT_EQUIPMENT_SETTLEMENT_KIND,
     CONTRACT_FRAMEWORK_KIND,
     CONTRACT_REGISTRATION_SHEET_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
@@ -60,6 +64,8 @@ export interface ContractFormSource {
     commitments: FormCommitment[];
     amendment: ContractAmendment | null;
     file?: RegisteredFile | null;
+    equipment?: EquipmentAnnexSource | null;
+    settlement?: SettlementActSource | null;
     priceTypeName?: string | null;
     number: string;
     issueDate: string;
@@ -173,6 +179,13 @@ export function changeRows(a: ContractAmendment, lang: DocumentLanguage = 'ru'):
         .map(k => [k, show(a.beforeValues[k], lang), show(a.afterValues[k], lang)]);
 }
 
+const declaredOnly = (kind: ContractFormKind, values: Values): Values =>
+    Object.fromEntries(
+        Object.entries(values).filter(([code]) =>
+            CONTRACT_FORM_PLACEHOLDERS[kind].some(p => p.code === code),
+        ),
+    );
+
 export function contractFormValues(
     kind: ContractFormKind,
     s: ContractFormSource,
@@ -186,14 +199,20 @@ export function contractFormValues(
             return { ...values, paymentDelayDays: clean(s.contract.paymentDelayDays) };
         case CONTRACT_COMMITMENT_ANNEX_KIND:
             return { ...values, commitmentRows: { rows: commitmentRows(s.commitments, lang) } };
+        case CONTRACT_EQUIPMENT_ANNEX_KIND:
+            return {
+                ...declaredOnly(kind, values),
+                ...equipmentAnnexValues(s.equipment, lang),
+            };
+        case CONTRACT_EQUIPMENT_SETTLEMENT_KIND:
+            return {
+                ...declaredOnly(kind, values),
+                ...settlementActValues(s.settlement, lang),
+            };
         case CONTRACT_REGISTRATION_SHEET_KIND: {
             const f = s.file;
             return {
-                ...Object.fromEntries(
-                    Object.entries(values).filter(([code]) =>
-                        CONTRACT_FORM_PLACEHOLDERS[kind].some(p => p.code === code),
-                    ),
-                ),
+                ...declaredOnly(kind, values),
                 fileName: clean(f?.fileName),
                 fileSha256: clean(f?.sha256),
                 fileOrigin: f?.origin ? (ORIGIN[f.origin]?.[lang] ?? f.origin) : null,

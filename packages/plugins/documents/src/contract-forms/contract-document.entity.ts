@@ -2,6 +2,8 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
+export type SettlementOutcome = 'write_off' | 'carry_over' | 'return';
+
 // One printed contract form; the stored PDF is what is shown later, never a new render of a newer template.
 @Entity('contract_document')
 @Index('IDX_contract_document_contract', ['contractId', 'issuedAt'])
@@ -52,4 +54,49 @@ export class ContractDocument extends UuidEntity {
 
     @Column({ type: 'varchar', length: 64, nullable: true })
     contentSha256!: string | null;
+
+    // Equipment annex only: the terms that were printed, so the unrepaid part at the term end can be computed later.
+    @Column({ type: 'varchar', nullable: true })
+    annexValueMinor!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    annexWriteOffPercent!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    annexBrandId!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    annexTermFrom!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    annexTermTo!: string | null;
+
+    // The annex whose unrepaid part this annex carries; one follow-up per annex.
+    @Index('UQ_contract_document_previous_annex', {
+        unique: true,
+        where: '"previousAnnexUuid" IS NOT NULL',
+    })
+    @Column({ type: 'uuid', nullable: true })
+    previousAnnexUuid!: string | null;
+
+    // Equipment annex: the outcome of the settlement act that settled it, when and by which act.
+    @Column({ type: 'varchar', nullable: true })
+    settlement!: SettlementOutcome | null;
+
+    @Column({ type: 'timestamp', nullable: true })
+    settledAt!: Date | null;
+
+    @Column({ type: 'uuid', nullable: true })
+    settledByActUuid!: string | null;
+
+    // Equipment settlement act: the annex it settles (one act per annex), its outcome and the returned equipment.
+    @Index('UQ_contract_document_act_annex', { unique: true, where: '"actAnnexUuid" IS NOT NULL' })
+    @Column({ type: 'uuid', nullable: true })
+    actAnnexUuid!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    actOutcome!: SettlementOutcome | null;
+
+    @Column({ type: 'text', nullable: true })
+    returnedEquipment!: string | null;
 }

@@ -5,6 +5,8 @@ export const CONTRACT_DEFERRED_PAYMENT_KIND = 'contract-deferred-payment';
 export const CONTRACT_COMMITMENT_ANNEX_KIND = 'contract-commitment-annex';
 export const CONTRACT_SUPPLEMENTARY_KIND = 'contract-supplementary-agreement';
 export const CONTRACT_REGISTRATION_SHEET_KIND = 'contract-registration-sheet';
+export const CONTRACT_EQUIPMENT_ANNEX_KIND = 'contract-equipment-annex';
+export const CONTRACT_EQUIPMENT_SETTLEMENT_KIND = 'contract-equipment-settlement-act';
 
 export const CONTRACT_FORM_KIND_CODES = [
     CONTRACT_FRAMEWORK_KIND,
@@ -12,6 +14,8 @@ export const CONTRACT_FORM_KIND_CODES = [
     CONTRACT_COMMITMENT_ANNEX_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
     CONTRACT_REGISTRATION_SHEET_KIND,
+    CONTRACT_EQUIPMENT_ANNEX_KIND,
+    CONTRACT_EQUIPMENT_SETTLEMENT_KIND,
 ] as const;
 export type ContractFormKind = (typeof CONTRACT_FORM_KIND_CODES)[number];
 
@@ -93,6 +97,21 @@ const SHEET_COMMON: readonly string[] = [
 // Only the number, the date and the contract number must exist; a missing party or contract detail prints a dash, never blocks the record.
 const SHEET_REQUIRED: readonly string[] = ['documentNumber', 'issueDate', 'contractNumber'];
 
+const ANNEX_COMMON: readonly string[] = [
+    'documentNumber',
+    'issueDate',
+    'organizationLegalName',
+    'counterpartyName',
+    'contractNumber',
+    'contractDate',
+    'currency',
+    'organizationSignerName',
+    'signerName',
+];
+
+// Signer names may be missing in the master data; the signature line then prints a dash.
+const ANNEX_OPTIONAL: readonly string[] = ['organizationSignerName', 'signerName'];
+
 // The placeholders of each contract form; the print builds exactly these values (a test keeps both in step).
 export const CONTRACT_FORM_PLACEHOLDERS: Record<
     ContractFormKind,
@@ -144,6 +163,36 @@ export const CONTRACT_FORM_PLACEHOLDERS: Record<
         text('fileConfirmedBy', 'Staff member who confirmed the signature', 'contract'),
         text('fileConfirmedOn', 'Date of the confirmation', 'contract'),
     ],
+    [CONTRACT_EQUIPMENT_ANNEX_KIND]: [
+        ...COMMON.filter(p => ANNEX_COMMON.includes(p.code)).map(p => ({
+            ...p,
+            optional: ANNEX_OPTIONAL.includes(p.code),
+        })),
+        text(
+            'equipmentDescription',
+            'Description of the equipment, typed when issuing',
+            'contract',
+        ),
+        text('equipmentValue', 'Value of the equipment', 'contract'),
+        text('brandName', 'Brand whose turnover repays the equipment', 'contract'),
+        text('writeOffPercent', 'Share of the brand turnover written off, percent', 'contract'),
+        text('termStart', 'Repayment term start', 'contract'),
+        text('termEnd', 'Repayment term end', 'contract'),
+        text('shortfall', 'Unrepaid part of the value at the print date', 'contract'),
+    ],
+    [CONTRACT_EQUIPMENT_SETTLEMENT_KIND]: [
+        ...COMMON.filter(p => ANNEX_COMMON.includes(p.code)).map(p => ({
+            ...p,
+            optional: ANNEX_OPTIONAL.includes(p.code),
+        })),
+        text('annexNumber', 'Number of the settled annex', 'contract'),
+        text('annexDate', 'Date of the settled annex', 'contract'),
+        text('termEnd', 'End of the repayment term of the annex', 'contract'),
+        text('equipmentValue', 'Value of the equipment', 'contract'),
+        text('repaid', 'Part of the value repaid by the end of the term', 'contract'),
+        text('shortfall', 'Unrepaid part of the value at the end of the term', 'contract'),
+        text('outcomeText', 'The settlement the parties chose, as a sentence', 'contract'),
+    ],
 };
 
 export const CONTRACT_FORM_LABELS: Record<ContractFormKind, string> = {
@@ -152,6 +201,8 @@ export const CONTRACT_FORM_LABELS: Record<ContractFormKind, string> = {
     [CONTRACT_COMMITMENT_ANNEX_KIND]: 'Contract annex: purchase commitments',
     [CONTRACT_SUPPLEMENTARY_KIND]: 'Supplementary agreement to the contract',
     [CONTRACT_REGISTRATION_SHEET_KIND]: 'Registration sheet of a signed contract file',
+    [CONTRACT_EQUIPMENT_ANNEX_KIND]: 'Contract annex: equipment repaid by brand turnover',
+    [CONTRACT_EQUIPMENT_SETTLEMENT_KIND]: 'Equipment settlement act',
 };
 
 export function isContractFormKind(kind: string): kind is ContractFormKind {

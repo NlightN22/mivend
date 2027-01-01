@@ -43,6 +43,10 @@ import { ContractDocument } from './contract-forms/contract-document.entity';
 import { ContractDocumentController } from './contract-forms/contract-document.controller';
 import { ContractDocumentResolver } from './contract-forms/contract-document.resolver';
 import { contractDocumentSchema } from './contract-forms/contract-document.schema';
+import { EquipmentAnnexResolver } from './contract-forms/equipment-annex.resolver';
+import { equipmentAnnexSchema } from './contract-forms/equipment-annex.schema';
+import { EquipmentSettlementService } from './contract-forms/equipment-settlement.service';
+import { EquipmentAnnexService } from './contract-forms/equipment-annex.service';
 import { ContractDocumentService } from './contract-forms/contract-document.service';
 import { LegalNameAbbreviationService } from './legal-name-abbreviation.service';
 import { LegalNameAbbreviationAdminResolver } from './legal-name-abbreviation.resolver';
@@ -104,11 +108,13 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
             ${adminApiExtensions}
             ${documentTemplateSchema}
             ${contractDocumentSchema}
+            ${equipmentAnnexSchema}
         `,
         resolvers: [
             DocumentsAdminResolver,
             DocumentTemplateAdminResolver,
             ContractDocumentResolver,
+            EquipmentAnnexResolver,
             LegalNameAbbreviationAdminResolver,
             DocumentFieldResolver,
             OrganizationFieldResolver,
@@ -120,6 +126,8 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
     providers: [
         { provide: OBJECT_STORE, useFactory: () => createObjectStore() },
         ContractDocumentService,
+        EquipmentAnnexService,
+        EquipmentSettlementService,
         ContractProformaCleanupService,
         ProformaDocumentLoaders,
         DocumentPdfAccessService,

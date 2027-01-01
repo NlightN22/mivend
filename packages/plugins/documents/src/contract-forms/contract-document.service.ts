@@ -4,6 +4,7 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 import {
     ContractAmendment,
     ContractAmendmentService,
+    Contract,
     ContractCommitment,
     ContractEditService,
     ContractFileReadService,
@@ -24,9 +25,12 @@ import { DocumentTemplatePdfService } from '../templates/document-template-pdf.s
 import type { TemplateLanguage } from '../templates/template-language';
 import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
+    CONTRACT_EQUIPMENT_ANNEX_KIND,
+    CONTRACT_EQUIPMENT_SETTLEMENT_KIND,
     CONTRACT_REGISTRATION_SHEET_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
     isContractFormKind,
+    type ContractFormKind,
 } from './contract-form-kinds';
 import {
     loadCounterparty,
@@ -34,7 +38,7 @@ import {
     loadPriceTypeName,
     withScopeNames,
 } from './contract-form-source';
-import { changeRows, contractFormValues } from './contract-form-values';
+import { changeRows, contractFormValues, type ContractFormSource } from './contract-form-values';
 import { ContractDocument } from './contract-document.entity';
 import { ContractFormError } from './contract-form-error';
 
@@ -68,6 +72,8 @@ export class ContractDocumentService {
         if (!isContractFormKind(kind)) throw new ContractFormError('unknownKind');
         if (kind === CONTRACT_REGISTRATION_SHEET_KIND)
             throw new ContractFormError('useSheetAction');
+        if (kind === CONTRACT_EQUIPMENT_ANNEX_KIND || kind === CONTRACT_EQUIPMENT_SETTLEMENT_KIND)
+            throw new ContractFormError('useAnnexAction');
         const contract = await this.edits.findVisible(ctx, contractId);
         if (!contract) throw new ContractFormError('contractNotFound');
         const amendment =
@@ -88,17 +94,34 @@ export class ContractDocumentService {
         if (amendment && changeRows(amendment).length === 0) {
             throw new ContractFormError('noChange');
         }
+        return this.issueForm(ctx, contract, kind, { commitments, amendment }, requestedLanguage, {
+            amendmentId: amendment ? Number(amendment.id) : null,
+        });
+    }
+
+    // The one render-and-keep path of a contract form: a new uuid and number, the QR, the PDF in the store and the row.
+    async issueForm(
+        ctx: RequestContext,
+        contract: Contract,
+        kind: ContractFormKind,
+        parts: Partial<
+            Pick<ContractFormSource, 'commitments' | 'amendment' | 'equipment' | 'settlement'>
+        >,
+        requestedLanguage: TemplateLanguage,
+        extra: Partial<ContractDocument> = {},
+    ): Promise<ContractDocument> {
         const language = await this.renderer.printLanguage(ctx, kind, requestedLanguage);
         const uuid = randomUUID();
         const number = await this.numbering.next(ctx, 'contract-document');
         const values = contractFormValues(
             kind,
             {
+                commitments: [],
+                amendment: null,
+                ...parts,
                 contract,
                 counterparty: await loadCounterparty(this.connection, ctx, contract),
                 organization: await loadOrganization(this.connection, ctx, contract),
-                commitments,
-                amendment,
                 priceTypeName: await loadPriceTypeName(this.connection, ctx, contract),
                 number,
                 issueDate: new Date().toISOString().slice(0, 10),
@@ -111,15 +134,15 @@ export class ContractDocumentService {
         });
         return this.keep(
             ctx,
-            {
-                uuid,
-                contractId: Number(contract.id),
-                kind,
-                number,
-                amendmentId: amendment ? Number(amendment.id) : null,
-            },
+            { uuid, contractId: Number(contract.id), kind, number, ...extra },
             issued,
         );
+    }
+
+    async discard(row: ContractDocument): Promise<void> {
+        await this.store.delete(row.fileKey).catch(err => {
+            Logger.error(`Could not remove file ${row.fileKey}: ${String(err)}`, loggerCtx);
+        });
     }
 
     // One sheet per confirmed file: a second call returns the first; runs under the file lock of the contract.
@@ -238,29 +261,25 @@ export class ContractDocumentService {
 
     private async keep(
         ctx: RequestContext,
-        meta: {
-            uuid: string;
-            contractId: number;
-            kind: string;
-            number: string;
-            amendmentId: number | null;
-            sourceFileUuid?: string;
-        },
+        meta: { uuid: string; contractId: number; kind: string; number: string } & Partial<
+            Omit<ContractDocument, 'uuid' | 'contractId' | 'number'>
+        >,
         issued: IssuedPdf,
     ): Promise<ContractDocument> {
-        const { uuid } = meta;
+        const { uuid, contractId, kind, number, ...rest } = meta;
         const fileKey = `${KEY_PREFIX}${uuid}.pdf`;
         await this.store.put(fileKey, issued.pdf, 'application/pdf');
         try {
             const repo = this.connection.getRepository(ctx, ContractDocument);
             return await repo.save(
                 repo.create({
+                    amendmentId: null,
+                    sourceFileUuid: null,
+                    ...rest,
                     uuid,
-                    contractId: meta.contractId,
-                    templateKind: meta.kind,
-                    number: meta.number,
-                    amendmentId: meta.amendmentId,
-                    sourceFileUuid: meta.sourceFileUuid ?? null,
+                    contractId,
+                    templateKind: kind,
+                    number,
                     fileKey,
                     language: issued.language,
                     bodySha256: issued.bodySha256,
