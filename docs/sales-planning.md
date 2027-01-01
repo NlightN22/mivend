@@ -352,7 +352,8 @@ column "Partner total" on the partners tab of a territory plan (over the plan pe
 - **Periods.** Plans lying inside the selected period are summed. A plan covering more than the period (`longer`) or
   overlapping it partly (`partial`) is never spread or added. Overlapping inside plans of one slot (primary
   territories: the segment; a product territory: itself) are taken from the longest, then the earliest, then the oldest:
-  a plan is `overlap` only when it overlaps one already counted, not one that was itself left out.
+  a plan is `overlap` only when it overlaps one already counted, not one that was itself left out. The slot stays per
+  segment on purpose: with one primary territory per partner it shows only for history before the 2027-01-01 data step.
 - **Marks.** A draft or submitted plan without an approved version is shown without its amount. A partner with a
   visible primary or product territory (member in the period, or a plan line) and no added plan there is marked, and
   months with a day no added plan covers are listed.
