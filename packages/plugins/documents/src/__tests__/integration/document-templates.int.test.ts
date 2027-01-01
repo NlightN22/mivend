@@ -193,16 +193,15 @@ describe('template upload and approval', () => {
 });
 
 describe('printing the supplement', () => {
-    it('is refused without a template and while the template is unapproved', async () => {
-        expect(await code(prints.printSupplement(ctx, AGREEMENT))).toBe(
-            'TEMPLATE_NOT_FOUND:rebate-agreement-supplement',
-        );
+    it('prints the default body without a template, and is refused while an uploaded template is unapproved', async () => {
+        expect(await code(prints.printSupplement(ctx, AGREEMENT))).toBe('ok');
+        expect(rendered).toHaveLength(1);
         await upload(SAMPLE);
         expect(await code(prints.printSupplement(ctx, AGREEMENT))).toBe(
             'TEMPLATE_NOT_APPROVED:rebate-agreement-supplement',
         );
-        expect(rendered).toEqual([]);
-        expect(await db.query(`SELECT 1 FROM rebate_agreement_document`)).toEqual([]);
+        expect(rendered).toHaveLength(1);
+        expect(await db.query(`SELECT 1 FROM rebate_agreement_document`)).toHaveLength(1);
     });
 
     it('is refused with the names of values it cannot fill and keeps nothing', async () => {

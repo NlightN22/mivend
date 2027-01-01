@@ -16,6 +16,7 @@ import { REBATE_ACCRUAL_REPORT_KIND } from '@mivend/plugin-rebate';
 
 import { DocumentTemplate } from '../../entities/document-template.entity';
 import { DocumentTemplatePdfService } from '../../templates/document-template-pdf.service';
+import { defaultBody } from '../../templates/default-bodies';
 import { DocumentTemplateService } from '../../templates/document-template.service';
 import { DocumentTemplateStorageService } from '../../templates/document-template-storage.service';
 import type { TemplateLanguage } from '../../templates/template-language';
@@ -146,10 +147,11 @@ describe('printing in a language', () => {
         expect(await print('ru')).toContain('Russian 77');
     });
 
-    it('falls back to the Russian body when the English one is missing', async () => {
+    it('uses the English default body when no English upload exists, and keeps the Russian upload for Russian', async () => {
         await approved(body('Russian'));
-        expect(await print('en')).toContain('Russian 77');
-        expect(await templates.printLanguage(ctx, KIND, 'en')).toBe('ru');
+        expect(await templates.printLanguage(ctx, KIND, 'en')).toBe('en');
+        expect(await templates.approvedBody(ctx, KIND, 'en')).toBe(defaultBody(KIND, 'en'));
+        expect(await templates.approvedBody(ctx, KIND, 'ru')).toContain('Russian');
     });
 
     it('never prints an unapproved English body: it falls back to the approved Russian one', async () => {
@@ -168,10 +170,11 @@ describe('printing in a language', () => {
         expect(rendered).toEqual([]);
     });
 
-    it('is refused when neither language has an approved body', async () => {
-        expect(await code(print('en'))).toBe('TEMPLATE_NOT_FOUND');
+    it('prints the default body until an upload exists, and refuses an unapproved upload in its own language only', async () => {
+        expect(await templates.approvedBody(ctx, KIND, 'ru')).toBe(defaultBody(KIND, 'ru'));
         await upload(body('Russian'));
-        expect(await code(print('en'))).toBe('TEMPLATE_NOT_APPROVED');
+        expect(await code(templates.approvedBody(ctx, KIND, 'ru'))).toBe('TEMPLATE_NOT_APPROVED');
+        expect(await templates.approvedBody(ctx, KIND, 'en')).toBe(defaultBody(KIND, 'en'));
         expect(rendered).toEqual([]);
     });
 });
