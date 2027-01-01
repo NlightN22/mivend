@@ -12,6 +12,7 @@ add() { groups="$groups $*"; }
 while IFS= read -r f; do
   case "$f" in
     packages/e2e/storefront/*/*) d="${f#packages/e2e/storefront/}"; add "$(grep -oE "^\| \`storefront-[a-z-]+\`.*storefront/${d%%/*}( |\`)" docs/e2e-testing.md | head -1 | grep -oE '`[^`]+`' | head -1 | tr -d '`')" ;;
+    packages/e2e/manager/planning-hierarchy/*|apps/server/src/__tests__/seed-delivery/plan-approval-cli.ts) add planning-hierarchy ;;
     packages/e2e/manager/*/*) d="${f#packages/e2e/manager/}"; add "$(grep -oE "^\| \`manager-[a-z-]+\`.*manager/${d%%/*}( |\`)" docs/e2e-testing.md | head -1 | grep -oE '`[^`]+`' | head -1 | tr -d '`')" ;;
     packages/e2e/*|docs/*|*.md|.claude/*|.github/*) ;;
     packages/storefront/src/*) add smoke storefront-layout storefront-home storefront-catalog storefront-cart storefront-orders storefront-account ;;
@@ -22,7 +23,7 @@ while IFS= read -r f; do
     packages/plugins/settlement/*|packages/plugins/documents/*|packages/plugins/acquiring/*|packages/plugins/online-payment/*|packages/plugins/deferred-payment/*) add storefront-account storefront-documents storefront-proforma manager-settlements manager-proforma-payments ;;
     packages/plugins/price-entry/*|packages/plugins/discount*/*|packages/plugins/pricing*/*|packages/plugins/customer-pricing/*|packages/plugins/commercial-policies/*|packages/plugins/rebate/*|packages/plugins/retro-bonus/*) add cart-totals storefront-catalog storefront-cart manager-discounts manager-customers ;;
     packages/plugins/partners/*) add manager-partners manager-customers ;;
-    packages/plugins/sales-planning/*|packages/plugins/territories/*|packages/plugins/commitment-tracking/*) add manager-territories manager-partners manager-team manager-dashboard ;;
+    packages/plugins/sales-planning/*|packages/plugins/territories/*|packages/plugins/commitment-tracking/*) add manager-territories manager-partners manager-team manager-dashboard planning-hierarchy ;;
     packages/plugins/external-approvals/*) add manager-orders manager-dashboard manager-settings ;;
     packages/plugins/analytics/*) add manager-analytics manager-dashboard ;;
     packages/plugins/legal-documents/*) add storefront-auth storefront-documents manager-settings ;;

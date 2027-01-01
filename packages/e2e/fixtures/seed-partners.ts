@@ -36,6 +36,11 @@ export const PARTNER_EDITABLE = {
     name: 'E2E Partner Editable',
     counterparties: [cp('e1', 'E2E Partner Editable One', '7710000005')],
 };
+// Five partners of one counterparty each for the planning-hierarchy group; the group puts them into its own territories.
+export const HIERARCHY_PARTNERS = [1, 2, 3, 4, 5].map(n => ({
+    name: `E2E Hierarchy Partner ${n}`,
+    counterparties: [cp(`ph${n}`, `E2E Hierarchy Partner ${n} One`, `771000010${n}`)],
+}));
 export const SITE_OWNER = cp('so', 'E2E Partner Site Owner', '7710000006');
 export const TAX_DEFECT_SHORT = cp('td1', 'E2E Taxdefect Short', '77100');
 export const TAX_DEFECT_REPEAT = cp('td2', 'E2E Taxdefect Repeat', '1111111111');
@@ -107,6 +112,7 @@ const everyone = [
     ...PARTNER_OVERLAP_A.counterparties,
     ...PARTNER_OVERLAP_B.counterparties,
     ...PARTNER_EDITABLE.counterparties,
+    ...HIERARCHY_PARTNERS.flatMap(p => p.counterparties),
     SITE_OWNER,
     TAX_DEFECT_SHORT,
     TAX_DEFECT_REPEAT,

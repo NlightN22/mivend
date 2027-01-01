@@ -13,6 +13,8 @@ expect_has packages/plugins/rebate/src/x.ts manager-customers
 expect_has packages/plugins/partners/src/x.ts manager-partners
 expect_has packages/plugins/sales-planning/src/x.ts manager-territories
 expect_has packages/plugins/territories/src/x.ts manager-territories
+expect_has packages/plugins/sales-planning/src/x.ts planning-hierarchy
+expect_has packages/e2e/manager/planning-hierarchy/a.spec.ts planning-hierarchy
 expect_has packages/plugins/external-approvals/src/x.ts manager-orders
 expect_has packages/plugins/analytics/src/x.ts manager-analytics
 expect_has packages/plugins/numbering/src/x.ts smoke
