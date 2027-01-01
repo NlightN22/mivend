@@ -171,7 +171,7 @@ A manager forms a typical rebate without a manual constructor; the commitment is
 They replace open decision 1 below wherever the two differ.
 
 1. **Commitments** are taken by the partner and distributed to counterparties and then contracts. For the same product scope, unit and period the children may add up to more than the parent (warning only), never to less; an under-distributed commitment cannot be put into effect. Parts are signed on the contracts of specific counterparties, the partner's fact covers all of them, and the screen shows the whole distribution (#498).
-2. **Non-fulfilment consequence** of special terms is a stored note; automatic application where a sanction exists is a later, low-priority task (#491).
+2. **Non-fulfilment consequence** of special terms is a stored note: a warning before the period end and the closing through the external work service, with the terms recorded; mivend applies nothing automatically (owner 2027-01-01, #491 closed as not to be automated).
 3. **Early stop** of granted terms belongs to whoever holds the request right; author and reason are journaled, no notification for now.
 4. **Special terms are partner-centric**: the partner is the main required choice; counterparty and contract are prefilled only when single or main.
 5. **Markup** is a benefit kind too (#499).
