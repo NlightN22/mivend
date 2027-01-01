@@ -376,7 +376,8 @@ two order lines is one row). No condition, rule or label is ever selected or ret
 reads like any other); no divergence against the order price; no order-card total; the section is hidden
 without facts. Scope: the order must belong to the signed-in customer (the core shop `order(id)` rule) and the
 fact to the order's counterparty; a foreign or unknown order answers an empty list. Bounded: 500 facts per
-order, more fails explicitly (`QUERY_TOO_LARGE`).
+order, more fails explicitly (`QUERY_TOO_LARGE`). A manager acting as the customer runs on the customer's own
+user (the acting session is created for the customer user), so the section shows there like for the customer.
 
 ### Retro bonuses — manager-portal only, decision deferred for storefront
 
