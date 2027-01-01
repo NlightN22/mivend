@@ -28,7 +28,9 @@ beforeAll(async () => {
         [TestContractTypeSetting],
         [[ContractTypeSetting, TestContractTypeSetting]],
     );
-    await sql(`CREATE TABLE counterparty (id int PRIMARY KEY, "isActive" boolean DEFAULT true)`);
+    await sql(
+        `CREATE TABLE IF NOT EXISTS counterparty (id int PRIMARY KEY, "isActive" boolean DEFAULT true)`,
+    );
     await sql(`ALTER TABLE partner ADD COLUMN status varchar`);
     service = new ContractAutoRenewService(h.connection, h.renewal);
 });

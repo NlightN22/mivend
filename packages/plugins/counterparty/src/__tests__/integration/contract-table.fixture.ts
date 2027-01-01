@@ -93,6 +93,11 @@ export async function createPriceTypeTables(dataSource: DataSource): Promise<voi
         CREATE TABLE partner_counterparty (id serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validTo" date);
         CREATE TABLE customer (id serial PRIMARY KEY, "customFieldsCounterpartyid" varchar);
         CREATE TABLE customer_price_type (id serial PRIMARY KEY, "customerId" varchar, "priceTypeId" int);
-        INSERT INTO price_type (code, "externalId", "isActive") VALUES ('WHOLESALE', 'pt-1', true);
+        CREATE TABLE IF NOT EXISTS counterparty (id int PRIMARY KEY, "branchId" varchar, "isActive" boolean DEFAULT true);
+        CREATE TABLE branch_settings (id serial PRIMARY KEY, "branchId" varchar, "defaultPriceTypeId" varchar);
+        CREATE TABLE global_settings (id serial PRIMARY KEY, "customFieldsDefaultbranchid" varchar);
+        INSERT INTO price_type (code, "externalId", "isActive") VALUES ('optovaya', 'pt-1', true);
+        INSERT INTO branch_settings ("branchId", "defaultPriceTypeId") VALUES ('b1', '1');
+        INSERT INTO global_settings ("customFieldsDefaultbranchid") VALUES ('b1');
     `);
 }

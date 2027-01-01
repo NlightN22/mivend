@@ -1,7 +1,7 @@
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
-// The price type a new contract starts with: the partner's, else the counterparty's own, else wholesale; external id, null when none exists.
+// The price type a new contract starts with: the partner's, else the counterparty's own, else the default of its branch settings (else the global default branch); external id, null when none exists.
 export async function defaultPriceTypeExternalId(
     connection: TransactionalConnection,
     ctx: RequestContext,
@@ -16,7 +16,10 @@ export async function defaultPriceTypeExternalId(
               WHERE pc."counterpartyId" = $1 AND pc."validTo" IS NULL LIMIT 1),
             (SELECT cpt."priceTypeId" FROM customer cu JOIN customer_price_type cpt ON cpt."customerId"::text = cu.id::text
               WHERE cu."customFieldsCounterpartyid"::text = $1::text ORDER BY cpt.id LIMIT 1),
-            (SELECT wpt.id FROM price_type wpt WHERE wpt."isActive" = true AND upper(wpt.code) = 'WHOLESALE' LIMIT 1)
+            (SELECT bpt.id FROM price_type bpt WHERE bpt."isActive" = true AND bpt.id::text = COALESCE(
+                (SELECT bs."defaultPriceTypeId" FROM branch_settings bs JOIN counterparty c ON c."branchId" = bs."branchId" WHERE c.id = $1),
+                (SELECT bs."defaultPriceTypeId" FROM branch_settings bs
+                  WHERE bs."branchId" = (SELECT gs."customFieldsDefaultbranchid" FROM global_settings gs LIMIT 1))))
         ) LIMIT 1`,
         [counterpartyId],
     );
