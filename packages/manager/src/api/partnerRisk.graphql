@@ -40,6 +40,7 @@ query PartnerRisk($partnerId: ID!) {
 
 query PartnerBlocks($partnerId: ID!) {
     partnerBlocks(partnerId: $partnerId, take: 200) {
+        # bounded: blocks of one partner, the server caps the history
         mySetLevel
         items {
             ...PartnerBlockFields
