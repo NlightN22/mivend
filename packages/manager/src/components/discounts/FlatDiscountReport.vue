@@ -50,6 +50,7 @@ const date = (value: string | null): string => (value ? formatDate(value) : '—
         :page="list.page.value"
         :conditions="list.filters.value.conditions"
         data-key="id"
+        show-all-rows
         :row-height-px="52"
         :header-height-px="65"
         :search="{ filterKey: 'search', placeholder: t('discounts.flat.searchPlaceholder') }"

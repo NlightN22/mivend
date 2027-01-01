@@ -2,6 +2,7 @@
 import type { Component } from 'vue';
 import DataTable, { type DataTableFilterMeta } from 'primevue/datatable';
 import Column from 'primevue/column';
+import Paginator from 'primevue/paginator';
 import MvCheckbox from '../MvCheckbox/MvCheckbox.vue';
 import MvSkeleton from '../MvSkeleton/MvSkeleton.vue';
 import { resolveColumnFilterComponent } from '../MvColumnFilter/columnFilterRegistry';
@@ -30,6 +31,7 @@ defineProps<{
     isFiltered: (field: string) => boolean;
     sortIconFor: (col: AdvancedDataTableColumn) => Component;
     defaultCellText: (field: string, row: unknown) => string;
+    showAllRows: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -53,7 +55,7 @@ const columnFilters = defineModel<DataTableFilterMeta>('columnFilters', { requir
         :loading="loading && !showSkeleton"
         :data-key="dataKey"
         lazy
-        paginator
+        :paginator="!showAllRows"
         v-model:first="first"
         :rows="tableState.pageSize"
         :rows-per-page-options="rowsPerPageOptions"
@@ -153,6 +155,14 @@ const columnFilters = defineModel<DataTableFilterMeta>('columnFilters', { requir
             </template>
         </Column>
     </DataTable>
+    <Paginator
+        v-if="showAllRows"
+        :rows="tableState.pageSize"
+        :first="first"
+        :total-records="totalItems"
+        :rows-per-page-options="rowsPerPageOptions"
+        @page="emit('page', $event)"
+    />
 </template>
 
 <style scoped src="./AdvancedDataTableGrid.css"></style>

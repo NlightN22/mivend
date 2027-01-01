@@ -56,6 +56,8 @@ const props = withDefaults(
         selectionLabel?: string;
         // Filter-builder fields with no table column of their own (a field the rows do not show).
         extraFilterColumns?: FilterColumn[];
+        // The rows are one server page whose size can exceed the page size (grouped rows); show them all.
+        showAllRows?: boolean;
     }>(),
     {
         rowsPerPageOptions: () => [10, 20, 50],
@@ -66,6 +68,7 @@ const props = withDefaults(
         rowSelectable: () => true,
         selectionLabel: undefined,
         extraFilterColumns: () => [],
+        showAllRows: false,
     },
 );
 
@@ -265,6 +268,7 @@ function onRowClick(event: { data: TRow; originalEvent: Event }): void {
                 :is-filtered="filters.isFiltered"
                 :sort-icon-for="sortIconFor"
                 :default-cell-text="defaultCellText"
+                :show-all-rows="showAllRows"
                 @page="onPage"
                 @column-resize-end="layout.onColumnResizeEnd"
                 @row-click="onRowClick"
