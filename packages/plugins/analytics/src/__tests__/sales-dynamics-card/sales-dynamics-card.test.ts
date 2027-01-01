@@ -159,6 +159,13 @@ describe('SalesDynamicsCardService', () => {
         });
     });
 
+    it('answers an empty card when brand names were given and none resolves, never an unfiltered read', async () => {
+        const client = { getSalesTurnover: vi.fn(), getSalesDynamics: vi.fn() };
+        const card = await make(client, []).query(ctx, { ...input, brandNames: ['Unknown'] });
+        expect(card.currencies).toEqual([]);
+        expect(client.getSalesTurnover).not.toHaveBeenCalled();
+    });
+
     it('maps an unreachable service to UNAVAILABLE and a missing key to NOT_CONFIGURED', async () => {
         const down = {
             getSalesTurnover: vi.fn().mockRejectedValue(new OrderMetricsError('UNAVAILABLE', 'x')),

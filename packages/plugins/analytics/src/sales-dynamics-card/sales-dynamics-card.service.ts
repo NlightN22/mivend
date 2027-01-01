@@ -59,6 +59,8 @@ export class SalesDynamicsCardService {
             if (input.counterpartyErpIds.length === 0 && input.contractErpIds.length === 0)
                 return { state: 'OK', ...base, ...EMPTY };
             const brands = await this.brands(ctx, input.brandNames);
+            if (input.brandNames.length > 0 && brands.length === 0)
+                return { state: 'OK', ...base, ...EMPTY };
             const request = this.request(
                 input,
                 brands.map(b => b.id),

@@ -113,6 +113,10 @@ export async function startEchoOrderMetricsServer(
             cb(null, {
                 rows: [
                     {
+                        periodStart:
+                            call.request.granularity === 'GRANULARITY_MONTH'
+                                ? call.request.from
+                                : null,
                         dimensionId: JSON.stringify(asked),
                         currency: 'RUB',
                         sales: zero,

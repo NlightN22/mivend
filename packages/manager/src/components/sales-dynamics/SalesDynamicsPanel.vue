@@ -113,6 +113,9 @@ const stateKey = computed(() => {
 </template>
 
 <style scoped>
+.sd-currency {
+    margin-top: 12px;
+}
 .sd-currency + .sd-currency {
     margin-top: 24px;
 }
