@@ -39,7 +39,7 @@ describe('MvTrendChart', () => {
             { key: 'rub', label: 'RUB', values: [10, null, 30] },
             { key: 'eur', label: 'EUR', values: [1, 2, 3] },
         ],
-        ariaLabel: 'Sales by month',
+        label: 'Sales by month',
         emptyLabel: 'No sales',
     };
 

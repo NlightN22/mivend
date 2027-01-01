@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { changeParts, dynamicsWindow } from '../../api/salesDynamics';
+import { i18n, setLocale } from '../../i18n';
+
+const api = vi.hoisted(() => ({ fetchSalesDynamics: vi.fn() }));
+vi.mock('../../api/salesDynamics', async importOriginal => ({
+    ...(await importOriginal<typeof import('../../api/salesDynamics')>()),
+    fetchSalesDynamics: api.fetchSalesDynamics,
+}));
+vi.mock('../../api/territoryProduct', () => ({ searchBrands: vi.fn().mockResolvedValue([]) }));
+
+import SalesDynamicsPanel from '../../components/sales-dynamics/SalesDynamicsPanel.vue';
+
+const change = (delta: string, percent: string | null): object => ({
+    amount: '100.00',
+    delta,
+    percent,
+});
+const card = (over: object = {}): object => ({
+    state: 'OK',
+    months: ['2026-11-01', '2026-12-01'],
+    lineBasis: false,
+    partiallyVisible: false,
+    unresolvedCurrencies: [],
+    currencies: [
+        {
+            currency: 'RUB',
+            series: [{ key: 'total', label: 'Total', values: ['10.00', '0.00'] }],
+            tile: {
+                amount: '1200.00',
+                previous: change('200.00', '20.00'),
+                yearAgo: change('1200.00', null),
+            },
+        },
+    ],
+    ...over,
+});
+const mountPanel = async (): Promise<ReturnType<typeof mount>> => {
+    const wrapper = mount(SalesDynamicsPanel, {
+        props: { subject: 'partner', id: '5' },
+        global: { plugins: [i18n] },
+    });
+    await flushPromises();
+    return wrapper;
+};
+
+beforeEach(async () => {
+    vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    await setLocale('en');
+    api.fetchSalesDynamics.mockReset();
+});
+
+describe('dynamics helpers', () => {
+    it('asks for the last 12 whole UTC months, the current one included', () => {
+        expect(dynamicsWindow(new Date('2027-01-15T10:00:00Z'))).toEqual({
+            from: '2026-02-01T00:00:00.000Z',
+            to: '2027-02-01T00:00:00.000Z',
+        });
+    });
+
+    it('keeps an empty percent as null, never as zero', () => {
+        expect(changeParts({ delta: '5.00', percent: null })).toEqual({ delta: 5, percent: null });
+        expect(changeParts({ delta: '5.00', percent: '0.00' }).percent).toBe(0);
+    });
+});
+
+describe('SalesDynamicsPanel', () => {
+    it('shows the tile with "no base" for an empty comparison and the document caption', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(card());
+        const wrapper = await mountPanel();
+        expect(wrapper.get('[data-testid="sales-dynamics-tile"]').text()).toContain('no base');
+        expect(wrapper.get('[data-testid="sales-dynamics-tile"]').text()).toContain('+20');
+        expect(wrapper.text()).toContain('Net sales (by documents, with VAT)');
+        expect(wrapper.find('svg').exists()).toBe(true);
+    });
+
+    it('says the brand split is line revenue without VAT', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(card({ lineBasis: true }));
+        const wrapper = await mountPanel();
+        expect(wrapper.text()).toContain('Revenue without VAT net of returns');
+    });
+
+    it('tells a partial view, in Russian too', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(card({ partiallyVisible: true }));
+        await setLocale('ru');
+        const wrapper = await mountPanel();
+        expect(wrapper.text()).toContain('вне вашей видимости');
+    });
+
+    it('shows a state notice instead of figures and never a zero chart', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(card({ state: 'TOO_LARGE', currencies: [] }));
+        const wrapper = await mountPanel();
+        expect(wrapper.text()).toContain('Too many counterparties');
+        expect(wrapper.find('svg').exists()).toBe(false);
+    });
+
+    it('shows the unavailable notice when the read fails', async () => {
+        api.fetchSalesDynamics.mockRejectedValue(new Error('down'));
+        const wrapper = await mountPanel();
+        expect(wrapper.text()).toContain('does not answer');
+    });
+});

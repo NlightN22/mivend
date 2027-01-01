@@ -15,7 +15,7 @@ const props = withDefaults(
         categories: string[];
         series: ChartSeries[];
         kind?: 'bar' | 'line';
-        ariaLabel: string;
+        label: string;
         emptyLabel: string;
         formatValue?: (value: number) => string;
         height?: number;
@@ -90,7 +90,7 @@ function bars(
                 class="mv-trend-chart__svg"
                 :viewBox="`0 0 ${box.width} ${box.height}`"
                 role="img"
-                :aria-label="ariaLabel"
+                :aria-label="label"
             >
                 <g v-for="line in gridLines" :key="line.value">
                     <line
@@ -158,7 +158,7 @@ function bars(
             <table class="mv-trend-chart__data">
                 <caption>
                     {{
-                        ariaLabel
+                        label
                     }}
                 </caption>
                 <thead>

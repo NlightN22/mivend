@@ -14523,6 +14523,7 @@ type Query {
   contractLimitChangeContext(contractId: ID!): ContractLimitChangeContext!
   contractLimitChangePreview(input: ContractLimitChangeInput!): ContractLimitChangePreview!
   contractLimitChangeRequests(contractId: ID, counterpartyId: ID): [ContractLimitChange!]!
+  contractSalesDynamics(contractId: ID!, input: SalesDynamicsCardInput!): SalesDynamicsCard!
   contracts(counterpartyId: ID!): [Contract!]!
 
   """
@@ -14595,6 +14596,7 @@ type Query {
   Overdue documents of one contract of the counterparty, oldest first, at most 50; needs the credit right.
   """
   counterpartyOverdueDocuments(contractId: ID!, counterpartyId: ID!): [OverdueDocumentLine!]!
+  counterpartySalesDynamics(counterpartyId: ID!, input: SalesDynamicsCardInput!): SalesDynamicsCard!
 
   """The sites of one counterparty inside the caller's scope, at most 200."""
   counterpartySites(counterpartyId: ID!): [PartnerSite!]!
@@ -15014,6 +15016,11 @@ type Query {
   Whom the caller may name responsible: themselves and the reporting subtree (EditPartners).
   """
   partnerResponsibleCandidates: [PartnerPerson!]!
+
+  """
+  Monthly net sales and the dynamics tile of a partner over its visible open counterparties (ReadAnalytics); SalesDynamicsCard comes from the analytics plugin.
+  """
+  partnerSalesDynamics(input: SalesDynamicsCardInput!, partnerId: ID!): SalesDynamicsCard!
 
   """
   The sites of the partner's current counterparties plus the sites linked directly, one row per site.
@@ -16982,6 +16989,67 @@ input SalesChannelListOptions {
   search: String
   skip: Int
   take: Int
+}
+
+type SalesDynamicsCard {
+  currencies: [SalesDynamicsCurrency!]!
+
+  """
+  True with a brand split: line revenue without VAT, not the document total.
+  """
+  lineBasis: Boolean!
+
+  """First day of each month of the window."""
+  months: [String!]!
+
+  """
+  Some counterparties of the subject are outside the caller's visibility, so the figures are partial.
+  """
+  partiallyVisible: Boolean!
+  state: OrderAnalyticsState!
+  unresolvedCurrencies: [String!]!
+}
+
+input SalesDynamicsCardInput {
+  """
+  Whole brand names to split the chart by (at most 50); empty is one total series.
+  """
+  brandNames: [String!]
+
+  """
+  Whole calendar months as UTC month starts: from is the first day of the first month, to the first day after the last.
+  """
+  from: DateTime!
+  timeZone: String
+  to: DateTime!
+}
+
+type SalesDynamicsChange {
+  amount: String!
+  delta: String!
+
+  """Empty base is null, never 0 %."""
+  percent: String
+}
+
+type SalesDynamicsCurrency {
+  currency: String!
+  series: [SalesDynamicsSeries!]!
+  tile: SalesDynamicsTile
+}
+
+type SalesDynamicsSeries {
+  key: String!
+  label: String!
+
+  """One amount per month of the window, 0.00 for a month without sales."""
+  values: [String!]!
+}
+
+type SalesDynamicsTile {
+  amount: String!
+  previous: SalesDynamicsChange!
+  yearAgo: SalesDynamicsChange!
 }
 
 type SalesPlan {

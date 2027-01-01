@@ -3,6 +3,8 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CustomerListItem, CustomerCredit } from '../../api/customers';
 import { useCurrency } from '../../composables/useCurrency';
+import SalesDynamicsPanel from '../sales-dynamics/SalesDynamicsPanel.vue';
+import { useAuthStore } from '../../stores/auth';
 import CustomerTradingPoints from './CustomerTradingPoints.vue';
 import type { ManagerOption } from '../../api/orders';
 import { fetchCounterpartyMetrics, type CounterpartyMetrics } from '../../api/counterpartyMetrics';
@@ -18,6 +20,7 @@ const props = withDefaults(
 const emit = defineEmits<{ changed: [] }>();
 
 const { t, locale } = useI18n();
+const canReadAnalytics = useAuthStore().hasPermission('ReadAnalytics');
 const { formatWhole, formatMinor } = useCurrency();
 // Credit-gated figures stay hidden without their own documented read right (not a forbidden action).
 const activity = ref<CounterpartyMetrics | null>(null);
@@ -38,6 +41,12 @@ onMounted(async () => {
 
 <template>
     <div class="overview-tab">
+        <SalesDynamicsPanel
+            v-if="canReadAnalytics"
+            class="overview-tab__dynamics"
+            subject="counterparty"
+            :id="String(customer.id)"
+        />
         <div class="overview-tab__contacts">
             <h3>{{ t('customers.overview.contacts') }}</h3>
             <ul v-if="customer.contacts.length">
@@ -130,6 +139,10 @@ onMounted(async () => {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 24px;
+}
+
+.overview-tab__dynamics {
+    grid-column: 1 / -1;
 }
 
 .overview-tab__contacts h3 {

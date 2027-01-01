@@ -10,7 +10,7 @@ const meta: Meta<typeof MvTrendChart> = {
             { key: 'a', label: 'Brand A', values: [120, 90, 140, 0, 160, 180] },
             { key: 'b', label: 'Brand B', values: [60, 70, null, 40, 80, 90] },
         ],
-        ariaLabel: 'Sales by month',
+        label: 'Sales by month',
         emptyLabel: 'No sales in this period',
     },
 };

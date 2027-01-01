@@ -2,7 +2,7 @@ import gql from 'graphql-tag';
 
 export const salesDynamicsCardSchema = gql`
     input SalesDynamicsCardInput {
-        "Whole calendar months: from is the first day of the first month, to the first day after the last."
+        "Whole calendar months as UTC month starts: from is the first day of the first month, to the first day after the last."
         from: DateTime!
         to: DateTime!
         "Whole brand names to split the chart by (at most 50); empty is one total series."

@@ -7,6 +7,7 @@ import { useAuthStore } from '../../stores/auth';
 import { attentionIssues, type PartnerTab } from '../../api/partnerCardTabs';
 import type { PartnerCardData } from '../../api/partners';
 import { reviewReasonKey } from '../../api/partnerStructure';
+import SalesDynamicsPanel from '../sales-dynamics/SalesDynamicsPanel.vue';
 import PartnerForm from './PartnerForm.vue';
 import PartnerLifecycleBlock from './PartnerLifecycleBlock.vue';
 import PartnerOverviewCredit from './PartnerOverviewCredit.vue';
@@ -31,7 +32,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ saved: [] }>();
 const { t } = useI18n();
-const canReadTerritories = useAuthStore().hasPermission('ReadTerritories');
+const auth = useAuthStore();
+const canReadTerritories = auth.hasPermission('ReadTerritories');
+const canReadAnalytics = auth.hasPermission('ReadAnalytics');
 const issues = computed(() => attentionIssues(props.partner, props.sites));
 </script>
 
@@ -59,6 +62,7 @@ const issues = computed(() => attentionIssues(props.partner, props.sites));
             :portal-users="portalUsers"
             :portal-users-partial="portalUsersPartial"
         />
+        <SalesDynamicsPanel v-if="canReadAnalytics" subject="partner" :id="String(partner.id)" />
         <div class="partner-overview__grid">
             <PartnerResponsible
                 v-if="!partner.limitedView"

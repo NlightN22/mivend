@@ -1,0 +1,46 @@
+fragment SalesDynamicsCardFields on SalesDynamicsCard {
+    state
+    months
+    lineBasis
+    partiallyVisible
+    unresolvedCurrencies
+    currencies {
+        currency
+        series {
+            key
+            label
+            values
+        }
+        tile {
+            amount
+            previous {
+                amount
+                delta
+                percent
+            }
+            yearAgo {
+                amount
+                delta
+                percent
+            }
+        }
+    }
+}
+
+query CounterpartySalesDynamics($id: ID!, $input: SalesDynamicsCardInput!) {
+    counterpartySalesDynamics(counterpartyId: $id, input: $input) {
+        ...SalesDynamicsCardFields
+    }
+}
+
+query ContractSalesDynamics($id: ID!, $input: SalesDynamicsCardInput!) {
+    contractSalesDynamics(contractId: $id, input: $input) {
+        ...SalesDynamicsCardFields
+    }
+}
+
+query PartnerSalesDynamics($id: ID!, $input: SalesDynamicsCardInput!) {
+    partnerSalesDynamics(partnerId: $id, input: $input) {
+        ...SalesDynamicsCardFields
+    }
+}

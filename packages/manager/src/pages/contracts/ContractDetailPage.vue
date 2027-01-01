@@ -27,6 +27,7 @@ import ContractFormsPanel from '../../components/contracts/ContractFormsPanel.vu
 import ContractLegalPanel from '../../components/contracts/ContractLegalPanel.vue';
 import ContractLimitRequestsPanel from '../../components/contracts/limit/ContractLimitRequestsPanel.vue';
 import EquipmentBlockPanel from '../../components/contracts/EquipmentBlockPanel.vue';
+import SalesDynamicsPanel from '../../components/sales-dynamics/SalesDynamicsPanel.vue';
 import ContractTermsPanel from '../../components/contracts/ContractTermsPanel.vue';
 import EdoIdModal from '../../components/EdoIdModal.vue';
 import { fetchCounterpartyEdoId, saveCounterpartyEdoId } from '../../api/edoId';
@@ -133,6 +134,11 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :contract="card.contract.value"
                 :lookups="lookups"
                 :brand-name="brandName"
+            />
+            <SalesDynamicsPanel
+                v-if="auth.hasPermission('ReadAnalytics')"
+                subject="contract"
+                :id="String(card.contract.value.id)"
             />
             <EquipmentBlockPanel
                 :blocks="equipmentState.blocks.value"
