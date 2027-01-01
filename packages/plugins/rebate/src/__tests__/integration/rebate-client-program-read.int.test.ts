@@ -313,7 +313,7 @@ describe('RebateClientProgramReadService on real Postgres', () => {
             expect(waiting).toMatchObject({ canRejoin: false, participation: 'declined' });
             expect(waiting.reapplyAfter).toBeInstanceOf(Date);
             await db.query(
-                `UPDATE rebate_program_participation SET "updatedAt" = now() - interval '25 hours'`,
+                `UPDATE rebate_program_participation SET "updatedAt" = now() - interval '72 hours'`,
             );
             expect((await service.list(ctx()))[0]).toMatchObject({
                 canRejoin: true,
