@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // The advisory read of a scan's QR code (#548 B1); additive, nullable, existing files stay unverified.
-export class ContractFileVerification1791896000000 implements MigrationInterface {
-    name = 'ContractFileVerification1791896000000';
+export class ContractFileVerification1791903000000 implements MigrationInterface {
+    name = 'ContractFileVerification1791903000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`ALTER TABLE "contract_file"

@@ -7,7 +7,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { ContractFileVerification1791896000000 } from '../../migrations/1791896000000-contract-file-verification';
+import { ContractFileVerification1791903000000 } from '../../migrations/1791903000000-contract-file-verification';
 
 const { schema, extra } = testSchemaOptions('contract_file_verification_migration');
 let dataSource: DataSource;
@@ -23,7 +23,7 @@ const columns = async (): Promise<string[]> =>
 const run = async (direction: 'up' | 'down'): Promise<void> => {
     const runner = dataSource.createQueryRunner();
     try {
-        await new ContractFileVerification1791896000000()[direction](runner);
+        await new ContractFileVerification1791903000000()[direction](runner);
     } finally {
         await runner.release();
     }
