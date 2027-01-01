@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // A cancelled, rejected or withdrawn company or distribution plan no longer blocks its month: the unique index covers live plans only.
-export class SalesPlanClosed1791903200000 implements MigrationInterface {
-    name = 'SalesPlanClosed1791903200000';
+export class SalesPlanClosed1791906000000 implements MigrationInterface {
+    name = 'SalesPlanClosed1791906000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
