@@ -148,9 +148,16 @@ describe('dual-segment primary territory resolution', () => {
             true,
         );
         const journal = await f.dataSource.query(
-            `SELECT count(*)::int AS n FROM "change_journal_entry" WHERE "entityType" = 'PartnerTerritoryMember' AND "action" = 'update'`,
+            `SELECT "entityId", "changes" FROM "change_journal_entry" WHERE "entityType" = 'PartnerTerritoryMember' AND "action" = 'update'`,
         );
-        expect(journal[0].n).toBe(4);
+        expect(journal).toHaveLength(4);
+        const closedIds = (await f.dataSource.getRepository(PartnerTerritoryMember).find()).filter(
+            m => m.validTo === DAY,
+        );
+        expect(journal.map((j: { entityId: string }) => j.entityId).sort()).toEqual(
+            closedIds.map(m => String(m.id)).sort(),
+        );
+        expect(JSON.stringify(journal[0].changes)).toContain(DAY);
         expect(result.indexCreated).toBe(true);
         const names = await indexes();
         expect(names).toContain('IDX_partner_territory_member_open_partner');

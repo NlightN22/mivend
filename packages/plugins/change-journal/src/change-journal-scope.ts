@@ -29,6 +29,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'append-only manager reason and action records with author and time, itself the audit record',
     PartnerTerritoryBackfillLog:
         'append-only record of the partner membership backfill command, itself the audit record',
+    PartnerPrimaryTerritoryResolution:
+        'append-only result rows of the dual-segment data step, itself the audit record; the closed memberships are journaled',
     ContractAmendment: HISTORY,
     MarketingBudgetConsumption:
         'ledger written by order confirmation and cancellation; the orders are journaled',

@@ -22,7 +22,7 @@ import {
     type Rule,
     type TurnoverBook,
 } from './primary-resolution-rules';
-import { loadTurnoverBook } from './primary-resolution-turnover';
+import { loadTurnoverBook, turnoverWindow } from './primary-resolution-turnover';
 
 export interface ResolutionOptions {
     dryRun: boolean;
@@ -33,9 +33,17 @@ export interface ResolutionOptions {
     actorAdministratorId?: string | null;
 }
 
+export interface ResolutionAssumptions {
+    b2bChannelName: string;
+    b2cChannelName: string;
+    turnoverFrom: string;
+    turnoverTo: string;
+}
+
 export interface ResolutionResult {
     dryRun: boolean;
     runDate: string;
+    assumptions: ResolutionAssumptions;
     runId: string | null;
     confirmationToken: string;
     before: OpenPrimaryCounts;
@@ -95,7 +103,14 @@ export class PartnerPrimaryTerritoryResolutionService {
         const { runDate, rows } = await this.report(ctx, options.segments);
         const before = await countOpenPrimaries(this.connection, ctx);
         const token = reportToken(rows);
-        const base = summarize(rows);
+        const window = turnoverWindow(runDate);
+        const assumptions: ResolutionAssumptions = {
+            b2bChannelName: (options.segments ?? DEFAULT_SEGMENT_NAMES).b2b,
+            b2cChannelName: (options.segments ?? DEFAULT_SEGMENT_NAMES).b2c,
+            turnoverFrom: window.from.toISOString().slice(0, 10),
+            turnoverTo: window.to.toISOString().slice(0, 10),
+        };
+        const base = { ...summarize(rows), assumptions };
         if (options.dryRun) {
             return {
                 ...base,

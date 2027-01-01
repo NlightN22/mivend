@@ -24,7 +24,16 @@ export const primaryResolutionSchema: DocumentNode = gql`
         status: String!
     }
 
+    type PrimaryResolutionAssumptions {
+        b2bChannelName: String!
+        b2cChannelName: String!
+        "The turnover window: first day inclusive, end day exclusive."
+        turnoverFrom: String!
+        turnoverTo: String!
+    }
+
     type PrimaryResolutionResult {
+        assumptions: PrimaryResolutionAssumptions!
         dryRun: Boolean!
         runDate: String!
         runId: String
