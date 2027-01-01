@@ -11,6 +11,15 @@ export const CONTRACT_FORM_ERRORS = {
     amendmentNotFound: ['CONTRACT_FORM_AMENDMENT_NOT_FOUND', 'Contract change not found'],
     noChange: ['CONTRACT_FORM_NO_CHANGE', 'The contract change changed no term'],
     noCommitments: ['CONTRACT_FORM_NO_COMMITMENTS', 'The contract has no active commitments'],
+    fileNotFound: ['CONTRACT_FORM_FILE_NOT_FOUND', 'Contract file not found'],
+    fileNotConfirmed: [
+        'CONTRACT_FORM_FILE_NOT_CONFIRMED',
+        'The signature of the file is not confirmed yet',
+    ],
+    useSheetAction: [
+        'CONTRACT_FORM_USE_SHEET_ACTION',
+        'The registration sheet is issued for a confirmed file',
+    ],
 } as const;
 
 export type ContractFormRefusal = keyof typeof CONTRACT_FORM_ERRORS;

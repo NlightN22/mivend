@@ -23,6 +23,14 @@ export class ContractDocument extends UuidEntity {
     @Column({ type: 'int', nullable: true })
     amendmentId!: number | null;
 
+    // The confirmed contract file a registration sheet was issued for; one sheet per file.
+    @Index('UQ_contract_document_source_file', {
+        unique: true,
+        where: '"sourceFileUuid" IS NOT NULL',
+    })
+    @Column({ type: 'uuid', nullable: true })
+    sourceFileUuid!: string | null;
+
     // Key of the PDF in the private files bucket.
     @Column({ type: 'varchar' })
     fileKey!: string;

@@ -4,12 +4,14 @@ export const CONTRACT_FRAMEWORK_KIND = 'contract-framework';
 export const CONTRACT_DEFERRED_PAYMENT_KIND = 'contract-deferred-payment';
 export const CONTRACT_COMMITMENT_ANNEX_KIND = 'contract-commitment-annex';
 export const CONTRACT_SUPPLEMENTARY_KIND = 'contract-supplementary-agreement';
+export const CONTRACT_REGISTRATION_SHEET_KIND = 'contract-registration-sheet';
 
 export const CONTRACT_FORM_KIND_CODES = [
     CONTRACT_FRAMEWORK_KIND,
     CONTRACT_DEFERRED_PAYMENT_KIND,
     CONTRACT_COMMITMENT_ANNEX_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
+    CONTRACT_REGISTRATION_SHEET_KIND,
 ] as const;
 export type ContractFormKind = (typeof CONTRACT_FORM_KIND_CODES)[number];
 
@@ -76,6 +78,18 @@ const COMMON: readonly PlaceholderDefinition[] = [
     text('signerBasis', 'Basis of the signer authority', 'contract'),
 ];
 
+// The sheet names the parties and the contract only; bank and signer details stay out so a missing one never blocks it.
+const SHEET_COMMON: readonly string[] = [
+    'documentNumber',
+    'issueDate',
+    'organizationLegalName',
+    'organizationTaxId',
+    'counterpartyName',
+    'counterpartyTaxId',
+    'contractNumber',
+    'contractDate',
+];
+
 // The placeholders of each contract form; the print builds exactly these values (a test keeps both in step).
 export const CONTRACT_FORM_PLACEHOLDERS: Record<
     ContractFormKind,
@@ -115,6 +129,15 @@ export const CONTRACT_FORM_PLACEHOLDERS: Record<
             'Change rows: one tr with three td (term, before, after) per changed term; place inside a table body',
         ),
     ],
+    [CONTRACT_REGISTRATION_SHEET_KIND]: [
+        ...COMMON.filter(p => SHEET_COMMON.includes(p.code)),
+        text('fileName', 'Name of the registered file', 'contract'),
+        text('fileSha256', 'SHA-256 fingerprint of the registered file', 'contract'),
+        text('fileOrigin', 'Form the file was signed on (own form or client form)', 'contract'),
+        text('fileSignedOn', 'Signing date confirmed by the staff member', 'contract'),
+        text('fileConfirmedBy', 'Staff member who confirmed the signature', 'contract'),
+        text('fileConfirmedOn', 'Date of the confirmation', 'contract'),
+    ],
 };
 
 export const CONTRACT_FORM_LABELS: Record<ContractFormKind, string> = {
@@ -122,6 +145,7 @@ export const CONTRACT_FORM_LABELS: Record<ContractFormKind, string> = {
     [CONTRACT_DEFERRED_PAYMENT_KIND]: 'Contract annex: deferred payment terms',
     [CONTRACT_COMMITMENT_ANNEX_KIND]: 'Contract annex: purchase commitments',
     [CONTRACT_SUPPLEMENTARY_KIND]: 'Supplementary agreement to the contract',
+    [CONTRACT_REGISTRATION_SHEET_KIND]: 'Registration sheet of a signed contract file',
 };
 
 export function isContractFormKind(kind: string): kind is ContractFormKind {

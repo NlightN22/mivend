@@ -45,6 +45,7 @@ function build(resolved: TemplateLanguage): {
         {} as never,
         renderer as never,
         { next: async () => '1000000001' } as never,
+        { findByUuid: vi.fn(async () => null) } as never,
         { put: vi.fn(async () => undefined), delete: vi.fn() } as never,
     );
     return { service, renderer };

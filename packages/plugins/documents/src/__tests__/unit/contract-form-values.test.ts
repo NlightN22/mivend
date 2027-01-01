@@ -8,6 +8,7 @@ import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
     CONTRACT_DEFERRED_PAYMENT_KIND,
+    CONTRACT_REGISTRATION_SHEET_KIND,
 } from '../../contract-forms/contract-form-kinds';
 import {
     changeRows,
@@ -234,11 +235,47 @@ describe('contract form values', () => {
     });
 
     it('names the buyer signer in every contract form, not only the framework contract', () => {
-        for (const kind of CONTRACT_FORM_KIND_CODES) {
+        for (const kind of CONTRACT_FORM_KIND_CODES.filter(
+            k => k !== CONTRACT_REGISTRATION_SHEET_KIND,
+        )) {
             expect(contractFormValues(kind, source({ amendment }))).toMatchObject({
                 signerName: 'A. Signer',
                 signerBasis: 'Charter',
             });
         }
+    });
+});
+
+describe('registration sheet values', () => {
+    const file = {
+        fileName: 'scan.pdf',
+        sha256: 'ab'.repeat(32),
+        origin: 'client-form',
+        signedOn: '2026-12-01',
+        confirmedBy: 'Ann Manager',
+        confirmedAt: new Date('2026-12-02T10:00:00Z'),
+    };
+
+    it('prints the file, its fingerprint and the confirmation in both languages', () => {
+        const ru = contractFormValues(CONTRACT_REGISTRATION_SHEET_KIND, source({ file }));
+        expect(ru).toMatchObject({
+            fileName: 'scan.pdf',
+            fileSha256: 'ab'.repeat(32),
+            fileOrigin: 'форма клиента',
+            fileSignedOn: '01.12.2026',
+            fileConfirmedBy: 'Ann Manager',
+            fileConfirmedOn: '02.12.2026',
+            contractNumber: '0000042',
+        });
+        const en = contractFormValues(CONTRACT_REGISTRATION_SHEET_KIND, source({ file }), 'en');
+        expect(en).toMatchObject({ fileOrigin: 'client form', fileSignedOn: '2026-12-01' });
+    });
+
+    it('needs no bank or signer detail of either party', () => {
+        const values = contractFormValues(CONTRACT_REGISTRATION_SHEET_KIND, source({ file }));
+        expect(Object.keys(values)).not.toEqual(
+            expect.arrayContaining(['organizationBankAccount']),
+        );
+        expect(values).not.toHaveProperty('signerName');
     });
 });

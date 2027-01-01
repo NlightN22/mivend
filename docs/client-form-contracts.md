@@ -35,9 +35,11 @@ private bucket, and `sourceFileUuid` pointing at the confirmed file. Like every 
 and number, never an overwrite. The language comes from the single site-language resolver (recipient language, ru
 fallback), never stored per counterparty.
 
-The sheet ships default ru and en bodies in the product; an uploaded approved template only overrides them. The bodies
-hold no company data. The sheet shows: the sheet number and date, the contract number and kind, the file name, size and
-the full SHA-256, the origin, the signing date, who confirmed and when. It carries the QR of slice A on every page with
+The sheet is a kind like every other print (`contract-registration-sheet`): its ru and en bodies are uploaded and approved
+by staff in the print templates page, nothing legal lives in the repository, and an environment with no approved body
+cannot issue it (the issue action answers with the template refusal and the manager says where to upload). The sheet
+names the parties and the contract, the file name and the full SHA-256, the origin, the signing date, who confirmed and
+when; bank and signer details of the parties are not placeholders of this kind, so a missing one never blocks it. It carries the QR of slice A on every page with
 payload `mv1:<uuid>:<number>:<hash8>`; `hash8` stays the first eight characters of `bodySha256` as for every form
 (the file fingerprint is printed in the body, not in the QR).
 
@@ -84,7 +86,7 @@ Automatic reading of the scan (OCR, vision) for requisites stays out. A separate
   each; issue before confirm is refused; a sheet for a file of another contract is impossible; counterparty scope
   (hidden contract refused, visible one allowed); the fingerprint of the same bytes on another contract raises the
   warning without blocking.
-- **Access matrix:** who may upload, confirm and download the sheet per role (download needs its own right, listed with the upload and confirm rights); amendment confirmation uses the same scope check; a role without the right is refused.
-- **Contract/render:** the issued PDF carries the QR on every page and the fingerprint text; the payload round-trips; the row records language, body and content hashes; ru and en default bodies render without an uploaded template.
+- **Access matrix:** who may upload, confirm and download the sheet per role (issuing needs `ManageContractFiles`; the sheet is downloaded and listed like every contract document, with `ReadCounterparty` on a visible contract); amendment confirmation uses the same scope check; a role without the right is refused.
+- **Contract/render:** the issued PDF carries the QR on every page and the fingerprint text; the payload round-trips; the row records language, body and content hashes; the sheet prints in ru and en from an approved body and is refused without one.
 - **E2E:** one smoke path, upload a client-form scan, confirm, download the sheet (staging contour groups, not daytime).
 - Deliberately not covered: handwriting authenticity (a human decision by design).

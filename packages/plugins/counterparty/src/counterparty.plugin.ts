@@ -401,6 +401,7 @@ const adminResolvers = [
         CreditLimitRecomputeService,
     ],
     exports: [
+        ContractFileReadService,
         CounterpartySearchProvider,
         CounterpartyService,
         CreditTermApplyService,

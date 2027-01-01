@@ -6,16 +6,24 @@ import {
     ContractAmendmentService,
     ContractCommitment,
     ContractEditService,
+    ContractFileReadService,
 } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 import type { IssuedPdf } from '@mivend/plugin-rebate';
 import { randomUUID } from 'node:crypto';
-import { administratorName, findBounded, OBJECT_STORE, type ObjectStore } from 'shared';
+import {
+    administratorName,
+    findBounded,
+    OBJECT_STORE,
+    withAggregateLock,
+    type ObjectStore,
+} from 'shared';
 
 import { DocumentTemplatePdfService } from '../templates/document-template-pdf.service';
 import type { TemplateLanguage } from '../templates/template-language';
 import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
+    CONTRACT_REGISTRATION_SHEET_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
     isContractFormKind,
 } from './contract-form-kinds';
@@ -43,6 +51,7 @@ export class ContractDocumentService {
         private readonly amendments: ContractAmendmentService,
         private readonly renderer: DocumentTemplatePdfService,
         private readonly numbering: NumberingService,
+        private readonly files: ContractFileReadService,
         @Inject(OBJECT_STORE) private readonly store: ObjectStore,
     ) {}
 
@@ -55,6 +64,8 @@ export class ContractDocumentService {
         requestedLanguage: TemplateLanguage = 'ru',
     ): Promise<ContractDocument> {
         if (!isContractFormKind(kind)) throw new ContractFormError('unknownKind');
+        if (kind === CONTRACT_REGISTRATION_SHEET_KIND)
+            throw new ContractFormError('useSheetAction');
         const contract = await this.edits.findVisible(ctx, contractId);
         if (!contract) throw new ContractFormError('contractNotFound');
         const amendment =
@@ -107,6 +118,69 @@ export class ContractDocumentService {
             },
             issued,
         );
+    }
+
+    // One sheet per confirmed file: a second call returns the first; runs under the file lock of the contract.
+    async printRegistrationSheet(
+        ctx: RequestContext,
+        fileUuid: string,
+        requestedLanguage: TemplateLanguage = 'ru',
+    ): Promise<ContractDocument> {
+        if (!UUID_RE.test(fileUuid)) throw new ContractFormError('fileNotFound');
+        const known = await this.files.findByUuid(ctx, fileUuid.toLowerCase());
+        const visible = known ? await this.edits.findVisible(ctx, known.contractId) : null;
+        if (!known || !visible) throw new ContractFormError('fileNotFound');
+        return withAggregateLock(this.connection, ctx, `contract-file:${visible.id}`, async tx => {
+            const file = await this.files.findByUuid(tx, known.uuid);
+            if (!file?.confirmedAt || file.sha256 === null) {
+                throw new ContractFormError('fileNotConfirmed');
+            }
+            const repo = this.connection.getRepository(tx, ContractDocument);
+            const existing = await repo.findOne({ where: { sourceFileUuid: file.uuid } });
+            if (existing) return existing;
+            const kind = CONTRACT_REGISTRATION_SHEET_KIND;
+            const language = await this.renderer.printLanguage(tx, kind, requestedLanguage);
+            const uuid = randomUUID();
+            const number = await this.numbering.next(tx, 'contract-document');
+            const values = contractFormValues(
+                kind,
+                {
+                    contract: visible,
+                    counterparty: await loadCounterparty(this.connection, tx, visible),
+                    organization: await loadOrganization(this.connection, tx, visible),
+                    commitments: [],
+                    amendment: null,
+                    file: {
+                        fileName: file.fileName,
+                        sha256: file.sha256,
+                        origin: file.origin,
+                        signedOn: file.signedOn,
+                        confirmedBy: file.confirmedBy,
+                        confirmedAt: file.confirmedAt,
+                    },
+                    priceTypeName: await loadPriceTypeName(this.connection, tx, visible),
+                    number,
+                    issueDate: new Date().toISOString().slice(0, 10),
+                },
+                language,
+            );
+            const issued = await this.renderer.renderIssued(tx, kind, values, language, {
+                uuid,
+                number,
+            });
+            return this.keep(
+                tx,
+                {
+                    uuid,
+                    contractId: Number(visible.id),
+                    kind,
+                    number,
+                    amendmentId: file.amendmentId ? Number(file.amendmentId) : null,
+                    sourceFileUuid: file.uuid,
+                },
+                issued,
+            );
+        });
     }
 
     async list(ctx: RequestContext, contractId: string): Promise<ContractDocument[]> {
@@ -165,6 +239,7 @@ export class ContractDocumentService {
             kind: string;
             number: string;
             amendmentId: number | null;
+            sourceFileUuid?: string;
         },
         issued: IssuedPdf,
     ): Promise<ContractDocument> {
@@ -180,6 +255,7 @@ export class ContractDocumentService {
                     templateKind: meta.kind,
                     number: meta.number,
                     amendmentId: meta.amendmentId,
+                    sourceFileUuid: meta.sourceFileUuid ?? null,
                     fileKey,
                     language: issued.language,
                     bodySha256: issued.bodySha256,

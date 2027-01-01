@@ -11,6 +11,8 @@ export const contractDocumentSchema: DocumentNode = gql`
         number: String!
         "The contract change a supplementary agreement was printed for."
         amendmentId: ID
+        "The confirmed contract file a registration sheet was issued for."
+        sourceFileUuid: String
         issuedAt: DateTime!
         issuedByName: String!
         downloadUrl: String!
@@ -29,5 +31,8 @@ export const contractDocumentSchema: DocumentNode = gql`
             amendmentId: ID
             language: String
         ): ContractDocument!
+
+        "Issues the registration sheet of a confirmed contract file (one per file, a second call returns the first); refused until the signature is confirmed or while no approved body of the kind exists."
+        issueContractFileSheet(fileUuid: String!, language: String): ContractDocument!
     }
 `;

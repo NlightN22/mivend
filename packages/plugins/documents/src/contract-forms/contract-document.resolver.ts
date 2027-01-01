@@ -14,6 +14,7 @@ function view(row: ContractDocument): Record<string, unknown> {
         templateKind: row.templateKind,
         number: row.number,
         amendmentId: row.amendmentId === null ? null : String(row.amendmentId),
+        sourceFileUuid: row.sourceFileUuid,
         issuedAt: row.issuedAt,
         issuedByName: row.issuedByName,
         downloadUrl: `${CONTRACT_DOCUMENT_PATH}/${row.uuid}`,
@@ -54,6 +55,23 @@ export class ContractDocumentResolver {
                 args.contractId,
                 args.kind,
                 args.amendmentId ?? null,
+                args.language
+                    ? parseTemplateLanguage(args.language)
+                    : await this.siteLanguage.resolve(ctx),
+            ),
+        );
+    }
+
+    @Mutation()
+    @Allow(CustomPermission.ManageContractFiles.Permission)
+    async issueContractFileSheet(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { fileUuid: string; language?: string | null },
+    ): Promise<Record<string, unknown>> {
+        return view(
+            await this.documents.printRegistrationSheet(
+                ctx,
+                args.fileUuid,
                 args.language
                     ? parseTemplateLanguage(args.language)
                     : await this.siteLanguage.resolve(ctx),

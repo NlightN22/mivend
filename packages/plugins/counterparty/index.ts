@@ -10,6 +10,10 @@ export { TradingPointLocationReportService } from './src/trading-point-location-
 export type { TradingPointUpsertPayload } from './src/trading-point.service';
 export { ErpIdLookupService } from './src/erp-id-lookup.service';
 export { ContractService, canonicalUuid } from './src/contract.service';
+export {
+    ContractFileReadService,
+    type ContractFileRow,
+} from './src/contract-file/contract-file-read.service';
 export { ContractFileStorageService } from './src/contract-file/contract-file-storage.service';
 export { ContractStreamFileService } from './src/contract-file/contract-stream-file.service';
 export { detectErpFileMime } from './src/contract-file/contract-file-signature';

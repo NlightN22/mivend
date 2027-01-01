@@ -39,6 +39,7 @@ function build(opts: { visible: boolean; amendments?: unknown[] }): {
         amendments as unknown as ContractAmendmentService,
         renderer as never,
         numbering as never,
+        { findByUuid: vi.fn(async () => null) } as never,
         { put: vi.fn(), get: vi.fn(), delete: vi.fn() } as never,
     );
     return { service, numbering, renderer };

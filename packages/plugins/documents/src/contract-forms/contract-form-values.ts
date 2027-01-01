@@ -8,7 +8,9 @@ import {
     CONTRACT_COMMITMENT_ANNEX_KIND,
     CONTRACT_DEFERRED_PAYMENT_KIND,
     CONTRACT_FRAMEWORK_KIND,
+    CONTRACT_REGISTRATION_SHEET_KIND,
     CONTRACT_SUPPLEMENTARY_KIND,
+    CONTRACT_FORM_PLACEHOLDERS,
     type ContractFormKind,
 } from './contract-form-kinds';
 
@@ -42,12 +44,22 @@ export interface FormCommitment {
     scopeName: string | null;
 }
 
+export interface RegisteredFile {
+    fileName: string;
+    sha256: string | null;
+    origin: string | null;
+    signedOn: string | null;
+    confirmedBy: string | null;
+    confirmedAt: Date | null;
+}
+
 export interface ContractFormSource {
     contract: Contract;
     counterparty: FormParty;
     organization: FormOrganization | null;
     commitments: FormCommitment[];
     amendment: ContractAmendment | null;
+    file?: RegisteredFile | null;
     priceTypeName?: string | null;
     number: string;
     issueDate: string;
@@ -124,6 +136,11 @@ function frameworkValues(c: Contract, p: FormParty, lang: DocumentLanguage): Val
     };
 }
 
+const ORIGIN: Record<string, Record<DocumentLanguage, string>> = {
+    'own-form': { ru: 'форма продавца', en: 'our form' },
+    'client-form': { ru: 'форма клиента', en: 'client form' },
+};
+
 const MEASURE: Record<string, Record<DocumentLanguage, string>> = {
     volume: { ru: 'объём', en: 'volume' },
     amount: { ru: 'сумма', en: 'amount' },
@@ -169,6 +186,25 @@ export function contractFormValues(
             return { ...values, paymentDelayDays: clean(s.contract.paymentDelayDays) };
         case CONTRACT_COMMITMENT_ANNEX_KIND:
             return { ...values, commitmentRows: { rows: commitmentRows(s.commitments, lang) } };
+        case CONTRACT_REGISTRATION_SHEET_KIND: {
+            const f = s.file;
+            return {
+                ...Object.fromEntries(
+                    Object.entries(values).filter(([code]) =>
+                        CONTRACT_FORM_PLACEHOLDERS[kind].some(p => p.code === code),
+                    ),
+                ),
+                fileName: clean(f?.fileName),
+                fileSha256: clean(f?.sha256),
+                fileOrigin: f?.origin ? (ORIGIN[f.origin]?.[lang] ?? f.origin) : null,
+                fileSignedOn: formatDocumentDate(clean(f?.signedOn), lang),
+                fileConfirmedBy: clean(f?.confirmedBy),
+                fileConfirmedOn: formatDocumentDate(
+                    f?.confirmedAt?.toISOString().slice(0, 10),
+                    lang,
+                ),
+            };
+        }
         case CONTRACT_SUPPLEMENTARY_KIND: {
             const a = s.amendment;
             return {

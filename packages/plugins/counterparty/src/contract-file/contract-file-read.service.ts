@@ -145,6 +145,17 @@ export class ContractFileReadService {
         );
     }
 
+    // The caller checks the contract is visible before showing the row.
+    async findByUuid(ctx: RequestContext, uuid: string): Promise<ContractFileRow | null> {
+        const rows = await ctxQuery<ContractFileRow[]>(
+            this.connection,
+            ctx,
+            `${FILE_SELECT} WHERE f.uuid::text = $1`,
+            [uuid],
+        );
+        return rows[0] ?? null;
+    }
+
     // One query for the whole contract, grouped by amendment id; the caller has checked the contract is visible.
     async filesOfAmendments(
         ctx: RequestContext,
