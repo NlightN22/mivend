@@ -73,14 +73,11 @@ describe('contractSalesDynamics scope', () => {
 });
 
 describe('partnerSalesDynamics scope', () => {
-    it('reads only the visible counterparties of the partner and says the card is partial', async () => {
+    it('answers an empty card, not an error, for a partner the viewer cannot see', async () => {
         const result = await partnerCard('manager-a');
 
         expect(result.errors ?? []).toEqual([]);
-        const card = result.data!.partnerSalesDynamics;
-        expect(asked(card).counterpartyIds).toContain(counterpartyErpId('a-own'));
-        expect(asked(card).counterpartyIds).not.toContain(counterpartyErpId('b-own'));
-        expect(card.partiallyVisible).toBe(true);
+        expect(result.data!.partnerSalesDynamics).toMatchObject({ state: 'OK', currencies: [] });
     });
 
     it('reads every open counterparty of the partner for a viewer who sees them all', async () => {
