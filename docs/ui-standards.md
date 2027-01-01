@@ -8,13 +8,13 @@ colors and never write a color literal (`make lint` enforces it).
 
 Roles, not values: the value of each role per theme is in `theme-light.css` / `theme-dark.css`.
 
-| Variant (`MvButton`) | Idle                    | Hover                       | Active                       |
-| -------------------- | ----------------------- | --------------------------- | ---------------------------- |
-| `primary` (green)    | `--el-color-primary`    | `--app-primary-btn`         | `--app-primary-btn-active`   |
-| `buy` (orange)       | `--app-accent-orange`   | `--app-accent-orange-hover` | `--app-accent-orange-active` |
-| `catalog` (lime)     | `--app-lime-bg`         | `--app-lime-hover`          | `--app-lime-active`          |
-| custom green fill    | `--app-brand-fill`      | `--app-brand-fill-hover`    | (same as hover)              |
-| `secondary`, `ghost`, `danger` | see `MvButton.vue` | defined there            | defined there                |
+| Variant (`MvButton`)           | Idle                  | Hover                       | Active                       |
+| ------------------------------ | --------------------- | --------------------------- | ---------------------------- |
+| `primary` (green)              | `--el-color-primary`  | `--app-primary-btn`         | `--app-primary-btn-active`   |
+| `buy` (orange)                 | `--app-accent-orange` | `--app-accent-orange-hover` | `--app-accent-orange-active` |
+| `catalog` (lime)               | `--app-lime-bg`       | `--app-lime-hover`          | `--app-lime-active`          |
+| custom green fill              | `--app-brand-fill`    | `--app-brand-fill-hover`    | (same as hover)              |
+| `secondary`, `ghost`, `danger` | see `MvButton.vue`    | defined there               | defined there                |
 
 In the dark theme hover and active step **lighter** than idle (the inverse of light); this is already encoded
 in the roles, so a component needs no per-theme code.
@@ -72,6 +72,22 @@ search; typing 2+ characters opens a glass dropdown with the same rows (Up/Down 
 empty focused field shows the recent queries, Ctrl K / Cmd K focuses it.
 The theme logic (`initTheme`, `setThemePreference`, `themePreference`) lives in `packages/ui-kit/src/theme`
 and is shared by both portals; the choice is kept in `localStorage`, System follows `prefers-color-scheme`.
+
+## Time series chart (`MvAreaChart`)
+
+The standard chart for anything over time (`packages/ui-kit/src/components/MvAreaChart`). Generic: series in, formatted text out.
+
+| Prop                            | Meaning                                                                                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `categories`                    | x axis labels, one per point (short month)                                                                                                          |
+| `titles`                        | full tooltip title per category (month and year); defaults to the category                                                                          |
+| `series`                        | lines with an area under them: `key`, `label` (tooltip row), `legendLabel`, `values` (`null` draws nothing, so a line ends at the last known point) |
+| `comparison`                    | thin previous-period line: `label`, `legendLabel`, `values`, `pointLabels` (tooltip label per category, for example the real year)                  |
+| `formatValue`                   | y axis tick text (the portal writes units, for example thousands and millions)                                                                      |
+| `formatTooltip`                 | exact value text in the tooltip and the table; defaults to `formatValue`                                                                            |
+| `height`, `label`, `emptyLabel` | pixel height (about 220 desktop, 180 phone), accessible name, text for a chart without values                                                       |
+
+The chart is focusable: Left, Right, Home and End move the marker and the tooltip, Escape closes it; a hidden clipped table carries the same numbers. Colors are only ui-kit chart tokens.
 
 ## Glass surfaces
 
@@ -263,17 +279,17 @@ Measured on a local synthetic database (PostgreSQL 16, shared_buffers 128 MB, wa
 a branch of about 3,000 counterparties, "small" 15 counterparties. Prefixes: customer `al`/`alp`/`alpha`
 (837, 837, 287 matches of 25,000), contract `co`/`con`/`contr`, number `si`/`si0`/`si000`.
 
-| Field | Prefix | all | branch | small |
-| --- | --- | --- | --- | --- |
-| customer | 2 | 2.8 / 4.7 | 21 / 29 | 0.9 / 3.1 |
-| customer | 3 | 2.8 / 3.5 | 21 / 31 | 0.9 / 2.1 |
-| customer | 5 | 3.2 / 3.8 | 21 / 29 | 1.0 / 1.9 |
-| number | 2 | 1.6 / 2.7 | 9.1 / 12.6 | 11.5 / 25.7 |
-| number | 3 | 1.3 / 1.9 | 10.1 / 13.8 | 11.7 / 26.0 |
-| number | 5 | 1.5 / 2.5 | 9.0 / 13.7 | 11.8 / 20.8 |
-| contract (off) | 2 | 3.1 / 7.6 | 28 / 49 | 81 / 153 |
-| contract (off) | 3 | 2.8 / 3.9 | 25 / 41 | 80 / 138 |
-| contract (off) | 5 | 2.9 / 4.6 | 25 / 40 | 62 / 87 |
+| Field          | Prefix | all       | branch      | small       |
+| -------------- | ------ | --------- | ----------- | ----------- |
+| customer       | 2      | 2.8 / 4.7 | 21 / 29     | 0.9 / 3.1   |
+| customer       | 3      | 2.8 / 3.5 | 21 / 31     | 0.9 / 2.1   |
+| customer       | 5      | 3.2 / 3.8 | 21 / 29     | 1.0 / 1.9   |
+| number         | 2      | 1.6 / 2.7 | 9.1 / 12.6  | 11.5 / 25.7 |
+| number         | 3      | 1.3 / 1.9 | 10.1 / 13.8 | 11.7 / 26.0 |
+| number         | 5      | 1.5 / 2.5 | 9.0 / 13.7  | 11.8 / 20.8 |
+| contract (off) | 2      | 3.1 / 7.6 | 28 / 49     | 81 / 153    |
+| contract (off) | 3      | 2.8 / 3.9 | 25 / 41     | 80 / 138    |
+| contract (off) | 5      | 2.9 / 4.6 | 25 / 40     | 62 / 87     |
 
 For comparison, reusing the list's own joined query with a prefix filter took 50 to 450 ms for customer and
 contract and 160 to 690 ms for number (4 s for number in a branch scope with the other index set).

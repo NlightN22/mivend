@@ -76,11 +76,11 @@ Copy the number exactly as displayed. Never hand-roll clipboard code — use `Mv
 All color lives in `packages/ui-kit/src/styles/`, in three layers. Nothing else may define a color.
 Scope: enforced by stylelint in `packages/storefront`, `packages/ui-kit` and `packages/manager`.
 
-| Layer | File | Holds | Who may reference it |
-| ----- | ---- | ----- | -------------------- |
-| Palette | `palette.css` | `--palette-<family>-<step>` primitives; a hue per family (`--hue-brand`, `--hue-ink`, `--hue-night`) | only the theme files |
-| Roles, light | `theme-light.css` | `--app-*` / `--el-*` role tokens pointing at palette steps | components and pages |
-| Roles, dark | `theme-dark.css` | the same role names, pointing at other steps; scoped to `html[data-theme='dark']` | components and pages |
+| Layer        | File              | Holds                                                                                                | Who may reference it |
+| ------------ | ----------------- | ---------------------------------------------------------------------------------------------------- | -------------------- |
+| Palette      | `palette.css`     | `--palette-<family>-<step>` primitives; a hue per family (`--hue-brand`, `--hue-ink`, `--hue-night`) | only the theme files |
+| Roles, light | `theme-light.css` | `--app-*` / `--el-*` role tokens pointing at palette steps                                           | components and pages |
+| Roles, dark  | `theme-dark.css`  | the same role names, pointing at other steps; scoped to `html[data-theme='dark']`                    | components and pages |
 
 - Components, pages and scoped CSS use **role tokens only** (`var(--app-nav-label)`), never a hex, `rgb()`,
   `oklch()`, a named color or a `--palette-*` step. `make lint` (stylelint, `stylelint.config.mjs`)
@@ -125,6 +125,16 @@ back/forward and shared links restore it. Use `useUrlState` / `useUrlSyncedState
 - Filter and page changes push a history entry; typing in a search box replaces it (`typingKeys`).
 - Default values are omitted from the URL; keys the page does not own are preserved.
 - State is initialised from the URL on load and re-read when the route query changes.
+
+## Charts
+
+- A time series (anything over months, weeks or days) is the ui-kit area/line chart `MvAreaChart`: current line with a
+  gradient area, a thin previous-period line, a moving marker with a tooltip reachable by arrow keys, a legend with the
+  real years and a clipped data table for screen readers. Props are series and formatted text; money and percent wording
+  stay in the portal.
+- Bars or histograms only for categorical data that compares discrete groups; name the reason in one line in the PR.
+- Any other chart type is added to the ui-kit first, never built inside a page; colors come only from ui-kit styles.
+- No chart library is imported outside `packages/ui-kit` (`noChartLibraries.guard.test.ts` fails otherwise).
 
 ## Layers (z-index)
 
