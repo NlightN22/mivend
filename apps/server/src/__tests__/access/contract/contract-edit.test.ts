@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
 import { testDbConnection } from '../harness/test-database';
-import { GRANTS, PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
+import { PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
 
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id uuid number version awaitingErp status erpId } }`;
 const UPDATE = `mutation($i: UpdateContractInput!) { updateContract(input: $i) { id version name } }`;
@@ -20,7 +20,8 @@ interface Created {
     erpId: string | null;
 }
 
-const refs = { organizationId: 'access-org', priceTypeId: PRICE_TYPES.a, currency: 'RUB' };
+const refs = { organizationId: 'access-org', currency: 'RUB' };
+const DEFAULT_TYPE = `query($c: ID!) { contractDefaultPriceType(counterpartyId: $c) }`;
 
 const input = (counterpartyId: string, name: string): Record<string, unknown> => ({
     counterpartyId,
@@ -223,29 +224,30 @@ describe('contract price type and credit fields', () => {
         expect(worklist.errors[0]).toMatch(DENIED);
     });
 
-    it('lets manager-a use an allowed price type and refuses a hidden and a confidential one', async () => {
+    it('keeps the contract price type out of the actor hands', async () => {
         const token = await staffToken('manager-a');
         const counterparty = seed().counterparties['a-own'];
-        const allowed = await admin(token, CREATE, {
-            i: input(counterparty, 'access-contract-pt-ok'),
+        const def = await admin<{ contractDefaultPriceType: string }>(token, DEFAULT_TYPE, {
+            c: counterparty,
         });
-        expect(allowed.errors).toEqual([]);
-        for (const code of [GRANTS.hidden.code, GRANTS.confidential.code]) {
-            const refused = await admin(token, CREATE, {
-                i: { ...input(counterparty, `access-contract-pt-${code}`), priceTypeId: code },
-            });
-            expect(refused.errors[0], code).toMatch(DENIED);
-        }
+        const stored = def.data!.contractDefaultPriceType;
+        const other = Object.values(PRICE_TYPES).find(code => code !== stored)!;
+        const refused = await admin(token, CREATE, {
+            i: { ...input(counterparty, 'access-contract-pt-other'), priceTypeId: other },
+        });
+        expect(refused.errors[0]).toMatch(/CONTRACT_PRICE_TYPE_NOT_EDITABLE/);
         const mine = await admin<{ createContract: { id: string } }>(token, CREATE, {
             i: input(counterparty, 'access-contract-pt-change'),
         });
+        expect(mine.errors).toEqual([]);
+        const id = mine.data!.createContract.id;
         const change = await admin(token, UPDATE, {
-            i: {
-                id: mine.data!.createContract.id,
-                priceTypeId: GRANTS.hidden.code,
-                reason: 'access test',
-            },
+            i: { id, priceTypeId: other, reason: 'access test' },
         });
-        expect(change.errors[0]).toMatch(DENIED);
+        expect(change.errors[0]).toMatch(/CONTRACT_PRICE_TYPE_NOT_EDITABLE/);
+        const same = await admin(token, UPDATE, {
+            i: { id, priceTypeId: stored, reason: 'access test' },
+        });
+        expect(same.errors).toEqual([]);
     });
 });

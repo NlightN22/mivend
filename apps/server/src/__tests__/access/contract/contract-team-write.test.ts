@@ -3,7 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { HierarchyPeople, type HierarchyPerson } from '../harness/hierarchy-people';
 import { idOf, stateOf } from '../counterparty/counterparty-queries';
-import { PRICE_TYPES } from '../seed/fixture-plan';
 
 const REFUSED = new RegExp(`${DENIED.source}|(counterparty|contract) not found`, 'i');
 const REASSIGN = `mutation($c: ID!, $a: ID!) { reassignCounterpartyManager(counterpartyId: $c, administratorId: $a) { id } }`;
@@ -15,7 +14,6 @@ const newInput = (counterpartyId: string): Record<string, unknown> => ({
     counterpartyId,
     name: 'access-team-contract-denied',
     organizationId: 'access-org',
-    priceTypeId: PRICE_TYPES.a,
     currency: 'RUB',
     contractDate: '2026-01-10',
     validFrom: '2026-01-10',

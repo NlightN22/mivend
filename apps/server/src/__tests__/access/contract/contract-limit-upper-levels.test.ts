@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { admin, seed, staffToken } from '../harness/actors';
 import { testDbConnection } from '../harness/test-database';
-import { PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
+import { type ActorKey } from '../seed/fixture-plan';
 
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id } }`;
 const PREVIEW = `query($i: ContractLimitChangeInput!) { contractLimitChangePreview(input: $i) { upperLevels { partner { blockedBy partnerId requiredAmount } } } }`;
@@ -47,7 +47,6 @@ describe('who can raise the partner limit behind a contract limit request', () =
                     counterpartyId: counterparty,
                     name: 'access-upper-levels-contract',
                     organizationId: 'access-org',
-                    priceTypeId: PRICE_TYPES.a,
                     currency: 'RUB',
                     contractDate: '2026-01-10',
                     validFrom: '2026-01-10',

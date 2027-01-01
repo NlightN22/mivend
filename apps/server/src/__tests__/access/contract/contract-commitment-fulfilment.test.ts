@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
-import { PRICE_TYPES } from '../seed/fixture-plan';
 
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id } }`;
 const ADD = `mutation($i: CreateContractCommitmentInput!) { createContractCommitment(input: $i) { id } }`;
@@ -24,7 +23,6 @@ const contractInput = (counterpartyId: string, name: string): Record<string, unk
     counterpartyId,
     name,
     organizationId: 'access-org',
-    priceTypeId: PRICE_TYPES.a,
     currency: 'RUB',
     contractDate: day(-10),
     validFrom: day(-10),

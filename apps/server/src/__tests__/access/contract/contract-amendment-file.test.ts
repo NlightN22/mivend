@@ -1,7 +1,6 @@
 import { beforeAll, describe, expect, it, inject } from 'vitest';
 
 import { DENIED, admin, customerToken, seed, staffToken } from '../harness/actors';
-import { PRICE_TYPES } from '../seed/fixture-plan';
 import { uploadContractFile } from './contract-file-upload';
 
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id } }`;
@@ -53,7 +52,6 @@ describe('contract amendment files', () => {
                 counterpartyId: seed().counterparties['a-own'],
                 name: 'amendment-files',
                 organizationId: 'access-org',
-                priceTypeId: PRICE_TYPES.a,
                 currency: 'RUB',
                 contractDate: day(-100),
                 validFrom: day(-100),

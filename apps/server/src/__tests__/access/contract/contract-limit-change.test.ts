@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
 import { testDbConnection } from '../harness/test-database';
-import { PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
+import { type ActorKey } from '../seed/fixture-plan';
 
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id } }`;
 const PREVIEW = `query($i: ContractLimitChangeInput!) { contractLimitChangePreview(input: $i) { valid currency lines { level requestedLimit } } }`;
@@ -77,7 +77,6 @@ describe('contract limit change scope and right', () => {
                     counterpartyId: counterparty,
                     name: 'access-limit-contract',
                     organizationId: 'access-org',
-                    priceTypeId: PRICE_TYPES.a,
                     currency: 'RUB',
                     contractDate: '2026-01-10',
                     validFrom: '2026-01-10',
