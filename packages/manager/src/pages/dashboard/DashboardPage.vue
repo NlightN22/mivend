@@ -18,6 +18,7 @@ import { REGISTRY_RIGHT } from '../../utils/counterpartyRegistry';
 import { useDashboard } from '../../composables/useDashboard';
 import SalesByMonthPanel from '../../components/dashboard/SalesByMonthPanel.vue';
 import SalesConcentrationPanel from '../../components/dashboard/SalesConcentrationPanel.vue';
+import OrderFrequencyPanel from '../../components/dashboard/OrderFrequencyPanel.vue';
 import RecentOrdersTable from '../../components/dashboard/RecentOrdersTable.vue';
 import ApprovalStatusList from '../../components/dashboard/ApprovalStatusList.vue';
 import ExpiringDiscountsBanner from '../../components/dashboard/ExpiringDiscountsBanner.vue';
@@ -167,6 +168,7 @@ onMounted(load);
                 <SalesByMonthPanel />
 
                 <SalesConcentrationPanel />
+                <OrderFrequencyPanel />
 
                 <MvPanel :title="t('dashboardParts.page.recentOrders')">
                     <template #header-actions>

@@ -1,0 +1,22 @@
+query OwnOrderFrequency($input: OrderFrequencyInput!) {
+    ownOrderFrequency(input: $input) {
+        state
+        rowLimit
+        cut
+        unresolvedCurrencies
+        customers {
+            counterpartyId
+            name
+            orderCount
+            medianIntervalDays
+            intervalCount
+            currencies {
+                currency
+                orderCount
+                ordersWithoutAmount
+                amount
+                averageCheck
+            }
+        }
+    }
+}
