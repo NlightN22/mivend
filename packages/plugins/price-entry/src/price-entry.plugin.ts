@@ -36,16 +36,9 @@ import { BelowFloorExemptionService } from './below-floor-exemption.service';
 import { GrantFloorCoverageService } from './grant-floor-coverage.service';
 import { GrantFloorScanService } from './grant-floor-scan.service';
 import { GrantRequestPort } from './grant-request.port';
-import {
-    DiscountRuleAdminResolver,
-    OrderLineDiscountResolver,
-    PriceEntryAdminResolver,
-    ProductVariantPriceResolver,
-} from './price-entry.resolver';
+import { DiscountRuleAdminResolver, PriceEntryAdminResolver } from './price-entry.resolver';
 import { concatAST } from 'graphql';
-import { clientTermsSchema } from './client-terms.schema';
-import { ClientTermsResolver } from './client-terms.resolver';
-import { ClientTermsReadService } from './client-terms-read.service';
+import { CLIENT_FACTS_SHOP_PARTS } from './client-facts.parts';
 import { PriceExplanationService } from './price-explanation.service';
 import { VariantWinnerService } from './variant-winner.service';
 import { CartBenefitsService } from './cart-benefits.service';
@@ -143,8 +136,8 @@ import { SPECIAL_TERMS_SIGNED_PAPER_PARTS } from './special-terms-signed-paper/s
     entities: PRICE_ENTRY_ENTITIES,
     controllers: [...SPECIAL_TERMS_FORM_PARTS.controllers],
     shopApiExtensions: {
-        schema: concatAST([shopApiSchema, clientTermsSchema]),
-        resolvers: [ProductVariantPriceResolver, OrderLineDiscountResolver, ClientTermsResolver],
+        schema: concatAST([shopApiSchema, ...CLIENT_FACTS_SHOP_PARTS.schemas]),
+        resolvers: CLIENT_FACTS_SHOP_PARTS.resolvers,
     },
     adminApiExtensions: {
         schema: concatAST([
@@ -254,7 +247,7 @@ import { SPECIAL_TERMS_SIGNED_PAPER_PARTS } from './special-terms-signed-paper/s
         OrderRepricedTraceRegistrar,
         OrderLinesEditBudgetAdapter,
         PriceDecisionTraceReadService,
-        ClientTermsReadService,
+        ...CLIENT_FACTS_SHOP_PARTS.providers,
         PriceExplanationService,
         VariantWinnerService,
         CartBenefitsService,

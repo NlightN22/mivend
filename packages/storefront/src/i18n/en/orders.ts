@@ -119,6 +119,11 @@ export default {
             deliveryAddress: 'Delivery address',
             document: 'Document',
             documentNumber: 'Document number',
+            grantedDiscounts: {
+                title: 'Discount applied at shipment',
+                document: 'Sales invoice no. {number} of {date}',
+                documentNoDate: 'Sales invoice no. {number}',
+            },
             proforma: {
                 title: 'Proforma invoices',
                 empty: 'No proforma invoices have been issued yet.',

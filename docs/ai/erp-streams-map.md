@@ -303,14 +303,14 @@ line); `source_document_id`/`source_counterparty_id`/`product_id`/`discount_rule
 event; `order_entity_id`/`discount_document_id`/`condition` (opaque ERP enum text) optional → nullable.
 `order_entity_id` is a plain ERP id, NOT a hard Order link and never a missing-dependency retry — a
 shipment line may reference an order mivend never had. Not consumed: `event_id`/`occurred_at`/
-`updated_at` (envelope). No UI yet (#155 manager, #156 storefront).
+`updated_at` (envelope). Storefront order page: #156 (see "Granted discounts on the storefront order page"); manager UI #155.
 
 **Known gap, confirmed upstream (upstream#147)**: unposting a shipment sends nothing (no upsert,
 no tombstone — an emptied register set never enters the DTO arrays), so the `GrantedDiscount` row stays
 stale. A repost re-upserts lines with the same `LineNumber`, but lines whose number disappeared are never
 tombstoned. Upstream also leaks the exchange-plan registration for the unposted recorder (possibly the
-same root cause as upstream#136). Fix and semantics are up to upstream; do not show these
-facts in the UI (#155/#156) until a tombstone arrives, then add an `is_deleted` branch here.
+same root cause as upstream#136). Fix and semantics are up to upstream; the tombstone
+is now consumed (see "Granted-fact tombstones").
 
 ### Contact information list `contact_infos` (#290, event-contracts 0.82.0)
 
@@ -361,8 +361,22 @@ implementation time — re-check before trusting this if it's been a while):
 
 `is_deleted=true` soft-deletes the row (`isDeleted`, tombstone version kept); only a strictly newer
 version revives it. Known narrow edge: a tombstone arriving before any row exists is a no-op, so a
-same-version upsert arriving later still creates the row. Future read queries over `GrantedDiscount`
-(no read path yet) must filter `isDeleted = false`.
+same-version upsert arriving later still creates the row. Every read query over `GrantedDiscount`
+must filter `isDeleted = false` (the storefront one, #156, does).
+
+### Granted discounts on the storefront order page (#156)
+
+Owner decision 2026-12-20: the customer may see confirmed granted discounts (our own discounts must be visible;
+the ERP shipment ones are mostly of historical value). Tombstones are handled (`isDeleted`, upstream#147 fixed).
+UI decisions: shop query `grantedDiscountsForOrder(orderId)` (plugin-price-entry), shown only on the order
+detail page as "Discount applied at shipment", grouped by sales invoice (`erp_sales_document`, kind
+`goods-and-services-sale`, posted and not deletion-marked or deleted), one row per product with the confirmed
+amount in minor units (`discountAmount` x 100, half away from zero, each fact converted then summed, so a product on
+two order lines is one row). No condition, rule or label is ever selected or returned (a manual manager discount
+reads like any other); no divergence against the order price; no order-card total; the section is hidden
+without facts. Scope: the order must belong to the signed-in customer (the core shop `order(id)` rule) and the
+fact to the order's counterparty; a foreign or unknown order answers an empty list. Bounded: 500 facts per
+order, more fails explicitly (`QUERY_TOO_LARGE`).
 
 ### Retro bonuses — manager-portal only, decision deferred for storefront
 

@@ -6,6 +6,7 @@ import { seedCategories } from './category-seed';
 import { seedDiscountSetups } from './discount-setup-seed';
 import { seedDocuments } from './document-seed';
 import { seedErpDocuments } from './erp-document-seed';
+import { seedGrantedDiscounts } from './granted-discount-seed';
 import { seedSalesDocuments } from './sales-document-seed';
 import { seedGapClients } from './gap-seed';
 import { seedHistory } from './history-seed';
@@ -60,6 +61,7 @@ export async function runAccessSeed(baseUrl: string, database: string): Promise<
     await seedSettlements(target);
     await seedErpDocuments(database);
     await seedSalesDocuments(database, ordering.orders);
+    await seedGrantedDiscounts(database);
     await seedDocuments(target, superadmin, ids.counterparties);
     await seedNotifications(database, ordering.orders, ids.counterparties);
     await seedContractReferences(database);

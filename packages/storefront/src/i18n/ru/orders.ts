@@ -121,6 +121,11 @@ const ru: typeof en = {
             deliveryAddress: 'Адрес доставки',
             document: 'Документ',
             documentNumber: 'Номер документа',
+            grantedDiscounts: {
+                title: 'Скидка, применённая при отгрузке',
+                document: 'Реализация № {number} от {date}',
+                documentNoDate: 'Реализация № {number}',
+            },
             proforma: {
                 title: 'Счета на оплату',
                 empty: 'Счета на оплату ещё не выставлены.',

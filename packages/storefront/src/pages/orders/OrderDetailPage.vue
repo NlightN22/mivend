@@ -14,6 +14,7 @@ import OrderBenefits from './OrderBenefits.vue';
 import OrderDetailHead from './OrderDetailHead.vue';
 import OrderActionsCard from './OrderActionsCard.vue';
 import OrderDocumentCard from './OrderDocumentCard.vue';
+import OrderGrantedDiscounts from './OrderGrantedDiscounts.vue';
 import OrderHistory from './OrderHistory.vue';
 import OrderLinesTable from './OrderLinesTable.vue';
 import OrderProformaInvoices from './OrderProformaInvoices.vue';
@@ -124,6 +125,10 @@ onMounted(() => {
                     </MvModal>
 
                     <OrderLinesTable :order="order" />
+                    <OrderGrantedDiscounts
+                        :order-id="order.id"
+                        :currency-code="order.currencyCode"
+                    />
                     <OrderHistory :history="order.statusHistory" />
                 </div>
 

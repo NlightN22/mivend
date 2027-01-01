@@ -1,0 +1,13 @@
+query OrderGrantedDiscounts($orderId: ID!) {
+    grantedDiscountsForOrder(orderId: $orderId) {
+        documentNumber
+        documentDate
+        currencyCode
+        items {
+            productId
+            productName
+            sku
+            amountMinor
+        }
+    }
+}

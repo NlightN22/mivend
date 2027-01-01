@@ -350,3 +350,12 @@ export const SALES_DOC_NUMBERS = {
     foreignPicking: '8108',
     returnOtherClient: '8109',
 } as const;
+
+// Shipment-time discount facts (#156): the condition text is internal and must never reach a customer.
+export const GRANTED_DISCOUNT_SECRET_CONDITION = 'access-secret-manual-condition';
+export const GRANTED_DISCOUNT_NUMBERS = {
+    own: '8201',
+    ownUnposted: '8202',
+    foreign: '8203',
+} as const;
+export const GRANTED_DISCOUNT_AMOUNT_MINOR = { own: 1250, foreign: 9999 } as const;
