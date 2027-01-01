@@ -147,17 +147,17 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
     })),
     ...['manager', 'department-head', 'general-director', 'security-officer'].flatMap(roleCode =>
         ['SetPartnerBlock', 'RemovePartnerBlock'].map(permission => ({
-            release: '1.1.254',
+            release: '1.1.258',
             roleCode,
             permission,
         })),
     ),
     ...['department-head', 'general-director', 'security-officer'].map(roleCode => ({
-        release: '1.1.254',
+        release: '1.1.258',
         roleCode,
         permission: 'ManagePartnerRisk',
     })),
-    { release: '1.1.254', roleCode: 'security-officer', permission: 'PartnerSecurityLevel' },
+    { release: '1.1.258', roleCode: 'security-officer', permission: 'PartnerSecurityLevel' },
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [
