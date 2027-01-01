@@ -32,7 +32,7 @@ export class OrderErpStatusService {
     ): Promise<void> {
         if (derived === null) return;
         if ((await this.statusReference.dictionary(ctx)).has(derived, 'cancelled')) {
-            await this.cancel(ctx, order);
+            if (!(await this.cancel(ctx, order))) return;
             await this.erpTrace.recordCancelled(
                 ctx,
                 order.id,
@@ -67,11 +67,11 @@ export class OrderErpStatusService {
         });
     }
 
-    private async cancel(ctx: RequestContext, order: Order): Promise<void> {
+    private async cancel(ctx: RequestContext, order: Order): Promise<boolean> {
         const orderUuid = order.customFields.uuid;
         if (!orderUuid) {
             Logger.warn(`order ${order.id} has no uuid, ERP cancellation skipped`, loggerCtx);
-            return;
+            return false;
         }
         await this.orderCancelResult.apply(ctx, {
             orderUuid,
@@ -79,5 +79,6 @@ export class OrderErpStatusService {
             rejectionReasonCode: null,
             rejectionReasonText: null,
         });
+        return true;
     }
 }
