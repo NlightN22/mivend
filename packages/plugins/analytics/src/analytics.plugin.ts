@@ -41,6 +41,11 @@ import { SalesClientTotalsService } from './sales-analytics/sales-client-totals.
 import { SalesMetricsClient } from './sales-analytics/sales-metrics.client';
 import { ANALYTICS_PLUGIN_OPTIONS } from './types';
 import { RebatePlugin } from '@mivend/plugin-rebate';
+import { SalesConcentrationClient } from './sales-concentration/sales-concentration.client';
+import { SalesConcentrationResolver } from './sales-concentration/sales-concentration.resolver';
+import { salesConcentrationSchema } from './sales-concentration/sales-concentration.schema';
+import { addConcentrationSettings } from './sales-concentration/sales-concentration-settings';
+import { SalesConcentrationService } from './sales-concentration/sales-concentration.service';
 import { SalesDynamicsCardResolver } from './sales-dynamics-card/sales-dynamics-card.resolver';
 import { salesDynamicsCardSchema } from './sales-dynamics-card/sales-dynamics-card.schema';
 import { SalesDynamicsCardService } from './sales-dynamics-card/sales-dynamics-card.service';
@@ -82,6 +87,8 @@ import type { AnalyticsPluginOptions } from './types';
         SalesClientTotalsService,
         ClientTurnoverSeriesService,
         SalesDynamicsCardService,
+        SalesConcentrationClient,
+        SalesConcentrationService,
     ],
     exports: [
         WeightFactReader,
@@ -96,7 +103,12 @@ import type { AnalyticsPluginOptions } from './types';
         SalesDynamicsCardService,
     ],
     adminApiExtensions: {
-        schema: concatAST([adminApiSchema, discountBonusReportSchema, salesDynamicsCardSchema]),
+        schema: concatAST([
+            adminApiSchema,
+            discountBonusReportSchema,
+            salesDynamicsCardSchema,
+            salesConcentrationSchema,
+        ]),
         resolvers: [
             AnalyticsResolver,
             OrderAnalyticsResolver,
@@ -104,8 +116,10 @@ import type { AnalyticsPluginOptions } from './types';
             SalesAnalyticsResolver,
             DiscountBonusReportResolver,
             SalesDynamicsCardResolver,
+            SalesConcentrationResolver,
         ],
     },
+    configuration: addConcentrationSettings,
     compatibility: '>0.0.0',
 })
 export class AnalyticsPlugin {

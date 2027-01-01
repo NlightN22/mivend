@@ -88,7 +88,7 @@ type SalesCall<R> = (
 type SalesClient = grpc.Client & { GetSalesTurnover: SalesCall<WireResponse> };
 type DynamicsClient = grpc.Client & { GetSalesDynamics: SalesCall<WireDynamicsResponse> };
 
-const ERROR_KINDS: Record<number, OrderMetricsErrorKind> = {
+export const ERROR_KINDS: Record<number, OrderMetricsErrorKind> = {
     [grpc.status.UNAUTHENTICATED]: 'UNAUTHENTICATED',
     [grpc.status.INVALID_ARGUMENT]: 'INVALID_ARGUMENT',
     [grpc.status.PERMISSION_DENIED]: 'PERMISSION_DENIED',
@@ -140,7 +140,7 @@ const toAmount = (wire?: WireAmount | null): SalesAmount => ({
     documentsWithoutAmount: Number(wire?.documentsWithoutAmount ?? 0),
 });
 
-const toWireRequest = (request: SalesMetricsRequest): object => ({
+export const toWireRequest = (request: SalesMetricsRequest): object => ({
     from: toTimestamp(request.from),
     to: toTimestamp(request.to),
     granularity: `GRANULARITY_${request.granularity}`,
@@ -160,6 +160,21 @@ const toWireRequest = (request: SalesMetricsRequest): object => ({
     manufacturerIds: request.manufacturerIds,
     counterpartySets: request.counterpartySets ?? [],
 });
+
+export async function readMetricsKey(options: AnalyticsPluginOptions): Promise<string> {
+    const { orderMetricsAddress, orderMetricsKeyFile } = options;
+    if (!orderMetricsAddress || !orderMetricsKeyFile) {
+        throw new OrderMetricsError('NOT_CONFIGURED', 'sales metrics are not configured');
+    }
+    let key = '';
+    try {
+        key = (await readFile(orderMetricsKeyFile, 'utf8')).trim();
+    } catch {
+        throw new OrderMetricsError('NOT_CONFIGURED', 'sales metrics key file is unreadable');
+    }
+    if (!key) throw new OrderMetricsError('NOT_CONFIGURED', 'sales metrics key file is empty');
+    return key;
+}
 
 // Server-side only: the key file path comes from the environment and its content never leaves this class.
 @Injectable()
@@ -239,7 +254,7 @@ export class SalesMetricsClient {
         deadlineMs: number = CALL_TIMEOUT_MS,
     ): Promise<R> {
         const started = Date.now();
-        const key = await this.readKey();
+        const key = await readMetricsKey(this.options);
         const metadata = new grpc.Metadata();
         metadata.set('authorization', `Bearer ${key}`);
         const client = this.connection(service);
@@ -264,21 +279,6 @@ export class SalesMetricsClient {
                 },
             );
         });
-    }
-
-    private async readKey(): Promise<string> {
-        const { orderMetricsAddress, orderMetricsKeyFile } = this.options;
-        if (!orderMetricsAddress || !orderMetricsKeyFile) {
-            throw new OrderMetricsError('NOT_CONFIGURED', 'sales metrics are not configured');
-        }
-        let key = '';
-        try {
-            key = (await readFile(orderMetricsKeyFile, 'utf8')).trim();
-        } catch {
-            throw new OrderMetricsError('NOT_CONFIGURED', 'sales metrics key file is unreadable');
-        }
-        if (!key) throw new OrderMetricsError('NOT_CONFIGURED', 'sales metrics key file is empty');
-        return key;
     }
 
     private connection(service: 'sales' | 'dynamics'): grpc.Client {
