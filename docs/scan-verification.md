@@ -37,18 +37,32 @@ judges a handwritten signature; the confirmation stays human (`ContractFileConfi
   but pages or coverage differ; `mismatch` = a code names another document, contract or hash; `no-code` = readable
   but no code (an old form, a client-form document, a poor scan). Additive migration (nullable columns).
 - **What staff see.** The confirm dialog and the file row show the result in words with the reason (ru and en, by
-  code, never raw ids) and the issued document number that matched. Confirmation is allowed in every status: the
+  code, never raw ids) and the issued document number that was found. The word is "document found", never "matched
+  or verified", and one line says that **the signature itself is not checked** (ru and en), so a result is never read
+  as "signed". Confirmation is allowed in every status: the
   result informs, a `mismatch` asks for an explicit tick "I checked the document myself" recorded with the
   confirmation. Client-form files are never expected to match (`no-code` is normal for them).
 - **Deliberately not built** (reported as omissions): detecting an empty signature area (the body is an owner-edited
   template, there is no fixed geometry of a signature block to compare against; the human check covers it), OCR or a
   vision model for requisites (the owner said later).
-- **Libraries.** A PDF renderer (`pdfjs-dist`, legacy Node build), a canvas to hold the pixels (`@napi-rs/canvas`,
-  prebuilt binary) and a QR decoder on raw pixels (`jsqr`), all pure JavaScript or prebuilt, no system packages. The
-  audit confirms the choice (maintenance, licence GPL-compatible, binary for the server image) before the install.
+- **Libraries (chosen by measurement).** `pdfjs-dist` (legacy build, Apache-2.0) renders PDF pages, `@napi-rs/canvas`
+  (MIT, prebuilt glibc binary, the runner is `node:22-slim`) holds the pixels and decodes PNG/JPEG, `zxing-wasm` (MIT,
+  WASM, no native decoder) reads the code. `jsqr` (no release since 2019) was measured against it on synthetic scans of
+  a 17 mm code in the page footer (150 dpi unless noted): clean 200/150/100 dpi both read; low contrast both read;
+  rotation 3, 8 and 15 degrees both read; blurred both read; **added noise: jsqr fails (3.2 s), zxing reads (28 ms);
+  thin print: jsqr fails, zxing reads**; zxing is 5 to 10 times faster on a normal page. Versions are pinned
+  (`pdfjs-dist@6.5.438`, `zxing-wasm@3.1.9`, `@napi-rs/canvas@1.2.1`). pdfjs is ESM only; the server compiles to
+  CommonJS and loads it with `require` of the `.mjs` (supported by the Node 22.12+ runtime, which the image pins);
+  a test runs in the built image, never only in ts-node.
+- **Untrusted input.** pdf.js runs with `isEvalSupported: false`, `useSystemFonts: false`, `disableFontFace: true`, no
+  worker fetch, no remote resources; a page is rendered at a fixed 150 dpi and refused when `width * height` exceeds a
+  cap (memory bound with the 30-page limit); a time budget per file. A smoke test renders and reads one page in the
+  built runner image (install and licence notice of the bundled Skia binary added to the image licences file).
 - **Concurrency and idempotency.** The job is keyed by the file uuid and re-runnable: it takes the row lock, skips a
   row that is no longer `pending`, and writes the result in one update. A second upload of the same bytes reuses the
   existing row (sha256 already), so no second job. A replaced scan removes the old row and its result with it.
+  **Invariant:** the job writes a result only when the row still has the file uuid AND the sha256 it rendered, so a
+  result computed for replaced bytes is never stored.
 
 ## B2. The schedule in the policy row
 
@@ -61,11 +75,20 @@ A `check_policy` row gets two nullable dates, `warnFrom` and `blockFrom` (generi
 | from `blockFrom` (or `blockFrom` null) | the configured consequence applies |
 
 Both null = today's behaviour (no change for any existing row). Dates are days in the process zone (`localIsoDay`,
-the same as contract terms). The cap is applied where a policy is resolved, so `runChecks`, `resolve` and the policies
-page read one rule. `blockFrom` earlier than `warnFrom` is refused; editing records `check_policy_history` like any
-change; the editor on the policies page shows two date fields and "apply to all stages of this check". The
-`contract.signed-copy-required` rows stay `enabled = false` in prod: no migration enables them, the owner sets the
-dates and the switch.
+the same as contract terms). The schedule is applied in **one place**: after the row is loaded and **before**
+`enforceHard`, so `runChecks`, `resolve` and the policies list read one rule. Constraints:
+
+- A **hard provider** at a gating stage (forced `enabled` and at least `hold`, `check-policy.service.ts`) **refuses a
+  schedule** with a named error at write; the schedule can never skip or soften a hard control. The signed-copy check
+  is not hard.
+- The cap to `warn` needs `warn` in the subject type's `allowedConsequences`/`stageConsequences` at that stage; the
+  registry validates it at startup, otherwise the cap would be a silent no-op.
+- `blockFrom` earlier than `warnFrom` is refused; a schedule on a disabled row changes nothing (a date never turns a
+  row on); editing records `check_policy_history` like any change.
+- The policies list shows the **effective state today** per row (skipped until a date, capped at warn, as
+  configured), so the page does not show a consequence that is not in force.
+- The editor shows two date fields and "apply to all stages of this check". The `contract.signed-copy-required` rows
+  stay `enabled = false` in prod: no migration enables them, the owner sets the dates and the switch.
 
 ## B3. The Work notice before the block
 
@@ -75,8 +98,9 @@ type, `docs/notification-types.md`). Trigger: daily, for a row with `blockFrom` 
 verified signed copy (Work task by ERP user id, through the external approvals service like `plan.review`): **one task
 per manager** with the number of contracts and a link to the contracts register filtered to `scanConfirmed = no`
 (#553). Idempotent by (manager, `blockFrom`); the task is closed when the manager has no such contract left or the
-block starts. A counterparty without a manager goes to the head in the reporting hierarchy, as for the territory
-notice. No text of ours in Work beyond the generic title and counts.
+block starts. A counterparty without a manager, or whose manager left (no active position), goes to the next head up the
+reporting hierarchy, never dropped. The counts come from one bounded count query per manager. The enabling date of the
+type is set in System settings by the owner, never in a migration. No text of ours in Work beyond the generic title and counts.
 
 ## Test plan
 
@@ -94,7 +118,9 @@ notice. No text of ours in Work beyond the generic title and counts.
 - **Patterns:** idempotency and retry (job keyed by file uuid), atomicity of the result write, scope, authorisation
   (who may see the result), partial failure (bucket read fails: `unreadable`, retried by the next upload only).
 - **Placement.** Unit: the code parser, the matching rules over fixtures (matched, partial, mismatch, no-code), the
-  date arithmetic of the schedule (every row of the table above, boundary days, null dates, reversed dates), the
+  date arithmetic of the schedule (every row of the table above, boundary days in the process zone, null dates, reversed
+  dates, a disabled row stays disabled, `info` stays `info`, a hard provider at a gating stage is refused, a stage
+  that does not allow `warn` fails the registry validation), the
   notice plan (open/skip/close, like `planWarning`). Integration (real Postgres and bucket fake): a printed issued
   document is rendered to PDF with the real print service, turned into a scan fixture (PDF and PNG) and verified end
   to end; the job idempotency and the replaced-scan race; `check_policy` dates through `runChecks` at each side of
