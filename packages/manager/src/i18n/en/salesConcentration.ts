@@ -5,7 +5,7 @@ export default {
     total: 'Ranked total',
     barLabel: 'Share of net sales by class, {currency}',
     class: { A: 'Class A', B: 'Class B', C: 'Class C' },
-    classCounterparties: '{count} counterparties',
+    classCounterparties: '{count} counterparty | {count} counterparties',
     columns: {
         rank: '#',
         counterparty: 'Counterparty',

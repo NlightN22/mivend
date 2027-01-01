@@ -41,7 +41,7 @@ const classes = computed(() => props.currency.classes);
                 <span>{{ formatPercent(Number(c.share)) }} %</span>
                 <span>{{ money(c.amount) }} {{ currency.currency }}</span>
                 <span class="sc-muted">{{
-                    t('salesConcentration.classCounterparties', { count: c.count })
+                    t('salesConcentration.classCounterparties', { count: c.count }, c.count)
                 }}</span>
             </li>
         </ul>
