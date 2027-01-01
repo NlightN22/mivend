@@ -58,6 +58,11 @@ export default {
         },
         rows: 'rows',
         names: {
+            annexNumber: 'Number of the settled annex',
+            annexDate: 'Date of the settled annex',
+            repaid: 'Part of the value repaid by the end of the term',
+            shortfall: 'Unrepaid part of the value at the end of the term',
+            outcomeText: 'The settlement the parties chose, as a sentence',
             equipmentDescription: 'Equipment description',
             equipmentValue: 'Equipment value',
             brandName: 'Brand repaying the equipment',

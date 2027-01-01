@@ -101,6 +101,7 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'CounterpartyTeamMember',
     'Contract',
     'ContractCommitment',
+    'ContractDocument',
     'ContractPowerOfAttorneyErp',
     'ProductVariantPriceEntry',
     'DiscountRule',

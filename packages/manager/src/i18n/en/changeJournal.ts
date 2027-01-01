@@ -61,6 +61,7 @@ export default {
         TerritoryProductControlRule: 'Segment controlled range rule',
         Contract: 'Contract',
         ContractCommitment: 'Contract commitment',
+        ContractDocument: 'Contract document',
         PartnerCommitment: 'Partner commitment',
         PartnerCommitmentPart: 'Partner commitment part',
         ContractErp: 'Contract (ERP data)',

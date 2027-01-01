@@ -63,6 +63,7 @@ const changeJournal: typeof en = {
         TerritoryProductControlRule: 'Правило контролируемого диапазона сегмента',
         Contract: 'Договор',
         ContractCommitment: 'Обязательство по договору',
+        ContractDocument: 'Документ по договору',
         PartnerCommitment: 'Обязательство партнёра',
         PartnerCommitmentPart: 'Часть обязательства партнёра',
         ContractErp: 'Договор (данные учётной системы)',
