@@ -35,13 +35,15 @@ private bucket, and `sourceFileUuid` pointing at the confirmed file. Like every 
 and number, never an overwrite. The language comes from the single site-language resolver (recipient language, ru
 fallback), never stored per counterparty.
 
-The sheet is a kind like every other print (`contract-registration-sheet`): its ru and en bodies are uploaded and approved
-by staff in the print templates page, nothing legal lives in the repository, and an environment with no approved body
-cannot issue it (the issue action answers with the template refusal and the manager says where to upload). The sheet
-names the parties and the contract, the file name and the full SHA-256, the origin, the signing date, who confirmed and
+The sheet is a kind like every other print (`contract-registration-sheet`) and follows the #547 rule: it ships neutral
+default ru and en bodies in the product (a plain registration record, no legal wording, no company data; the English body
+names the Russian text as binding), and an approved body uploaded by staff on the print templates page overrides the
+default for its language. Nothing else of the kind's text lives in the repository. The sheet names the parties and the contract, the file name and the full SHA-256, the origin, the signing date, who confirmed and
 when; bank and signer details of the parties are not placeholders of this kind, so a missing one never blocks it. It carries the QR of slice A on every page with
 payload `mv1:<uuid>:<number>:<hash8>`; `hash8` stays the first eight characters of `bodySha256` as for every form
-(the file fingerprint is printed in the body, not in the QR).
+(the file fingerprint is printed in the body, not in the QR). Issuing needs the write scope on the contract (the same
+check as confirming); a sheet whose file was later replaced or deleted keeps its `sourceFileUuid` and stays valid for
+that file (it is still listed among the contract's printed forms).
 
 ## Flow and rules
 

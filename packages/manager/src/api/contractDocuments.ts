@@ -1,6 +1,7 @@
 import { adminApi } from './client';
 import {
     ContractDocumentsDocument,
+    IssueContractFileSheetDocument,
     PrintContractDocumentDocument,
     type ContractDocumentsQuery,
 } from './generated/graphql';
@@ -25,4 +26,8 @@ export async function printContractDocument(
     amendmentId: string | null,
 ): Promise<void> {
     await adminApi(PrintContractDocumentDocument, { contractId, kind, amendmentId });
+}
+
+export async function issueContractFileSheet(fileUuid: string): Promise<void> {
+    await adminApi(IssueContractFileSheetDocument, { fileUuid });
 }

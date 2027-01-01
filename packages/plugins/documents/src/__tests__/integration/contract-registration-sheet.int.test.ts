@@ -29,6 +29,7 @@ let db: DataSource;
 let service: ContractDocumentService;
 let fileRow: Record<string, unknown> | null;
 let visible: boolean;
+let writable: boolean;
 let renders: number;
 let sequence: number;
 
@@ -64,6 +65,12 @@ beforeAll(async () => {
         renderer as never,
         { next: async () => String(1000000000 + ++sequence) } as never,
         { findByUuid: async () => fileRow } as never,
+        {
+            findWritableContract: async () => {
+                if (!writable) throw new Error('no write scope');
+                return {};
+            },
+        } as never,
         createMemoryObjectStore(),
     );
 });
@@ -76,6 +83,7 @@ afterAll(async () => {
 beforeEach(async () => {
     await db.query('DELETE FROM contract_document');
     visible = true;
+    writable = true;
     renders = 0;
     sequence = 0;
     fileRow = {
@@ -142,6 +150,12 @@ describe('contract registration sheet', () => {
         await expect(service.printRegistrationSheet(ctx, 'nope', 'ru')).rejects.toThrow(
             /not found/,
         );
+        expect(renders).toBe(0);
+    });
+
+    it('is refused for a caller who sees the contract but may not write to it, and renders nothing', async () => {
+        writable = false;
+        await expect(service.printRegistrationSheet(ctx, FILE, 'ru')).rejects.toThrow(/not found/);
         expect(renders).toBe(0);
     });
 

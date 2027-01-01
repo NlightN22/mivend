@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { contractFileErrorMessage } from '../../api/contractFileErrors';
 import {
@@ -11,6 +11,9 @@ import {
     MvEntityActionButton,
 } from '@mivend/ui-kit';
 import ContractFileConfirmation from './ContractFileConfirmation.vue';
+import ContractFileSheet from './ContractFileSheet.vue';
+import { fetchContractDocuments, type ContractDocumentRow } from '../../api/contractDocuments';
+import { useAuthStore } from '../../stores/auth';
 import {
     CONTRACT_FILE_KINDS,
     deleteContractFile,
@@ -21,6 +24,20 @@ import {
 const props = defineProps<{ contract: ContractRow; canManage: boolean }>();
 const emit = defineEmits<{ close: []; changed: [] }>();
 const { t } = useI18n();
+
+const canOpenTemplates = useAuthStore().hasPermission('ReadDocumentTemplate');
+const sheets = ref<ContractDocumentRow[]>([]);
+
+async function loadSheets(): Promise<void> {
+    try {
+        sheets.value = (await fetchContractDocuments(props.contract.id)).filter(
+            d => d.sourceFileUuid,
+        );
+    } catch (e) {
+        console.warn('[contract-files] registration sheets not loaded:', e);
+    }
+}
+onMounted(() => void loadSheets());
 
 const kind = ref<string>('scan');
 const file = ref<File | null>(null);
@@ -85,6 +102,13 @@ function upload(): void {
                         >
                             {{ t('customers.contracts.confirmation.reupload') }}
                         </span>
+                        <ContractFileSheet
+                            v-if="f.confirmedAt"
+                            :file-uuid="f.uuid"
+                            :sheet="sheets.find(d => d.sourceFileUuid === f.uuid)"
+                            :can-open-templates="canOpenTemplates"
+                            @issued="loadSheets"
+                        />
                     </div>
                     <MvEntityActionButton
                         v-if="canManage"

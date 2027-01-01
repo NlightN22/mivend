@@ -7,6 +7,7 @@ import {
     ContractCommitment,
     ContractEditService,
     ContractFileReadService,
+    ContractFileService,
 } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 import type { IssuedPdf } from '@mivend/plugin-rebate';
@@ -52,6 +53,7 @@ export class ContractDocumentService {
         private readonly renderer: DocumentTemplatePdfService,
         private readonly numbering: NumberingService,
         private readonly files: ContractFileReadService,
+        private readonly fileWrites: ContractFileService,
         @Inject(OBJECT_STORE) private readonly store: ObjectStore,
     ) {}
 
@@ -130,6 +132,9 @@ export class ContractDocumentService {
         const known = await this.files.findByUuid(ctx, fileUuid.toLowerCase());
         const visible = known ? await this.edits.findVisible(ctx, known.contractId) : null;
         if (!known || !visible) throw new ContractFormError('fileNotFound');
+        await this.fileWrites.findWritableContract(ctx, known.contractId).catch(() => {
+            throw new ContractFormError('fileNotFound');
+        });
         return withAggregateLock(this.connection, ctx, `contract-file:${visible.id}`, async tx => {
             const file = await this.files.findByUuid(tx, known.uuid);
             if (!file?.confirmedAt || file.sha256 === null) {

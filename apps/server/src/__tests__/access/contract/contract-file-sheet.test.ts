@@ -10,7 +10,7 @@ const SHEET = `mutation($u: String!) { issueContractFileSheet(fileUuid: $u) { uu
 const LIST = `query($c: ID!) { contractDocuments(contractId: $c) { uuid templateKind sourceFileUuid } }`;
 const DELETE = `mutation($u: String!) { deleteContractFile(uuid: $u) }`;
 
-// The throwaway database has no approved template, so an allowed caller is refused by the template, never by access.
+// The kind ships default bodies, so an allowed caller issues without any uploaded template.
 describe('contract file registration sheet', () => {
     let director: string;
     let managerA: string;
@@ -48,18 +48,27 @@ describe('contract file registration sheet', () => {
         expect(result.errors?.[0]).toMatch(/not confirmed/i);
     });
 
-    it('is refused for a confirmed file by the missing template and leaves no sheet behind', async () => {
+    it('issues the sheet of a confirmed file once and lists it for the director', async () => {
         const done = await admin(managerA, CONFIRM, { u: uuid, o: 'client-form', d: '2026-01-15' });
         expect(done.errors ?? []).toEqual([]);
-        const result = await admin(managerA, SHEET, { u: uuid });
-        expect(result.errors?.[0]).not.toMatch(DENIED);
-        expect(result.errors?.[0]).not.toMatch(/not confirmed/i);
+        const first = await admin<{ issueContractFileSheet: { uuid: string } }>(managerA, SHEET, {
+            u: uuid,
+        });
+        expect(first.errors ?? []).toEqual([]);
+        const again = await admin<{ issueContractFileSheet: { uuid: string } }>(managerA, SHEET, {
+            u: uuid,
+        });
+        expect(again.data!.issueContractFileSheet.uuid).toBe(
+            first.data!.issueContractFileSheet.uuid,
+        );
         const listed = await admin<{ contractDocuments: Array<{ sourceFileUuid: string | null }> }>(
             director,
             LIST,
             { c: contractId },
         );
-        expect(listed.data!.contractDocuments.filter(d => d.sourceFileUuid === uuid)).toEqual([]);
+        expect(listed.data!.contractDocuments.filter(d => d.sourceFileUuid === uuid)).toHaveLength(
+            1,
+        );
     });
 
     it('shows no sheets of a contract to a manager who does not see it', async () => {

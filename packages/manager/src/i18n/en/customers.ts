@@ -324,6 +324,12 @@ export default {
             fingerprint: 'SHA-256',
             confirm: 'Confirm signature',
             correct: 'Correct',
+            sheet: {
+                issue: 'Issue registration sheet',
+                download: 'Registration sheet {number}',
+                needsTemplate:
+                    'No approved body of the registration sheet yet: upload the Russian and English bodies on the print templates page, then issue it.',
+            },
             reupload: 'Stored before fingerprints existed: upload the scan again to confirm it.',
             save: 'Save',
             cancel: 'Cancel',

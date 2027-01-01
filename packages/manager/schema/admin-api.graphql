@@ -1663,6 +1663,9 @@ type ContractDocument {
 
   """Numeric document number."""
   number: String!
+
+  """The confirmed contract file a registration sheet was issued for."""
+  sourceFileUuid: String
   templateKind: String!
   uuid: String!
 }
@@ -8393,6 +8396,11 @@ type Mutation {
   One-time system fill of the partner credit figures: limit = sum of the limits of the active contracts (not controlled individually) of the open counterparties, term = the largest term of their main contracts. Only partners with both figures empty are written; nothing computable stays empty. At most 50 batches of 200 partners per call, one log row per batch (ManagePartnerStructure, whole-company scope).
   """
   initPartnerCredit(dryRun: Boolean!): PartnerCreditInitResult!
+
+  """
+  Issues the registration sheet of a confirmed contract file (one per file, a second call returns the first); refused until the signature is confirmed or while no approved body of the kind exists.
+  """
+  issueContractFileSheet(fileUuid: String!, language: String): ContractDocument!
   joinRebateProgram(
     baseAmount: Float
 

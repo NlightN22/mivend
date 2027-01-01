@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CONTRACT_FORM_KIND_CODES } from '../../contract-forms/contract-form-kinds';
+import { defaultBody } from '../../templates/default-bodies';
 import { renderTemplate, validateTemplateBody } from '../../templates/template-engine';
 import { findTemplateKind, TEMPLATE_KINDS } from '../../templates/template-kinds';
 
@@ -52,5 +53,25 @@ describe('contract form template kinds', () => {
                 /documentNumber/,
             );
         }
+    });
+});
+
+describe('default bodies', () => {
+    it('ship for the registration sheet in ru and en, use only declared placeholders and render with the declared values', () => {
+        for (const language of ['ru', 'en'] as const) {
+            const body = defaultBody('contract-registration-sheet', language);
+            expect(body, language).not.toBeNull();
+            validateTemplateBody('contract-registration-sheet', body as string);
+            const values = Object.fromEntries(
+                (findTemplateKind('contract-registration-sheet')?.placeholders ?? []).map(p => [
+                    p.code,
+                    `<${p.code}>`,
+                ]),
+            );
+            const html = renderTemplate('contract-registration-sheet', body as string, values);
+            expect(html).not.toContain('{{');
+            expect(html).toContain('&lt;fileSha256&gt;');
+        }
+        expect(defaultBody('contract-framework', 'ru')).toBeNull();
     });
 });

@@ -7,6 +7,7 @@ export default {
         'contract-deferred-payment': 'Приложение: отсрочка платежа',
         'contract-commitment-annex': 'Приложение: обязательства по закупкам',
         'contract-supplementary-agreement': 'Дополнительное соглашение',
+        'contract-registration-sheet': 'Лист регистрации',
     },
     amendment: 'Изменение договора для дополнительного соглашения',
     amendmentLabel: '{number}, с {date}',

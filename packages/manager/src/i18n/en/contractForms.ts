@@ -7,6 +7,7 @@ export default {
         'contract-deferred-payment': 'Annex: deferred payment',
         'contract-commitment-annex': 'Annex: purchase commitments',
         'contract-supplementary-agreement': 'Supplementary agreement',
+        'contract-registration-sheet': 'Registration sheet',
     },
     amendment: 'Contract change for the supplementary agreement',
     amendmentLabel: '{number}, effective {date}',

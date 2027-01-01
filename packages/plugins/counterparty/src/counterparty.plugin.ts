@@ -402,6 +402,7 @@ const adminResolvers = [
     ],
     exports: [
         ContractFileReadService,
+        ContractFileService,
         CounterpartySearchProvider,
         CounterpartyService,
         CreditTermApplyService,

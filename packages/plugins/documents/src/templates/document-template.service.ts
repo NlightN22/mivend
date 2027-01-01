@@ -16,6 +16,7 @@ import {
     TEMPLATE_LANGUAGES,
     type TemplateLanguage,
 } from './template-language';
+import { defaultBody } from './default-bodies';
 import { findTemplateKind, TEMPLATE_KINDS } from './template-kinds';
 
 export interface UploadedTemplateFile {
@@ -84,7 +85,7 @@ export class DocumentTemplateService {
         this.assertKind(kind);
         if (requested !== FALLBACK_TEMPLATE_LANGUAGE) {
             const row = await this.find(ctx, kind, requested);
-            if (row?.approved) return requested;
+            if (row?.approved || (!row && defaultBody(kind, requested) !== null)) return requested;
         }
         return FALLBACK_TEMPLATE_LANGUAGE;
     }
@@ -95,9 +96,14 @@ export class DocumentTemplateService {
         kind: string,
         language: TemplateLanguage = FALLBACK_TEMPLATE_LANGUAGE,
     ): Promise<string> {
-        const { row, html } = await this.body(ctx, kind, language);
-        if (!row.approved) throw new TemplateError('notApproved', [kind]);
-        return html;
+        this.assertKind(kind);
+        const row = await this.find(ctx, kind, language);
+        if (row?.approved) return this.readHtml(row);
+        const fallback = row ? null : defaultBody(kind, language);
+        if (fallback !== null) return fallback;
+        throw row
+            ? new TemplateError('notApproved', [kind])
+            : new TemplateError('notFound', [kind]);
     }
 
     // The file is written under a new key first; the row switches to it under the kind lock and the old file is removed after the commit.

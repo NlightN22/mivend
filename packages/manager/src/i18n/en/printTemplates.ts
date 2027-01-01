@@ -11,6 +11,7 @@ export default {
         'contract-deferred-payment': 'Contract annex: deferred payment terms',
         'contract-commitment-annex': 'Contract annex: purchase commitments',
         'contract-supplementary-agreement': 'Supplementary agreement to the contract',
+        'contract-registration-sheet': 'Registration sheet of a signed contract file',
     },
     languages: {
         ru: 'Russian',
@@ -167,6 +168,10 @@ export default {
         contractFormAmendmentNotFound: 'This contract change was not found',
         contractFormNoChange: 'This contract change moved no term, so there is nothing to print',
         contractFormNoCommitments: 'The contract has no active commitments to list',
+        contractFormFileNotFound: 'The contract file was not found or is not visible to you',
+        contractFormFileNotConfirmed: 'Confirm the signature of the file first',
+        contractFormUseSheetAction:
+            'The registration sheet is issued from the file of the contract',
         valueMissing: 'These values are empty for this agreement: {names}',
     },
 };

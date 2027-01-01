@@ -5,6 +5,7 @@ query ContractDocuments($contractId: ID!) {
         templateKind
         number
         amendmentId
+        sourceFileUuid
         issuedAt
         issuedByName
         downloadUrl
@@ -13,6 +14,12 @@ query ContractDocuments($contractId: ID!) {
 
 mutation PrintContractDocument($contractId: ID!, $kind: String!, $amendmentId: ID) {
     printContractDocument(contractId: $contractId, kind: $kind, amendmentId: $amendmentId) {
+        uuid
+    }
+}
+
+mutation IssueContractFileSheet($fileUuid: String!) {
+    issueContractFileSheet(fileUuid: $fileUuid) {
         uuid
     }
 }

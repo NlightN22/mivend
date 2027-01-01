@@ -12,6 +12,7 @@ export default {
         'contract-deferred-payment': 'Приложение к договору: условия отсрочки платежа',
         'contract-commitment-annex': 'Приложение к договору: обязательства по закупкам',
         'contract-supplementary-agreement': 'Дополнительное соглашение к договору',
+        'contract-registration-sheet': 'Лист регистрации подписанного файла договора',
     },
     languages: {
         ru: 'Русский',
@@ -166,6 +167,9 @@ export default {
         contractFormAmendmentNotFound: 'Это изменение договора не найдено',
         contractFormNoChange: 'Это изменение не затронуло ни одно условие, печатать нечего',
         contractFormNoCommitments: 'У договора нет действующих обязательств для перечня',
+        contractFormFileNotFound: 'Файл договора не найден или недоступен вам',
+        contractFormFileNotConfirmed: 'Сначала подтвердите подпись на файле',
+        contractFormUseSheetAction: 'Лист регистрации выпускается из файла договора',
         valueMissing: 'Для этого соглашения не заполнены значения: {names}',
     },
 };
