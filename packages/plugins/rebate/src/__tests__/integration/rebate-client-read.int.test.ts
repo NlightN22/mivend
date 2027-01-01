@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataSource } from 'typeorm';
 import {
     createTestConnection,
@@ -18,6 +18,9 @@ const P2 = '22222222-2222-4222-8222-222222222222';
 const A_OWN = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const A_DRAFT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const A_OTHER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+// The pace forecast reads today's date: pin it so the fixed data date and the amounts hold on every day.
+vi.useFakeTimers({ toFake: ['Date'] });
+vi.setSystemTime(new Date('2027-01-01T12:00:00Z'));
 const DAY_MS = 86_400_000;
 const day = (offset: number): string =>
     new Date(Date.now() + offset * DAY_MS).toISOString().slice(0, 10);
@@ -55,6 +58,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+    vi.useRealTimers();
     await db?.destroy();
     await dropTestSchema(schema);
 });

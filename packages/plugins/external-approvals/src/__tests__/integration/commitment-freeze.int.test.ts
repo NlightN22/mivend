@@ -151,7 +151,7 @@ beforeEach(async () => {
     await seedTerms('2', 2);
     await db.query(
         `INSERT INTO external_commitment_non_fulfilment_request (uuid, "documentUuid", "periodEnd", "documentVersion", "requestBody", "idempotencyKey", status, "nextRetryAt")
-         VALUES (gen_random_uuid(), $1, '2026-12-31', 1, '{}', $2, 'queued', now())`,
+         VALUES (gen_random_uuid(), $1, current_date - 1, 1, '{}', $2, 'queued', now())`,
         [UUID, KEY],
     );
 });
