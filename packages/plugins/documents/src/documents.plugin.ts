@@ -68,6 +68,7 @@ import { shopApiExtensions } from './api/shop.schema';
 import { adminApiExtensions } from './api/admin.schema';
 import { PdfBrowserService } from './pdf/pdf-browser.service';
 import { PdfGeneratorService } from './pdf/pdf-generator.service';
+import { ContractScanVerifyService } from './scan-verification/contract-scan-verify.service';
 import {
     ContractProformaCleanupService,
     CONTRACT_PROFORMA_RETENTION_MONTHS_DEFAULT,
@@ -143,6 +144,7 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
         ProformaRequeueService,
         ProformaPrintFormsService,
         OrganizationEventService,
+        ContractScanVerifyService,
     ],
     exports: [
         DocumentsService,

@@ -25,7 +25,7 @@ importers:
         version: 9.6.1(@types/node@22.20.5)(supports-color@8.1.1)
       '@stryker-mutator/vitest-runner':
         specifier: 9.6.1
-        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@22.20.5)(supports-color@8.1.1))(vitest@4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))
+        version: 9.6.1(@stryker-mutator/core@9.6.1(@types/node@22.20.5)(supports-color@8.1.1))(vitest@4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))
       '@typescript-eslint/eslint-plugin':
         specifier: ^8.0.0
         version: 8.62.0(@typescript-eslint/parser@8.62.0(eslint@9.39.4(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3))(eslint@9.39.4(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
@@ -70,7 +70,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
       vue-eslint-parser:
         specifier: 10.4.1
         version: 10.4.1(eslint@9.39.4(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)
@@ -514,7 +514,7 @@ importers:
         version: 6.4.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0)
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0))
       vue-tsc:
         specifier: ^2.2.0
         version: 2.2.12(typescript@5.9.3)
@@ -554,7 +554,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/acquiring:
     dependencies:
@@ -615,7 +615,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/acting-session:
     dependencies:
@@ -661,7 +661,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/analytics:
     dependencies:
@@ -713,7 +713,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/bulk-operations:
     dependencies:
@@ -750,7 +750,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/change-journal:
     dependencies:
@@ -793,7 +793,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/checks:
     dependencies:
@@ -830,7 +830,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/commercial-policies:
     dependencies:
@@ -876,7 +876,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/commercial-scope:
     dependencies:
@@ -928,7 +928,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/commitment-tracking:
     dependencies:
@@ -971,7 +971,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/counterparty:
     dependencies:
@@ -1029,7 +1029,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/cross-reference:
     dependencies:
@@ -1063,7 +1063,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/customer-pricing:
     dependencies:
@@ -1149,7 +1149,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/documents:
     dependencies:
@@ -1171,6 +1171,9 @@ importers:
       '@mivend/plugin-site-language':
         specifier: workspace:*
         version: link:../site-language
+      '@napi-rs/canvas':
+        specifier: 1.2.1
+        version: 1.2.1
       '@nestjs/common':
         specifier: ^11.0.0
         version: 11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
@@ -1192,6 +1195,9 @@ importers:
       graphql-tag:
         specifier: ^2.12.6
         version: 2.12.7(graphql@16.14.2)
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
       puppeteer:
         specifier: ^25.0.0
         version: 25.3.0
@@ -1204,6 +1210,9 @@ importers:
       typeorm:
         specifier: ^0.3.20
         version: 0.3.30(pg@8.22.0)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@22.20.5)(typescript@5.9.3))
+      zxing-wasm:
+        specifier: 3.1.9
+        version: 3.1.9(@types/emscripten@1.41.6)
     devDependencies:
       '@types/express':
         specifier: ^4.17.0
@@ -1219,7 +1228,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/erp-integration:
     dependencies:
@@ -1319,7 +1328,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/erp-order:
     dependencies:
@@ -1456,7 +1465,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/freight-shipping:
     dependencies:
@@ -1484,7 +1493,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/legal-documents:
     dependencies:
@@ -1536,7 +1545,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/moq:
     dependencies:
@@ -1570,7 +1579,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/notification:
     dependencies:
@@ -1625,7 +1634,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/numbering:
     dependencies:
@@ -1656,7 +1665,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/oidc-sign-in:
     dependencies:
@@ -1696,7 +1705,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/online-payment:
     dependencies:
@@ -1718,7 +1727,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/order-identity:
     devDependencies:
@@ -1742,7 +1751,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/partners:
     dependencies:
@@ -1800,7 +1809,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/pickup-shipping:
     dependencies:
@@ -1859,7 +1868,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/price-entry:
     dependencies:
@@ -1978,7 +1987,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/reservation:
     dependencies:
@@ -2036,7 +2045,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/retro-bonus:
     dependencies:
@@ -2079,7 +2088,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/sales-planning:
     dependencies:
@@ -2131,7 +2140,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/saved-views:
     dependencies:
@@ -2168,7 +2177,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/search:
     dependencies:
@@ -2226,7 +2235,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/session-management:
     dependencies:
@@ -2272,7 +2281,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/settlement:
     dependencies:
@@ -2318,7 +2327,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/sign-in-protection:
     dependencies:
@@ -2352,7 +2361,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/site-language:
     dependencies:
@@ -2383,7 +2392,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/staff-search:
     dependencies:
@@ -2417,7 +2426,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/sync:
     dependencies:
@@ -2472,7 +2481,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/territories:
     dependencies:
@@ -2530,7 +2539,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/two-factor:
     dependencies:
@@ -2573,7 +2582,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/plugins/versioning:
     dependencies:
@@ -2717,7 +2726,7 @@ importers:
         version: 6.4.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0)
       vitest:
         specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0))
+        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0))
       vue-tsc:
         specifier: ^2.2.0
         version: 2.2.12(typescript@5.9.3)
@@ -2781,7 +2790,7 @@ importers:
         version: 2.4.11(@vue/compiler-dom@3.5.39)(@vue/server-renderer@3.5.39(vue@3.5.39(typescript@5.9.3)))(vue@3.5.39(typescript@5.9.3))
       jsdom:
         specifier: ^31.0.0
-        version: 31.0.0
+        version: 31.0.0(@napi-rs/canvas@1.2.1)
       storybook:
         specifier: ^8.6.18
         version: 8.6.18(prettier@3.8.4)(supports-color@8.1.1)
@@ -4701,6 +4710,81 @@ packages:
     resolution: {integrity: sha512-VVPPgHyQ6ShqnrmDWuxjmUIsO9gWyOZFmuOfLd9LfBGQJwZfy0gvv9pbHSJuoFNIYC7ZDX9aoFwowjcdSC4E8w==}
     engines: {node: '>=18'}
 
+  '@napi-rs/canvas-android-arm64@1.2.1':
+    resolution: {integrity: sha512-CtM+0Xieqc8jMyIm6sPLbnvDut4/BmSAP+HQnbbwPcw3ZG+bY1NhwndtpOzAPcNbIPyWuiShSF99/Ja7vYeXbw==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [android]
+
+  '@napi-rs/canvas-darwin-arm64@1.2.1':
+    resolution: {integrity: sha512-DazlaWwTa1xIdROpA8e95ttU4yNedl6brXbqBm+upoQ/1WIpmDu4zwanYp6ftGIbrjMld/OjJK15kFrDPWLoEQ==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@napi-rs/canvas-darwin-x64@1.2.1':
+    resolution: {integrity: sha512-XU9zFjeRusfeP49/Dk4CNqvMzxOiBtrl6Qoyndp2Wxk0LhJxgiUhhSMGLIripipZZKfKJOo1h/k8FswMVk0PuA==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@napi-rs/canvas-linux-arm-gnueabihf@1.2.1':
+    resolution: {integrity: sha512-24R1MI8ZcWSrqU5rD+hRelWsoExMc4Bo8vRbIIge4f5X97P4pvrPMIMV0e5szSyU9y5aF8gA+CCXwWWRwFthYg==}
+    engines: {node: '>= 10'}
+    cpu: [arm]
+    os: [linux]
+
+  '@napi-rs/canvas-linux-arm64-gnu@1.2.1':
+    resolution: {integrity: sha512-2pxxAlQ3wTYxqZnuqXhQbE4sTvLC1/dYkuPpudggCgvQXRb6KYm6K01UAL2kWqpkTqFmy6kHfIjLJ/86vQhOnQ==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@napi-rs/canvas-linux-arm64-musl@1.2.1':
+    resolution: {integrity: sha512-+Ksk8ilbmbA4oMu+BfOL/WZMeDY0Z40TblthqS8Ssr6K7MFXh9707O1H3uJcVx3H7plXWsDuycGai20FBRO0sg==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@napi-rs/canvas-linux-riscv64-gnu@1.2.1':
+    resolution: {integrity: sha512-B7Y0cljUn/kTmDiSJ7q94axEvQMJLoJZX8FDf8+JdvAkQiUR2tHnDomGIxtHsvXGmzf3UE736YdtvNLEfCDjdg==}
+    engines: {node: '>= 10'}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  '@napi-rs/canvas-linux-x64-gnu@1.2.1':
+    resolution: {integrity: sha512-1/7y8Yx589PcQE8Xuvc0ZLRwEsjA1FonfV+ZWUS4s+pwI6Aa5i+VHUhAv+pR1692A+mIjuaH5FpH89+CFK0Nng==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@napi-rs/canvas-linux-x64-musl@1.2.1':
+    resolution: {integrity: sha512-fiO90vFdt9Kq3v+sPHSczzbpRi2CTMx6NQdfD31zfJFeouXVR8EeiGyHpXuV5wwE6ui7IQLmVTHq7Uz3V0xq/w==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@napi-rs/canvas-win32-arm64-msvc@1.2.1':
+    resolution: {integrity: sha512-COZrzxhGGpWwP+3xMtppDz3J7ycLKsIZfClKxAmJRZFR5sVmiujy+ShnMyzmQtzTzpFInxkzQ35maAxYjR88kA==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@napi-rs/canvas-win32-x64-msvc@1.2.1':
+    resolution: {integrity: sha512-oPzPLrFlox/NAcqVVT8mHaXF0FsQ2XXX3nWy/l5yV/NksxBf9V/nnCes+O5fz+xzzwDNVjL5EOk7+siz5HmfCA==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [win32]
+
+  '@napi-rs/canvas@1.2.1':
+    resolution: {integrity: sha512-dTFJYKi4eE9Yr9FlLi7hN/Q+15VVmpnA1HrKkTzGQuWiVw5MWBL2reLXAaXUMENmzKxtlqYCtCp1NIeQqx+uEA==}
+    engines: {node: '>= 10'}
+
   '@nestjs/apollo@13.1.0':
     resolution: {integrity: sha512-/FRg195AxpZ58Kjd7geeksaRs3blmlGMDUak7WGbrl7ZWX7J9VuulhTjVHP6Z+dhH4Tn+AsyjkkJ2euC8psv3A==}
     peerDependencies:
@@ -6107,6 +6191,9 @@ packages:
 
   '@types/deep-eql@4.0.2':
     resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
+
+  '@types/emscripten@1.41.6':
+    resolution: {integrity: sha512-uN+9i8bFT5CUcZfyIEYDrSueACEyKGbUs5kC/72DGlZZoinh84sJfVV0i8UOJD1asdzkvLPBRrKs41kZ8MdEXg==}
 
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
@@ -9692,6 +9779,10 @@ packages:
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
 
+  pdfjs-dist@6.5.438:
+    resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
+    engines: {node: '>=22.13.0 || >=24'}
+
   pg-cloudflare@1.4.0:
     resolution: {integrity: sha512-Vo7z/6rrQYxpNRylp4Tlob2elzbh+N/MOQbxFVWCxS7oEx6jF53GTJFxK2WWpKuBRkmiin4Mt+xofFDjx09R0A==}
 
@@ -11440,8 +11531,8 @@ packages:
   vue-component-type-helpers@3.3.7:
     resolution: {integrity: sha512-Skkhw9agYSgsWqv7bxSOGJZa9SaiJbZVGdXuFWnrzKaQYHnw9qbjD630rw6RyMqDbp54nfLCLw5SZA55if7JLg==}
 
-  vue-component-type-helpers@3.4.4:
-    resolution: {integrity: sha512-+UnAbTiMIaUl9WftpaJo9AcoZFinI6WDFH095S/CaSlbcP/fuPtKWEfk3V62CiK07m/hz5ZwT+5GA2cn95Yn7g==}
+  vue-component-type-helpers@3.4.5:
+    resolution: {integrity: sha512-Q3SRybg6VB/BWGXDKKjoDNm0N8zyzOB7R00ctW13ePfE5FXU0OQupaNucmXFuMU4aQEzW4p7gvcsvbV1yFbX7A==}
 
   vue-demi@0.14.10:
     resolution: {integrity: sha512-nMZBOwuzabUO0nLgIcc6rycZEebF6eeUfaiQx9+WSk8e29IbLvPU9feI6tqW4kTo3hvoYAJkMh8n8D0fuISphg==}
@@ -11750,6 +11841,11 @@ packages:
 
   zod@4.4.3:
     resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
+
+  zxing-wasm@3.1.9:
+    resolution: {integrity: sha512-JcAPYEebzxAg739eg3d3x9CQEFFDL/kjeFExjAT976w2ULqdOz5spxSZhi+QC/Ge8vF6Q8jGHhNsjGtoNSeu/Q==}
+    peerDependencies:
+      '@types/emscripten': '>=1.39.11'
 
 snapshots:
 
@@ -13897,6 +13993,53 @@ snapshots:
       outvariant: 1.4.3
       strict-event-emitter: 0.5.1
 
+  '@napi-rs/canvas-android-arm64@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas-darwin-arm64@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas-darwin-x64@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas-linux-arm-gnueabihf@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas-linux-arm64-gnu@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas-linux-arm64-musl@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas-linux-riscv64-gnu@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas-linux-x64-gnu@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas-linux-x64-musl@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas-win32-arm64-msvc@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas-win32-x64-msvc@1.2.1':
+    optional: true
+
+  '@napi-rs/canvas@1.2.1':
+    optionalDependencies:
+      '@napi-rs/canvas-android-arm64': 1.2.1
+      '@napi-rs/canvas-darwin-arm64': 1.2.1
+      '@napi-rs/canvas-darwin-x64': 1.2.1
+      '@napi-rs/canvas-linux-arm-gnueabihf': 1.2.1
+      '@napi-rs/canvas-linux-arm64-gnu': 1.2.1
+      '@napi-rs/canvas-linux-arm64-musl': 1.2.1
+      '@napi-rs/canvas-linux-riscv64-gnu': 1.2.1
+      '@napi-rs/canvas-linux-x64-gnu': 1.2.1
+      '@napi-rs/canvas-linux-x64-musl': 1.2.1
+      '@napi-rs/canvas-win32-arm64-msvc': 1.2.1
+      '@napi-rs/canvas-win32-x64-msvc': 1.2.1
+
   '@nestjs/apollo@13.1.0(@apollo/server@4.13.0(graphql@16.14.2)(supports-color@8.1.1))(@nestjs/common@11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(@nestjs/graphql@13.1.0(@nestjs/common@11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(graphql@16.14.2)(reflect-metadata@0.2.2))(graphql@16.14.2)':
     dependencies:
       '@apollo/server': 4.13.0(graphql@16.14.2)(supports-color@8.1.1)
@@ -14607,7 +14750,7 @@ snapshots:
       ts-dedent: 2.3.0
       type-fest: 2.19.0
       vue: 3.5.39(typescript@5.9.3)
-      vue-component-type-helpers: 3.4.4
+      vue-component-type-helpers: 3.4.5
 
   '@stryker-mutator/api@9.6.1':
     dependencies:
@@ -14667,14 +14810,14 @@ snapshots:
 
   '@stryker-mutator/util@9.6.1': {}
 
-  '@stryker-mutator/vitest-runner@9.6.1(@stryker-mutator/core@9.6.1(@types/node@22.20.5)(supports-color@8.1.1))(vitest@4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))':
+  '@stryker-mutator/vitest-runner@9.6.1(@stryker-mutator/core@9.6.1(@types/node@22.20.5)(supports-color@8.1.1))(vitest@4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))':
     dependencies:
       '@stryker-mutator/api': 9.6.1
       '@stryker-mutator/core': 9.6.1(@types/node@22.20.5)(supports-color@8.1.1)
       '@stryker-mutator/util': 9.6.1
       semver: 7.8.5
       tslib: 2.8.1
-      vitest: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+      vitest: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   '@sxzz/popperjs-es@2.11.8': {}
 
@@ -15186,6 +15329,8 @@ snapshots:
   '@types/d3-timer@3.0.2': {}
 
   '@types/deep-eql@4.0.2': {}
+
+  '@types/emscripten@1.41.6': {}
 
   '@types/estree@1.0.9': {}
 
@@ -18195,7 +18340,7 @@ snapshots:
 
   jsdoc-type-pratt-parser@4.8.0: {}
 
-  jsdom@31.0.0:
+  jsdom@31.0.0(@napi-rs/canvas@1.2.1):
     dependencies:
       '@exodus/bytes': 1.16.0
       bcp-47: 2.1.2
@@ -18215,6 +18360,8 @@ snapshots:
       whatwg-mimetype: 5.0.0
       whatwg-url: 17.3.0
       xml-name-validator: 5.0.0
+    optionalDependencies:
+      '@napi-rs/canvas': 1.2.1
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -19457,6 +19604,10 @@ snapshots:
   path-type@4.0.0: {}
 
   pathe@2.0.3: {}
+
+  pdfjs-dist@6.5.438:
+    optionalDependencies:
+      '@napi-rs/canvas': 1.2.1
 
   pg-cloudflare@1.4.0:
     optional: true
@@ -21190,7 +21341,7 @@ snapshots:
       napi-windows-process-start-time: 0.1.0
       yaml: 2.9.0
 
-  vitest@4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0)):
+  vitest@4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0)):
     dependencies:
       '@vitest/expect': 4.1.9
       '@vitest/mocker': 4.1.9(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0))
@@ -21214,11 +21365,11 @@ snapshots:
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 22.20.5
-      jsdom: 31.0.0
+      jsdom: 31.0.0(@napi-rs/canvas@1.2.1)
     transitivePeerDependencies:
       - msw
 
-  vitest@4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)):
+  vitest@4.1.9(@types/node@22.20.5)(jsdom@31.0.0(@napi-rs/canvas@1.2.1))(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)):
     dependencies:
       '@vitest/expect': 4.1.9
       '@vitest/mocker': 4.1.9(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
@@ -21242,7 +21393,7 @@ snapshots:
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 22.20.5
-      jsdom: 31.0.0
+      jsdom: 31.0.0(@napi-rs/canvas@1.2.1)
     transitivePeerDependencies:
       - msw
 
@@ -21265,7 +21416,7 @@ snapshots:
 
   vue-component-type-helpers@3.3.7: {}
 
-  vue-component-type-helpers@3.4.4: {}
+  vue-component-type-helpers@3.4.5: {}
 
   vue-demi@0.14.10(vue@3.5.39(typescript@5.9.3)):
     dependencies:
@@ -21566,3 +21717,7 @@ snapshots:
   zod@3.25.76: {}
 
   zod@4.4.3: {}
+
+  zxing-wasm@3.1.9(@types/emscripten@1.41.6):
+    dependencies:
+      '@types/emscripten': 1.41.6

@@ -12,12 +12,13 @@
         "test:integration": "vitest run --config vitest.integration.config.ts"
     },
     "dependencies": {
-        "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-access-control": "workspace:*",
         "@mivend/plugin-acquiring": "workspace:*",
+        "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-numbering": "workspace:*",
         "@mivend/plugin-rebate": "workspace:*",
         "@mivend/plugin-site-language": "workspace:*",
+        "@napi-rs/canvas": "1.2.1",
         "@nestjs/common": "^11.0.0",
         "@nestjs/core": "^11.0.0",
         "@nestjs/graphql": "^13.0.0",
@@ -25,10 +26,12 @@
         "@vendure/core": "^3.7.3",
         "graphql": "^16.0.0",
         "graphql-tag": "^2.12.6",
+        "pdfjs-dist": "6.5.438",
         "puppeteer": "^25.0.0",
-        "shared": "workspace:*",
         "qrcode": "^1.5.4",
-        "typeorm": "^0.3.20"
+        "shared": "workspace:*",
+        "typeorm": "^0.3.20",
+        "zxing-wasm": "3.1.9"
     },
     "devDependencies": {
         "@types/express": "^4.17.0",
