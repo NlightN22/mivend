@@ -9,7 +9,6 @@ export default {
         'scan-unconfirmed': 'Скан не подтверждён',
         'no-organization': 'Нет организации',
         'unknown-organization': 'Неизвестная организация',
-        'no-currency': 'Нет валюты',
         'brand-without-manufacturer': 'Бренд без производителя',
     },
     columns: {

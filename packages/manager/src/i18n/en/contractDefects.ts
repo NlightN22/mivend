@@ -9,7 +9,6 @@ export default {
         'scan-unconfirmed': 'Scan not confirmed',
         'no-organization': 'No organization',
         'unknown-organization': 'Unknown organization',
-        'no-currency': 'No currency',
         'brand-without-manufacturer': 'Brand without a manufacturer',
     },
     columns: {

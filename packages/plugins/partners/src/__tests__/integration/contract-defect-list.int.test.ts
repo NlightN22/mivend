@@ -92,14 +92,13 @@ describe('contract defects', () => {
         const fixtures: Array<
             [string, Partial<Contract>, Array<{ kind: string; confirmed?: boolean }>?]
         > = [
-            ['no-term', { validFrom: null }],
+            ['no-term', { validTo: null }],
             ['expired-still-live', { validTo: localDay(-1) }],
             ['close-blocked', { closeBlockers: ['open-debt'] as never }],
             ['no-scan', {}, []],
             ['scan-unconfirmed', {}, [{ kind: 'scan' }]],
             ['no-organization', { organizationId: '' }],
             ['unknown-organization', { organizationId: 'org-missing' }],
-            ['no-currency', { currency: null }],
             ['brand-without-manufacturer', { contractType: 'ВыделенныйДоговорПоБренду' }],
         ];
         const made = new Map<string, string>();
@@ -107,7 +106,7 @@ describe('contract defects', () => {
             made.set((await makeContract(cp, over, files)).number, code);
         const clean = await makeContract(cp);
         const result = await run({ take: 50 });
-        expect(result.totalItems).toBe(9);
+        expect(result.totalItems).toBe(8);
         for (const item of result.items) expect(item.ruleCodes).toContain(made.get(item.number));
         expect(result.items.map(i => i.number)).not.toContain(clean.number);
         const byCode = Object.fromEntries(result.items.map(i => [made.get(i.number), i.ruleCodes]));
@@ -120,7 +119,10 @@ describe('contract defects', () => {
 
     it('returns one row with all codes for a contract breaking several rules and ignores closed or inactive ones', async () => {
         const cp = await counterparty('Beta');
-        const multi = await makeContract(cp, { validTo: localDay(-3), currency: null });
+        const multi = await makeContract(cp, {
+            validTo: localDay(-3),
+            closeBlockers: ['open-debt'] as never,
+        });
         await makeContract(cp, { validTo: localDay(-3), isActive: false });
         await makeContract(cp, { validTo: localDay(-3), finishedOn: localDay(-3) });
         const result = await run();
@@ -132,23 +134,31 @@ describe('contract defects', () => {
             managerId: '1',
             managerName: 'Admin 1',
         });
-        expect(result.items[0].ruleCodes.sort()).toEqual(['expired-still-live', 'no-currency']);
+        expect(result.items[0].ruleCodes.sort()).toEqual(['close-blocked', 'expired-still-live']);
     });
 
     it('filters by rule, organization, manager and term range and refuses an unknown rule', async () => {
         const cp = await counterparty('Gamma');
         const cp2 = await counterparty('Delta', '2');
-        const a = await makeContract(cp, { currency: null, validTo: localDay(10) });
+        const a = await makeContract(cp, {
+            closeBlockers: ['open-debt'] as never,
+            validTo: localDay(10),
+        });
         const b = await makeContract(cp, {
             validFrom: null,
             validTo: null,
             organizationId: 'org-other',
         });
-        const c = await makeContract(cp2, { currency: null, validTo: localDay(90) });
-        expect(await numbers({ filter: { rule: { in: ['no-currency'] } } })).toEqual(
+        const c = await makeContract(cp2, {
+            closeBlockers: ['open-debt'] as never,
+            validTo: localDay(90),
+        });
+        expect(await numbers({ filter: { rule: { in: ['close-blocked'] } } })).toEqual(
             [a.number, c.number].sort(),
         );
-        expect(await numbers({ filter: { rule: { notIn: ['no-currency'] } } })).toEqual([b.number]);
+        expect(await numbers({ filter: { rule: { notIn: ['close-blocked'] } } })).toEqual([
+            b.number,
+        ]);
         expect(await numbers({ filter: { organizationId: { eq: 'org-other' } } })).toEqual([
             b.number,
         ]);
@@ -167,7 +177,10 @@ describe('contract defects', () => {
     it('sorts by term end and number, pages and keeps the total over the filtered set', async () => {
         const cp = await counterparty('Epsilon');
         for (let i = 0; i < 5; i++)
-            await makeContract(cp, { currency: null, validTo: localDay(10 + i) });
+            await makeContract(cp, {
+                closeBlockers: ['open-debt'] as never,
+                validTo: localDay(10 + i),
+            });
         const first = await run({ take: 2, skip: 0, sort: { termEnd: 'ASC' } });
         const second = await run({ take: 2, skip: 2, sort: { termEnd: 'ASC' } });
         expect(first.totalItems).toBe(5);
@@ -184,9 +197,9 @@ describe('contract defects', () => {
         const mine = await counterparty('Mine', '1', 'branch-a');
         const sub = await counterparty('Sub', '2', 'branch-b');
         const foreign = await counterparty('Foreign', '9', 'branch-z');
-        const a = await makeContract(mine, { currency: null });
-        const b = await makeContract(sub, { currency: null });
-        const c = await makeContract(foreign, { currency: null });
+        const a = await makeContract(mine, { closeBlockers: ['open-debt'] as never });
+        const b = await makeContract(sub, { closeBlockers: ['open-debt'] as never });
+        const c = await makeContract(foreign, { closeBlockers: ['open-debt'] as never });
         Object.assign(scope, { kind: 'all' });
         expect(await numbers()).toEqual([a.number, b.number, c.number].sort());
         Object.assign(scope, { kind: 'own', manager: '2' });
@@ -196,13 +209,14 @@ describe('contract defects', () => {
         Object.assign(scope, { kind: 'department', manager: '1', branch: 'branch-a' });
         expect(await numbers()).toEqual([a.number]);
         Object.assign(scope, { kind: 'own', manager: '77' });
-        const none = await run({ filter: { rule: { in: ['no-currency'] } } });
+        const none = await run({ filter: { rule: { in: ['close-blocked'] } } });
         expect(none).toEqual({ items: [], totalItems: 0 });
     });
 
     it('reads its page in a bounded number of queries', async () => {
         const cp = await counterparty('Zeta');
-        for (let i = 0; i < 20; i++) await makeContract(cp, { currency: null });
+        for (let i = 0; i < 20; i++)
+            await makeContract(cp, { closeBlockers: ['open-debt'] as never });
         let queries = 0;
         const logger = f.dataSource.logger;
         const original = logger.logQuery.bind(logger);

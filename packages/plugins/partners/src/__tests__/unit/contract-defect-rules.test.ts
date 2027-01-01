@@ -9,7 +9,7 @@ import {
 import { contractDefectRowsSql } from '../../contract-defect-sql';
 
 describe('contract defect rule registry', () => {
-    it('has the nine rules with unique codes, a label key by code and a predicate over the contract alias', () => {
+    it('has the eight rules with unique codes, a label key by code and a predicate over the contract alias', () => {
         expect(CONTRACT_DEFECT_CODES).toEqual([
             'no-term',
             'expired-still-live',
@@ -18,7 +18,6 @@ describe('contract defect rule registry', () => {
             'scan-unconfirmed',
             'no-organization',
             'unknown-organization',
-            'no-currency',
             'brand-without-manufacturer',
         ]);
         expect(new Set(CONTRACT_DEFECT_CODES).size).toBe(CONTRACT_DEFECT_RULES.length);

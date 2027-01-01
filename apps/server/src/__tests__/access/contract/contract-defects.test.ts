@@ -103,7 +103,7 @@ describe('contract defects access', () => {
                 RULES,
             );
             expect(rules.errors).toEqual([]);
-            expect(rules.data!.contractDefectRules).toHaveLength(9);
+            expect(rules.data!.contractDefectRules).toHaveLength(8);
         }
     });
 

@@ -20,7 +20,7 @@ export const CONTRACT_DEFECT_RULES: readonly ContractDefectRule[] = [
     {
         code: 'no-term',
         labelKey: 'contractDefects.rule.no-term',
-        predicate: `("k"."validFrom" IS NULL OR "k"."validTo" IS NULL)`,
+        predicate: `"k"."validTo" IS NULL`,
     },
     {
         code: 'expired-still-live',
@@ -51,11 +51,6 @@ export const CONTRACT_DEFECT_RULES: readonly ContractDefectRule[] = [
         code: 'unknown-organization',
         labelKey: 'contractDefects.rule.unknown-organization',
         predicate: `(btrim(coalesce("k"."organizationId", '')) <> '' AND NOT EXISTS (SELECT 1 FROM "organization_requisites" "o" WHERE "o"."erpId" = "k"."organizationId"))`,
-    },
-    {
-        code: 'no-currency',
-        labelKey: 'contractDefects.rule.no-currency',
-        predicate: `"k"."currency" IS NULL`,
     },
     {
         code: 'brand-without-manufacturer',

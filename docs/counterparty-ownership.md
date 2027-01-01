@@ -208,11 +208,11 @@ break a rule of the registry in `contract-defect-rules.ts`, one row per contract
 visibility scope of the contracts tab (`applyCounterpartyVisibilityScope`, with the reporting team), at most 50 rows a page. Filters go
 through the shared list filter engine: `rule` (in/notIn, an unknown code is refused), `organizationId`, `managerId` and a `validTo` range
 (open ends allowed, a contract without a term never matches a range); sort by term end or number. The registry is also the filter
-options source, the client translates the label by code. Rules: `no-term` (valid from or valid to empty), `expired-still-live` (valid to
+options source, the client translates the label by code. Rules: `no-term` (valid to empty: the ERP does not send valid from, so a missing start is not a defect; a contract with an end date but no start never triggers it), `expired-still-live` (valid to
 before the business day), `close-blocked` (closing left blockers), `no-scan` (customer contract without a scan), `scan-unconfirmed` (a scan
-exists, none confirmed), `no-organization`, `unknown-organization` (not in the organization requisites), `no-currency`,
+exists, none confirmed), `no-organization`, `unknown-organization` (not in the organization requisites),
 `brand-without-manufacturer` (brand-dedicated type without a manufacturer). Ending soon is not a rule: it is the term-range filter.
-The scan predicates are the counterparty plugin's own fragments, not copies.
+The scan predicates are the counterparty plugin's own fragments, not copies. An empty currency is not a rule: the ERP does not send it for most contracts (it is required only on portal create).
 
 The manager portal shows it as the tab "Contracts with defects" of the defects page: route name `partner-defects`, path
 `/partners/defects`, query `tab=contracts`. The list state lives under the prefix `cd`: `cdfilters` (builder conditions

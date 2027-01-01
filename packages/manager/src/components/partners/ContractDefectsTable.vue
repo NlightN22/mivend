@@ -10,17 +10,19 @@ import {
     type ContractDefectRuleItem,
 } from '../../api/contractDefects';
 import { formatDate } from '../../i18n/format';
+import { withEntityOptions } from '../../api/entityFilters';
 import { useGapList, type GapSort } from '../../composables/useGapList';
 import GapTable from '../territories/GapTable.vue';
 import { buildContractDefectColumns, CONTRACT_DEFECT_URL_PREFIX } from './contractDefectColumns';
 
 const props = defineProps<{ administratorId: string; rules: readonly ContractDefectRuleItem[] }>();
 const { t } = useI18n();
-const columns = buildContractDefectColumns(props.rules);
+const baseColumns = buildContractDefectColumns(props.rules);
+const columns = computed(() => withEntityOptions(baseColumns));
 const defaultSort: GapSort = { field: 'termEnd', dir: 'ASC' };
 const list = useGapList<ContractDefectItem>({
     prefix: CONTRACT_DEFECT_URL_PREFIX,
-    columns,
+    columns: baseColumns,
     sortFields: CONTRACT_DEFECT_SORT_FIELDS,
     defaultSort,
     fetch: options => fetchContractDefects(options),
