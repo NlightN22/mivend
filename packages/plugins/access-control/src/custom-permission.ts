@@ -255,7 +255,7 @@ export const CustomPermission = {
     PartnerSecurityLevel: new PermissionDefinition({
         name: 'PartnerSecurityLevel',
         description:
-            'Marks the security service: its partner blocks and risk raises carry the security level and outrank heads and managers (#496)',
+            'Marks the security service: its partner blocks and risk raises carry the security level and outrank heads and managers; a risk level raised by security is lowered only by it (#496)',
     }),
     ManageCommercialScope: new PermissionDefinition({
         name: 'ManageCommercialScope',

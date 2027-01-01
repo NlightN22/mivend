@@ -33,6 +33,8 @@ export default {
     why: {
         noRight: 'You have no right to do this.',
         alreadyHigh: 'The level is already the highest.',
+        securityRaise:
+            'The level was raised by security: lowering needs the security right (PartnerSecurityLevel).',
         atFloor: 'The level cannot go below the calculated or the expert level.',
         notInChain:
             'Only the partner manager, a head above the manager or security can set a block.',
@@ -64,6 +66,7 @@ export default {
         rulesMissing: 'The duration rules of a raise are not configured.',
         notARaise: 'The level must be worse than the current one.',
         notALowering: 'The level must be better than the current one.',
+        lowerSecurityRaise: 'A level raised by security can be lowered only by security.',
         lowerBelowInputs: 'The level cannot be better than the calculated or the expert level.',
         partnerUnknown: 'The partner does not exist or is outside your scope.',
         reasonRequired: 'The reason is required.',

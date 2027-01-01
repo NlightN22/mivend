@@ -8,6 +8,10 @@ import { Check, Column, Entity, Index } from 'typeorm';
     'CHK_partner_risk_state_levels',
     `"calculatedLevel" IN ('low','medium','high') AND "effectiveLevel" IN ('low','medium','high') AND ("expertLevel" IS NULL OR "expertLevel" IN ('low','medium','high'))`,
 )
+@Check(
+    'CHK_partner_risk_state_set_by',
+    `"expertSetBy" IS NULL OR "expertSetBy" IN ('manager','security')`,
+)
 export class PartnerRiskState extends UuidEntity {
     constructor(input?: DeepPartial<PartnerRiskState>) {
         super(input);
@@ -26,6 +30,9 @@ export class PartnerRiskState extends UuidEntity {
     @Index('IDX_partner_risk_state_until', { where: '"expertUntil" IS NOT NULL' })
     @Column({ type: 'date', nullable: true })
     expertUntil!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    expertSetBy!: string | null;
 
     @Column({ type: 'varchar', default: 'low' })
     effectiveLevel!: string;

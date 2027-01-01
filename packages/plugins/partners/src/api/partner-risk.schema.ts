@@ -25,6 +25,8 @@ export const partnerRiskApiExtensions: DocumentNode = gql`
         expertLevel: String
         "Calendar day YYYY-MM-DD the expert level ends"
         expertUntil: String
+        "manager or security: who set the running expert level; a security raise is lowered only by security"
+        expertSetBy: String
         "Newest first"
         events: [PartnerRiskEvent!]!
     }

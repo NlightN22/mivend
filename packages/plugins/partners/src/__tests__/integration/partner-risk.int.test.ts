@@ -126,6 +126,48 @@ describe('risk level writes', () => {
         expect(lowered.events[0]).toMatchObject({ kind: 'lower', fromLevel: 'high' });
     });
 
+    it('a security raise is lowered only by security; a head raise by a head; expiry clears the mark', async () => {
+        const p = await partner(3);
+        const args = { partnerId: p.id, reason: 'r' };
+        const raised = await risk.raise(as(4, [SECURITY]), {
+            ...args,
+            level: 'high',
+            until: null,
+        });
+        expect(raised.expertSetBy).toBe('security');
+        await expect(risk.lower(as(3), { ...args, level: 'medium' })).rejects.toMatchObject({
+            extensions: { code: 'PARTNER_RISK_LOWER_SECURITY_RAISE' },
+        });
+        const lowered = await risk.lower(as(4, [SECURITY]), { ...args, level: 'medium' });
+        expect(lowered).toMatchObject({ effectiveLevel: 'medium', expertSetBy: 'security' });
+        await sql(`UPDATE "partner_risk_state" SET "expertUntil" = CURRENT_DATE - 1`);
+        await risk.expireDue(f.ctx);
+        const after = await risk.read(as(3), p.id);
+        expect(after.expertSetBy).toBeNull();
+        const second = await partner(3);
+        await risk.raise(as(3), { partnerId: second.id, level: 'high', until: null, reason: 'x' });
+        expect(
+            (await risk.lower(as(5), { partnerId: second.id, level: 'low', reason: 'y' }))
+                .effectiveLevel,
+        ).toBe('low');
+    });
+
+    it('rejects a threshold of zero or below and a medium not below the high one', async () => {
+        const bad = async (key: string, value: number): Promise<unknown> =>
+            expect(rules.update(as(3), key, value)).rejects.toMatchObject({
+                extensions: { code: 'PARTNER_RISK_RULE_INVALID' },
+            });
+        await bad('utilization.medium', 0);
+        await bad('utilization.high', -1);
+        await bad('utilization.medium', 90);
+        await bad('utilization.high', 70);
+        const [row] = await sql<{ value: string }>(
+            `SELECT "value"::text AS value FROM "partner_risk_rule" WHERE "ruleKey" = 'utilization.medium'`,
+        );
+        expect(Number(row.value)).toBe(70);
+        expect((await rules.update(as(3), 'utilization.medium', 80)).value).toBe('80');
+    });
+
     it('refuses an end date outside the rows and any raise while the rows are missing', async () => {
         const p = await partner(3);
         const args = { partnerId: p.id, level: 'medium' as const, reason: 'x' };

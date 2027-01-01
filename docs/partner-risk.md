@@ -6,10 +6,10 @@ The partner owns both (ADR-008). Read needs `ReadPartners` and the partner scope
 
 - `partner_risk_state`: `calculatedLevel`, optional expert level with an end date, `effectiveLevel` (low, medium, high). A partner without a row is low.
 - A raise (`raisePartnerRisk`, right `ManagePartnerRisk`) applies at once and is always temporary: the end date lies within the duration rows `duration.min-days` / `duration.max-days` (defaults 7 / 90), a missing date takes `duration.default-days` (30). Missing or inconsistent duration rows refuse the raise (`PARTNER_RISK_DURATION_RULES_MISSING`).
-- Lowering before the end is a person's decision (`lowerPartnerRisk`), never below the calculated or the running expert level.
-- The daily task `partner-risk-maintenance` (central) recalculates the calculated level from the threshold rows (`utilization.*`, `overdue.*` of `partner_risk_rule`) and ends due raises: the effective level returns to the calculated one with an event `expiry`. A recalculation never lowers the effective level; without threshold rows nothing changes. Running twice is one change.
+- Lowering before the end is a person's decision (`lowerPartnerRisk`), never below the calculated or the running expert level. `partner_risk_state.expertSetBy` (`manager`, `security`) records who set the running expert level from the right `PartnerSecurityLevel`; a level set by security is lowered only by a caller holding that right (`PARTNER_RISK_LOWER_SECURITY_RAISE`), a manager raise over it keeps `security`, and expiry or a lowering that drops the expert level clears it.
+- The daily task `partner-risk-maintenance` (central) recalculates the calculated level from the threshold rows (`utilization.*`, `overdue.*` of `partner_risk_rule`) and ends due raises: the effective level returns to the calculated one with an event `expiry`. A recalculation never lowers the effective level; without threshold rows nothing changes. Running twice is one change. `recalculateAll` reads finance sequentially per active partner with no time budget (fine at about 3000 partners).
 - Every change appends `partner_risk_event` (source, reason, actor, from, to); all writes lock `partner-risk:<partnerId>` (`docs/concurrency.md`).
-- The rule rows are data (`partner_risk_rule`, edited through `updatePartnerRiskRule`), not code constants.
+- The rule rows are data (`partner_risk_rule`, edited through `updatePartnerRiskRule`), not code constants. A value must be above zero and per figure `medium` must stay strictly below `high` (`PARTNER_RISK_RULE_INVALID`).
 
 ## Blocks (stop flag)
 

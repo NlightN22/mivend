@@ -12,10 +12,13 @@ export interface RiskRuleRow {
     value: string;
 }
 
+export type ExpertSetBy = 'manager' | 'security';
+
 export interface RiskStateValues {
     calculatedLevel: RiskLevel;
     expertLevel: RiskLevel | null;
     expertUntil: string | null;
+    expertSetBy: ExpertSetBy | null;
     effectiveLevel: RiskLevel;
 }
 
@@ -65,15 +68,34 @@ export function raiseEnd(today: string, until: string | null, limits: DurationLi
 }
 
 // Raising applies at once and is temporary: the expert level carries the end date.
-export function planRaise(state: RiskStateValues, level: RiskLevel, end: string): RiskStateValues {
+export function planRaise(
+    state: RiskStateValues,
+    level: RiskLevel,
+    end: string,
+    setBy: ExpertSetBy,
+): RiskStateValues {
     if (riskRank(level) <= riskRank(state.effectiveLevel)) {
         throw new PartnerRefusalError('riskNotARaise');
     }
-    return { ...state, expertLevel: level, expertUntil: end, effectiveLevel: level };
+    const kept = state.expertLevel !== null && state.expertSetBy === 'security';
+    return {
+        ...state,
+        expertLevel: level,
+        expertUntil: end,
+        expertSetBy: kept ? 'security' : setBy,
+        effectiveLevel: level,
+    };
 }
 
 // Only a person lowers, and never below what the calculated or the running expert level says.
-export function planLower(state: RiskStateValues, level: RiskLevel): RiskStateValues {
+export function planLower(
+    state: RiskStateValues,
+    level: RiskLevel,
+    bySecurity: boolean,
+): RiskStateValues {
+    if (state.expertLevel !== null && state.expertSetBy === 'security' && !bySecurity) {
+        throw new PartnerRefusalError('riskLowerSecurityRaise');
+    }
     if (riskRank(level) >= riskRank(state.effectiveLevel)) {
         throw new PartnerRefusalError('riskNotALowering');
     }
@@ -86,6 +108,7 @@ export function planLower(state: RiskStateValues, level: RiskLevel): RiskStateVa
         ...state,
         expertLevel: keepExpert ? level : null,
         expertUntil: keepExpert ? state.expertUntil : null,
+        expertSetBy: keepExpert ? state.expertSetBy : null,
         effectiveLevel: level,
     };
 }
@@ -108,6 +131,7 @@ export function planExpiry(state: RiskStateValues, today: string): RiskStateValu
         ...state,
         expertLevel: null,
         expertUntil: null,
+        expertSetBy: null,
         effectiveLevel: state.calculatedLevel,
     };
 }

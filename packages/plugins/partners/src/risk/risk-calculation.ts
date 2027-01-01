@@ -29,3 +29,12 @@ export function calculateLevel(
     }
     return seen ? worseOf(...found) : null;
 }
+
+// Per figure the medium threshold lies strictly below the high one, when both rows exist.
+export function thresholdsOrdered(rows: readonly RiskRuleRow[]): boolean {
+    return ['utilization', 'overdue'].every(figure => {
+        const medium = rows.find(r => r.ruleKey === `${figure}.medium`);
+        const high = rows.find(r => r.ruleKey === `${figure}.high`);
+        return !medium || !high || Number(medium.value) < Number(high.value);
+    });
+}

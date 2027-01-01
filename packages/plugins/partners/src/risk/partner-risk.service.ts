@@ -15,6 +15,7 @@ import { calculateLevel } from './risk-calculation';
 import { isRiskLevel, type RiskLevel } from './risk-levels';
 import {
     durationLimits,
+    type ExpertSetBy,
     planExpiry,
     planLower,
     planRaise,
@@ -33,6 +34,7 @@ export interface PartnerRiskView {
     calculatedLevel: RiskLevel;
     expertLevel: RiskLevel | null;
     expertUntil: string | null;
+    expertSetBy: ExpertSetBy | null;
     effectiveLevel: RiskLevel;
     events: PartnerRiskEvent[];
 }
@@ -51,6 +53,8 @@ const asValues = (row: PartnerRiskState | null): RiskStateValues => ({
     calculatedLevel: isRiskLevel(row?.calculatedLevel) ? row.calculatedLevel : 'low',
     expertLevel: isRiskLevel(row?.expertLevel) ? row.expertLevel : null,
     expertUntil: row?.expertUntil ?? null,
+    expertSetBy:
+        row?.expertSetBy === 'manager' || row?.expertSetBy === 'security' ? row.expertSetBy : null,
     effectiveLevel: isRiskLevel(row?.effectiveLevel) ? row.effectiveLevel : 'low',
 });
 
@@ -86,7 +90,12 @@ export class PartnerRiskService {
         return this.change(ctx, input.partnerId, async (state, txCtx) => {
             const limits = durationLimits(await this.rules.list(txCtx));
             const end = raiseEnd(todayIso(), input.until, limits);
-            return { next: planRaise(state, input.level, end), kind: 'raise', reason, until: end };
+            return {
+                next: planRaise(state, input.level, end, this.sourceOf(txCtx)),
+                kind: 'raise',
+                reason,
+                until: end,
+            };
         });
     }
 
@@ -95,9 +104,9 @@ export class PartnerRiskService {
         input: { partnerId: number; level: RiskLevel; reason: string },
     ): Promise<PartnerRiskView> {
         const reason = this.reasonOf(input.reason);
-        return this.change(ctx, input.partnerId, state =>
+        return this.change(ctx, input.partnerId, (state, txCtx) =>
             Promise.resolve({
-                next: planLower(state, input.level),
+                next: planLower(state, input.level, this.isSecurity(txCtx)),
                 kind: 'lower',
                 reason,
                 until: null,
@@ -213,7 +222,8 @@ export class PartnerRiskService {
                     next.effectiveLevel === state.effectiveLevel &&
                     next.calculatedLevel === state.calculatedLevel &&
                     next.expertLevel === state.expertLevel &&
-                    next.expertUntil === state.expertUntil
+                    next.expertUntil === state.expertUntil &&
+                    next.expertSetBy === state.expertSetBy
                 ) {
                     return false;
                 }
@@ -249,10 +259,12 @@ export class PartnerRiskService {
         return { partnerId, ...asValues(row), events };
     }
 
-    private sourceOf(ctx: RequestContext): string {
-        return ctx.userHasPermissions([CustomPermission.PartnerSecurityLevel.Permission])
-            ? 'security'
-            : 'manager';
+    private isSecurity(ctx: RequestContext): boolean {
+        return ctx.userHasPermissions([CustomPermission.PartnerSecurityLevel.Permission]);
+    }
+
+    private sourceOf(ctx: RequestContext): ExpertSetBy {
+        return this.isSecurity(ctx) ? 'security' : 'manager';
     }
 
     private reasonOf(reason: string): string {

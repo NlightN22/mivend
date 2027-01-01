@@ -12162,6 +12162,11 @@ type PartnerRisk {
   events: [PartnerRiskEvent!]!
   expertLevel: String
 
+  """
+  manager or security: who set the running expert level; a security raise is lowered only by security
+  """
+  expertSetBy: String
+
   """Calendar day YYYY-MM-DD the expert level ends"""
   expertUntil: String
   partnerId: ID!
@@ -13063,7 +13068,7 @@ enum Permission {
   Owner
 
   """
-  Marks the security service: its partner blocks and risk raises carry the security level and outrank heads and managers (#496)
+  Marks the security service: its partner blocks and risk raises carry the security level and outrank heads and managers; a risk level raised by security is lowered only by it (#496)
   """
   PartnerSecurityLevel
 

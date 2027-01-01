@@ -41,6 +41,8 @@ const raiseReason = computed(() => {
 });
 const lowerReason = computed(() => {
     if (!canRisk.value) return t('partners.risk.why.noRight');
+    if (state.risk.value?.expertSetBy === 'security' && !auth.hasPermission('PartnerSecurityLevel'))
+        return t('partners.risk.why.securityRaise');
     return level.value === floor.value ? t('partners.risk.why.atFloor') : '';
 });
 const setReason = computed(() => {

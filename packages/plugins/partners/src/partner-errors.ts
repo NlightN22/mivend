@@ -43,6 +43,7 @@ export const PARTNER_ERROR_CODES = {
     riskNotARaise: 'PARTNER_RISK_NOT_A_RAISE',
     riskLowerBelowInputs: 'PARTNER_RISK_LOWER_BELOW_INPUTS',
     riskNotALowering: 'PARTNER_RISK_NOT_A_LOWERING',
+    riskLowerSecurityRaise: 'PARTNER_RISK_LOWER_SECURITY_RAISE',
     riskRuleUnknown: 'PARTNER_RISK_RULE_UNKNOWN',
     riskRuleInvalid: 'PARTNER_RISK_RULE_INVALID',
     blockNotAllowed: 'PARTNER_BLOCK_NOT_ALLOWED',
@@ -94,6 +95,7 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     riskNotARaise: 'The level is not worse than the current effective level',
     riskLowerBelowInputs: 'The level cannot be better than the calculated or the expert level',
     riskNotALowering: 'The level is not better than the current effective level',
+    riskLowerSecurityRaise: 'A risk level raised by security can be lowered only by security',
     riskRuleUnknown: 'The risk rule does not exist',
     riskRuleInvalid: 'The value of the risk rule is not valid',
     blockNotAllowed:

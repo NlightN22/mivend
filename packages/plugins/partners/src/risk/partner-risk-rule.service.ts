@@ -4,7 +4,7 @@ import { ctxQueryBounded, withAggregateLock } from 'shared';
 
 import { PartnerRefusalError } from '../partner-errors';
 import { PartnerRiskRule } from './entities/partner-risk-rule.entity';
-import { THRESHOLD_KEYS } from './risk-calculation';
+import { THRESHOLD_KEYS, thresholdsOrdered } from './risk-calculation';
 import { DURATION_KEYS, durationLimits, type RiskRuleRow } from './risk-rules';
 
 const RULE_CEILING = 50;
@@ -33,7 +33,7 @@ export class PartnerRiskRuleService {
         const whole = ruleKey.startsWith('duration.');
         if (
             !Number.isFinite(value) ||
-            value < 0 ||
+            value <= 0 ||
             value > MAX_VALUE ||
             (whole && !Number.isInteger(value))
         ) {
@@ -52,6 +52,7 @@ export class PartnerRiskRuleService {
                     throw new PartnerRefusalError('riskRuleInvalid');
                 }
             }
+            if (!thresholdsOrdered(rows)) throw new PartnerRefusalError('riskRuleInvalid');
             return { ruleKey, value: String(value) };
         });
     }

@@ -4,6 +4,7 @@ fragment PartnerRiskFields on PartnerRisk {
     calculatedLevel
     expertLevel
     expertUntil
+    expertSetBy
     events {
         id
         kind

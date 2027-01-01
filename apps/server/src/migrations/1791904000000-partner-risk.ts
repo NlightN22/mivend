@@ -9,7 +9,7 @@ export class PartnerRisk1791904000000 implements MigrationInterface {
         const base = `"createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "id" SERIAL NOT NULL`;
         await run(`CREATE SEQUENCE IF NOT EXISTS "mivend_number_seq_partner_block" START 1`);
         await run(
-            `CREATE TABLE "partner_risk_state" (${base}, "partnerId" integer NOT NULL, "calculatedLevel" character varying NOT NULL DEFAULT 'low', "expertLevel" character varying, "expertUntil" date, "effectiveLevel" character varying NOT NULL DEFAULT 'low', CONSTRAINT "PK_aef70f4a50cc96fb25ce82f7c4e" PRIMARY KEY ("id"), CONSTRAINT "CHK_partner_risk_state_levels" CHECK ("calculatedLevel" IN ('low','medium','high') AND "effectiveLevel" IN ('low','medium','high') AND ("expertLevel" IS NULL OR "expertLevel" IN ('low','medium','high'))))`,
+            `CREATE TABLE "partner_risk_state" (${base}, "partnerId" integer NOT NULL, "calculatedLevel" character varying NOT NULL DEFAULT 'low', "expertLevel" character varying, "expertUntil" date, "expertSetBy" character varying, "effectiveLevel" character varying NOT NULL DEFAULT 'low', CONSTRAINT "PK_aef70f4a50cc96fb25ce82f7c4e" PRIMARY KEY ("id"), CONSTRAINT "CHK_partner_risk_state_levels" CHECK ("calculatedLevel" IN ('low','medium','high') AND "effectiveLevel" IN ('low','medium','high') AND ("expertLevel" IS NULL OR "expertLevel" IN ('low','medium','high'))), CONSTRAINT "CHK_partner_risk_state_set_by" CHECK ("expertSetBy" IS NULL OR "expertSetBy" IN ('manager','security')))`,
         );
         await run(
             `CREATE UNIQUE INDEX "IDX_cbd2f85f73991d7b2df1c89b94" ON "partner_risk_state" ("uuid")`,

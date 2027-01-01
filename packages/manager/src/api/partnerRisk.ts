@@ -48,6 +48,7 @@ const ERRORS: Record<string, string> = {
     PARTNER_RISK_DURATION_RULES_MISSING: 'partners.risk.errors.rulesMissing',
     PARTNER_RISK_NOT_A_RAISE: 'partners.risk.errors.notARaise',
     PARTNER_RISK_NOT_A_LOWERING: 'partners.risk.errors.notALowering',
+    PARTNER_RISK_LOWER_SECURITY_RAISE: 'partners.risk.errors.lowerSecurityRaise',
     PARTNER_RISK_LOWER_BELOW_INPUTS: 'partners.risk.errors.lowerBelowInputs',
     PARTNER_RISK_PARTNER_UNKNOWN: 'partners.risk.errors.partnerUnknown',
     PARTNER_REASON_REQUIRED: 'partners.risk.errors.reasonRequired',

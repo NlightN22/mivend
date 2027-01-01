@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { calculateLevel } from '../../risk/risk-calculation';
+import { calculateLevel, thresholdsOrdered } from '../../risk/risk-calculation';
 import { worseOf } from '../../risk/risk-levels';
 import {
     addDays,
@@ -27,6 +27,7 @@ const low: RiskStateValues = {
     calculatedLevel: 'low',
     expertLevel: null,
     expertUntil: null,
+    expertSetBy: null,
     effectiveLevel: 'low',
 };
 
@@ -70,10 +71,10 @@ describe('duration limits come from the rule rows', () => {
 
 describe('raise now, lower by a person', () => {
     it('a raise applies at once with an end date and must be worse than the effective level', () => {
-        const raised = planRaise(low, 'high', '2027-01-31');
+        const raised = planRaise(low, 'high', '2027-01-31', 'manager');
         expect(raised).toMatchObject({ effectiveLevel: 'high', expertLevel: 'high' });
-        expect(() => planRaise(raised, 'medium', '2027-01-31')).toThrow();
-        expect(() => planRaise(raised, 'high', '2027-01-31')).toThrow();
+        expect(() => planRaise(raised, 'medium', '2027-01-31', 'manager')).toThrow();
+        expect(() => planRaise(raised, 'high', '2027-01-31', 'manager')).toThrow();
     });
 
     it('a lowering never goes below the calculated level and keeps the expert end', () => {
@@ -84,13 +85,13 @@ describe('raise now, lower by a person', () => {
             expertLevel: 'high' as const,
             expertUntil: '2027-02-01',
         };
-        expect(() => planLower(state, 'low')).toThrow();
-        expect(planLower(state, 'medium')).toMatchObject({
+        expect(() => planLower(state, 'low', false)).toThrow();
+        expect(planLower(state, 'medium', false)).toMatchObject({
             effectiveLevel: 'medium',
             expertLevel: null,
             expertUntil: null,
         });
-        expect(() => planLower(state, 'high')).toThrow();
+        expect(() => planLower(state, 'high', false)).toThrow();
     });
 
     it('a calculation re-run never lowers what a person has not lowered', () => {
@@ -105,6 +106,7 @@ describe('expiry', () => {
         { ...low, calculatedLevel: 'medium', effectiveLevel: 'medium' },
         'high',
         '2027-01-31',
+        'manager',
     );
 
     it('returns the effective level to the calculated one after the end date, once', () => {
@@ -127,5 +129,33 @@ describe('calculated level from the decision table', () => {
 
     it('returns null without threshold rows so the stored level is kept', () => {
         expect(calculateLevel({ utilizationPercent: 99, overduePercent: 99 }, [])).toBeNull();
+    });
+});
+
+describe('security raise and threshold order', () => {
+    it('a security raise is lowered only by security and stays security when a manager raises over it', () => {
+        const raised = planRaise(low, 'medium', '2027-01-31', 'security');
+        expect(raised.expertSetBy).toBe('security');
+        expect(() => planLower(raised, 'low', false)).toThrow();
+        expect(planLower(raised, 'low', true)).toMatchObject({
+            effectiveLevel: 'low',
+            expertSetBy: null,
+        });
+        expect(planRaise(raised, 'high', '2027-01-31', 'manager').expertSetBy).toBe('security');
+        expect(planRaise(low, 'high', '2027-01-31', 'manager').expertSetBy).toBe('manager');
+    });
+
+    it('expiry clears who set the expert level', () => {
+        const raised = planRaise(low, 'high', '2027-01-31', 'security');
+        expect(planExpiry(raised, '2027-02-01')).toMatchObject({ expertSetBy: null });
+    });
+
+    it('medium must stay strictly below high per figure', () => {
+        const set = (key: string, value: string): RiskRuleRow[] =>
+            rules.map(r => (r.ruleKey === key ? { ...r, value } : r));
+        expect(thresholdsOrdered(rules)).toBe(true);
+        expect(thresholdsOrdered(set('utilization.medium', '90'))).toBe(false);
+        expect(thresholdsOrdered(set('overdue.high', '5'))).toBe(false);
+        expect(thresholdsOrdered(rules.filter(r => r.ruleKey !== 'overdue.high'))).toBe(true);
     });
 });
