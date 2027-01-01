@@ -19,7 +19,11 @@ watch(
 <template>
     <section v-if="shipments.length" class="ogd-card" data-testid="order-granted-discounts">
         <h2 class="ogd-title">{{ t('orders.detail.grantedDiscounts.title') }}</h2>
-        <div v-for="shipment in shipments" :key="shipment.documentNumber" class="ogd-shipment">
+        <div
+            v-for="(shipment, shipmentIndex) in shipments"
+            :key="`${shipmentIndex}-${shipment.documentNumber}`"
+            class="ogd-shipment"
+        >
             <div class="ogd-head">
                 <span class="ogd-doc">{{
                     shipment.documentDate
@@ -40,8 +44,8 @@ watch(
             </div>
             <ul class="ogd-items">
                 <li
-                    v-for="item in shipment.items"
-                    :key="item.productId ?? item.sku ?? item.productName ?? ''"
+                    v-for="(item, itemIndex) in shipment.items"
+                    :key="`${itemIndex}-${item.productId ?? item.sku ?? item.productName ?? ''}`"
                     class="ogd-item"
                 >
                     <span class="ogd-name">{{ item.productName ?? item.sku ?? '' }}</span>
@@ -91,6 +95,7 @@ watch(
     margin: 0;
     padding: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
 }
 .ogd-name {
