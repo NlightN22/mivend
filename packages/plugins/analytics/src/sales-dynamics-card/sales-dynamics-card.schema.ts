@@ -21,6 +21,8 @@ export const salesDynamicsCardSchema = gql`
         amount: String!
         previous: SalesDynamicsChange!
         yearAgo: SalesDynamicsChange!
+        "Set when the tile and its comparisons cover only days 1..N of an incomplete month; null for a whole month."
+        windowDays: Int
     }
 
     type SalesDynamicsSeries {

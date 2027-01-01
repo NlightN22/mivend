@@ -15,7 +15,9 @@ import type {
 import { loggerCtx } from '../types';
 import { buildCurrencies, monthWindow } from './sales-dynamics-card';
 import { ShortLivedCache } from './sales-dynamics-card-cache';
-import type { CardCurrency } from './sales-dynamics-card';
+import { monthToDate, monthToDateTiles } from './sales-dynamics-card-window';
+import type { MonthToDate } from './sales-dynamics-card-window';
+import type { CardCurrency, CardTile } from './sales-dynamics-card';
 
 export type SalesDynamicsCardState = 'OK' | 'NOT_CONFIGURED' | 'TOO_LARGE' | 'UNAVAILABLE';
 
@@ -49,15 +51,12 @@ const EMPTY = { currencies: [], unresolvedCurrencies: [] };
 const CARD_DEADLINE_MS = 10_000;
 const CACHE_TTL_MS = 5 * 60_000;
 const CACHE_MAX_ENTRIES = 200;
-const EMPTY_DYNAMICS: SalesDynamics = {
-    rows: [],
-    previousFrom: null,
-    previousTo: null,
-    yearAgoFrom: null,
-    yearAgoTo: null,
-    correctionsWithoutEffect: 0,
-    unresolvedCurrencies: [],
-};
+interface TileRead {
+    dynamics: SalesDynamics['rows'];
+    tiles: Map<string, CardTile>;
+    currencies: string[];
+}
+const EMPTY_TILE: TileRead = { dynamics: [], tiles: new Map(), currencies: [] };
 
 @Injectable()
 export class SalesDynamicsCardService {
@@ -66,6 +65,8 @@ export class SalesDynamicsCardService {
         CACHE_MAX_ENTRIES,
         card => card.state === 'OK',
     );
+
+    clock: () => Date = () => new Date();
 
     constructor(
         private readonly client: SalesMetricsClient,
@@ -82,8 +83,14 @@ export class SalesDynamicsCardService {
             input.to,
             input.brandNames,
             input.timeZone ?? '',
+            this.tileDays(input),
         ]);
         return this.cache.get(key, () => this.compute(ctx, input));
+    }
+
+    private tileDays(input: SalesDynamicsCardInput): number {
+        const last = new Date(Date.UTC(input.to.getUTCFullYear(), input.to.getUTCMonth() - 1, 1));
+        return monthToDate(last.toISOString().slice(0, 10), this.clock())?.days ?? 0;
     }
 
     private async compute(
@@ -108,7 +115,9 @@ export class SalesDynamicsCardService {
                 input,
                 brands.map(b => b.id),
             );
-            // One monthly read covers the whole window (24 months: shown year plus comparison year); the tile is the last month only.
+            // One monthly read covers the window (24 months); the tile is the last month, month-to-date while it is incomplete.
+            const lastMonth = months[months.length - 1];
+            const window = monthToDate(lastMonth, this.clock());
             const [turnover, dynamics] = await Promise.allSettled([
                 this.timed('turnover', started, () =>
                     this.client.getSalesTurnover(
@@ -116,16 +125,20 @@ export class SalesDynamicsCardService {
                         CARD_DEADLINE_MS,
                     ),
                 ),
-                this.timed('dynamics', started, () =>
-                    this.client.getSalesDynamics(
-                        {
-                            ...this.request(input, []),
-                            from: new Date(`${months[months.length - 1]}T00:00:00Z`),
-                            granularity: 'NONE',
-                        },
-                        CARD_DEADLINE_MS,
-                    ),
-                ),
+                window
+                    ? this.monthToDateTiles(input, window, started)
+                    : this.timed('dynamics', started, async () =>
+                          this.wholeMonthTile(
+                              await this.client.getSalesDynamics(
+                                  {
+                                      ...this.request(input, []),
+                                      from: new Date(`${lastMonth}T00:00:00Z`),
+                                      granularity: 'NONE',
+                                  },
+                                  CARD_DEADLINE_MS,
+                              ),
+                          ),
+                      ),
             ]);
             // The chart needs the monthly series; the tile is optional, its failure must not blank the card.
             if (turnover.status === 'rejected') throw turnover.reason;
@@ -136,13 +149,45 @@ export class SalesDynamicsCardService {
                     ctx,
                     months,
                     turnover.value,
-                    dynamics.status === 'fulfilled' ? dynamics.value : EMPTY_DYNAMICS,
+                    dynamics.status === 'fulfilled' ? dynamics.value : EMPTY_TILE,
                     brands,
                 )),
             };
         } catch (error) {
             return { ...this.failure(error), ...base, ...EMPTY };
         }
+    }
+
+    private wholeMonthTile(read: SalesDynamics): TileRead {
+        return {
+            dynamics: read.rows,
+            tiles: new Map(),
+            currencies: read.rows.map(r => r.currency),
+        };
+    }
+
+    private async monthToDateTiles(
+        input: SalesDynamicsCardInput,
+        window: MonthToDate,
+        started: number,
+    ): Promise<TileRead> {
+        const read = (name: string, range: { from: Date; to: Date }): Promise<SalesTurnover> =>
+            this.timed(name, started, () =>
+                this.client.getSalesTurnover(
+                    { ...this.request(input, []), ...range, granularity: 'NONE' },
+                    CARD_DEADLINE_MS,
+                ),
+            );
+        const [current, previous, yearAgo] = await Promise.all([
+            read('tile-current', window.current),
+            read('tile-previous', window.previous),
+            read('tile-year-ago', window.yearAgo),
+        ]);
+        return {
+            dynamics: [],
+            tiles: monthToDateTiles(window, current.rows, previous.rows, yearAgo.rows),
+            currencies: [current, previous, yearAgo].flatMap(t => t.rows.map(r => r.currency)),
+        };
     }
 
     private async timed<R>(name: string, started: number, run: () => Promise<R>): Promise<R> {
@@ -218,12 +263,12 @@ export class SalesDynamicsCardService {
         ctx: RequestContext,
         months: string[],
         turnover: SalesTurnover,
-        dynamics: SalesDynamics,
+        tile: TileRead,
         brands: Array<{ id: string; name: string }>,
     ): Promise<Pick<SalesDynamicsCard, 'currencies' | 'unresolvedCurrencies'>> {
         const toCode = await this.currencies.resolver(ctx, [
             ...turnover.rows.map(r => r.currency),
-            ...dynamics.rows.map(r => r.currency),
+            ...tile.currencies,
             ...turnover.unresolvedCurrencies,
         ]);
         const names = new Map(brands.map(b => [b.id, b.name]));
@@ -232,7 +277,8 @@ export class SalesDynamicsCardService {
                 months,
                 turnover.rows.map(r => ({ ...r, currency: toCode(r.currency) })),
                 id => names.get(id) ?? id,
-                dynamics.rows.map(r => ({ ...r, currency: toCode(r.currency) })),
+                tile.dynamics.map(r => ({ ...r, currency: toCode(r.currency) })),
+                new Map([...tile.tiles].map(([c, t]) => [toCode(c), t])),
             ),
             unresolvedCurrencies: turnover.unresolvedCurrencies.filter(c => toCode(c) === c),
         };

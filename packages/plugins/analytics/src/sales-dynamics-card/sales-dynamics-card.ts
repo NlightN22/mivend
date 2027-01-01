@@ -16,6 +16,8 @@ export interface CardTile {
     amount: string;
     previous: SalesChange;
     yearAgo: SalesChange;
+    // Set when the tile compares days 1..N of an incomplete month; null for a whole month.
+    windowDays?: number | null;
 }
 
 export interface CardCurrency {
@@ -48,6 +50,7 @@ export function buildCurrencies(
     rows: readonly SalesTurnoverRow[],
     labelOf: (dimensionId: string) => string,
     dynamics: readonly SalesDynamicsRow[],
+    monthToDateTiles: ReadonlyMap<string, CardTile> = new Map(),
 ): CardCurrency[] {
     const sums = new Map<string, Map<string, Map<string, string>>>();
     for (const row of rows) {
@@ -59,7 +62,7 @@ export function buildCurrencies(
         byKey.set(row.dimensionId, byMonth);
         sums.set(row.currency, byKey);
     }
-    const tiles = new Map<string, CardTile>();
+    const tiles = new Map<string, CardTile>(monthToDateTiles);
     for (const row of dynamics) {
         const held = tiles.get(row.currency);
         tiles.set(
