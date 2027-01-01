@@ -76,7 +76,7 @@ const invalidOrder = computed(
     display: flex;
     flex-direction: column;
     gap: 6px;
-    min-width: 170px;
+    width: 156px;
 }
 
 .schedule__field {
