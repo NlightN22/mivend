@@ -1,5 +1,5 @@
 export default {
-    hint: 'Live contracts that break at least one rule: no term, expired but still live, closing blocked, no scan, scan not confirmed, organization, currency or manufacturer missing. Ending soon is the term filter. Fix the contract in the ERP or its card.',
+    hint: 'Live contracts that break at least one rule: no term, expired but still live, closing blocked, no scan, scan not confirmed, organization or manufacturer missing. Ending soon is the term filter. Fix the contract in the ERP or its card.',
     empty: 'No contract breaks a rule in your scope.',
     rule: {
         'no-term': 'No term',
