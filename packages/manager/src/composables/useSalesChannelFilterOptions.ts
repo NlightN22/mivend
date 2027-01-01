@@ -2,6 +2,6 @@ import { fetchSalesChannels } from '../api/salesChannels';
 import { sharedFilterOptions } from './sharedFilterOptions';
 
 // Every channel, inactive ones too: old territories keep theirs, and the filter is by id.
-export const useSalesChannelFilterOptions = sharedFilterOptions('sales channels', async () =>
+export const useSalesChannelFilterOptions = sharedFilterOptions('sales segments', async () =>
     (await fetchSalesChannels()).map(c => ({ value: c.id, label: c.name })),
 );

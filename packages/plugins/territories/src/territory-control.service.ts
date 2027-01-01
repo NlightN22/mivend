@@ -86,7 +86,7 @@ export class TerritoryControlService {
             id: channelId,
         });
         if (!channel) throw new EntityNotFoundError('SalesChannel', String(channelId));
-        if (!channel.active) throw new UserInputError('The sales channel is not active');
+        if (!channel.active) throw new UserInputError('The sales segment is not active');
         const known = await ctxQueryBounded<{ erpId: string }>(
             this.connection,
             ctx,

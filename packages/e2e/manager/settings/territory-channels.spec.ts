@@ -27,7 +27,7 @@ async function deactivateChannel(page: Page): Promise<void> {
 }
 
 test.describe
-    .serial('territory pages without and with a sales channel @on:manager-general-director', () => {
+    .serial('territory pages without and with a sales segment @on:manager-general-director', () => {
     test.afterAll(async ({ browser }) => {
         const context = await browser.newContext({
             storageState: test.info().project.use.storageState as string,
@@ -44,7 +44,7 @@ test.describe
         for (const path of ['/territory-coverage', '/territories']) {
             await page.goto(path);
             const main = page.getByRole('main');
-            await expect(main.getByText('No sales channel yet')).toBeVisible({ timeout: 15000 });
+            await expect(main.getByText('No sales segment yet')).toBeVisible({ timeout: 15000 });
             await expect(main.getByText('Every counterparty has a territory')).toHaveCount(0);
         }
     });
@@ -54,7 +54,7 @@ test.describe
     }) => {
         await page.goto('/settings/sales-channels');
         const main = page.getByRole('main');
-        await main.getByRole('button', { name: 'Create channel' }).click();
+        await main.getByRole('button', { name: 'Create segment' }).click();
         await page.getByRole('dialog').getByRole('textbox').fill(CHANNEL);
         await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
         await expect(main.getByText(CHANNEL)).toBeVisible({ timeout: 15000 });
@@ -63,7 +63,7 @@ test.describe
         await expect(page.getByRole('main').getByText('No group is watched yet.')).toBeVisible({
             timeout: 15000,
         });
-        await expect(page.getByText('No sales channel yet')).toHaveCount(0);
+        await expect(page.getByText('No sales segment yet')).toHaveCount(0);
         await expect(page.getByText('Every counterparty has a territory')).toHaveCount(0);
     });
 });

@@ -61,7 +61,7 @@ export default {
             active: 'Active counterparty',
             creditLimit: 'Credit limit',
             territory: 'Territory',
-            channel: 'Sales channel',
+            channel: 'Sales segment',
             commitmentUnreachable: 'Commitment can no longer be met',
         },
         partner: {
@@ -90,7 +90,7 @@ export default {
         counterparty: 'Counterparty',
         contract: 'Contract',
         territory: 'Territory',
-        channel: 'Sales channel',
+        channel: 'Sales segment',
         product: 'Product',
         order: 'Order',
         sales_history: 'Sales history',

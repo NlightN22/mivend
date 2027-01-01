@@ -43,7 +43,7 @@ export default {
     columns: {
         partner: 'Партнёр',
         territory: 'Территория',
-        channel: 'Канал',
+        channel: 'Сегмент',
         since: 'В составе с',
         planState: 'План',
         members: 'Партнёры',

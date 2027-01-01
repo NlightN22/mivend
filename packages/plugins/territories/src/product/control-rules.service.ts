@@ -198,6 +198,6 @@ export class ControlRulesService {
             .getRepository(ctx, SalesChannel)
             .findOneBy({ id: channelId });
         if (!channel) throw new EntityNotFoundError('SalesChannel', String(channelId));
-        if (!channel.active) throw new UserInputError('The sales channel is not active');
+        if (!channel.active) throw new UserInputError('The sales segment is not active');
     }
 }

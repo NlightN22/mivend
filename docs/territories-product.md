@@ -21,24 +21,24 @@ One entity "territory" with two types:
 - **Product (overlay)**: assigns counterparties to a dedicated manager for a defined range. Own members, assignee,
   history, and its own plan.
 
-Common fields: name, type, status, department, sales channel, members and their periods, assignee and history.
+Common fields: name, type, status, department, sales segment, members and their periods, assignee and history.
 A product territory also has a range: brands, product groups, single products, exclusions. A price list is a pricing
 tool, never the key of responsibility.
 
 ## Hard cuts and strict uniqueness
 
-The slices that make responsibility unambiguous are fixed in data: **department x channel x counterparty x product x
+The slices that make responsibility unambiguous are fixed in data: **department x segment x counterparty x product x
 validity period**. Every membership and every range has a start date and an optional end date.
 
-- **Primary**: each active counterparty of a controlled department and channel has exactly one primary territory on any
+- **Primary**: each active counterparty of a controlled department and segment has exactly one primary territory on any
   date. Two overlapping primary memberships are forbidden.
 - **Product**: a counterparty may be in several product territories only if their product sets do not overlap on a date
-  inside the department and channel. Uniqueness is checked on the effective set of products, never on brand or group
+  inside the department and segment. Uniqueness is checked on the effective set of products, never on brand or group
   ids alone (different rules can cover the same products). Overlapping ranges are allowed between territories with
   disjoint members or disjoint periods.
 - **Priority**: a product territory wins over the primary one; the primary one receives the remaining range of that
   counterparty. No product territory is not a coverage violation.
-- **Coverage invariant (KPI)**: for every active counterparty and every product inside a department, channel and date,
+- **Coverage invariant (KPI)**: for every active counterparty and every product inside a department, segment and date,
   exactly one responsible territory and one responsible manager are defined once assignees are set correctly.
 
 Overlap checks run at creation, change and coming into force, for member additions and moves (bulk included), range
@@ -50,8 +50,8 @@ range stays as it is until they change the rules or apply the gain ("Range gains
 Partner view (#471 P3.5, ADR-003 overlap matrix). A blocked save names the partner (number, name) and the counterparty,
 the number of products, the other territory and the period. The page "Gaps and overlaps" (`/territory-gaps`, right
 `ReadTerritories`) holds two bounded server lists (`territoryProductOverlaps`, `partnerProductGaps`, shared list filter
-engine): territory pairs of one channel that hold one partner today and share products, and active partners of a
-controlled channel that sit in no territory of it or have controlled products no product territory serves for them.
+engine): territory pairs of one segment that hold one partner today and share products, and active partners of a
+controlled segment that sit in no territory of it or have controlled products no product territory serves for them.
 Both show a partner only inside the caller's partner scope (the owner's reporting chain); the overlap list also needs
 the territory scope. Overlaps cannot normally be stored (saves are blocked), so a row there means drift from outside.
 
@@ -67,7 +67,7 @@ Named product scopes (shared, versioned selections of brands, categories and SKU
 ## Plans and facts
 
 Separate commercial responsibility, no double counting. The fact is split by sales lines, not by document: each line
-gets its territory by department, channel, counterparty, product and operation date; a line in the range of a product
+gets its territory by department, segment, counterparty, product and operation date; a line in the range of a product
 territory of the customer belongs to it, otherwise to the primary one. Plans use the same range split; consolidation
 removes double counts. The read-only total of plans per customer: `docs/sales-planning.md`. Example: a customer turnover of 1,000,000 with 200,000 in the range of a product territory gives
 800,000 to the primary manager, 200,000 to the product one, 1,000,000 in total. Debt stays on the counterparty. Approved
@@ -89,7 +89,7 @@ revision covers it (`docs/sales-planning.md`, "Range changes and the plan revisi
 Members are kept continuously with a start and an optional end date. A new customer after plan approval is shown as
 outside the plan. An active customer is never left without a primary territory; closing without a move is only for a
 closed or inactive customer. A move between primary territories does not end product assignments (a change of department
-or channel needs a compatibility check). Product moves are controlled and checked for range overlap; ending product
+or segment needs a compatibility check). Product moves are controlled and checked for range overlap; ending product
 responsibility returns the range to the primary territory. Changes take effect from today, a transfer from the day of its
 approval (`docs/territories.md`, "Effective dates"); nobody picks the date. History of assignments, ranges and members must restore responsibility on any date.
 
@@ -102,8 +102,8 @@ The approval chain belongs to the common approvals service.
 Decisions of the owner (2026-12-01) that fix the technical form; the slices below keep every principle above.
 
 - **Type.** `territory.type` is `primary` (default, existing rows) or `product`, set at creation and never changed.
-  A member copies the type of its territory (`kind`), like it copies the channel. The unique "one open member per
-  counterparty per channel" index applies to `kind = 'primary'` only; product members may repeat a counterparty.
+  A member copies the type of its territory (`kind`), like it copies the segment. The unique "one open member per
+  counterparty per segment" index applies to `kind = 'primary'` only; product members may repeat a counterparty.
 - **Rules (the editable source).** `territory_product_rule`: territory, `exclude` flag, `validFrom`, optional
   `validTo`, and a product filter with the dimensions of the storefront catalog that the database can evaluate:
   groups (collections, the subtree is already in the membership), brands (manufacturers), properties (facet values:
@@ -117,7 +117,7 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
 - **Uniqueness.** `territory_counterparty_product`: counterparty, product, territory, period, one row per member
   period crossed with a range period, product territories only. A database exclusion constraint (`btree_gist`) on
   (counterparty, product, daterange) makes an overlap impossible to save, also under concurrency; the service takes the
-  channel lock first so a conflict comes back as a readable error (counterparty, number of products, the territories,
+  segment lock first so a conflict comes back as a readable error (counterparty, number of products, the territories,
   the overlap period) and not as a constraint failure.
 - **Primary stays the remainder.** No rows are materialized for the primary territory: it owns what no product
   territory of the counterparty owns on that date.
@@ -146,7 +146,7 @@ bounded before anything is written:
   closed history rows are kept but free.
 - A conflict or a violation intentionally names the other territory and its counterparty ERP id to a head who may not
   see that territory, because that is the information needed to resolve the clash.
-- A rebuild runs inside the limits in one transaction under the channel lock. An ERP classification change rebuilds no
+- A rebuild runs inside the limits in one transaction under the segment lock. An ERP classification change rebuilds no
   territory range: the background detection goes territory by territory and only records violations, over-limit ones among them.
 - The size of `territory_counterparty_product` is shown on the product coverage page ("Size of the uniqueness table").
 
@@ -170,8 +170,8 @@ bounded before anything is written:
   start day), opens the new ones from it, drops the range periods from that day and rebuilds them; periods before the
   day are kept. The same CTE (`effectiveRangeCte`) serves the preview and the rebuild.
 - `territory_counterparty_product` (derived): member period x range period, with `channelId` in the key and the
-  exclusion constraint `EXC_territory_counterparty_product_overlap` on (counterparty, channel, product, daterange).
-  It is refreshed under the channel lock when members are added or closed and when rules change; a conflict is a
+  exclusion constraint `EXC_territory_counterparty_product_overlap` on (counterparty, segment, product, daterange).
+  It is refreshed under the segment lock when members are added or closed and when rules change; a conflict is a
   readable `UserInputError` (counterparty ERP id, number of products, the other territory, the overlap period) and a
   `23P01` from the database is mapped to a generic overlap error as a backstop.
 - Closing a product member does not need a transfer (ending product responsibility returns the range to the primary
@@ -198,7 +198,7 @@ journal records `TerritoryProductRule`; the range and the slices are derived and
   left the rules or the catalogue; it stays in the saved range until the rules are saved again). `overlap`: the fresh pairs hit slices of another territory of the same counterparty.
   `over_limit`: the fresh set exceeds a slice-1 limit (then overlaps and gains are not evaluated). `gain`: from the next
   today on, the rules give a product a period the saved range does not hold ("Range gains").
-- One territory is detected in one transaction under the channel lock (rules, range and members are read under it); the open
+- One territory is detected in one transaction under the segment lock (rules, range and members are read under it); the open
   rows are upserted with `INSERT ... ON CONFLICT`, and open rows whose key is no longer found are resolved
   (`resolvedAt`), so a rule change that restores consistency resolves the violation on the next run. An inactive territory
   resolves its own.
@@ -222,7 +222,7 @@ territory and returns its open violations.
 
 #### Coverage KPI
 
-A pair is counterparty x channel x active product (not deleted, enabled) over the active counterparties of the controlled
+A pair is counterparty x segment x active product (not deleted, enabled) over the active counterparties of the controlled
 groups and their subgroups; a manager scope has no control numbers, a head counts the counterparties of the own team (as the
 coverage cards do). Responsible = the product slice of today if one exists, else the primary territory. Pairs with one
 responsible = primary counterparties x products + slices of counterparties without a primary territory; the rest have none
@@ -258,32 +258,32 @@ counterparty coverage cards. "Outside the plan" needs plans: `territories.md`, "
 ## Controlled product ranges (decided with the owner, 2026-12-03)
 
 Why: the product coverage page showed nothing because the system did not know which products of which customers must be
-served by a product territory. A **control** says it: *for the customers of the controlled groups of a channel, the
-products of this range need a product territory of that channel*. A pair (customer, product) of the control that no
-product territory of the channel serves today is an **uncovered pair**, the coverage problem the page reports. The
+served by a product territory. A **control** says it: *for the customers of the controlled groups of a segment, the
+products of this range need a product territory of that segment*. A pair (customer, product) of the control that no
+product territory of the segment serves today is an **uncovered pair**, the coverage problem the page reports. The
 primary territory still serves everything else; a control is a monitoring rule, it never assigns anything by itself.
 
-- **Rules.** One controlled range per channel, written with the same rules as a territory range (groups, brands, properties,
+- **Rules.** One controlled range per segment, written with the same rules as a territory range (groups, brands, properties,
   typed characteristics, name part, explicit products; include and exclude; validity; the same limits). Table
   `territory_product_control_rule` (channelId, exclude, validFrom, validTo, filter jsonb, uuid) mirrors
   `territory_product_rule`; the materialized range `territory_product_control_range` (channelId, productId, validFrom,
-  validTo) is rebuilt on every rule change with the shared `effectiveRangeCte`, under the channel lock, and brought up
+  validTo) is rebuilt on every rule change with the shared `effectiveRangeCte`, under the segment lock, and brought up
   to the rules by the background pass ("Reclassification"). The editor, preview
-  and limits are the territory range ones, keyed by the channel instead of the territory.
-- **Who sets it.** The holder of the right that sets the controlled groups of a channel; it lives on the Sales channels page
+  and limits are the territory range ones, keyed by the segment instead of the territory.
+- **Who sets it.** The holder of the right that sets the controlled groups of a segment; it lives on the Sales segments page
   (Planning menu) beside "Controlled groups".
 - **Reclassification.** A control assigns nothing, so unlike a territory range it follows the ERP by itself: the
-  `territories-product-coverage` pass rebuilds it channel by channel under the channel lock, from the current day on and
+  `territories-product-coverage` pass rebuilds it segment by segment under the segment lock, from the current day on and
   never backdated. Only the products whose current or future periods differ from the rules are rewritten; past periods
   stay. There is no responsibility to confirm, so there is no violation, manual apply here.
 - **Limits and failures of that rebuild.** The products limit of a controlled range counts only products with a period
   from today on (ended history is free), on a rule save, its preview and the rebuild. Over the limit the saved range is
-  kept; an error keeps it too, fails the task run and is retried. Both are stored per channel (`territory_product_control_refresh`: status `ok`,
+  kept; an error keeps it too, fails the task run and is retried. Both are stored per segment (`territory_product_control_refresh`: status `ok`,
   `over_limit` or `failed`, last check, last change) and shown on the product coverage page
   (`productControlRefreshStates`, `ReadTerritories`); a successful pass or rule save clears them. The range is derived
   data, so the change is not journaled.
 - **Uncovered pairs** are counted, never enumerated: controlled customers x products of the control range today, minus the
-  rows of `territory_counterparty_product` (channel, today) inside that set. The page lists customers with their number of
+  rows of `territory_counterparty_product` (segment, today) inside that set. The page lists customers with their number of
   uncovered products (search by name, paging, a drill-down of the products of one customer) and shows the totals as cards:
   controlled range products, uncovered pairs, customers with an uncovered product. Visibility follows the territory scope
   (a head sees his team's customers).
@@ -307,7 +307,7 @@ ERP changed its group, brand or characteristics. It is measured from today (`doc
 "Effective dates"): what is missing before today is never applied and is not reported.
 
 - **Managed operation.** `applyTerritoryRangeGain(territoryId, effectiveDate, confirmation)` (`EditTerritories`,
-  territory scope), under the channel lock, adds only the missing periods from today on, rebuilds the uniqueness
+  territory scope), under the segment lock, adds only the missing periods from today on, rebuilds the uniqueness
   slices, writes a `territory_range_gain_application` record (journaled, so the person is known) and rechecks the
   violations, all in one transaction. Nothing before the
   day changes, and nothing is removed: lost products are a separate matter. The slice refresh records the range change

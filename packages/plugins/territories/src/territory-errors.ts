@@ -33,7 +33,7 @@ export const TERRITORY_ERROR_CODES = {
 const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
     notInTeam: 'The administrator is not in your team',
     unknownDepartment: 'Unknown department',
-    channelInactive: 'The sales channel is not active',
+    channelInactive: 'The sales segment is not active',
     cannotBeAssignee: 'The administrator cannot be the assignee of a territory',
     territoryInactive: 'The territory is not active',
     fillNothing: 'No counterparty can be added by this filter',

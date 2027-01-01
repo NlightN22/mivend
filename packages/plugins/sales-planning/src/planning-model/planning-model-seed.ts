@@ -12,7 +12,7 @@ const DIMENSIONS: Array<[code: string, name: string, isPeriod: boolean]> = [
     ['partner', 'Partner', false],
     ['brand', 'Brand', false],
     ['product_group', 'Product group', false],
-    ['channel', 'Sales channel', false],
+    ['channel', 'Sales segment', false],
 ];
 
 // [code, name, default composition policy]: the territory plan freezes its participants on the composition day.

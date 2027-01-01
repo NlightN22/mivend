@@ -61,7 +61,7 @@ const changeJournal: typeof en = {
         ProductScope: 'Набор товаров',
         ProductScopeVersion: 'Версия набора товаров',
         TerritoryRangeGainApplication: 'Применённое пополнение состава',
-        TerritoryProductControlRule: 'Правило контролируемого диапазона канала',
+        TerritoryProductControlRule: 'Правило контролируемого диапазона сегмента',
         Contract: 'Договор',
         ContractCommitment: 'Обязательство по договору',
         PartnerCommitment: 'Обязательство партнёра',

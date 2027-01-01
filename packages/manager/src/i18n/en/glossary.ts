@@ -271,14 +271,14 @@ export default {
         how: 'Open a role to see its rights; roles are changed carefully, the change reaches everyone with it.',
     },
     salesChannel: {
-        name: 'Sales channels',
+        name: 'Sales segments',
         short: 'The ways we sell: wholesale, retail, projects and others.',
-        purpose: 'Channels separate plans, territories and prices.',
-        how: 'Add a channel and attach territories and plans to it.',
+        purpose: 'Segments separate plans, territories and prices.',
+        how: 'Add a segment and attach territories and plans to it.',
     },
     salesPlan: {
         name: 'Sales plans',
-        short: 'Targets for a period, set for managers, territories or channels.',
+        short: 'Targets for a period, set for managers, territories or segments.',
         purpose: 'They give the team a goal and a way to measure results.',
         how: 'Create a plan from a model, fill the figures and publish it.',
     },

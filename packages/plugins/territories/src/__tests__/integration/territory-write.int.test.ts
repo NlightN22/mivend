@@ -223,7 +223,7 @@ describe('sales channels', () => {
                 channelId: '99999',
                 assigneeAdministratorId: '10',
             }),
-        ).rejects.toThrow(/Unknown sales channel/);
+        ).rejects.toThrow(/Unknown sales segment/);
     });
 
     it('two concurrent creates of one name (any case) give one channel and one refusal', async () => {

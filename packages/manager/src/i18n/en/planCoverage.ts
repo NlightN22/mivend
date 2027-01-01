@@ -38,7 +38,7 @@ export default {
     columns: {
         partner: 'Partner',
         territory: 'Territory',
-        channel: 'Channel',
+        channel: 'Segment',
         since: 'Member since',
         planState: 'Plan',
         members: 'Partners',

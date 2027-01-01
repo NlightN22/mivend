@@ -190,7 +190,7 @@ export const CustomPermission = {
     ManageSalesChannels: new PermissionDefinition({
         name: 'ManageSalesChannels',
         description:
-            'Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433)',
+            'Maintain the directory of sales segments in system settings: create, rename, activate and deactivate (#433)',
     }),
     ReadTerritories: new PermissionDefinition({
         name: 'ReadTerritories',

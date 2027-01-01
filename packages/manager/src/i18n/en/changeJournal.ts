@@ -59,7 +59,7 @@ export default {
         ProductScope: 'Product scope',
         ProductScopeVersion: 'Product scope version',
         TerritoryRangeGainApplication: 'Applied range gain',
-        TerritoryProductControlRule: 'Channel controlled range rule',
+        TerritoryProductControlRule: 'Segment controlled range rule',
         Contract: 'Contract',
         ContractCommitment: 'Contract commitment',
         PartnerCommitment: 'Partner commitment',

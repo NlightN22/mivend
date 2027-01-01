@@ -8,24 +8,24 @@ The model, the rules, the admin API, the portal section, the plan integration an
 
 ## Scope of the built model and the concept
 
-Built: the **primary** territory: a counterparty is in exactly one current territory per channel, with start and end
+Built: the **primary** territory: a counterparty is in exactly one current territory per segment, with start and end
 dates on members and assignees, and the "without territory" control. Built on the server (#446, slice 1): the **product
 (overlay)** territory, a second type with product rules and a materialized range, whose members may repeat a counterparty
 if the product sets do not overlap; slice 2 adds the product coverage violations, their detection run, the notification and
 the product coverage KPIs; slice 3 is the portal, slice 4 the plans (frozen composition, effective dates, product range
-transfers, range gains). The concept, the hard cuts (department x channel x counterparty x product x period),
+transfers, range gains). The concept, the hard cuts (department x segment x counterparty x product x period),
 the model, the limits and the API are in `docs/territories-product.md`. The rule "one open member per counterparty per
-channel" is the primary-territory rule (`partner_territory_member.kind = 'primary'`); product members do not count in it, in the
+segment" is the primary-territory rule (`partner_territory_member.kind = 'primary'`); product members do not count in it, in the
 "without territory" control, in the coverage cards or in counterparty transfers (a product territory transfers parts of
 its range instead, "Product range transfers"). Partner-keyed membership (additive, #471): `docs/territories-partner-members.md`.
 
 ## Model
 
-- **Territory**: `uuid`, `type` (`primary` default, or `product`; set at creation, never changed), `name` (not unique; people never type or see a code, the territory is identified by its `uuid`), `departmentErpId`, `channelId` (sales channel), `status` (`active`, `inactive`). The
-  channel is picked from the directory at creation and never changes afterwards.
-- **Sales channel**: `uuid`, `name` (unique ignoring case), `active`. The directory lives in System settings (right
-  `ManageSalesChannels`); a channel is never deleted, only deactivated. A deactivated channel stays on its territories
-  and cannot be chosen for a new one (the channel row is locked while a territory is created, so the two cannot race).
+- **Territory**: `uuid`, `type` (`primary` default, or `product`; set at creation, never changed), `name` (not unique; people never type or see a code, the territory is identified by its `uuid`), `departmentErpId`, `channelId` (sales segment), `status` (`active`, `inactive`). The
+  segment is picked from the directory at creation and never changes afterwards.
+- **Sales segment**: `uuid`, `name` (unique ignoring case), `active`. The directory lives in System settings (right
+  `ManageSalesChannels`); a segment is never deleted, only deactivated. A deactivated segment stays on its territories
+  and cannot be chosen for a new one (the segment row is locked while a territory is created, so the two cannot race).
 - **Head**: `headAdministratorId` on the territory itself (an administrator id, journaled like every other column); it is listed, filterable (`headId`) and shown on the card.
 - **Territory member**: `uuid`, territory, `counterpartyId`, `channelId` (copied from the territory, immutable),
   `validFrom`, `validTo` (null = open), `kind` (copied from the territory type).
@@ -38,16 +38,16 @@ its range instead, "Product range transfers"). Partner-keyed membership (additiv
 - A record is valid on `[validFrom, validTo)`: `validTo` is the first day it is no longer valid. Dates are whole days (`date`).
 - Records stay open until closed. Add a member = open a record; close = set `validTo`; transfer = close the old record
   and open the new one from the same date (no gap, no overlap). Nothing happens at the end of a period.
-- `validTo` must be after `validFrom`. A counterparty may not have two records of one channel that overlap in time;
+- `validTo` must be after `validFrom`. A counterparty may not have two records of one segment that overlap in time;
   a record that is closed with a future `validTo` still blocks a new one that starts before it.
-- Invariants in the database: one open primary member per counterparty per channel (partial unique index on `validTo IS NULL AND kind = 'primary'`);
-  one open assignee per territory; one record per counterparty, channel and start date. Overlap of closed ranges is
+- Invariants in the database: one open primary member per counterparty per segment (partial unique index on `validTo IS NULL AND kind = 'primary'`);
+  one open assignee per territory; one record per counterparty, segment and start date. Overlap of closed ranges is
   checked by the service under the lock.
-- A counterparty is in exactly one current territory per channel. An active counterparty can only be moved (transfer);
+- A counterparty is in exactly one current territory per segment. An active counterparty can only be moved (transfer);
   `closeTerritoryPartners` is refused for it and allowed only for a counterparty the source marks inactive (closed).
 - New client: a counterparty that is new or newly active has no territory yet. That is an exception state, not a pool:
   the query `partnersWithoutTerritory(channelId)` lists controlled partners with no current member record in the
-  channel, inside the owner team scope of the caller. A later stage notifies the head from it; nothing is notified in stage 1.
+  segment, inside the owner team scope of the caller. A later stage notifies the head from it; nothing is notified in stage 1.
 - Closed client: when the source marks a counterparty inactive its record is closed with `closeTerritoryPartners`.
 
 ## Effective dates
@@ -60,7 +60,7 @@ history, so earlier days stay with the former holder. `EffectiveDateService` is 
 | --- | --- |
 | Member add, fill or close (both types); closing an inactive customer; assignee change; product range rules; applying a range gain | today |
 | Transfer of customers or of a product range | the day of the decision (today when no approval is needed) |
-| Controlled product ranges of a channel | the chosen day, unchanged |
+| Controlled product ranges of a segment | the chosen day, unchanged |
 
 - A product change that would give one customer a product in two product territories on one day is refused and names the
   other territory; a fill skips and lists those customers.
@@ -84,13 +84,13 @@ history, so earlier days stay with the former holder. `EffectiveDateService` is 
   `territoryAssigneeCandidates` (needs `EditTerritories`) lists exactly those administrators of the caller's team; creating a territory
   or changing the assignee with anyone else is refused. A head may be his own assignee.
 - A head is accepted from the same team (no assignee right needed); the head pickers use `territoryHeadCandidates` (needs `EditTerritories`).
-- Refusals the portal explains carry stable codes (`territory-errors.ts`): not in the team, unknown department, inactive channel, cannot be assignee.
+- Refusals the portal explains carry stable codes (`territory-errors.ts`): not in the team, unknown department, inactive segment, cannot be assignee.
 - Person names come with the records (`headName`, `currentAssigneeName`, `administratorName`, `receivingHeadName`): whoever may see the territory sees who it refers to, whatever the branch. The list filters offer `territoryFilterPeople` (`ReadTerritories`): the heads and current assignees of the visible territories only.
 
 ## Concurrency
 
 Every write takes the advisory lock `territory-channel:<channelId>` (adding members, which must see the counterparties of
-the whole channel) or `territory:<id>` (assignee) inside a transaction and reads under it
+the whole segment) or `territory:<id>` (assignee) inside a transaction and reads under it
 (`docs/concurrency.md`, rules a and g). Two locks in one operation are taken in alphabetical order.
 A concurrent-writer test on real Postgres adds one counterparty to two territories at once: one succeeds, one fails
 with a clear error.
@@ -102,7 +102,7 @@ with `setTerritoryHead` under `EditTerritories`, inside the caller's team like t
 the head line of every plan. The plan tree is department, head, manager (the assignee), partners (the members). The fact is counted by the territory members (the counterparties of the partners by their dated link, `docs/sales-planning.md`, "Partner lines"),
 and the assignee's turnover outside the members is shown separately.
 
-One plan is one territory (`docs/sales-planning.md`, "Territory plans"): the department and the channel come from the territory, the head line is the
+One plan is one territory (`docs/sales-planning.md`, "Territory plans"): the department and the segment come from the territory, the head line is the
 territory head, the manager line is the assignee on the period start, the partner lines are the members on that date (partner uuids), and the composition is stored in the plan snapshot. An approved plan never
 changes; a revision re-takes the composition on the later of the period start and today (`docs/sales-planning.md`, "Frozen composition"). A plan without an assignee on the date has no manager line and carries a warning. A counterparty
 added later shows on the coverage pages as outside the approved plan ("Outside the approved plan") until a revision. The manager of a counterparty is derived from its
@@ -116,20 +116,20 @@ currently serves and changes none, the general director (`all`) everything. A te
 
 ## Transfers
 
-A transfer request moves counterparties of one territory to another territory of the same channel. It has a `uuid`, a
+A transfer request moves counterparties of one territory to another territory of the same segment. It has a `uuid`, a
 human number (numeric, own sequence), the source and target territory, a snapshot of the counterparties (ERP id and name,
 at most 500), a reason, an effective date, a status and, when it went to the approvals service, the approval id.
 Statuses: `draft`, `submitted`, `approved`, `rejected`, `returned`, `cancelled`, `failed`. Debtors may be transferred:
 the debt stays with the counterparty.
 
 - **Rights and scope.** `EditTerritories`; the author must be able to change the source territory (department scope); the
-  target may be any active territory of the channel, whatever its department (the picker `territoryTransferTargets(channelId)` lists name, department and head only, searchable by name, needs `EditTerritories`). Both territories must be active and in one channel; every counterparty must be an
+  target may be any active territory of the segment, whatever its department (the picker `territoryTransferTargets(channelId)` lists name, department and head only, searchable by name, needs `EditTerritories`). Both territories must be active and in one segment; every counterparty must be an
   active counterparty and a current member of the source.
 - **Approval.** Every request goes to the approvals service as type `territory.transfer` (`docs/external-approvals.md`,
   "Territory transfer approvals"), also when one head leads both territories or the author heads the receiving one: who
   decides, and whether it is automatic (initiator is the approver), is the service's business and its result is
   authoritative. The receiving head is the head of the target territory; both ERP user ids must exist.
-- **The move.** Under the channel lock (`territory-channel:<channelId>`, the same key as adding members) the open record in the source is
+- **The move.** Under the segment lock (`territory-channel:<channelId>`, the same key as adding members) the open record in the source is
   closed with `validTo` = the move day and a new record opens in the target from the same day (no gap, no overlap). The day is
   the day of the approval. The result of an approval is applied once per request
   (a repeat, another version or a request that is no longer submitted changes nothing); a move that cannot be applied any
@@ -141,20 +141,20 @@ the debt stays with the counterparty.
   of the approvals service. A result that arrives afterwards changes nothing.
 - **API.** `createTerritoryTransferRequest`, `submitTerritoryTransferRequest`, `cancelTerritoryTransferRequest`;
   queries `territoryTransferPreview` (the receiving head and the day) and `territoryTransferRequests(territoryId)` (as source or target).
-- **Portal.** The Members tab has the action "Transfer" for the selected members (target of the same channel, reason, a
+- **Portal.** The Members tab has the action "Transfer" for the selected members (target of the same segment, reason, a
   preview of the day and the receiving head); the card has a Transfers tab with the status and the link to the approval.
   Closing an active member by hand is gone from the portal; `closeTerritoryPartners` stays for the closed counterparties of the source.
 
 ## Product range transfers
 
 A request of kind `product` moves part of the range of one product territory to another product territory of the same
-channel as one operation. Rights, scope, number, statuses, approval, withdrawal and the effective date policy are those
+segment as one operation. Rights, scope, number, statuses, approval, withdrawal and the effective date policy are those
 of a counterparty transfer; the move takes the day of the approval, never picked.
 
 - **Selection.** A list of product filters of the shared shape (`docs/product-selection.md`); the moved products are
   those of the saved source range that any filter matches.
 - **Rules on apply.** The source gets an excluding rule per filter and the target an including one, from the day, and
-  both ranges and uniqueness slices are rebuilt in one transaction under the channel lock. A rule that repeats a filter
+  both ranges and uniqueness slices are rebuilt in one transaction under the segment lock. A rule that repeats a filter
   with the opposite effect is closed instead (an including one on the source, an excluding one on the target), so a
   range can be moved back; the new rule is added only if that is not enough.
 - **Exact or not at all.** Compared per product and period from the day: the source loses exactly the periods of the
@@ -187,19 +187,19 @@ Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list,
 ## Fill by filters and settings
 
 `previewTerritoryFill` (it also answers the day the members start: today) takes the standard counterparty conditions (inside the caller's counterparty scope, active
-only) and answers the counts plus a page of the matches, marking those already in a territory of the channel. For a
+only) and answers the counts plus a page of the matches, marking those already in a territory of the segment. For a
 product territory (owner, 2026-12-05) a customer whose products of the range another product territory holds on the
 member period is left out of the addable set like a taken one: `conflictCount` counts them and `conflicts` lists the
 first by name with the holding territory (the portal says "shown N of M" and stays open after the confirm). The skip is
 part of the query, before the ceiling, so a skipped customer never takes a place in a portion. Adding by hand still
 refuses the whole request and names the overlap, as it does for a taken primary customer. The
-confirm `fillTerritoryFromFilters` repeats the same query under the channel lock and refuses when the addable count
+confirm `fillTerritoryFromFilters` repeats the same query under the segment lock and refuses when the addable count
 differs from the previewed one; it adds through the member add path. The create flow opens the fill dialog on the new
 territory. One confirm adds at most `fillCeiling` (10 000, returned by the preview), the lowest counterparty ids
 first. The guard compares `expectedCount` with the whole addable set. Above the ceiling the button names the number it
 adds, the dialog the number that remains, and after success it stays open with a fresh preview, so the user continues
 until nothing is left. Members already added are not addable again, a later start day included (their record has no
-end). The members are checked and saved in batches of 500 inside the one channel-lock transaction, so each confirm is
+end). The members are checked and saved in batches of 500 inside the one segment-lock transaction, so each confirm is
 all or nothing; a product territory refreshes its slices once for the whole set (one range change). The limit of 500
 per request stays for manual add, close and transfer. Refusals carry codes the portal translates:
 `TERRITORY_FILL_SET_CHANGED`, `TERRITORY_FILL_NOTHING`, `TERRITORY_FILL_PRODUCT_REFUSED` (the pair limit of the
@@ -217,8 +217,8 @@ territory scope is the hierarchy. They write territory rows only, never the cust
 
 ## Coverage and control
 
-Which counterparties the control watches is set in System settings, Sales channels, "Watched groups" (`ManageSalesChannels`):
-per active channel the owner ticks ERP counterparty groups (`counterparty.erpGroupLabel` holds the group's ERP id,
+Which counterparties the control watches is set in System settings, Sales segments, "Watched groups" (`ManageSalesChannels`):
+per active segment the owner ticks ERP counterparty groups (`counterparty.erpGroupLabel` holds the group's ERP id,
 names come from the `counterparty-group` stream). A pair is stored in `territory_control` (unique `groupErpId`,
 `channelId`; `setTerritoryControl` is a single-statement insert or delete, so a repeat changes nothing). No pair, no
 control: no card, no list row and no Work task. A counterparty that leaves a watched group before it has a territory
@@ -227,23 +227,23 @@ A watched group covers all its subgroups at any depth (`counterparty_group_erp.p
 a child are both watched. The picker shows each group's ancestor path and the active counterparties in the group and below.
 
 Page "Coverage and control" (`/territory-coverage`, menu for holders of `ReadTerritories`): `territoryCoverage` gives
-one card per watched group and channel and `partnersWithoutTerritory(channelId, options)` the list of partners without a
+one card per watched group and segment and `partnersWithoutTerritory(channelId, options)` the list of partners without a
 territory. The control is per partner (the commercial unit, #513), not per counterparty:
 
-- A partner is controlled in a channel while it is active, not retired into another, and has an active counterparty (open
-  `partner_counterparty` link today) in a watched group of the channel or any of its subgroups. A partner with several
+- A partner is controlled in a segment while it is active, not retired into another, and has an active counterparty (open
+  `partner_counterparty` link today) in a watched group of the segment or any of its subgroups. A partner with several
   such counterparties counts once; one with none is not counted.
-- Card `total` = controlled partners of the watched group and channel, `withTerritory` = those with a primary
+- Card `total` = controlled partners of the watched group and segment, `withTerritory` = those with a primary
   `partner_territory_member` that has not ended (running or scheduled), `withoutTerritory` the rest.
 - Both read inside the team scope of `ReadTerritories`: the partner's derived owner (`partnerOwnerSql`, the owner
   assignment, else the assignee or head of its territory) is the caller or someone below in the reporting hierarchy; all for the
   general director; nothing for a manager and nothing for a partner with no owner under a limited scope. It is not the counterparty
   visibility scope and not the counterparty's ERP manager.
 - The list row is a partner (`id`, `uuid`, `number`, `name`, `counterpartiesCount` of its active counterparties in the watched groups of the
-  channel, `channelId`, `channelName`, `daysWithout`). `daysWithout` counts from the day the partner's last primary member in the
-  channel ended, or from the partner's creation. A counterparty without a partner is outside the control (it cannot be added to a
+  segment, `channelId`, `channelName`, `daysWithout`). `daysWithout` counts from the day the partner's last primary member in the
+  segment ended, or from the partner's creation. A counterparty without a partner is outside the control (it cannot be added to a
   territory; the partner worklists show it). The list uses the shared list filter engine (`name` also matches the number,
-  `counterpartiesCount`, `daysWithout`). With no active channel the pages say so and link to the directory.
+  `counterpartiesCount`, `daysWithout`). With no active segment the pages say so and link to the directory.
 
 ## Head and responsible are required (#513)
 
@@ -312,8 +312,8 @@ outbox of the next revision):
 
 - Sending is controlled by the notification type `territory.unassigned` (System settings, Notifications, `docs/external-approvals.md`): no enabling date, nothing is sent and no episode opens; a cleared date stops new sends without closing open tasks.
 - A daily scheduled task (central only) reads, under the lock `territory-task:<recipient>`, the full list of the
-  recipient's controlled partners without a current territory in their watched channels (the data of the coverage page, one item per
-  partner and channel, longest wait first, at most 500 items are sent), and queues the next revision only when the content changed. The send
+  recipient's controlled partners without a current territory in their watched segments (the data of the coverage page, one item per
+  partner and segment, longest wait first, at most 500 items are sent), and queues the next revision only when the content changed. The send
   runs later through the shared Work client (API key, deterministic `Idempotency-Key` per episode and revision, retry
   with backoff) with no lock held.
 - An empty list is sent once to close the task; the episode is then closed on our side.

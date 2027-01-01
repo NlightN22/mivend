@@ -123,7 +123,7 @@ const ui: typeof en = {
     entityFilter_department: 'Подразделение',
     entityFilter_brand: 'Бренд',
     entityFilter_territory: 'Территория',
-    entityFilter_salesChannel: 'Канал продаж',
+    entityFilter_salesChannel: 'Сегмент продаж',
     entityFilter_territoryHead: 'Руководитель территории',
     entityFilter_territoryAssignee: 'Ответственный за территорию',
     entityFilter_orderStatus: 'Статус заказа',

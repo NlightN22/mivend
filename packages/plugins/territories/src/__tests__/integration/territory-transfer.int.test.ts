@@ -66,7 +66,7 @@ describe('preview and create', () => {
         );
         await expect(draft(toOtherHead, [inactive])).rejects.toThrow(/inactive/);
         const other = Number((await f.territory('c', 'dept-1', 'b2c')).id);
-        await expect(draft(other, [cp])).rejects.toThrow(/different sales channels/);
+        await expect(draft(other, [cp])).rejects.toThrow(/different sales segments/);
     });
 
     it('a debtor counterparty can be transferred', async () => {

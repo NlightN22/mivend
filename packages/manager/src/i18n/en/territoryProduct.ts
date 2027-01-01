@@ -4,7 +4,7 @@ export default {
             territory:
                 'The range of this territory: the products its counterparties are served for. Everything else stays with the primary territory.',
             channel:
-                'The controlled range of this channel: the products the counterparties of the watched groups must be served for by a product territory of the channel. It only monitors, it assigns nothing.',
+                'The controlled range of this segment: the products the counterparties of the watched groups must be served for by a product territory of the segment. It only monitors, it assigns nothing.',
             sliceSet:
                 'The products of this set: everything the including rules match, minus the excluding ones. Plans freeze the rules, so products that start to match them count too.',
         },
@@ -205,7 +205,7 @@ export default {
     },
     control: {
         title: 'Controlled product range',
-        hint: 'Pick the products that counterparties of the watched groups need a product territory for. A pair of a counterparty and a product that no product territory of the channel serves is shown on the product coverage page.',
+        hint: 'Pick the products that counterparties of the watched groups need a product territory for. A pair of a counterparty and a product that no product territory of the segment serves is shown on the product coverage page.',
     },
     size: {
         title: 'Counterparty and product pairs of product territories',
@@ -221,13 +221,13 @@ export default {
     },
     uncovered: {
         title: 'Products without a territory',
-        hint: 'Counterparties of the watched groups and the controlled products no product territory of their channel serves. A counterparty in two channels is counted in each of them.',
+        hint: 'Counterparties of the watched groups and the controlled products no product territory of their segment serves. A counterparty in two segments is counted in each of them.',
         refresh: {
             checked:
                 'The controlled ranges follow the ERP classification automatically; last checked {date}.',
             over_limit:
-                'Channel "{channel}": the automatic update of {date} was refused, the rules now give more products than the limit. The saved range is kept: narrow the rules.',
-            failed: 'Channel "{channel}": the automatic update of {date} failed. The saved range is kept; the update is retried.',
+                'Segment "{channel}": the automatic update of {date} was refused, the rules now give more products than the limit. The saved range is kept: narrow the rules.',
+            failed: 'Segment "{channel}": the automatic update of {date} failed. The saved range is kept; the update is retried.',
             failedTitle: 'The state of the controlled ranges could not load',
         },
         cards: {
@@ -238,7 +238,7 @@ export default {
         },
         columns: {
             customer: 'Partner / counterparty',
-            channel: 'Channel',
+            channel: 'Segment',
             products: 'Uncovered products',
         },
         search: 'Counterparty name…',

@@ -121,7 +121,7 @@ export default {
     entityFilter_department: 'Department',
     entityFilter_brand: 'Brand',
     entityFilter_territory: 'Territory',
-    entityFilter_salesChannel: 'Sales channel',
+    entityFilter_salesChannel: 'Sales segment',
     entityFilter_territoryHead: 'Territory head',
     entityFilter_territoryAssignee: 'Territory assignee',
     entityFilter_orderStatus: 'Order status',

@@ -47,7 +47,7 @@ may differ; the UI name does not. A new label is written from this table, never 
 | Warehouse | Склад | Warehouse | |
 | Secured quantity | В наличии или в резерве | In stock or reserved | The part of an ordered quantity that counts toward discount thresholds. |
 | Price type | Тип цены | Price type | |
-| Sales channel | Канал продаж | Sales channel | |
+| Sales segment | Сегмент продаж | Sales segment | The kind of buyer or trade the territory serves (for example business, retail, wholesale). Not a Vendure Channel. |
 | Territory | Территория | Territory | |
 
 ## Target client model terms
@@ -63,7 +63,7 @@ Target vocabulary of the architecture set (`docs/architecture/spm/ux-001-glossar
 | **Commercial territory** | Responsibility for sales to partners. |
 | **Coverage territory** | Responsibility for physical sites; independent of the commercial territory. |
 | **Market type** | Whom we sell to: B2B, B2C, B2G. |
-| **Sales channel** | Commercial way of selling: wholesale, retail, dealers. Not a Vendure Channel. |
+| **Sales segment** | The kind of buyer or trade the territory serves (for example business, retail, wholesale). Not a Vendure Channel. |
 
 ## The word "invoice" alone
 

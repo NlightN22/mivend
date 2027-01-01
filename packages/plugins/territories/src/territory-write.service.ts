@@ -62,7 +62,7 @@ export class TerritoryWriteService {
                 where: { id: entityId(input.channelId) },
                 lock: { mode: 'pessimistic_read' },
             });
-            if (!channel) throw new UserInputError('Unknown sales channel');
+            if (!channel) throw new UserInputError('Unknown sales segment');
             if (!channel.active) throw new TerritoryRefusalError('channelInactive');
             await assertInTeam(this.directory, txCtx, scope, headId);
             const territory = await this.connection.getRepository(txCtx, Territory).save(

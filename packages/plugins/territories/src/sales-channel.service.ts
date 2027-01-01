@@ -98,7 +98,7 @@ export class SalesChannelService {
             .where('lower(c.name) = lower(:name)', { name });
         if (exceptId !== null) qb.andWhere('c.id <> :exceptId', { exceptId });
         if ((await qb.getCount()) > 0) {
-            throw new UserInputError('A sales channel with this name already exists');
+            throw new UserInputError('A sales segment with this name already exists');
         }
     }
 

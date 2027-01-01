@@ -41,7 +41,7 @@ export class TransferPairService {
             throw new UserInputError(`Only ${type} territories support this transfer`);
         }
         if (from.channelId !== to.channelId) {
-            throw new UserInputError('The territories belong to different sales channels');
+            throw new UserInputError('The territories belong to different sales segments');
         }
         return { from, to };
     }

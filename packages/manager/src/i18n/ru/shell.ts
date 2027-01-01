@@ -16,7 +16,7 @@ const shell: typeof en = {
         planKpis: 'KPI планов',
         sliceSets: 'Наборы срезов',
         planningModels: 'Модели планирования',
-        salesChannels: 'Каналы продаж',
+        salesChannels: 'Сегменты продаж',
         partners: 'Партнёры',
         clientBase: 'Клиентская база',
         sites: 'Площадки',

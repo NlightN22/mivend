@@ -55,7 +55,7 @@ manager line carries the manager's.
 - **Planning model** (#471 P4.2, ADR-004): the shape of a plan. `planning_model` (`uuid`, generated `code`, `kind`, `name`,
   `granularity` = `month`, `active`, `system`) with ordered key columns in `planning_model_dimension` (position 0 is the
   period, `month`). Model kinds (financial, territory, partner, distribution), dimension kinds (month, company, department,
-  territory, partner, brand, product group, channel) and the allowed/required dimensions per kind are reference rows
+  territory, partner, brand, product group, segment) and the allowed/required dimensions per kind are reference rows
   (`planning_model_kind`, `planning_dimension_kind`, `planning_model_kind_dimension`), seeded idempotently by the migration
   and by the bootstrap of synchronize contours. Every plan has `modelId`; all plans made so far are on the system model
   `system-territory` (month, department required, territory optional). Admin API: `planningModelKinds`, `planningModels`,
@@ -72,7 +72,7 @@ counterparty. Slices that overlap (brand and product group) are never summed as 
 
 ## Chain, visibility and cycle windows (owner 2026-12-31)
 
-One chain: company target per KPI and slice, assigned by the general director to the heads of the territories; each head splits it over managers and partners. Every level shows the own amount, the distributed part and the remainder (information only). A person sees the own line and the lines below it, never a peer's plan. The assigned amount is pinned in the head's top line; it changes only by a new edition of the company plan. Territories give coverage (one primary territory per partner and channel); a department plan without a territory is not offered for new plans. A partner with a long order cycle or tenders is planned in the same monthly plan: its line may carry a cycle window (a run of months up to one year) with one target spread over the months, and the fact is shown per month and cumulative over the window. Decision record: `docs/architecture/spm/adr-004-planning.md` ("chain and cycles"). Built: `docs/sales-planning-cycle-windows.md` (queries `cycleWindows`, `cycleWindowProgress`, `partnerCycleProfile`; mutations `saveCycleWindow`, `removeCycleWindow`, `setPartnerCycleProfile`; read right to read, `EditSalesPlans` to write; errors `CYCLE_WINDOW_OVERLAP`, `CYCLE_WINDOW_RANGE`, `CYCLE_WINDOW_EXPECTED_MONTH`, `HISTORY_UNAVAILABLE`, `NO_BASIS`). The default order cycle from order history is not built: the analytics contract has no order list.
+One chain: company target per KPI and slice, assigned by the general director to the heads of the territories; each head splits it over managers and partners. Every level shows the own amount, the distributed part and the remainder (information only). A person sees the own line and the lines below it, never a peer's plan. The assigned amount is pinned in the head's top line; it changes only by a new edition of the company plan. Territories give coverage (one primary territory per partner and segment); a department plan without a territory is not offered for new plans. A partner with a long order cycle or tenders is planned in the same monthly plan: its line may carry a cycle window (a run of months up to one year) with one target spread over the months, and the fact is shown per month and cumulative over the window. Decision record: `docs/architecture/spm/adr-004-planning.md` ("chain and cycles"). Built: `docs/sales-planning-cycle-windows.md` (queries `cycleWindows`, `cycleWindowProgress`, `partnerCycleProfile`; mutations `saveCycleWindow`, `removeCycleWindow`, `setPartnerCycleProfile`; read right to read, `EditSalesPlans` to write; errors `CYCLE_WINDOW_OVERLAP`, `CYCLE_WINDOW_RANGE`, `CYCLE_WINDOW_EXPECTED_MONTH`, `HISTORY_UNAVAILABLE`, `NO_BASIS`). The default order cycle from order history is not built: the analytics contract has no order list.
 
 **UI of the chain (#471).** One create page (`/sales-plans/new`, the old company URL redirects) starts with the level: whole company (disabled with a reason without the company-wide scope) or a territory of the caller; no department-only plans are offered, the period is a month and the basis is sales. The company plan card has an "Assignment to territory heads" table (one row per active territory with its head, an amount per additive KPI, the assigned sum and the not assigned part, information only), editable in a draft and read-only once approved. The company gap shows `assignedToHeads` and `notAssigned`. In a territory plan the head line and the top line show the assigned amount read-only with a "set from above" hint; `PLAN_AMOUNT_PINNED` is translated by code and names the assigned amount.
 
@@ -99,7 +99,7 @@ the plan (the same rule as gross profit). A plan has one basis, so a brand plan 
   the KPI for the month makes the whole line `territory without plan` (never a zero, never a partial sum), and a territory that cannot be read gives its own
   reason (`fact request too large` for a cap). Product territories are not summed (their partners are in a primary one). Not supported: a plan without
   territory (`unsupported for a plan without territory`), distribution lines, a territory with product ranges (`product range not counted`).
-- Count of active partners on company and head lines is not built: it is additive over territories of one channel only, never over brands or months, and the
+- Count of active partners on company and head lines is not built: it is additive over territories of one segment only, never over brands or months, and the
   count read is one node per call, so the line stays `unsupported for a company line`.
 - Sale lines without a known weight are left out of the figure and counted (`linesWithoutWeight` of the outcome), never silently dropped.
 - A weight part goes for approval with a `weight-kg` total (see `docs/external-approvals.md`, Work contract 8.2.0). Liters are not planned.
@@ -270,7 +270,7 @@ is returned; a plan whose latest version is withdrawn, rejected or cancelled and
 revision. Reviving such a closed plan by a revision runs the same check; live plans that overlapped before the rule stay readable and revisable.
 Creation and revival check under the lock `sales-territory-period:<territoryId>`, taken before the territory locks. The department index applies to
 plans without a territory, which have no overlap rule. Primary and product territory plans are revised the same way. The department comes from the territory
-(a different `departmentErpId` is refused), the channel is the territory channel.
+(a different `departmentErpId` is refused), the segment is the territory segment.
 
 **Model.** The department head creates the territories and the plan of each territory. The head of the territory (`Territory.headAdministratorId`, chosen at
 creation, the creator by default) is the plan owner and author and the head line of the tree. The tree of a territory plan is the documented one: department,
@@ -292,9 +292,9 @@ of its heads; the assignee's turnover outside the members is shown separately (`
   drops the manager and partner lines (all of them when the head has no ERP id) with their amounts from the new version; the previous version keeps them.
 - **Frozen composition (decision of 2026-12-04).** A version freezes its partners (`snapshot.members`) and their product ranges: `sales_plan_version_range`
   (partner uuid, product ERP id, product territory, dates; the days of a partner are those of its counterparties by their dated link) and the rules behind them (`sales_plan_version_rule`), filled set-based when the version is composed
-  (creation, revision, refresh) under the territory channel lock. These rows are the composition the version was approved with (tabs, submit check,
+  (creation, revision, refresh) under the territory segment lock. These rows are the composition the version was approved with (tabs, submit check,
   rule conditions); the fact is cut by the range history instead (owner, 2026-12-05, "Fact by membership days").
-- **Check at the first part submit.** Under the plan lock and then the channel lock (territory writers never take the plan lock) the composition of `composedOn`
+- **Check at the first part submit.** Under the plan lock and then the segment lock (territory writers never take the plan lock) the composition of `composedOn`
   is read again: head, assignee, members, and the days of the period each (partner, product, product territory) range covers. A difference refuses the submit with
   `COMPOSITION_CHANGED`; later parts of the same version are not checked. A member who joins after `composedOn` is a mid-period change and waits for a revision;
   a change made on the day of `composedOn` or inside the range days of the period is seen by this check.
@@ -344,7 +344,7 @@ column "Partner total" on the partners tab of a territory plan (over the plan pe
   units of the portal currency. Ratio (non-additive) KPIs are refused. Plans without a territory are not part of it.
 - **Periods.** Plans lying inside the selected period are summed. A plan covering more than the period (`longer`) or
   overlapping it partly (`partial`) is never spread or added. Overlapping inside plans of one slot (primary
-  territories: the channel; a product territory: itself) are taken from the longest, then the earliest, then the oldest:
+  territories: the segment; a product territory: itself) are taken from the longest, then the earliest, then the oldest:
   a plan is `overlap` only when it overlaps one already counted, not one that was itself left out.
 - **Marks.** A draft or submitted plan without an approved version is shown without its amount. A partner with a
   visible primary or product territory (member in the period, or a plan line) and no added plan there is marked, and
@@ -521,10 +521,10 @@ plan period on which the partner was a member of the territory, plus the unheld 
 holder, from it they go to the new one. The days come from the membership history at the time of the read; the frozen
 composition, the lines and the amounts do not change. It holds for every version, approved ones included.
 
-- **Unheld days (owner, 2026-12-05).** Days of the plan period on which no primary territory of the same channel held the
+- **Unheld days (owner, 2026-12-05).** Days of the plan period on which no primary territory of the same segment held the
   partner go to the territory that takes the partner next, so a first assignment made mid-period counts from the period
   start. This also covers a gap after a former holder (the former holder keeps its own days) and a gap before a return to
-  the same territory. Records of other channels and of product territories hold nothing; a removed or empty record never
+  the same territory. Records of other segments and of product territories hold nothing; a removed or empty record never
   held anything. Days after which nobody took the partner inside the period count for nobody. Membership records are not
   backdated. Product territory plans have no such rule (open point).
 - A partner without a line in the plan of the new holder is outside that plan until a revision. A partner with a line
@@ -555,7 +555,7 @@ outside it although the primary plan already subtracts its range.
 **Fact by product range (territory plans).** A territory plan counts a partner line over order (or sale) lines split by
 the product ranges of product territories (`docs/territories-product.md`, "Plans and facts"), through the analytics slices
 call (`docs/analytics.md`). For a primary territory plan the partner's figure is all its lines minus the lines in the
-ranges of its product territories in the same channel; for a product territory plan it is the lines in the territory's own
+ranges of its product territories in the same segment; for a product territory plan it is the lines in the territory's own
 range. The ranges are those of the history at the read (member periods crossed with range periods, ERP product ids), cut by
 each fact segment; they are sent as the frozen rules' conditions while those still give the
 saved range, otherwise as ids (`docs/product-selection.md`, "Territory facts"). One slice per partner is sent (the call answers per slice, so a partner line cannot
@@ -583,7 +583,7 @@ share a slice with other partners, and partners with identical ranges are not me
 - A split territory plan (primary plus product territories) on the sales basis has plan, fact and gap; the e2e spec `manager/territories/split-sales-fact` checks it against sale lines seeded in the analytics test double (`docs/e2e-testing.md`, group `manager-territories`).
 
 **Range changes and the plan revision (#457).** When a product territory gains (customer, product) pairs it did not hold,
-the slice refresh records a `territory_range_change` (uuid, product territory, channel, effective date, pairs). The plan of a
+the slice refresh records a `territory_range_change` (uuid, product territory, segment, effective date, pairs). The plan of a
 primary territory lists the changes recorded since the plan was made, effective by the period end, that still hold pairs of its members, minus the ones a
 covering revision acknowledged and the dismissed ones (`salesPlanRangeChanges(planId)`).
 

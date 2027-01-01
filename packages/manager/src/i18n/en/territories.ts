@@ -20,7 +20,7 @@ export default {
         notInTeam: 'The chosen person is not in your team: pick yourself or somebody below you.',
         unknownDepartment:
             'The chosen department was not found. Reload the page and pick it again.',
-        channelInactive: 'The sales channel is not active. Pick another channel.',
+        channelInactive: 'The sales segment is not active. Pick another segment.',
         cannotBeAssignee: 'The chosen person cannot be responsible for a territory.',
         forbidden: 'You do not have permission for this action.',
         headRequired: 'A territory needs a head.',
@@ -57,7 +57,7 @@ export default {
         columns: {
             name: 'Name',
             department: 'Department',
-            channel: 'Channel',
+            channel: 'Segment',
             status: 'Status',
             type: 'Type',
             head: 'Head',
@@ -151,7 +151,7 @@ export default {
     },
     transfer: {
         title: 'Transfer partners',
-        hint: 'Partners selected: {n}. They move with their counterparties to the chosen territory of the same channel.',
+        hint: 'Partners selected: {n}. They move with their counterparties to the chosen territory of the same segment.',
         targetPlaceholder: 'Choose a territory',
         target: 'Target territory',
         reason: 'Reason',
@@ -163,7 +163,7 @@ export default {
     productTransfer: {
         open: 'Transfer part of the range',
         title: 'Transfer a product range',
-        hint: 'Describe the products to move. They leave this range and join the range of the chosen product territory of the same channel.',
+        hint: 'Describe the products to move. They leave this range and join the range of the chosen product territory of the same segment.',
         selection: 'Products to move',
         selectionEmpty: 'No condition yet.',
         addRule: 'Add a condition set',
@@ -223,9 +223,9 @@ export default {
         },
     },
     noChannels: {
-        title: 'No sales channel yet',
-        hint: 'Territories and coverage are built per sales channel. Create a channel first.',
-        action: 'Open sales channels',
+        title: 'No sales segment yet',
+        hint: 'Territories and coverage are built per sales segment. Create a segment first.',
+        action: 'Open sales segments',
     },
     defects: {
         breadcrumb: 'Territories',
@@ -236,7 +236,7 @@ export default {
         loadFailedMessage: 'Try again in a moment.',
         headMissing: 'No head',
         responsibleMissing: 'No responsible person',
-        columns: { name: 'Territory', channel: 'Channel', problem: 'Problem' },
+        columns: { name: 'Territory', channel: 'Segment', problem: 'Problem' },
     },
     coverage: {
         breadcrumb: 'Territories',
@@ -244,7 +244,7 @@ export default {
         withoutTitle: 'Without territory',
         cardCaption: 'Partners: {total}, with a territory: {covered}',
         noCards:
-            'No group is watched yet. Choose the groups under System settings, Sales channels.',
+            'No group is watched yet. Choose the groups under System settings, Sales segments.',
         cardsFailedTitle: 'The coverage could not load',
         cardsFailedMessage: 'Try again in a moment.',
         searchPlaceholder: 'Search by partner name or number',
@@ -260,11 +260,11 @@ export default {
     fill: {
         open: 'Fill by filters',
         title: 'Fill the territory by filters',
-        hint: 'Set the conditions, check the preview, then confirm. Partners already in a territory of this channel are skipped. The partners of the matching counterparties are added.',
+        hint: 'Set the conditions, check the preview, then confirm. Partners already in a territory of this segment are skipped. The partners of the matching counterparties are added.',
         preview: 'Preview',
         previewFailed: 'The preview could not be built. Try again in a moment.',
         summary:
-            'Partners that can be added: {addable}. Already in a territory of this channel: {taken}.',
+            'Partners that can be added: {addable}. Already in a territory of this segment: {taken}.',
         hintProduct:
             'Set the conditions, check the preview, then confirm. Partners already in this territory and partners whose products another product territory holds are skipped. The partners of the matching counterparties are added.',
         summaryProduct:
@@ -296,7 +296,7 @@ export default {
         noResults: 'Nothing found',
         picked: 'Chosen: {n}',
         submit: 'Add',
-        failed: 'The partners could not be added. One may already be in a territory of this channel.',
+        failed: 'The partners could not be added. One may already be in a territory of this segment.',
     },
     assignees: {
         open: 'Current',
@@ -319,8 +319,8 @@ export default {
         assigneeRequired: 'Choose the responsible person.',
         nameRequired: 'Enter a name',
         departmentRequired: 'Choose a department',
-        channelRequired: 'Choose a channel',
-        channelPlaceholder: 'Choose a channel',
+        channelRequired: 'Choose a segment',
+        channelPlaceholder: 'Choose a segment',
         submitFailed: 'The territory could not be created.',
         submit: 'Create',
     },

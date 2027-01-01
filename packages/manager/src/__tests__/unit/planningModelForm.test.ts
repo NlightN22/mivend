@@ -18,7 +18,7 @@ const KINDS = [
             { dimension: 'brand', name: 'Brand', required: true, isPeriod: false },
             { dimension: 'month', name: 'Month', required: true, isPeriod: true },
             { dimension: 'territory', name: 'Territory', required: true, isPeriod: false },
-            { dimension: 'channel', name: 'Sales channel', required: false, isPeriod: false },
+            { dimension: 'channel', name: 'Sales segment', required: false, isPeriod: false },
         ],
     },
 ];

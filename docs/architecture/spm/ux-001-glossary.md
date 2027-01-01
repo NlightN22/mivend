@@ -23,7 +23,7 @@ A common component next to an entity name or an ambiguous field: an info icon, a
 | Coverage territory | Area of responsibility for physical sites |
 | Product territory | A territory with a restricted product scope |
 | Market type | Whom we sell to: B2B, B2C, B2G |
-| Sales channel | Commercial way of selling: wholesale, retail, dealers |
+| Sales segment | The kind of buyer or trade the territory serves (for example business, retail, wholesale) |
 | Segment | A group of customers by business characteristics |
 | Metric | An approved way of calculating a result |
 | Dimension | A cut of analysis or planning |

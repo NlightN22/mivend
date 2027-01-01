@@ -6,7 +6,7 @@ Everything is in the manager portal under **Planning**.
 
 ## What is what
 
-- **Territory**: the set of partners one department answers for in one sales channel. It has a head and an assignee.
+- **Territory**: the set of partners one department answers for in one sales segment. It has a head and an assignee.
 - **Sales plan**: a target for a period over a territory, split down the reporting chain: department, head, manager, partner.
 - **Plan line**: one row of that tree with a target, a proposal, a plan amount, the allocated amount and the remainder.
 - **Part**: the part of the plan one person answers for. Each part goes to the approvals service on its own.

@@ -63,7 +63,7 @@ const settingsCommercial: typeof en = {
             active: 'Активный контрагент',
             creditLimit: 'Кредитный лимит',
             territory: 'Территория',
-            channel: 'Канал продаж',
+            channel: 'Сегмент продаж',
             commitmentUnreachable: 'Обязательство уже невыполнимо',
         },
         partner: {
@@ -92,7 +92,7 @@ const settingsCommercial: typeof en = {
         counterparty: 'Контрагент',
         contract: 'Договор',
         territory: 'Территория',
-        channel: 'Канал продаж',
+        channel: 'Сегмент продаж',
         product: 'Товар',
         order: 'Заказ',
         sales_history: 'История продаж',

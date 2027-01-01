@@ -14,7 +14,7 @@ export default {
         planKpis: 'Plan KPIs',
         sliceSets: 'Slice sets',
         planningModels: 'Planning models',
-        salesChannels: 'Sales channels',
+        salesChannels: 'Sales segments',
         partners: 'Partners',
         clientBase: 'Client base',
         sites: 'Sites',

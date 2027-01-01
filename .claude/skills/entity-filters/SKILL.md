@@ -1,6 +1,6 @@
 ---
 name: entity-filters
-description: Mandatory before adding or changing any manager-portal filter whose value is an entity (customer, customer group, customer manager, administrator, branch, department, sales channel, organization, trading point, product, manufacturer, order status). The source of every entity filter is declared once in the registry; a call site never passes its own list or suggest.
+description: Mandatory before adding or changing any manager-portal filter whose value is an entity (customer, customer group, customer manager, administrator, branch, department, sales segment, organization, trading point, product, manufacturer, order status). The source of every entity filter is declared once in the registry; a call site never passes its own list or suggest.
 ---
 
 # Entity-valued filters

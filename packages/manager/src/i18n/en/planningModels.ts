@@ -40,7 +40,7 @@ export default {
         partner: 'Partner',
         brand: 'Brand',
         product_group: 'Product group',
-        channel: 'Sales channel',
+        channel: 'Sales segment',
     },
     policy: { FIXED: 'Fixed', DYNAMIC: 'Dynamic', HYBRID: 'Hybrid' },
     policyHelp: {

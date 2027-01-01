@@ -40,7 +40,7 @@ export default {
         partner: 'Партнёр',
         brand: 'Бренд',
         product_group: 'Товарная группа',
-        channel: 'Канал продаж',
+        channel: 'Сегмент продаж',
     },
     policy: { FIXED: 'Фиксированная', DYNAMIC: 'Динамическая', HYBRID: 'Гибридная' },
     policyHelp: {

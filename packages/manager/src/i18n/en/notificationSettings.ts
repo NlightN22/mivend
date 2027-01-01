@@ -125,7 +125,7 @@ export default {
             unassigned: {
                 label: 'Heads: partners without a territory',
                 description:
-                    'A daily task for the head of the partner owner listing partners that have no territory in a channel.',
+                    'A daily task for the head of the partner owner listing partners that have no territory in a segment.',
             },
             'range-gain': {
                 label: 'Heads: products gained by a product territory range',
