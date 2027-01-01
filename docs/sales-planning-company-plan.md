@@ -46,7 +46,7 @@ head, a manager or the owner of a downgraded account sees no company plan (list,
 Per month and segment of the KPI's slice sets, the fact of a company line is the organization figure from the analytics service
 (`ORGANIZATION` dimension of the orders or the sales analytics, by the plan basis; brand filters apply on the orders basis); segments are added up. A company with
 no sales in a complete answer shows 0. The figure is null with a typed reason when: the analytics service answers nothing or only for some customers
-(`analytics unavailable`), currencies differ (`mixed currencies`), the KPI is a count or gross-profit KPI or has product rules
+(`analytics unavailable`), currencies differ (`mixed currencies`), the KPI is a gross-profit KPI or has product rules
 (`unsupported for a company line` / `unsupported filter`; a weight KPI is summed over the territory plans of the month, see `docs/sales-planning.md`, "Weight KPIs"), a slice set is empty or unsupported on the sales basis. Nothing is stored.
 
 ## GraphQL admin API (for the manager portal)
@@ -92,4 +92,5 @@ splits the assigned amount over managers and partners in the territory plan.
 ## Gaps
 
 - Brand is a KPI slice, not a column; a financial plan by brand needs one KPI per brand.
-- The company fact keeps the plan basis rules of the analytics service; gross profit and count KPIs have no company fact yet.
+- The company fact keeps the plan basis rules of the analytics service; gross profit has no company fact yet. A count KPI has no company line at all: it is
+  assigned to territory heads and shown per sales channel (`docs/sales-planning.md`, "Count KPIs"), never as one company figure.

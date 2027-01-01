@@ -11,7 +11,7 @@ export default {
         weight_kg: 'Weight, kg (sold, sales basis)',
     },
     definition:
-        'Counts partners with a positive shipment net of returns (no VAT, no services) in a calendar month. Planned on company, department, head and manager lines; added up the hierarchy inside one KPI, never across KPIs, brands or months.',
+        'Counts partners with a positive shipment net of returns (no VAT, no services) in a calendar month. Planned on department, head and manager lines; the company gets it per sales channel; added up the hierarchy inside one channel and KPI, never across channels, brands or months.',
     threshold: {
         label: 'Amount threshold',
         hint: 'Empty: any positive net shipment makes a partner active.',

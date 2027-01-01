@@ -46,6 +46,8 @@ export default {
             'Targets of the whole company for the month; leave a field empty to plan nothing for it. Departments are planned separately and compared with these amounts for information.',
         badAmount:
             'Enter positive amounts in the unit shown: money with up to two decimals, kilograms with up to three, partners as whole numbers.',
+        countPerChannel:
+            'Counts of active partners have no company figure. After the plan is created, assign them to the territory heads; the plan page shows them per sales channel and never adds channels up.',
         linesRequired: 'Enter at least one amount.',
     },
     create: {

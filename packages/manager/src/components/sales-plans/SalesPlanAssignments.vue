@@ -43,11 +43,17 @@ const nameOf = (code: string): string => {
     const kpi = props.kpis.find(k => k.code === code);
     return metricLabel(code, kpi?.name ?? code);
 };
+const emit = defineEmits<{ saved: [] }>();
+const isCount = (m: AssignmentMetric): boolean => m.unit === 'count';
 const state = useCompanyAssignments(
     () => props.versionId,
     () => props.month,
     metrics,
 );
+async function save(): Promise<void> {
+    await state.save();
+    if (!state.saveFailed.value && !state.badAmount.value) emit('saved');
+}
 const reason = computed(() =>
     props.approved
         ? t('salesPlansChain.assignments.approvedReason')
@@ -107,14 +113,14 @@ const reason = computed(() =>
                         <tr>
                             <th colspan="2">{{ t('salesPlansChain.assignments.assigned') }}</th>
                             <td v-for="m in metrics" :key="m.code" class="assignments__num">
-                                {{ state.show(m.code, state.assigned(m.code)) }}
+                                {{ isCount(m) ? '—' : state.show(m.code, state.assigned(m.code)) }}
                             </td>
                         </tr>
                         <tr>
                             <th colspan="2">{{ t('salesPlansChain.assignments.notAssigned') }}</th>
                             <td v-for="m in metrics" :key="m.code" class="assignments__num">
                                 {{
-                                    state.notAssigned(m.code) === null
+                                    isCount(m) || state.notAssigned(m.code) === null
                                         ? '—'
                                         : state.show(m.code, state.notAssigned(m.code) as number)
                                 }}
@@ -131,7 +137,7 @@ const reason = computed(() =>
                     :allowed="editable"
                     :reason="reason"
                     :disabled="state.saving.value"
-                    @click="state.save"
+                    @click="save"
                     >{{ t('salesPlansChain.assignments.save') }}</MvPermissionButton
                 >
             </div>

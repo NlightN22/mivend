@@ -99,8 +99,7 @@ the plan (the same rule as gross profit). A plan has one basis, so a brand plan 
   the KPI for the month makes the whole line `territory without plan` (never a zero, never a partial sum), and a territory that cannot be read gives its own
   reason (`fact request too large` for a cap). Product territories are not summed (their partners are in a primary one). Not supported: a plan without
   territory (`unsupported for a plan without territory`), distribution lines, a territory with product ranges (`product range not counted`).
-- Count of active partners on company and head lines is not built: it is additive over territories of one segment only, never over brands or months, and the
-  count read is one node per call, so the line stays `unsupported for a company line`.
+- Count of active partners on the company line: see "Count KPIs", company line per channel.
 - Sale lines without a known weight are left out of the figure and counted (`linesWithoutWeight` of the outcome), never silently dropped.
 - A weight part goes for approval with a `weight-kg` total (see `docs/external-approvals.md`, Work contract 8.2.0). Liters are not planned.
 
@@ -163,6 +162,15 @@ threshold are frozen with the KPI (`count`).
 - **Territory plans only** (`COUNT_KPI_NEEDS_TERRITORY`). Lines hold whole numbers (0 to 999999999) in the amount
   fields on department, head and manager lines; there are no partner lines (`COUNT_PARTNER_LINE`). Nothing is summed
   across levels, months or slices.
+- **Company line per sales channel.** A count of active partners has no company figure and no company line: a company plan refuses one
+  (`A count KPI has no company line`), and the company form offers no amount for it. The count is planned by assigning it to the heads of territories
+  (`setSalesPlanCompanyAssignments`), and the company plan page reads it as rows per channel (`salesPlanCompanyCountChannels`, company-wide scope
+  only, `CompanyCountChannelService`). A partner has one primary owner per channel, so counts add up inside a channel only, never across channels,
+  brands or months; there is no total row. A channel appears when it has an active primary territory. **Target** = counts assigned to the heads of
+  the channel's territories. **Fact** = the sum of the count facts (the territory top line, latest started month) of the approved primary territory
+  plans of the channel for the month; one territory without an approved plan, or one that cannot be read, gives the whole channel row no figure and its
+  reason (`territory without plan`, `analytics unavailable`, `fact request too large`), never a partial sum or a zero. The gap card and the assignment
+  table show no sum or remainder for a count.
 - **Total base** of a line (`SalesPlanLine.totalBase`) is the number of frozen members for the composed chain (top
   department, territory head, assignee) and 0 for a line outside it. Planned coverage is computed from it by the
   portal and not stored; a figure above the base only warns.
