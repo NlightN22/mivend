@@ -121,7 +121,14 @@ const days = (value: string): string =>
     white-space: nowrap;
     vertical-align: top;
 }
+
+.of-table td:first-child {
+    min-width: 140px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 .of-table th {
+    white-space: normal;
     color: var(--app-text-grey);
     font-weight: 600;
 }
