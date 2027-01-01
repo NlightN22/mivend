@@ -14629,6 +14629,11 @@ type Query {
   Live contracts ending within N days (default: the expiring setting) or already ended, of counterparties the caller can see
   """
   contractsExpiring(options: ExpiringContractListOptions, withinDays: Int): ExpiringContractList!
+
+  """
+  Every contract of the counterparties the caller can see, with filters, sort and paging
+  """
+  contractsRegister(options: RegisterContractListOptions): RegisterContractList!
   counterparties(options: CounterpartyListOptions): CounterpartyList!
 
   """
@@ -16725,6 +16730,85 @@ type RegionTranslation {
   languageCode: LanguageCode!
   name: String!
   updatedAt: DateTime!
+}
+
+type RegisterContract {
+  autoRenewal: Boolean!
+  contractDate: String
+  contractKind: String!
+  contractType: String!
+  counterpartyId: ID!
+  counterpartyName: String
+  creditLimit: String
+  currency: String
+
+  """The settled balance on the contract in the ledger, a decimal string"""
+  debt: String!
+  debtDaysLimit: Int
+  id: ID!
+  isActive: Boolean!
+  managerErpId: String
+  managerName: String
+  name: String
+  number: String!
+  organizationId: String!
+  paymentDelayDays: Int
+  paymentKind: String
+  scanConfirmed: Boolean!
+  scanPresent: Boolean!
+  status: String!
+  uuid: String!
+  validFrom: String
+  validTo: String
+}
+
+input RegisterContractFilterParameter {
+  _and: [RegisterContractFilterParameter!]
+  autoRenewal: BooleanOperators
+  contractDate: DateOperators
+  contractKind: StringOperators
+  contractType: StringOperators
+  counterpartyId: StringOperators
+  counterpartyName: StringOperators
+  creditLimit: NumberOperators
+  currency: StringOperators
+  debt: NumberOperators
+  debtDaysLimit: NumberOperators
+  isActive: BooleanOperators
+  managerErpId: StringOperators
+  name: StringOperators
+  noTerm: BooleanOperators
+  number: StringOperators
+  organizationId: StringOperators
+  paymentDelayDays: NumberOperators
+  paymentKind: StringOperators
+  scanConfirmed: BooleanOperators
+  scanPresent: BooleanOperators
+  validFrom: DateOperators
+  validTo: DateOperators
+}
+
+type RegisterContractList {
+  items: [RegisterContract!]!
+  totalItems: Int!
+}
+
+input RegisterContractListOptions {
+  filter: RegisterContractFilterParameter
+  skip: Int
+  sort: RegisterContractSortParameter
+  take: Int
+}
+
+input RegisterContractSortParameter {
+  contractDate: SortOrder
+  counterpartyName: SortOrder
+  creditLimit: SortOrder
+  debt: SortOrder
+  debtDaysLimit: SortOrder
+  number: SortOrder
+  validFrom: SortOrder
+  validTo: SortOrder
 }
 
 type RelationCustomFieldConfig implements CustomField {

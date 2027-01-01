@@ -72,6 +72,9 @@ import { CounterpartyMarginPort } from './counterparty-margin.port';
 import { PartnerCommitmentFactPort } from './partner-commitment-fact.port';
 import { PortalPartnerGate } from './portal-partner.gate';
 import { ContractRenewalExecutor } from './contract-renewal.executor';
+import { ContractRegisterResolver } from './contract-register.resolver';
+import { ContractRegisterService } from './contract-register.service';
+import { contractRegisterSchema } from './contract-register.schema';
 import { ContractRenewalResolver } from './contract-renewal.resolver';
 import { contractRenewalSchema } from './contract-renewal.schema';
 import { ContractRenewalService } from './contract-renewal.service';
@@ -217,6 +220,7 @@ const adminResolvers = [
     ContractFileAdminResolver,
     ContractEditResolver,
     ContractRenewalResolver,
+    ContractRegisterResolver,
     ContractEquipmentResolver,
     ContractCommitmentResolver,
     CustomerPortalActiveResolver,
@@ -308,6 +312,7 @@ const adminResolvers = [
             ${contractFileAdminSchema}
             ${contractEditSchema}
             ${contractRenewalSchema}
+            ${contractRegisterSchema}
             ${contractCommitmentSchema}
             ${geoSchema}
             ${creditWarningAdminSchema}
@@ -378,6 +383,7 @@ const adminResolvers = [
         CounterpartyTurnoverPort,
         CounterpartyMarginPort,
         ContractExpiringListService,
+        ContractRegisterService,
         ContractSettingsService,
         ContractReferenceService,
         ContractErpMirrorService,
