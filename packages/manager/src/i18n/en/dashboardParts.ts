@@ -4,7 +4,6 @@ export default {
         welcome: 'Welcome back, {name}',
         subtitle: '{date} · Your operational summary for today.',
         salesByMonth: 'Sales by month, last 12 months',
-        salesByMonthPartial: 'The last month is the current one and is not complete yet.',
         recentOrders: 'Recent orders',
         viewAll: 'View all',
         approvalRequests: 'Awaiting your approval',

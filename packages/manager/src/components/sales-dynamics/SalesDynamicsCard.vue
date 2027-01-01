@@ -1,50 +1,31 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { computed } from 'vue';
 import { MvPanel } from '@mivend/ui-kit';
 import type { SalesDynamicsSubject } from '../../api/salesDynamics';
-import { searchBrands, type RangeOption } from '../../api/territoryProduct';
-import { useSalesDynamics } from '../../composables/useSalesDynamics';
-import RangeSearchPicker from '../territories/RangeSearchPicker.vue';
+import { useSalesDynamicsView } from '../../composables/useSalesDynamics';
 import SalesDynamicsCardBody from './SalesDynamicsCardBody.vue';
+import SalesDynamicsHeader from './SalesDynamicsHeader.vue';
 
 const props = defineProps<{ subject: SalesDynamicsSubject; id: string }>();
-const { t } = useI18n();
-
-const brandIds = ref<string[]>([]);
-const brandNames = ref<Record<string, string>>({});
-const chosenNames = computed(() => brandIds.value.map(id => brandNames.value[id] ?? id));
-const idRef = computed(() => props.id);
-const { card, loading, failed } = useSalesDynamics(props.subject, idRef, chosenNames);
-
-const remember = (options: RangeOption[]): void => {
-    for (const option of options) brandNames.value[option.id] = option.label;
-};
+const view = useSalesDynamicsView(
+    props.subject,
+    computed(() => props.id),
+);
 </script>
 
 <template>
-    <MvPanel :title="t('salesDynamics.title')" data-testid="sales-dynamics">
-        <SalesDynamicsCardBody :card="card" :loading="loading" :failed="failed" />
-        <div class="sd-brands">
-            <p class="sd-note">{{ t('salesDynamics.brandHint') }}</p>
-            <RangeSearchPicker
-                v-model="brandIds"
-                :names="brandNames"
-                :search="searchBrands"
-                :placeholder="t('salesDynamics.brandSearch')"
-                @found="remember"
-            />
-        </div>
+    <MvPanel data-testid="sales-dynamics">
+        <SalesDynamicsHeader
+            v-model:period="view.period.value"
+            v-model:brand-ids="view.brandIds.value"
+            v-model:names="view.brandNames.value"
+            :subject="subject"
+        />
+        <SalesDynamicsCardBody
+            :card="view.card.value"
+            :loading="view.loading.value"
+            :failed="view.failed.value"
+            :period="view.period.value"
+        />
     </MvPanel>
 </template>
-
-<style scoped>
-.sd-brands {
-    margin-top: 16px;
-}
-.sd-note {
-    margin: 8px 0 0;
-    color: var(--app-text-grey);
-    font-size: 13px;
-}
-</style>

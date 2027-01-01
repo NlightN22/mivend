@@ -1,6 +1,7 @@
-import { ref, watch, type Ref } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit';
 import {
+    DYNAMICS_MONTHS,
     fetchSalesDynamics,
     type SalesDynamicsCard,
     type SalesDynamicsSubject,
@@ -42,4 +43,23 @@ export function useSalesDynamics(
     );
     watch([id, brandNames], () => void run(), { immediate: true, deep: true });
     return { card, loading, failed };
+}
+
+// The card's view state: the shown period is a display choice (the read always covers 24 months), the brands refetch.
+export function useSalesDynamicsView(
+    subject: SalesDynamicsSubject,
+    id: Ref<string>,
+): {
+    card: Ref<SalesDynamicsCard | null>;
+    loading: Ref<boolean>;
+    failed: Ref<boolean>;
+    period: Ref<number>;
+    brandIds: Ref<string[]>;
+    brandNames: Ref<Record<string, string>>;
+} {
+    const period = ref(DYNAMICS_MONTHS);
+    const brandIds = ref<string[]>([]);
+    const brandNames = ref<Record<string, string>>({});
+    const chosen = computed(() => brandIds.value.map(b => brandNames.value[b] ?? b));
+    return { ...useSalesDynamics(subject, id, chosen), period, brandIds, brandNames };
 }

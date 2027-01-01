@@ -12,6 +12,7 @@ fragment SalesDynamicsCardFields on SalesDynamicsCard {
             values
         }
         tile {
+            windowDays
             amount
             previous {
                 amount

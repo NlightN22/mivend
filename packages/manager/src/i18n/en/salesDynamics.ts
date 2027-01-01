@@ -1,14 +1,22 @@
 export default {
     title: 'Sales dynamics',
     current: 'Current month',
-    previous: 'Against last month',
-    yearAgo: 'Against the same month a year ago',
-    noBase: 'no base',
-    chartTitle: 'Net sales by month, {currency}',
     chartLabel: 'Net sales by month in {currency}',
-    legendCurrent: 'Last 12 months',
-    legendYearAgo: 'Same months a year ago',
-    legendTrend: 'Trend, 3 months',
+    previous: 'Against last month',
+    yearAgo: 'Against last year',
+    newTurnover: 'New turnover',
+    windowDays: '{month} 1-{n}',
+    monthStyle: 'short',
+    period: 'Period',
+    periodMonths: '{n} months',
+    brands: 'Brands',
+    allBrands: 'All brands',
+    brandsChosen: 'Brands: {n}',
+    salesRow: 'Sales',
+    legendBrands: '{years}, sum of the selected brands',
+    axisThousand: '{n}K',
+    axisMillion: '{n}M',
+    incompleteMonth: 'The last month is the current one and is not complete yet.',
     empty: 'No sales in this period.',
     partial:
         'Some counterparties are outside your visibility, so the figures cover only the visible ones.',
@@ -17,8 +25,6 @@ export default {
         'Net sales (by documents, with VAT): sales minus returns plus corrections, by document date.',
     captionLines:
         'Revenue without VAT net of returns, of the selected brands only; it does not add up to the total of all sales.',
-    brandHint:
-        'Split the chart by brand (up to 50 brands). The figure above always stays the total of all sales.',
     brandSearch: 'Find a brand',
     state: {
         NOT_CONFIGURED: 'Sales analytics is not connected on this environment.',

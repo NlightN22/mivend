@@ -6,7 +6,6 @@ const dashboardParts: typeof en = {
         welcome: 'С возвращением, {name}',
         subtitle: '{date} · Ваша рабочая сводка на сегодня.',
         salesByMonth: 'Продажи по месяцам за 12 месяцев',
-        salesByMonthPartial: 'Последний месяц текущий и ещё не закончен.',
         recentOrders: 'Последние заказы',
         viewAll: 'Все заказы',
         approvalRequests: 'Ждут вашего согласования',

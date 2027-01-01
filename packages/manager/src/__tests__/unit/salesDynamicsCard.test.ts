@@ -57,7 +57,7 @@ beforeEach(async () => {
 });
 
 describe('dynamics helpers', () => {
-    it('asks for the last 24 whole UTC months, the current one included', () => {
+    it('asks for the last 24 whole months, the current business month included', () => {
         expect(dynamicsWindow(new Date('2027-01-15T10:00:00Z'))).toEqual({
             from: '2025-02-01T00:00:00.000Z',
             to: '2027-02-01T00:00:00.000Z',
@@ -70,84 +70,161 @@ describe('dynamics helpers', () => {
     });
 });
 
+const months24 = Array.from({ length: 24 }, (_, i) =>
+    new Date(Date.UTC(2025, i, 1)).toISOString().slice(0, 10),
+);
+const rub = (tile: object | null, months = months24): object => ({
+    currency: 'RUB',
+    series: [{ key: 'total', label: '', values: months.map(() => '10.00') }],
+    tile,
+});
+
 describe('SalesDynamicsCard', () => {
-    it('shows the tile with "no base" for an empty comparison and the document caption', async () => {
+    it('shows the KPI, badge and deltas; a zero base says new turnover instead of a percent', async () => {
         api.fetchSalesDynamics.mockResolvedValue(card());
         const wrapper = await mountPanel();
-        expect(wrapper.get('[data-testid="sales-dynamics-tile"]').text()).toContain('no base');
-        expect(wrapper.get('[data-testid="sales-dynamics-tile"]').text()).toContain('+20');
+        const kpi = wrapper.get('[data-testid="sales-dynamics-tile"]').text();
+        expect(kpi).toContain('Current month');
+        expect(kpi).toContain('₽1,200');
+        expect(wrapper.get('[data-testid="sales-dynamics-badge"]').text()).toBe('+20 %');
+        expect(kpi).toContain('Against last month');
+        expect(kpi).toContain('+₽200 · +20 %');
+        expect(kpi).toContain('Against last year');
+        expect(kpi).toContain('New turnover');
+        expect(kpi).not.toContain('Infinity');
         expect(wrapper.text()).toContain('Net sales (by documents, with VAT)');
         expect(wrapper.find('svg').exists()).toBe(true);
     });
 
-    it('writes the tile in plain words, one line each, and money with the currency sign in Russian', async () => {
+    it('shows new turnover instead of the badge when the month-ago base is empty', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(
+            card({
+                currencies: [
+                    rub({
+                        amount: '50.00',
+                        previous: change('50.00', null),
+                        yearAgo: change('5.00', '10.00'),
+                    }),
+                ],
+            }),
+        );
+        const wrapper = await mountPanel();
+        expect(wrapper.get('[data-testid="sales-dynamics-badge"]').text()).toBe('New turnover');
+    });
+
+    it('colours a rise and a fall with the positive and negative roles', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(
+            card({
+                currencies: [
+                    rub({
+                        amount: '50.00',
+                        previous: change('-5.00', '-9.00'),
+                        yearAgo: change('5.00', '10.00'),
+                    }),
+                ],
+            }),
+        );
+        const wrapper = await mountPanel();
+        expect(wrapper.get('[data-testid="sales-dynamics-badge"]').classes()).toContain(
+            'sd-kpi--down',
+        );
+        const dd = wrapper.findAll('.sd-kpi__delta dd');
+        expect(dd[0].classes()).toContain('sd-kpi--down');
+        expect(dd[1].classes()).toContain('sd-kpi--up');
+    });
+
+    it('writes the KPI in Russian with the ruble sign and names the compared days', async () => {
         await setLocale('ru');
         api.fetchSalesDynamics.mockResolvedValue(
             card({
+                months: ['2026-12-01', '2027-01-01'],
                 currencies: [
-                    {
-                        currency: 'RUB',
-                        series: [{ key: 'total', label: '', values: ['10.00', '0.00'] }],
-                        tile: {
+                    rub(
+                        {
                             amount: '19527.00',
+                            windowDays: 14,
                             previous: change('13516.00', '224.85'),
                             yearAgo: change('19527.00', null),
                         },
-                    },
+                        ['2026-12-01', '2027-01-01'],
+                    ),
                 ],
             }),
         );
         const wrapper = await mountPanel();
-        const rows = wrapper.findAll('[data-testid="sales-dynamics-tile"] > div');
-        expect(
-            rows.map(r => `${r.get('dt').text()} ${r.get('dd').text().replace(/\s+/g, ' ')}`),
-        ).toEqual([
-            expect.stringMatching(/^Текущий месяц 19\s527 ₽$/),
-            expect.stringMatching(/^К прошлому месяцу \+13\s516 ₽ · \+225 %$/),
-            'К тому же месяцу год назад нет базы',
+        const kpi = wrapper.get('[data-testid="sales-dynamics-tile"]').text().replace(/\s+/g, ' ');
+        expect(kpi).toMatch(/19 527 ₽/);
+        expect(kpi).toContain('Текущий месяц');
+        expect(wrapper.get('[data-testid="sales-dynamics-window"]').text()).toBe('за 1–14 января');
+        const deltas = wrapper.findAll('.sd-kpi__delta').map(d => d.text().replace(/\s+/g, ' '));
+        expect(deltas).toEqual([
+            'К прошлому месяцу+13 516 ₽ · +225 %',
+            'К прошлому годуНовый оборот',
         ]);
         expect(wrapper.text()).not.toContain('RUB');
-        expect(wrapper.text()).toContain('Чистые продажи по месяцам, ₽');
-        expect(wrapper.text()).toContain('Последние 12 месяцев');
-        expect(wrapper.text()).toContain('Те же месяцы год назад');
     });
 
-    it('writes the same tile in English with the dollar-style money format', async () => {
-        api.fetchSalesDynamics.mockResolvedValue(card());
-        const wrapper = await mountPanel();
-        const text = wrapper.get('[data-testid="sales-dynamics-tile"]').text();
-        expect(text).toContain('Current month');
-        expect(text).toContain('Against last month');
-        expect(text).toContain('Against the same month a year ago');
-        expect(text).toContain('₽1,200');
-        expect(text).not.toContain('RUB');
-    });
-
-    it('draws the last 12 of 24 months with the year-ago and trend lines', async () => {
-        const months = Array.from({ length: 24 }, (_, i) =>
-            new Date(Date.UTC(2025, i, 1)).toISOString().slice(0, 10),
-        );
+    it('names the compared days in English and shows none for a whole month', async () => {
         api.fetchSalesDynamics.mockResolvedValue(
             card({
-                months,
+                months: ['2026-12-01', '2027-01-01'],
                 currencies: [
-                    {
-                        currency: 'RUB',
-                        series: [{ key: 'total', label: '', values: months.map(() => '10.00') }],
-                        tile: null,
-                    },
+                    rub(
+                        {
+                            amount: '1.00',
+                            windowDays: 14,
+                            previous: change('1.00', null),
+                            yearAgo: change('1.00', null),
+                        },
+                        ['2026-12-01', '2027-01-01'],
+                    ),
                 ],
             }),
         );
-        const wrapper = await mountPanel();
-        expect(wrapper.findAll('svg rect')).toHaveLength(12);
-        expect(wrapper.find('.mv-trend-chart__overlay--comparison').exists()).toBe(true);
-        expect(wrapper.find('.mv-trend-chart__overlay--trend').exists()).toBe(true);
+        expect((await mountPanel()).get('[data-testid="sales-dynamics-window"]').text()).toBe(
+            'Jan 1-14',
+        );
+        api.fetchSalesDynamics.mockResolvedValue(card());
+        expect((await mountPanel()).find('[data-testid="sales-dynamics-window"]').exists()).toBe(
+            false,
+        );
     });
 
-    it('says the brand split is line revenue without VAT', async () => {
-        api.fetchSalesDynamics.mockResolvedValue(card({ lineBasis: true }));
+    it('draws 12 of 24 months by default and switches to 6 without a new request', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(
+            card({ months: months24, currencies: [rub(null)] }),
+        );
         const wrapper = await mountPanel();
+        expect(wrapper.findAll('tbody tr')).toHaveLength(12);
+        expect(wrapper.find('.mv-area-chart__comparison').exists()).toBe(true);
+        expect(wrapper.findAll('.mv-area-legend li').map(li => li.text())).toEqual([
+            '2026',
+            '2025',
+        ]);
+        await wrapper.get('select').setValue('6');
+        expect(wrapper.findAll('tbody tr')).toHaveLength(6);
+        expect(api.fetchSalesDynamics).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers only 6 and 12 months and all brands by default', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(card());
+        const wrapper = await mountPanel();
+        expect(wrapper.findAll('select option').map(o => o.text())).toEqual([
+            '6 months',
+            '12 months',
+        ]);
+        expect(wrapper.text()).toContain('All brands');
+    });
+
+    it('says the lines are the sum of the selected brands in the legend', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(
+            card({ lineBasis: true, months: months24, currencies: [rub(null)] }),
+        );
+        const wrapper = await mountPanel();
+        expect(wrapper.findAll('.mv-area-legend li').map(li => li.text())).toEqual([
+            '2026, sum of the selected brands',
+            '2025, sum of the selected brands',
+        ]);
         expect(wrapper.text()).toContain('Revenue without VAT net of returns');
     });
 
@@ -172,6 +249,51 @@ describe('SalesDynamicsCard', () => {
     });
 });
 
+describe('the current month caption', () => {
+    const live = (): object => {
+        const now = new Date();
+        const months = Array.from({ length: 24 }, (_, i) =>
+            new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 23 + i, 1))
+                .toISOString()
+                .slice(0, 10),
+        );
+        return card({ months, currencies: [rub(null, months)] });
+    };
+
+    it.each(['counterparty', 'contract', 'partner', 'own'] as const)(
+        'is on the %s card while the last month is the current one',
+        async subject => {
+            api.fetchSalesDynamics.mockResolvedValue(live());
+            const wrapper = mount(SalesDynamicsCard, {
+                props: { subject, id: '5' },
+                global: { plugins: [i18n] },
+            });
+            await flushPromises();
+            expect(wrapper.get('[data-testid="sales-dynamics-incomplete"]').text()).toBe(
+                'The last month is the current one and is not complete yet.',
+            );
+        },
+    );
+
+    it('is on the dashboard panel too, in Russian', async () => {
+        await setLocale('ru');
+        api.fetchSalesDynamics.mockResolvedValue(live());
+        const wrapper = mount(SalesByMonthCard, { global: { plugins: [i18n] } });
+        await flushPromises();
+        expect(wrapper.get('[data-testid="sales-dynamics-incomplete"]').text()).toBe(
+            'Последний месяц текущий и ещё не закончен.',
+        );
+    });
+
+    it('is absent when the window ends before the current month', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(
+            card({ months: months24, currencies: [rub(null)] }),
+        );
+        const wrapper = await mountPanel();
+        expect(wrapper.find('[data-testid="sales-dynamics-incomplete"]').exists()).toBe(false);
+    });
+});
+
 describe('SalesByMonthCard', () => {
     const mountOwn = async (): Promise<ReturnType<typeof mount>> => {
         const wrapper = mount(SalesByMonthCard, { global: { plugins: [i18n] } });
@@ -183,9 +305,10 @@ describe('SalesByMonthCard', () => {
         api.fetchSalesDynamics.mockResolvedValue(card());
         const wrapper = await mountOwn();
         expect(api.fetchSalesDynamics).toHaveBeenCalledWith('own', '', []);
-        expect(wrapper.text()).toContain('Sales by month, last 12 months');
+        expect(wrapper.text()).toContain('Sales dynamics');
         expect(wrapper.find('svg').exists()).toBe(true);
-        expect(wrapper.text()).toContain(i18n.global.t('dashboardParts.page.salesByMonthPartial'));
+        expect(wrapper.find('select').exists()).toBe(true);
+        expect(wrapper.text()).not.toContain('All brands');
     });
 
     it.each(['TOO_LARGE', 'UNAVAILABLE', 'NOT_CONFIGURED'])(
@@ -194,9 +317,6 @@ describe('SalesByMonthCard', () => {
             api.fetchSalesDynamics.mockResolvedValue(card({ state, currencies: [] }));
             const wrapper = await mountOwn();
             expect(wrapper.find('svg').exists()).toBe(false);
-            expect(wrapper.text()).not.toContain(
-                i18n.global.t('dashboardParts.page.salesByMonthPartial'),
-            );
             expect(wrapper.text()).toContain(i18n.global.t(`salesDynamics.state.${state}`));
         },
     );
