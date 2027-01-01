@@ -348,3 +348,4 @@ Until the data step has run, the entity and the database still hold the unique o
 - The confirmation token covers a 12-month turnover read. A sale landing between the dry run and the real run can change rule 2 and make the token mismatch; this is fail-safe: repeat the dry run.
 - The step is reversible from `partner_primary_territory_resolution`: reopen the closed memberships listed there (`validTo` = NULL); it never deletes.
 - The mutation is superadmin only; a non-superadmin is refused even with a valid token.
+- The legacy table drop (migration 1791902000000) ships only after the run: take a `pg_dump` first, record the counts before (`territory_member` 10490, backfill log 15, open `partner_territory_member` 3617) and after (both tables gone, open rows = 3617 minus the resolved partners).
