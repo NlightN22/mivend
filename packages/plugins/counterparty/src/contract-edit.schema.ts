@@ -55,7 +55,8 @@ export const contractEditSchema = gql`
         contractDate: String!
         validFrom: String!
         validTo: String!
-        priceTypeId: String!
+        "Optional: the server sets the default; any other value is refused"
+        priceTypeId: String
         paymentKind: String!
         contractType: String!
         contractKind: String!
@@ -75,6 +76,7 @@ export const contractEditSchema = gql`
         contractDate: String
         validFrom: String
         validTo: String
+        "Must equal the stored value; the price is held on the partner"
         priceTypeId: String
         paymentKind: String
         contractKind: String

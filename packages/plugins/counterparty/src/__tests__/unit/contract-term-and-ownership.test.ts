@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { CONTRACT_FIELD_OWNERS, CONTRACT_PORTAL_COLUMNS } from '../../contract-ownership';
 import {
+    assertPriceTypeUnchanged,
     assertValidForCreate,
+    resolveCreatePriceType,
     assertValidRenewal,
     assertValidValues,
     type ContractCreateInput,
@@ -130,5 +132,24 @@ describe('assertValidRenewal', () => {
         expect(() => assertValidRenewal(false, null)).not.toThrow();
         expect(() => assertValidRenewal(false, 5)).toThrow(/only to an automatic/);
         expect(() => assertValidValues({ autoRenewal: false, renewalNoticeDays: 5 })).toThrow();
+    });
+});
+
+describe('contract price type', () => {
+    it('create: defaults when absent, accepts the default, refuses another or no default', () => {
+        expect(resolveCreatePriceType(undefined, 'pt-1')).toBe('pt-1');
+        expect(resolveCreatePriceType('pt-1', 'pt-1')).toBe('pt-1');
+        expect(() => resolveCreatePriceType('pt-9', 'pt-1')).toThrow(/NOT_EDITABLE/);
+        expect(() => resolveCreatePriceType(undefined, null)).toThrow(/UNRESOLVED/);
+    });
+
+    it('update: unchanged or absent passes, a change is refused', () => {
+        expect(() => assertPriceTypeUnchanged(undefined, 'pt-1')).not.toThrow();
+        expect(() => assertPriceTypeUnchanged('pt-1', 'pt-1')).not.toThrow();
+        expect(() => assertPriceTypeUnchanged('pt-9', 'pt-1')).toThrow(/NOT_EDITABLE/);
+    });
+
+    it('create validation no longer requires the price type', () => {
+        expect(() => assertValidForCreate({ ...base, priceTypeId: null })).not.toThrow();
     });
 });

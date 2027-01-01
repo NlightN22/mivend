@@ -18,7 +18,7 @@ export interface ContractCreateInput {
     contractDate: string;
     validFrom: string;
     validTo: string;
-    priceTypeId: string;
+    priceTypeId?: string | null;
     paymentKind: string;
     contractType: string;
     contractKind: string;
@@ -58,7 +58,6 @@ const REQUIRED_ON_CREATE = [
     'contractDate',
     'validFrom',
     'validTo',
-    'priceTypeId',
     'paymentKind',
     'contractType',
     'contractKind',
@@ -131,6 +130,32 @@ export function assertValidRenewal(autoRenewal: boolean, noticeDays: number | nu
     if (noticeDays === null || !Number.isInteger(noticeDays) || noticeDays < 1) {
         throw new UserInputError(
             'An automatic renewal needs a notice period of one or more whole days',
+        );
+    }
+}
+
+// The price is held on the partner, so the contract price type is never a portal decision: it is the default, or it stays as stored.
+export function resolveCreatePriceType(
+    given: string | null | undefined,
+    fallback: string | null,
+): string {
+    if (fallback === null)
+        throw new UserInputError('CONTRACT_PRICE_TYPE_UNRESOLVED: no default price type exists');
+    if (!blank(given) && given !== fallback) {
+        throw new UserInputError(
+            'CONTRACT_PRICE_TYPE_NOT_EDITABLE: the price type is held on the partner',
+        );
+    }
+    return fallback;
+}
+
+export function assertPriceTypeUnchanged(
+    given: string | null | undefined,
+    stored: string | null,
+): void {
+    if (given != null && given !== stored) {
+        throw new UserInputError(
+            'CONTRACT_PRICE_TYPE_NOT_EDITABLE: the price type is held on the partner',
         );
     }
 }

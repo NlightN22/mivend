@@ -2754,7 +2754,9 @@ input CreateContractInput {
   organizationId: String!
   paymentDelayDays: Int
   paymentKind: String!
-  priceTypeId: String!
+
+  """Optional: the server sets the default; any other value is refused"""
+  priceTypeId: String
   settlementMode: String!
   validFrom: String!
   validTo: String!
@@ -21276,6 +21278,8 @@ input UpdateContractInput {
   organizationId: String
   paymentDelayDays: Int
   paymentKind: String
+
+  """Must equal the stored value; the price is held on the partner"""
   priceTypeId: String
 
   """Required when any term changes; stored on the amendment"""

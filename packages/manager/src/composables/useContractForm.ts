@@ -163,7 +163,6 @@ export function useContractForm(
         const required = (key: keyof ContractFormFields): void => {
             if (f[key] === '') e[key] = t('required');
         };
-        required('priceTypeId');
         required('contractKind');
         if (!existing) {
             for (const key of CREATE_REQUIRED) required(key);
@@ -198,7 +197,6 @@ export function useContractForm(
                     id: existing.id,
                     expectedVersion: existing.version,
                     name: f.name.trim(),
-                    priceTypeId: f.priceTypeId,
                     contractKind: f.contractKind,
                     paymentKind: f.paymentKind || null,
                     paymentDelayDays: delay,
@@ -220,7 +218,6 @@ export function useContractForm(
                 contractDate: f.contractDate,
                 validFrom: f.validFrom,
                 validTo: f.validTo,
-                priceTypeId: f.priceTypeId,
                 paymentKind: f.paymentKind,
                 contractType: f.contractType,
                 contractKind: f.contractKind,

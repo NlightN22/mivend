@@ -22,6 +22,7 @@ import { ContractAmendment } from '../../entities/contract-amendment.entity';
 import { Contract } from '../../entities/contract.entity';
 import { ContractTypeSetting } from '../../entities/contract-type-setting.entity';
 import {
+    createPriceTypeTables,
     TestContract,
     TestContractAmendment,
     TestContractTypeSetting,
@@ -80,6 +81,7 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await createPriceTypeTables(dataSource);
     const base = createTestConnection(dataSource);
     const connection = {
         withTransaction: base.withTransaction.bind(base),
@@ -148,7 +150,34 @@ describe('create', () => {
     });
 });
 
+describe('create price type', () => {
+    it('fills the default when absent and accepts the default when given', async () => {
+        const without = { ...input, priceTypeId: undefined };
+        const a = await edits.create(ctx, without);
+        const b = await edits.create(ctx, input);
+        expect((await row(Number(a.id))).priceTypeId).toBe('pt-1');
+        expect((await row(Number(b.id))).priceTypeId).toBe('pt-1');
+    });
+
+    it('refuses another value and stores nothing', async () => {
+        await expect(edits.create(ctx, { ...input, priceTypeId: 'pt-9' })).rejects.toThrow(
+            /CONTRACT_PRICE_TYPE_NOT_EDITABLE/,
+        );
+        expect(await dataSource.getRepository(TestContract).count()).toBe(0);
+    });
+});
+
 describe('update', () => {
+    it('accepts an unchanged price type and refuses a change without a version bump', async () => {
+        const created = await edits.create(ctx, input);
+        const id = String(created.id);
+        await update({ id, priceTypeId: 'pt-1', name: 'Same type' });
+        await expect(update({ id, priceTypeId: 'pt-9' })).rejects.toThrow(
+            /CONTRACT_PRICE_TYPE_NOT_EDITABLE/,
+        );
+        expect(await row(Number(id))).toMatchObject({ priceTypeId: 'pt-1', version: 2 });
+    });
+
     it('bumps the version and keeps credit fields', async () => {
         const created = await edits.create(ctx, input);
         const updated = await update({

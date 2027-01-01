@@ -1,12 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
-import {
-    EventBus,
-    ForbiddenError,
-    RequestContext,
-    TransactionalConnection,
-    UserInputError,
-} from '@vendure/core';
+import { EventBus, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { AccessScopeService, PriceTypeAccessService } from '@mivend/plugin-access-control';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { findBounded, withAggregateLock } from 'shared';
@@ -14,7 +8,9 @@ import { findBounded, withAggregateLock } from 'shared';
 import { CounterpartyService } from './counterparty.service';
 import { ContractMovementsPort } from './contract-movements.port';
 import {
+    assertPriceTypeUnchanged,
     assertValidForCreate,
+    resolveCreatePriceType,
     assertValidRenewal,
     assertValidValues,
     type ContractCreateInput,
@@ -60,7 +56,6 @@ const PLAIN_FIELDS = [
     'contractDate',
     'validFrom',
     'validTo',
-    'priceTypeId',
     'paymentKind',
     'paymentDelayDays',
     'brandManufacturerId',
@@ -107,8 +102,11 @@ export class ContractEditService {
         assertValidForCreate(input);
         assertValidTerm(input.validFrom, input.validTo, await this.settings.maxTermMonths(ctx));
         const counterparty = await this.writableCounterparty(ctx, input.counterpartyId);
-        await this.references.assertKnown(ctx, input);
-        await this.assertPriceTypeAllowed(ctx, input.priceTypeId);
+        const priceTypeId = resolveCreatePriceType(
+            input.priceTypeId,
+            await defaultPriceTypeExternalId(this.connection, ctx, Number(counterparty.id)),
+        );
+        await this.references.assertKnown(ctx, { ...input, priceTypeId });
         return this.connection.withTransaction(ctx, async tx => {
             const repo = this.connection.getRepository(tx, Contract);
             const created = await repo.save(
@@ -122,7 +120,7 @@ export class ContractEditService {
                     contractDate: input.contractDate,
                     validFrom: input.validFrom,
                     validTo: input.validTo,
-                    priceTypeId: input.priceTypeId,
+                    priceTypeId,
                     paymentKind: input.paymentKind,
                     contractType: input.contractType,
                     contractKind: input.contractKind,
@@ -164,10 +162,9 @@ export class ContractEditService {
             }
             await this.references.assertKnown(tx, {
                 organizationId: changed(input.organizationId, contract.organizationId),
-                priceTypeId: changed(input.priceTypeId, contract.priceTypeId),
                 currency: changed(input.currency, contract.currency),
             });
-            await this.assertPriceTypeAllowed(tx, changed(input.priceTypeId, contract.priceTypeId));
+            assertPriceTypeUnchanged(input.priceTypeId, contract.priceTypeId);
             await this.assertImmutableUnchanged(tx, contract, input);
             const before = { ...contract } as unknown as Record<string, unknown>;
             const legal = normalizeLegal(input);
@@ -251,15 +248,6 @@ export class ContractEditService {
         const counterparty = await this.visibleCounterparty(ctx, counterpartyId);
         const id = await defaultPriceTypeExternalId(this.connection, ctx, Number(counterparty.id));
         return id && (await this.priceTypes.isExternalIdAllowed(ctx, id)) ? id : null;
-    }
-
-    private async assertPriceTypeAllowed(
-        ctx: RequestContext,
-        externalId: string | null,
-    ): Promise<void> {
-        if (externalId && !(await this.priceTypes.isExternalIdAllowed(ctx, externalId))) {
-            throw new ForbiddenError();
-        }
     }
 
     private async visibleCounterparty(

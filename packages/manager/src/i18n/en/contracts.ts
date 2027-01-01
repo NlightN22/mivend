@@ -75,6 +75,7 @@ export default {
         organization: 'Organization',
         currency: 'Currency',
         priceTypeId: 'Price type',
+        priceTypeHeld: 'Price type (held on the partner)',
         contractKind: 'Contract kind',
         contractType: 'Contract type',
         paymentKind: 'Payment kind',

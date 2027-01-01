@@ -161,17 +161,15 @@ async function save(): Promise<void> {
                     </MvFormField>
                 </div>
             </template>
-            <MvFormField
-                :label="t('contracts.terms.priceTypeId')"
-                :error="err('priceTypeId')"
-                required
-            >
+            <MvFormField :label="t('contracts.terms.priceTypeHeld')">
                 <MvSelect
                     v-if="priceTypeChoices.length"
                     v-model="fields.priceTypeId"
                     :options="priceTypeChoices"
+                    :title="t('contracts.terms.priceTypeHeld')"
+                    disabled
                 />
-                <MvInput v-else v-model="fields.priceTypeId" />
+                <MvInput v-else v-model="fields.priceTypeId" disabled />
             </MvFormField>
             <div class="contract-form__pair">
                 <MvFormField

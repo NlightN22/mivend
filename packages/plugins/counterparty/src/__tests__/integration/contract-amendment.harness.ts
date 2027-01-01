@@ -13,7 +13,11 @@ import { ContractEditService } from '../../contract-edit.service';
 import { ContractRenewalService } from '../../contract-renewal.service';
 import { ContractAmendment } from '../../entities/contract-amendment.entity';
 import { Contract } from '../../entities/contract.entity';
-import { TestContract, TestContractAmendment } from './contract-table.fixture';
+import {
+    createPriceTypeTables,
+    TestContract,
+    TestContractAmendment,
+} from './contract-table.fixture';
 
 const MAPPED = new Map<unknown, never>([
     [Contract, TestContract as never],
@@ -62,6 +66,7 @@ export async function createHarness(
         synchronize: true,
     });
     await dataSource.initialize();
+    await createPriceTypeTables(dataSource);
     const base = createTestConnection(dataSource);
     const entityMap = new Map<unknown, unknown>([...MAPPED, ...mapped]);
     const connection = {

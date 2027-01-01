@@ -6,7 +6,7 @@ column does not compile until it is listed, and a unit test pins the portal-owne
 
 | Owner | Fields |
 | --- | --- |
-| Portal | automatic renewal flag and its notice period, name, organization, currency, price type, contract kind, payment kind, payment delay days, brand manufacturer, active flag, contract date, `validFrom`, `validTo`, settlement mode (`by-orders` / `by-contract`) |
+| Portal | automatic renewal flag and its notice period, name, organization, currency, price type (not edited: fixed at the default), contract kind, payment kind, payment delay days, brand manufacturer, active flag, contract date, `validFrom`, `validTo`, settlement mode (`by-orders` / `by-contract`) |
 | ERP | credit limit, debt days limit, controlled-individually, effective credit limit, customer-contract flag |
 | Local | `erpId`, `uuid`, `number`, `version`, counterparty, contract type, search key |
 
@@ -21,8 +21,9 @@ Contract type is chosen at creation and never edited in mivend, so a non-empty E
   code); new contracts get the instance code plus 7 digits like every other document.
 - Credit fields (`creditLimit`, `effectiveCreditLimit`, `debtDaysLimit`, `controlledIndividually`) are returned as null
   to a caller without `ReadCounterpartyCredit`, on reads and on create/update results.
-- `priceTypeId` on create and on change must be a type the actor may use (`PriceTypeAccessService.isExternalIdAllowed`,
-  the rule discount grants use); otherwise `ForbiddenError`.
+- `priceTypeId` is not a portal decision (the price is held on the partner): optional on create, where the server
+  fills the default and refuses another value; on update it must equal the stored value
+  (`CONTRACT_PRICE_TYPE_NOT_EDITABLE`). The field is still sent to the ERP and inbound ERP values still apply.
 - Status uses the local business day (process `TZ`), not the UTC date.
 - The stream fills `contractDate` and `validTo` (event `contract_date`, `valid_until`) on contracts never edited in mivend; there is no term start in the stream, so `validFrom` stays empty, and the ERP's contract number is not stored (`number` is ours). Ended contracts are closed by the daily closer like any other (owner 2026-12-21). The term planner opens no `contract.closing-blocked` task for a term that ended over 30 days ago and at most 200 new tasks per pass.
 - `contract_erp` mirrors the last ERP-sent state and is written only by `ContractService.upsertActiveState`.
@@ -40,7 +41,7 @@ Contract type is chosen at creation and never edited in mivend, so a non-empty E
 - Immutable once movements exist: counterparty, organization, settlement mode, currency, contract kind. The movement
   signal is `ContractMovementsPort` (one SQL): a settlement entry or balance, or a proforma invoice of the contract's local id,
   or, once the contract has an ERP id, an order that selected it or an ERP sales document of it.
-- Organization, price type and currency are checked against existing entities (`ContractReferenceService`) on create and
+- Organization and currency are checked against existing entities (`ContractReferenceService`) on create and
   when changed; an unknown value is a user input error. The brand-dedicated contract type
   (`MANUFACTURER_REQUIRED_CONTRACT_TYPES`) must name a manufacturer on create.
 - On update the term is validated only when the edit touches `validFrom` or `validTo`; an unrelated edit is never blocked by a

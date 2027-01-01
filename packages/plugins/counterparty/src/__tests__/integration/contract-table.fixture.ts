@@ -1,3 +1,4 @@
+import type { DataSource } from 'typeorm';
 import {
     Column,
     CreateDateColumn,
@@ -83,4 +84,15 @@ export class TestContractTypeSetting {
     @Column({ type: 'varchar' }) code!: string;
     @Column({ type: 'boolean', default: false }) nonCredit!: boolean;
     @Column({ type: 'boolean', default: true }) autoRenewalAllowed!: boolean;
+}
+
+export async function createPriceTypeTables(dataSource: DataSource): Promise<void> {
+    await dataSource.query(`
+        CREATE TABLE price_type (id serial PRIMARY KEY, code varchar, "externalId" varchar, "isActive" boolean);
+        CREATE TABLE partner (id serial PRIMARY KEY, "priceTypeId" int);
+        CREATE TABLE partner_counterparty (id serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validTo" date);
+        CREATE TABLE customer (id serial PRIMARY KEY, "customFieldsCounterpartyid" varchar);
+        CREATE TABLE customer_price_type (id serial PRIMARY KEY, "customerId" varchar, "priceTypeId" int);
+        INSERT INTO price_type (code, "externalId", "isActive") VALUES ('WHOLESALE', 'pt-1', true);
+    `);
 }

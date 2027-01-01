@@ -97,7 +97,9 @@ no row           → branch default / wholesale fallback
 - The migration backfilled the partner type once where all of a partner's customers agreed on the type
   pricing resolved at that time (active main contract, else the customer type); disagreeing partners were
   left empty.
-- `contract.priceTypeId` is still stored, edited and sent to the ERP as before; pricing no longer reads it.
+- `contract.priceTypeId` is still stored and sent to the ERP, but it is not a user decision: on create the server
+  fills the default (partner type, else the counterparty type, else wholesale) and refuses any other value
+  (`CONTRACT_PRICE_TYPE_NOT_EDITABLE`); on update it must equal the stored value. Pricing never reads it.
 
 **Legacy flow (description below is what the old code did, kept for context; the ERP counterparty
 stream does not carry `priceType`, so it never fires against real data):**

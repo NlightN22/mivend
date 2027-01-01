@@ -29,10 +29,7 @@ beforeAll(async () => {
         [[ContractTypeSetting, TestContractTypeSetting]],
     );
     await sql(`CREATE TABLE counterparty (id int PRIMARY KEY, "isActive" boolean DEFAULT true)`);
-    await sql(`CREATE TABLE partner (id int PRIMARY KEY, status varchar)`);
-    await sql(
-        `CREATE TABLE partner_counterparty ("counterpartyId" int, "partnerId" int, "validTo" date)`,
-    );
+    await sql(`ALTER TABLE partner ADD COLUMN status varchar`);
     service = new ContractAutoRenewService(h.connection, h.renewal);
 });
 
@@ -41,8 +38,10 @@ beforeEach(async () => {
         'TRUNCATE contract, contract_amendment, contract_type_setting, counterparty, partner, partner_counterparty RESTART IDENTITY',
     );
     await sql(`INSERT INTO counterparty (id) VALUES (7)`);
-    await sql(`INSERT INTO partner VALUES (1, 'active')`);
-    await sql(`INSERT INTO partner_counterparty VALUES (7, 1, NULL)`);
+    await sql(`INSERT INTO partner (id, status) VALUES (1, 'active')`);
+    await sql(
+        `INSERT INTO partner_counterparty ("counterpartyId", "partnerId", "validTo") VALUES (7, 1, NULL)`,
+    );
     h.flags.visible = true;
     h.flags.writable = true;
     id = Number((await h.edits.create(ctx, baseInput)).id);

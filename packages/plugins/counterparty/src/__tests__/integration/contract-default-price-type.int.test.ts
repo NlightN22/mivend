@@ -30,12 +30,12 @@ beforeAll(async () => {
     });
     await dataSource.initialize();
     await dataSource.query(`
-        CREATE TABLE price_type (id serial PRIMARY KEY, "externalId" varchar, "isActive" boolean);
+        CREATE TABLE price_type (id serial PRIMARY KEY, code varchar, "externalId" varchar, "isActive" boolean);
         CREATE TABLE partner (id serial PRIMARY KEY, "priceTypeId" int);
         CREATE TABLE partner_counterparty (id serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validTo" date);
         CREATE TABLE customer (id serial PRIMARY KEY, "customFieldsCounterpartyid" varchar);
         CREATE TABLE customer_price_type (id serial PRIMARY KEY, "customerId" varchar, "priceTypeId" int);
-        INSERT INTO price_type ("externalId", "isActive") VALUES ('pt-partner', true), ('pt-own', true), ('pt-off', false);
+        INSERT INTO price_type (code, "externalId", "isActive") VALUES ('a', 'pt-partner', true), ('b', 'pt-own', true), ('c', 'pt-off', false), ('WHOLESALE', 'pt-wholesale', true);
         INSERT INTO partner ("priceTypeId") VALUES (1), (3);
         INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validTo") VALUES
             (1, 10, NULL), (1, 11, NULL), (1, 12, '2020-01-01'), (2, 13, NULL);
@@ -59,9 +59,9 @@ describe('the price type a new contract starts with', () => {
         expect(await ask(12)).toBe('pt-own');
     });
 
-    it('skips an inactive partner type, and is empty when nothing is set', async () => {
+    it('skips an inactive partner type, and ends at the wholesale type when nothing is set', async () => {
         expect(await ask(13)).toBe('pt-own');
-        expect(await ask(14)).toBeNull();
-        expect(await ask(99)).toBeNull();
+        expect(await ask(14)).toBe('pt-wholesale');
+        expect(await ask(99)).toBe('pt-wholesale');
     });
 });

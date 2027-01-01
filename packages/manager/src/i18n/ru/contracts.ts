@@ -77,6 +77,7 @@ const contracts: typeof en = {
         organization: 'Организация',
         currency: 'Валюта',
         priceTypeId: 'Тип цены',
+        priceTypeHeld: 'Тип цены (задаётся у партнёра)',
         contractKind: 'Вид договора',
         contractType: 'Тип договора',
         paymentKind: 'Вид оплаты',
