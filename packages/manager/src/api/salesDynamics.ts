@@ -2,11 +2,12 @@ import { adminApi } from './client';
 import {
     ContractSalesDynamicsDocument,
     CounterpartySalesDynamicsDocument,
+    OwnSalesDynamicsDocument,
     PartnerSalesDynamicsDocument,
     type SalesDynamicsCardFieldsFragment,
 } from './generated/graphql';
 
-export type SalesDynamicsSubject = 'counterparty' | 'contract' | 'partner';
+export type SalesDynamicsSubject = 'counterparty' | 'contract' | 'partner' | 'own';
 export type SalesDynamicsCard = SalesDynamicsCardFieldsFragment;
 
 export const DYNAMICS_MONTHS = 12;
@@ -24,6 +25,8 @@ export async function fetchSalesDynamics(
     brandNames: string[],
 ): Promise<SalesDynamicsCard> {
     const input = { ...dynamicsWindow(), brandNames };
+    if (subject === 'own')
+        return (await adminApi(OwnSalesDynamicsDocument, { input })).ownSalesDynamics;
     if (subject === 'counterparty') {
         return (await adminApi(CounterpartySalesDynamicsDocument, { id, input }))
             .counterpartySalesDynamics;

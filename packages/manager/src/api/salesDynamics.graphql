@@ -44,3 +44,9 @@ query PartnerSalesDynamics($id: ID!, $input: SalesDynamicsCardInput!) {
         ...SalesDynamicsCardFields
     }
 }
+
+query OwnSalesDynamics($input: SalesDynamicsCardInput!) {
+    ownSalesDynamics(input: $input) {
+        ...SalesDynamicsCardFields
+    }
+}

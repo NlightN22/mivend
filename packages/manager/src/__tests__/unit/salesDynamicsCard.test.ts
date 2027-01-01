@@ -12,6 +12,7 @@ vi.mock('../../api/salesDynamics', async importOriginal => ({
 vi.mock('../../api/territoryProduct', () => ({ searchBrands: vi.fn().mockResolvedValue([]) }));
 
 import SalesDynamicsCard from '../../components/sales-dynamics/SalesDynamicsCard.vue';
+import SalesByMonthPanel from '../../components/dashboard/SalesByMonthPanel.vue';
 
 const change = (delta: string, percent: string | null): object => ({
     amount: '100.00',
@@ -103,5 +104,37 @@ describe('SalesDynamicsCard', () => {
         api.fetchSalesDynamics.mockRejectedValue(new Error('down'));
         const wrapper = await mountPanel();
         expect(wrapper.text()).toContain('does not answer');
+    });
+});
+
+describe('SalesByMonthPanel', () => {
+    const mountOwn = async (): Promise<ReturnType<typeof mount>> => {
+        const wrapper = mount(SalesByMonthPanel, { global: { plugins: [i18n] } });
+        await flushPromises();
+        return wrapper;
+    };
+
+    it('reads the own scope without a brand split and draws the chart', async () => {
+        api.fetchSalesDynamics.mockResolvedValue(card());
+        const wrapper = await mountOwn();
+        expect(api.fetchSalesDynamics).toHaveBeenCalledWith('own', '', []);
+        expect(wrapper.text()).toContain('Sales by month, last 12 months');
+        expect(wrapper.find('svg').exists()).toBe(true);
+    });
+
+    it.each(['TOO_LARGE', 'UNAVAILABLE', 'NOT_CONFIGURED'])(
+        'shows a notice for %s',
+        async state => {
+            api.fetchSalesDynamics.mockResolvedValue(card({ state, currencies: [] }));
+            const wrapper = await mountOwn();
+            expect(wrapper.find('svg').exists()).toBe(false);
+            expect(wrapper.text()).toContain(i18n.global.t(`salesDynamics.state.${state}`));
+        },
+    );
+
+    it('shows a notice when the request fails', async () => {
+        api.fetchSalesDynamics.mockRejectedValue(new Error('x'));
+        const wrapper = await mountOwn();
+        expect(wrapper.text()).toContain(i18n.global.t('salesDynamics.state.UNAVAILABLE'));
     });
 });

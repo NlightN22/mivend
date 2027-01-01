@@ -3,6 +3,7 @@ export default {
         breadcrumb: 'Dashboard',
         welcome: 'Welcome back, {name}',
         subtitle: '{date} · Your operational summary for today.',
+        salesByMonth: 'Sales by month, last 12 months',
         recentOrders: 'Recent orders',
         viewAll: 'View all',
         approvalRequests: 'Awaiting your approval',

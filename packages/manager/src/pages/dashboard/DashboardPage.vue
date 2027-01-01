@@ -16,6 +16,7 @@ import { buildActivityFeed, type DashboardSection } from '../../api/dashboard';
 import { getDashboardKpiCards } from '../../api/dashboard-config';
 import { REGISTRY_RIGHT } from '../../utils/counterpartyRegistry';
 import { useDashboard } from '../../composables/useDashboard';
+import SalesByMonthPanel from '../../components/dashboard/SalesByMonthPanel.vue';
 import RecentOrdersTable from '../../components/dashboard/RecentOrdersTable.vue';
 import ApprovalStatusList from '../../components/dashboard/ApprovalStatusList.vue';
 import ExpiringDiscountsBanner from '../../components/dashboard/ExpiringDiscountsBanner.vue';
@@ -162,6 +163,8 @@ onMounted(load);
 
         <div v-if="data" class="dashboard__grid">
             <div class="dashboard__left-stack">
+                <SalesByMonthPanel v-if="authStore.hasPermission('ReadAnalytics')" />
+
                 <MvPanel :title="t('dashboardParts.page.recentOrders')">
                     <template #header-actions>
                         <RouterLink to="/orders">{{ t('dashboardParts.page.viewAll') }}</RouterLink>
