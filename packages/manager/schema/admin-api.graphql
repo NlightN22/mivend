@@ -1650,6 +1650,62 @@ type ContractCommitment {
   validTo: String
 }
 
+"""A live contract that breaks at least one registry rule."""
+type ContractDefect {
+  contractId: ID!
+  contractUuid: String!
+  counterpartyId: ID!
+  counterpartyName: String
+  managerId: ID
+  managerName: String
+  number: String!
+  organizationId: String!
+  organizationName: String
+  partnerId: ID
+  partnerName: String
+  ruleCodes: [String!]!
+  validFrom: String
+  validTo: String
+}
+
+input ContractDefectFilterParameter {
+  _and: [ContractDefectFilterParameter!]
+  managerId: StringOperators
+  number: StringOperators
+  organizationId: StringOperators
+
+  """in/notIn over rule codes; an unknown code is refused"""
+  rule: StringOperators
+
+  """gte/lte/gt/lt (date); a contract without a term never matches a range"""
+  validTo: DateOperators
+}
+
+type ContractDefectList {
+  items: [ContractDefect!]!
+  totalItems: Int!
+}
+
+input ContractDefectListOptions {
+  filter: ContractDefectFilterParameter
+  skip: Int
+  sort: ContractDefectSort
+  take: Int
+}
+
+"""
+One rule of the contract defect registry; the client translates the label by its code.
+"""
+type ContractDefectRule {
+  code: String!
+  labelKey: String!
+}
+
+input ContractDefectSort {
+  number: SortOrder
+  termEnd: SortOrder
+}
+
 """
 A printed contract form; the stored PDF is what downloadUrl serves, whatever the template says now.
 """
@@ -14613,6 +14669,14 @@ type Query {
   Price type a new contract of the counterparty starts with: the partner's, else the counterparty's own
   """
   contractDefaultPriceType(counterpartyId: ID!): String
+
+  """The contract defect registry, for filter options and labels."""
+  contractDefectRules: [ContractDefectRule!]!
+
+  """
+  Live contracts that break a registry rule, inside the caller's counterparty scope (ReadCounterparty), at most 50 per page, ordered by term end unless sorted.
+  """
+  contractDefects(options: ContractDefectListOptions): ContractDefectList!
 
   """
   Newest first, at most 200; empty for a contract the caller does not see.
