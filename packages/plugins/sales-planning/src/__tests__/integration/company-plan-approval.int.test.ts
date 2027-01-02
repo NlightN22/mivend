@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { createTestConnection } from 'shared';
 
+import { SalesPlanCancellationDecisionService } from '../../sales-plan-cancellation-decision.service';
+import { departmentPlan } from './department-plan-fixture';
+import { person } from './company-plan-scopes';
 import {
     createCompanyPlan,
     ctx,
@@ -111,6 +115,73 @@ describe('approval of a company plan', () => {
         expect(await f.cancellations.state(ctx, planId, true)).toMatchObject({ canCancel: true });
         await f.cancellations.request(ctx, planId, 'Wrong month');
         expect(await f.dataSource.query('SELECT 1 FROM sales_plan_cancellation')).toHaveLength(1);
+    });
+
+    describe('a plan whose period is over', () => {
+        const endedPlan = async (): Promise<number> => {
+            const planId = await createCompanyPlan();
+            const versionId = await versionOf(planId);
+            await f.dataSource.query(
+                `UPDATE sales_plan_version SET status = 'approved' WHERE id = $1`,
+                [versionId],
+            );
+            await f.dataSource.query(`UPDATE sales_plan SET "effectiveVersionId" = $1`, [
+                versionId,
+            ]);
+            return planId;
+        };
+
+        it('is cancelled by the company-wide scope, with the reason stored, and frees its month', async () => {
+            const planId = await endedPlan();
+            expect(await f.cancellations.state(ctx, planId, true)).toMatchObject({
+                canCancel: true,
+                periodEnded: true,
+            });
+            const asked = await f.cancellations.request(ctx, planId, 'Created by mistake');
+            expect(asked.reason).toBe('Created by mistake');
+            await new SalesPlanCancellationDecisionService(
+                createTestConnection(f.dataSource),
+            ).applyDecision(ctx, {
+                cancellationId: Number(asked.id),
+                revision: 1,
+                outcome: 'approved',
+                comment: null,
+                decidedBy: 'approver',
+                auto: true,
+            });
+            const [plan] = await f.dataSource.query(
+                'SELECT closed, "effectiveVersionId" FROM sales_plan WHERE id = $1',
+                [planId],
+            );
+            expect(plan).toEqual({ closed: true, effectiveVersionId: null });
+            expect(await createCompanyPlan()).not.toBe(planId);
+        });
+
+        it('is refused to the owner of a department plan without the company-wide scope, with a reason', async () => {
+            const versionId = await departmentPlan('dep-1', 100);
+            await f.dataSource.query(
+                `UPDATE sales_plan_version SET status = 'approved' WHERE id = $1`,
+                [versionId],
+            );
+            const [{ planId }] = await f.dataSource.query(
+                'SELECT "planId" FROM sales_plan_version WHERE id = $1',
+                [versionId],
+            );
+            await f.dataSource.query(`UPDATE sales_plan SET "effectiveVersionId" = $1`, [
+                versionId,
+            ]);
+            f.scope = person('team', '1', 'head-1', { 'mgr-1': '9' });
+            expect(await f.cancellations.state(ctx, planId, true)).toMatchObject({
+                canCancel: false,
+                blockedReason: 'PLAN_CANCEL_ENDED_DIRECTOR_ONLY',
+            });
+            await expect(f.cancellations.request(ctx, planId, 'Too late')).rejects.toThrow(
+                /company-wide scope/,
+            );
+            expect(await f.dataSource.query('SELECT 1 FROM sales_plan_cancellation')).toHaveLength(
+                0,
+            );
+        });
     });
 
     it('still allows the draft to be f.read and edited, and an approved version to be revised', async () => {

@@ -444,7 +444,13 @@ A **part** is the unit one person submits: the anchor line (a `manager`, `head` 
 ## Cancelling an approved plan (#446)
 
 The plan owner or the company-wide scope with `SubmitSalesPlans` asks to cancel the effective version, with a reason
-(1..2000), while `periodEnd` is today or later. The version stays effective until the approvals service approves it
+(1..2000). A plan whose `periodEnd` is past (a past plan, cancelled only deliberately, e.g. to redo a test month) is cancelled
+by the company-wide scope alone (the general director, superadmin): no new right, the same request and the same approvals
+route (an initiator who is the approver is approved by the service itself). Anyone else gets `canCancel=false` with
+`blockedReason` `PLAN_CANCEL_ENDED_DIRECTOR_ONLY` (disabled control with the reason, ru+en), and the mutation refuses with that
+code; `periodEnded` tells the card to warn in the confirm dialog. Cancelling closes only the plan: it frees its month
+(`closed`, `plan-closed-state.ts`), no fact or plan-fact row is rewritten (facts are read from orders and analytics, never stored
+in the plan), and readers skip a plan without an effective version, so its past figures leave the totals and the company gap. The version stays effective until the approvals service approves it
 (`docs/external-approvals.md`, "Sales plan cancellation"). Approved: the version becomes `cancelled`, the plan has no
 effective version, and `reviseSalesPlan` makes the new draft (the only way to redo a plan; no justification is needed).
 A cancellation and an open revision never live together, both checked under the plan lock: asking while a version is

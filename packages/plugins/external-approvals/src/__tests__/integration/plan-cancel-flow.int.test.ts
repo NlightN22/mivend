@@ -114,7 +114,7 @@ describe('asking to cancel an approved plan', () => {
         ]);
     });
 
-    it('refuses a blank or long reason, a finished period, no active version and a foreign scope', async () => {
+    it('refuses a blank or long reason, no active version and a foreign scope', async () => {
         const s = await h.seedPlan();
         await expect(h.service.request(ctx, s.planId, '  ')).rejects.toThrow(/reason/);
         await expect(h.service.request(ctx, s.planId, 'x'.repeat(2001))).rejects.toThrow(/reason/);
@@ -126,7 +126,10 @@ describe('asking to cancel an approved plan', () => {
         h.scope = { kind: 'all', administratorId: '1', callerErpId: 'head-1' };
         expect((await h.service.state(ctx, s.planId, false)).canCancel).toBe(false);
         await h.dataSource.query(`UPDATE sales_plan SET "periodEnd" = '2020-01-01'`);
-        await expect(h.service.request(ctx, s.planId, 'Why')).rejects.toThrow(/period is over/);
+        expect(await h.service.state(ctx, s.planId, true)).toMatchObject({
+            canCancel: true,
+            periodEnded: true,
+        });
         await h.dataSource.query(`UPDATE sales_plan SET "effectiveVersionId" = NULL`);
         await expect(h.service.request(ctx, s.planId, 'Why')).rejects.toThrow(/approved, active/);
         expect(await requests()).toHaveLength(0);
