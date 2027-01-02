@@ -10,7 +10,7 @@ const emit = defineEmits<{ close: []; changed: [] }>();
 const { t } = useI18n();
 const people = ref<Array<{ value: string; label: string }>>([]);
 const picked = ref('');
-const from = ref(new Date().toLocaleDateString('en-CA'));
+const from = ref(new Date().toISOString().slice(0, 10));
 const saving = ref(false);
 const failure = ref('');
 
