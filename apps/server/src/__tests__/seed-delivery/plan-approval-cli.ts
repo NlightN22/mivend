@@ -30,6 +30,7 @@ async function main(): Promise<void> {
             request.versionIds,
         ]);
         let stale = 0;
+        const reasons: string[] = [];
         for (const row of rows) {
             const approved = request.outcome === 'approved';
             const event = {
@@ -61,11 +62,19 @@ async function main(): Promise<void> {
                 partition: 0,
                 offset: '0',
             });
-            if (outcome === 'stale') stale += 1;
-            else if (outcome !== 'applied')
+            if (outcome === 'stale') {
+                stale += 1;
+                const [why] = (
+                    await client.query<{ lastError: string | null }>(
+                        `SELECT "lastError" FROM external_plan_approval_request WHERE "idempotencyKey"::text = $1`,
+                        [row.idempotencyKey],
+                    )
+                ).rows;
+                reasons.push(why?.lastError ?? 'no reason stored');
+            } else if (outcome !== 'applied')
                 throw new Error(`Part request ${row.documentUuid}: ${outcome}`);
         }
-        console.log(JSON.stringify({ settled: rows.length - stale, stale }));
+        console.log(JSON.stringify({ settled: rows.length - stale, stale, reasons }));
     });
 }
 

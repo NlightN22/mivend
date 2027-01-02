@@ -26,8 +26,12 @@ export function settleOpenRequests(versionIds: readonly string[], outcome = 'app
     if (result.status !== 0)
         throw new Error(`Plan approval results failed: ${result.stderr || result.stdout}`);
     const line = result.stdout.trim().split('\n').pop() ?? '{}';
-    return (JSON.parse(line) as { settled: number }).settled;
+    const out = JSON.parse(line) as { settled: number; reasons?: string[] };
+    lastStale = out.reasons ?? [];
+    return out.settled;
 }
+
+let lastStale: string[] = [];
 
 interface Part {
     anchorLineId: string;
@@ -82,6 +86,8 @@ export async function approveAllParts(versionIds: readonly string[]): Promise<nu
         rounds += 1;
         const settled = settleOpenRequests(versionIds);
         if (settled < submitted)
-            throw new Error(`${submitted} parts were submitted but ${settled} requests were open`);
+            throw new Error(
+                `${submitted} parts were submitted but ${settled} requests were open; ignored: ${lastStale.join(' | ')}`,
+            );
     }
 }
