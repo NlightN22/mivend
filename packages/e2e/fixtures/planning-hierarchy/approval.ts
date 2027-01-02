@@ -26,8 +26,8 @@ export function settleOpenRequests(versionIds: readonly string[], outcome = 'app
     if (result.status !== 0)
         throw new Error(`Plan approval results failed: ${result.stderr || result.stdout}`);
     const line = result.stdout.trim().split('\n').pop() ?? '{}';
-    const out = JSON.parse(line) as { settled: number; reasons?: string[] };
-    lastStale = out.reasons ?? [];
+    const out = JSON.parse(line) as { settled: number; reasons?: string[]; waiting?: string[] };
+    lastStale = [...(out.reasons ?? []), ...(out.waiting ?? [])];
     return out.settled;
 }
 
@@ -73,7 +73,7 @@ export async function approveAllParts(versionIds: readonly string[]): Promise<nu
         for (const versionId of versionIds) {
             for (const who of ['manager', 'director'] as const) {
                 for (const part of await partsOf(who, versionId)) {
-                    if (!part.canSubmit) continue;
+                    if (!part.canSubmit || part.status === 'submitted') continue;
                     await gql(
                         who,
                         'mutation($a: ID!) { submitSalesPlanPart(anchorLineId: $a) { id } }',
@@ -88,7 +88,7 @@ export async function approveAllParts(versionIds: readonly string[]): Promise<nu
         rounds += 1;
         if (rounds > 10)
             throw new Error(
-                `approval does not converge, round ${rounds} resubmitted ${sent.join(', ')}; ${(await Promise.all(versionIds.map(describeParts))).join(' || ')}`,
+                `approval does not converge, round ${rounds} resubmitted ${sent.join(', ')}; ignored: ${lastStale.join(' | ')}; ${(await Promise.all(versionIds.map(describeParts))).join(' || ')}`,
             );
         const settled = settleOpenRequests(versionIds);
         if (settled < submitted)

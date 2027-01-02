@@ -32,6 +32,7 @@ async function main(): Promise<void> {
         let stale = 0;
         let notWaiting = 0;
         const reasons: string[] = [];
+        const waiting: string[] = [];
         for (const row of rows) {
             const approved = request.outcome === 'approved';
             const event = {
@@ -73,12 +74,24 @@ async function main(): Promise<void> {
                 ).rows;
                 const reason = why?.lastError ?? 'no reason stored';
                 // The part is no longer waiting for a decision; the spec's final checks read every part's state.
-                if (reason.endsWith('not-submitted')) notWaiting += 1;
-                else reasons.push(reason);
+                if (reason.endsWith('not-submitted')) {
+                    notWaiting += 1;
+                    const [part] = (
+                        await client.query<{ id: number; status: string; revision: number }>(
+                            `SELECT p.id, p.status, p.revision FROM sales_plan_part p JOIN external_plan_approval_request r ON r."partId" = p.id WHERE r."idempotencyKey"::text = $1`,
+                            [row.idempotencyKey],
+                        )
+                    ).rows;
+                    waiting.push(
+                        `part ${part?.id} ${part?.status} rev ${part?.revision} v${row.documentVersion}`,
+                    );
+                } else reasons.push(reason);
             } else if (outcome !== 'applied')
                 throw new Error(`Part request ${row.documentUuid}: ${outcome}`);
         }
-        console.log(JSON.stringify({ settled: rows.length - stale + notWaiting, stale, reasons }));
+        console.log(
+            JSON.stringify({ settled: rows.length - stale + notWaiting, stale, reasons, waiting }),
+        );
     });
 }
 
