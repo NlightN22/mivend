@@ -21,6 +21,7 @@ import { blockMessage, partBlockCode } from './part-block-message';
 import { partDto } from './part-dto';
 import { partKpiApprovable } from './part-kpi';
 import { partHasTotal } from './part-total';
+import { countMetricsOf } from './count-kpi';
 import { sharedAnchors, lockedLines, partKindOf, submitBlock, toPartLine } from './part-rules';
 import { AllocationReserveService } from './allocation-reserve.service';
 import { PlanPartRequestPort } from './plan-part-request.port';
@@ -114,6 +115,7 @@ export class SalesPlanPartService {
                       versionIsDraft: view.version.status === 'draft',
                       approvable: partKpiApprovable(view.version.snapshot, line),
                       statusOf,
+                      noLowerLevel: countMetricsOf(view.version.snapshot?.kpis ?? {}),
                   })
                 : 'NOT_OWNER';
             return partDto({
@@ -263,6 +265,7 @@ export class SalesPlanPartService {
                 lines.find(line => line.id === anchorLineId) ?? { kind: '', metric: '' },
             ),
             statusOf: id => byAnchor.get(id)?.status ?? null,
+            noLowerLevel: countMetricsOf(version.snapshot?.kpis ?? {}),
         });
         const existing = byAnchor.get(anchorLineId);
         if (block === 'SUBMITTED') return existing?.id as number;

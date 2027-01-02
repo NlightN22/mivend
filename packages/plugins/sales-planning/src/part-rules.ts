@@ -5,6 +5,7 @@ export interface PartLine {
     parentLineId: number | null;
     kind: PlanLineKind;
     subjectId?: string;
+    metric?: string;
 }
 
 export const toPartLine = (line: {
@@ -12,11 +13,13 @@ export const toPartLine = (line: {
     parentLineId: number | null;
     kind: PlanLineKind;
     subjectId: string;
+    metric?: string;
 }): PartLine => ({
     id: line.id as number,
     parentLineId: line.parentLineId,
     kind: line.kind,
     subjectId: line.subjectId,
+    metric: line.metric,
 });
 
 export type SubmitBlock =
@@ -103,6 +106,8 @@ export interface SubmitInput {
     // False: a money KPI without a fact source the approval contract totals.
     approvable?: boolean;
     statusOf: (lineId: number) => PlanPartStatus | null;
+    // Metrics whose KPI has no lower level: the line itself is the content of its part.
+    noLowerLevel?: ReadonlySet<string>;
 }
 
 // A part goes up only when everything it contains has gone up before it: the parts below are approved, or have no content.
@@ -118,7 +123,11 @@ export function submitBlock(input: SubmitInput): SubmitBlock | null {
     // A company or distribution line is itself the content: nothing is planned below it.
     if (groupKey(anchor) !== null) return null;
     const below = subtree(input.lines, anchor.id, false);
-    if (below.size === 0) return 'EMPTY';
+    if (below.size === 0) {
+        return anchor.metric !== undefined && input.noLowerLevel?.has(anchor.metric)
+            ? null
+            : 'EMPTY';
+    }
     for (const line of input.lines) {
         if (!below.has(line.id) || partKindOf(line.kind) === null) continue;
         const hasContent = subtree(input.lines, line.id, false).size > 0;

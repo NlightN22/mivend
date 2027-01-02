@@ -33,6 +33,14 @@ describe('partKindOf', () => {
 });
 
 describe('submitBlock', () => {
+    it('a manager line of a KPI with no lower level is the content of its part', () => {
+        const counted = [...lines.slice(0, 5), { ...line(6, 2, 'manager'), metric: 'active' }];
+        const input = { ...base, lines: counted, anchorLineId: 6, statusOf: states({}) };
+        expect(submitBlock({ ...input, noLowerLevel: new Set(['active']) })).toBeNull();
+        expect(submitBlock({ ...input, noLowerLevel: new Set(['revenue']) })).toBe('EMPTY');
+        expect(submitBlock(input)).toBe('EMPTY');
+    });
+
     it('lets a manager submit the own part when it has lines below', () => {
         expect(submitBlock({ ...base, anchorLineId: 3, statusOf: states({}) })).toBeNull();
     });
