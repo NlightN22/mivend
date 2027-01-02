@@ -14,6 +14,7 @@ const ALL_QUEUES_EXCEPT_EMAIL = [
     'product-photo-sync', // this project's own (plugin-erp-integration, ProductPhotoSyncService)
     'contract-file-sync', // this project's own (plugin-erp-integration, ContractFileSyncService)
     'bulk-batch-run', // this project's own (plugin-bulk-operations, BulkRunQueue)
+    'contract-scan-verify', // this project's own (plugin-documents, ContractScanVerifyService)
 ];
 
 // Nest's shutdown hooks close the app but leftover handles can keep the process alive with no
