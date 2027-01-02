@@ -29,6 +29,7 @@ async function main(): Promise<void> {
         const { rows } = await client.query<OpenPartRequest>(OPEN_PART_REQUESTS_SQL, [
             request.versionIds,
         ]);
+        let stale = 0;
         for (const row of rows) {
             const approved = request.outcome === 'approved';
             const event = {
@@ -60,10 +61,11 @@ async function main(): Promise<void> {
                 partition: 0,
                 offset: '0',
             });
-            if (outcome !== 'applied')
+            if (outcome === 'stale') stale += 1;
+            else if (outcome !== 'applied')
                 throw new Error(`Part request ${row.documentUuid}: ${outcome}`);
         }
-        console.log(JSON.stringify({ settled: rows.length }));
+        console.log(JSON.stringify({ settled: rows.length - stale, stale }));
     });
 }
 
