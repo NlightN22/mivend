@@ -269,6 +269,40 @@ describe('StockStreamHandler', () => {
         );
     });
 
+    it('floors a negative fraction away from zero, the same safe direction (#157)', async () => {
+        const warehouseService = { findByErpId: vi.fn().mockResolvedValue({ id: 'w1' }) };
+        const stockLevelService = {
+            getStockLevel: vi
+                .fn()
+                .mockResolvedValue({ id: 'level-1', stockOnHand: 0, customFields: {} }),
+            updateStockOnHandForLocation: vi.fn(),
+        };
+        const stockLevelSave = vi.fn();
+        const handler = new StockStreamHandler(
+            createConnection([{ id: 'loc-1' }, { id: 'variant-1' }], stockLevelSave) as never,
+            warehouseService as never,
+            stockLevelService as never,
+        );
+
+        await handler.apply(ctx, 'stock-1', {
+            productId: 'prod-1',
+            warehouseId: 'wh-1',
+            quantity: -0.4,
+            availableQuantity: -0.4,
+        });
+
+        expect(stockLevelService.updateStockOnHandForLocation).toHaveBeenCalledWith(
+            ctx,
+            'variant-1',
+            'loc-1',
+            -1,
+        );
+        expect(stockLevelSave).toHaveBeenCalledWith(
+            { id: 'level-1' },
+            { customFields: { erpAvailableQuantity: -1 } },
+        );
+    });
+
     it('does not touch StockLevel when erpAvailableQuantity is already up to date', async () => {
         const warehouseService = { findByErpId: vi.fn().mockResolvedValue({ id: 'w1' }) };
         const stockLevelService = {
