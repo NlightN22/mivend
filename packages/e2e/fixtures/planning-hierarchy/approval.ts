@@ -69,6 +69,7 @@ export async function approveAllParts(versionIds: readonly string[]): Promise<nu
     let rounds = 0;
     for (;;) {
         let submitted = 0;
+        const sent: string[] = [];
         for (const versionId of versionIds) {
             for (const who of ['manager', 'director'] as const) {
                 for (const part of await partsOf(who, versionId)) {
@@ -79,11 +80,16 @@ export async function approveAllParts(versionIds: readonly string[]): Promise<nu
                         { a: part.anchorLineId },
                     );
                     submitted += 1;
+                    sent.push(`${versionId}/${part.anchorLineId}:${part.kind}`);
                 }
             }
         }
         if (submitted === 0) return rounds;
         rounds += 1;
+        if (rounds > 10)
+            throw new Error(
+                `approval does not converge, round ${rounds} resubmitted ${sent.join(', ')}; ${(await Promise.all(versionIds.map(describeParts))).join(' || ')}`,
+            );
         const settled = settleOpenRequests(versionIds);
         if (settled < submitted)
             throw new Error(
