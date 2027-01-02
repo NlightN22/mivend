@@ -108,6 +108,10 @@ pool connection open while the work opens more (see "Connections"), and blocks w
   nothing, a re-request during the work survives.
 - References: `check_stale_request` (`CheckStaleRequestService`), the inbox `claimBatch` (claim token, released claims).
 
+### (j) Core `modifyOrder`: order first, then stock
+
+Core writes stock rows before the order, the opposite of the reservation paths. For an order in `Modifying` the stock location strategy (`lockModifyingOrder`) takes the proforma and reserve locks, the order row and the order's stock rows by id before core's first stock write. A modify whose first change is an `order_line` write without a stock hook (price or note only) still writes before the lock; it takes no stock, so it cannot close the cycle.
+
 ## Connections
 
 Every DB call runs on the RequestContext's transaction: `connection.getRepository(ctx, Entity)`, raw SQL via
