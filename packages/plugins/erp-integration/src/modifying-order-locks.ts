@@ -21,13 +21,12 @@ export async function lockModifyingOrder(
         await ctxQuery(connection, txCtx, `SELECT id FROM "order" WHERE id = $1 FOR UPDATE`, [
             line.orderId,
         ]);
-        // unbounded-ok: the variants of one order, bounded by the order item limit
         await ctxQuery(
             connection,
             txCtx,
             `SELECT id FROM stock_level WHERE "productVariantId" IN
                  (SELECT "productVariantId" FROM order_line WHERE "orderId" = $1)
-              ORDER BY id FOR UPDATE`,
+              ORDER BY id LIMIT 1000 FOR UPDATE`,
             [line.orderId],
         );
     });
