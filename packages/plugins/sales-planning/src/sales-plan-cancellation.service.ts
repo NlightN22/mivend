@@ -10,7 +10,8 @@ import { NumberingService } from '@mivend/plugin-numbering';
 import { withAggregateLock } from 'shared';
 
 import {
-    PLAN_CANCEL_OPEN_REVISION,
+    cancelAvailability,
+    cancelEndedDirectorOnly,
     cancelOpenRevision,
     hasOpenVersion,
 } from './cancellation-rules';
@@ -51,16 +52,19 @@ export class SalesPlanCancellationService {
             .find({ where: { planId }, order: { id: 'DESC' }, take: 1 });
         const pending =
             latest?.status === 'pending' && latest.versionId === plan.effectiveVersionId;
-        const mayAsk =
-            maySubmit &&
-            writesWholePlan(access) &&
-            plan.effectiveVersionId !== null &&
-            !pending &&
-            stillRunning(plan);
-        const blocked = mayAsk && (await hasOpenVersion(this.connection, ctx, planId));
+        const ended = hasEnded(plan);
+        const open = await hasOpenVersion(this.connection, ctx, planId);
         return {
-            canCancel: mayAsk && !blocked,
-            blockedReason: blocked ? PLAN_CANCEL_OPEN_REVISION : null,
+            ...cancelAvailability({
+                maySubmit,
+                writesWhole: writesWholePlan(access),
+                hasEffective: plan.effectiveVersionId !== null,
+                pending,
+                ended,
+                companyWide: scope.kind === 'all',
+                openRevision: open,
+            }),
+            periodEnded: ended,
             cancellation: latest ? toDto(latest, readsWholePlan(access)) : null,
         };
     }
@@ -88,7 +92,7 @@ export class SalesPlanCancellationService {
             if (versionId === null) {
                 throw new UserInputError('Only an approved, active plan can be cancelled');
             }
-            if (!stillRunning(plan)) throw new UserInputError('The plan period is over');
+            if (hasEnded(plan) && scope.kind !== 'all') throw cancelEndedDirectorOnly();
             const repo = this.connection.getRepository(txCtx, SalesPlanCancellation);
             const open = await repo.findOneBy({ versionId, status: 'pending' });
             if (open) return toDto(open, true);
@@ -126,7 +130,7 @@ export class SalesPlanCancellationService {
     }
 }
 
-const stillRunning = (plan: SalesPlan): boolean => String(plan.periodEnd) >= todayIso();
+const hasEnded = (plan: SalesPlan): boolean => String(plan.periodEnd) < todayIso();
 
 // The reason and the comment are for readers of the whole plan, like the justification.
 function toDto(row: SalesPlanCancellation, whole: boolean): SalesPlanCancellationDto {

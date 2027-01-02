@@ -14,11 +14,11 @@ const open = ref(false);
 const reason = ref('');
 const missing = computed(() => reason.value.trim() === '');
 // A blocked cancellation keeps its button, disabled; the header notice says why.
-const blocked = computed(
-    () => props.cancellation.state.value?.blockedReason === 'PLAN_CANCEL_OPEN_REVISION',
-);
+const blocked = computed(() => props.cancellation.state.value?.blockedReason != null);
+const ended = computed(() => props.cancellation.state.value?.periodEnded === true);
 const SEND_ERRORS: Record<string, string> = {
     PLAN_CANCEL_OPEN_REVISION: 'salesPlans.cancellation.openRevision',
+    PLAN_CANCEL_ENDED_DIRECTOR_ONLY: 'salesPlans.cancellation.endedDirectorOnly',
     DISTRIBUTION_PLAN_NO_ORGANIZATION: 'salesKpis.distributionNoOrganization',
 };
 const sendErrorKey = computed(
@@ -47,6 +47,9 @@ async function confirm(): Promise<void> {
 
     <MvModal v-if="open" :title="t('salesPlans.cancellation.title')" @close="open = false">
         <p>{{ t('salesPlans.cancellation.note') }}</p>
+        <MvNotice v-if="ended" variant="warning">{{
+            t('salesPlans.cancellation.endedWarning')
+        }}</MvNotice>
         <MvFormField :label="t('salesPlans.cancellation.reason')" required>
             <textarea
                 v-model="reason"

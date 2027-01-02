@@ -12,6 +12,8 @@ import { OPEN_VERSION_STATUSES } from './types';
 export const PLAN_CANCEL_OPEN_REVISION = 'PLAN_CANCEL_OPEN_REVISION';
 export const PLAN_REVISE_CANCELLATION_PENDING = 'PLAN_REVISE_CANCELLATION_PENDING';
 
+export const PLAN_CANCEL_ENDED_DIRECTOR_ONLY = 'PLAN_CANCEL_ENDED_DIRECTOR_ONLY';
+
 const refusal = (code: string, message: string): GraphQLError =>
     new GraphQLError(message, { extensions: { code } });
 
@@ -20,6 +22,36 @@ export const cancelOpenRevision = (): GraphQLError =>
         PLAN_CANCEL_OPEN_REVISION,
         'The plan has an open version: withdraw the draft or wait for its decision first',
     );
+
+export const cancelEndedDirectorOnly = (): GraphQLError =>
+    refusal(
+        PLAN_CANCEL_ENDED_DIRECTOR_ONLY,
+        'A plan whose period is over is cancelled only by the company-wide scope',
+    );
+
+export interface CancelFacts {
+    maySubmit: boolean;
+    writesWhole: boolean;
+    hasEffective: boolean;
+    pending: boolean;
+    ended: boolean;
+    companyWide: boolean;
+    openRevision: boolean;
+}
+
+// An ended plan is cancelled by the company-wide scope alone; the owner sees why the control is off.
+export function cancelAvailability(f: CancelFacts): {
+    canCancel: boolean;
+    blockedReason: string | null;
+} {
+    const mayAsk = f.maySubmit && f.writesWhole && f.hasEffective && !f.pending;
+    if (!mayAsk) return { canCancel: false, blockedReason: null };
+    if (f.ended && !f.companyWide) {
+        return { canCancel: false, blockedReason: PLAN_CANCEL_ENDED_DIRECTOR_ONLY };
+    }
+    if (f.openRevision) return { canCancel: false, blockedReason: PLAN_CANCEL_OPEN_REVISION };
+    return { canCancel: true, blockedReason: null };
+}
 
 export const reviseCancellationPending = (): GraphQLError =>
     refusal(

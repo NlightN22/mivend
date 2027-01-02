@@ -283,6 +283,7 @@ query SalesPlanCancellationState($planId: ID!) {
     salesPlanCancellationState(planId: $planId) {
         canCancel
         blockedReason
+        periodEnded
         cancellation {
             ...SalesPlanCancellationFields
         }

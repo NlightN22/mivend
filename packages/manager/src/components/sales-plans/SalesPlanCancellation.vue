@@ -30,8 +30,12 @@ const noticeKey = computed(() => {
     return `salesPlans.cancellation.${auto ? 'approvedAuto' : row.status}`;
 });
 
-const blocked = computed(
-    () => props.cancellation.state.value?.blockedReason === 'PLAN_CANCEL_OPEN_REVISION',
+const BLOCKED_NOTICES: Record<string, string> = {
+    PLAN_CANCEL_OPEN_REVISION: 'salesPlans.cancellation.openRevision',
+    PLAN_CANCEL_ENDED_DIRECTOR_ONLY: 'salesPlans.cancellation.endedDirectorOnly',
+};
+const blockedKey = computed(
+    () => BLOCKED_NOTICES[props.cancellation.state.value?.blockedReason ?? ''] ?? '',
 );
 </script>
 
@@ -51,7 +55,5 @@ const blocked = computed(
             {{ t('salesPlans.cancellation.commentLabel', { text: shown.comment }) }}
         </div>
     </MvNotice>
-    <MvNotice v-if="blocked" variant="info">{{
-        t('salesPlans.cancellation.openRevision')
-    }}</MvNotice>
+    <MvNotice v-if="blockedKey" variant="info">{{ t(blockedKey) }}</MvNotice>
 </template>

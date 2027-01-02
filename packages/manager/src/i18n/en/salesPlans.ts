@@ -142,6 +142,10 @@ export default {
         stale: 'Cancellation {number} was approved but not applied: the plan got another version. The plan stays active. If it still has to be cancelled, first withdraw the draft or wait for the decision on the open version, then request the cancellation again.',
         openRevision:
             'To cancel the plan, first withdraw the draft of the new version or wait for the decision on the version under approval.',
+        endedDirectorOnly:
+            'The period of this plan is over. Only the company-wide scope (the general director) can cancel a past plan.',
+        endedWarning:
+            'This is a past plan: its period is over. Cancelling it frees the month for a new plan; the recorded facts are not changed. Give the reason.',
         reviseBlocked:
             'A new version cannot be started while the plan cancellation waits for approval. Wait for the decision first.',
         reasonLabel: 'Reason: {text}',
