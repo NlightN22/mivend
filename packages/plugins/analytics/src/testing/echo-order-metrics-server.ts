@@ -113,6 +113,31 @@ export async function startEchoOrderMetricsServer(
             const asked = { ...call.request };
             delete asked.from;
             delete asked.to;
+            const sets = (call.request.counterpartySets ?? []) as Array<{
+                setId: string;
+                counterpartyIds: string[];
+            }>;
+            // A set read answers one row per set whose net sales is the number of its counterparties.
+            if (sets.length > 0) {
+                const counted = (n: number): object => ({ ...zero, amount: `${n}.00` });
+                cb(null, {
+                    rows: sets.map(set => ({
+                        periodStart:
+                            call.request.granularity === 'GRANULARITY_MONTH'
+                                ? call.request.from
+                                : null,
+                        dimensionId: set.setId,
+                        currency: 'RUB',
+                        sales: counted(set.counterpartyIds.length),
+                        returns: zero,
+                        corrections: zero,
+                        netSales: counted(set.counterpartyIds.length),
+                    })),
+                    correctionsWithoutEffect: '0',
+                    unresolvedCurrencies: [],
+                });
+                return;
+            }
             cb(null, {
                 rows: [
                     {

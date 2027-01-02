@@ -351,3 +351,11 @@ counterparty for its address-less lines, so the fact can never exceed the base.
 ## Order frequency and average order (#494)
 
 `OrderFrequencyService.GetOrderFrequency` (contract v0.36.1, copy `packages/plugins/analytics/src/order-frequency/order-frequency.proto.ts`, client `OrderFrequencyClient`, same key file, address and credentials as the order turnover) gives per customer the number of orders, the amount, the average order and the median days between ordering days. The figures are orders (all non-cancelled), not sales documents, and are never computed in mivend. Query `ownOrderFrequency(input)` (right `ReadAnalytics`) reads the caller's visible customers (one call, sets of one customer above 1000 ids), asks for `limit + 1` customers (default 20, at most 100) to know whether the list is cut, keeps one figure per currency (no sum across currencies), leaves the median empty (`null`, shown as "not enough orders", never 0) for one ordering day, names only customers the caller may see, and caches identical reads for 5 minutes (10 s deadline, states `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`). The dashboard tile is `OrderFrequencyPanel`; pages that need the same table (planning, territories) reuse `components/order-frequency/OrderFrequencyBody.vue` with `useOrderFrequency`.
+
+## Top partners (#365)
+
+The dashboard ranks the caller's partners by net sales of the last 12 months, attributed by the current partner of each
+counterparty. The first pass returns one row per set (partner) and currency, and the analytics service caps a result at
+5000 rows. With about 2900 partners holding an open link, two currencies for most partners would pass the cap and the tile
+would show TOO_LARGE. This is the known headroom; a narrower read (a partner filter, or a server-side top-N) is the next
+step when it is reached.
