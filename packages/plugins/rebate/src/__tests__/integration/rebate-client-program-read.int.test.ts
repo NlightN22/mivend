@@ -305,16 +305,16 @@ describe('RebateClientProgramReadService on real Postgres', () => {
 
         it('keeps a declined application waiting for 24 hours, then offers it again', async () => {
             await db.query(
-                `UPDATE rebate_program_participation SET status = 'declined', "previousExitDate" = current_date - 1,
-                        "updatedAt" = now() WHERE "partnerUuid" = $1`,
-                [P1],
+                `UPDATE rebate_program_participation SET status = 'declined', "previousExitDate" = $2,
+                        "updatedAt" = $3 WHERE "partnerUuid" = $1`,
+                [P1, day(-1), new Date()],
             );
             const [waiting] = await service.list(ctx());
             expect(waiting).toMatchObject({ canRejoin: false, participation: 'declined' });
             expect(waiting.reapplyAfter).toBeInstanceOf(Date);
-            await db.query(
-                `UPDATE rebate_program_participation SET "updatedAt" = now() - interval '72 hours'`,
-            );
+            await db.query(`UPDATE rebate_program_participation SET "updatedAt" = $1`, [
+                new Date(Date.now() - 72 * 3_600_000),
+            ]);
             expect((await service.list(ctx()))[0]).toMatchObject({
                 canRejoin: true,
                 reapplyAfter: null,
