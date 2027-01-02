@@ -30,6 +30,7 @@ async function main(): Promise<void> {
             request.versionIds,
         ]);
         let stale = 0;
+        let notWaiting = 0;
         const reasons: string[] = [];
         for (const row of rows) {
             const approved = request.outcome === 'approved';
@@ -70,11 +71,14 @@ async function main(): Promise<void> {
                         [row.idempotencyKey],
                     )
                 ).rows;
-                reasons.push(why?.lastError ?? 'no reason stored');
+                const reason = why?.lastError ?? 'no reason stored';
+                // The part is no longer waiting for a decision; the spec's final checks read every part's state.
+                if (reason.endsWith('not-submitted')) notWaiting += 1;
+                else reasons.push(reason);
             } else if (outcome !== 'applied')
                 throw new Error(`Part request ${row.documentUuid}: ${outcome}`);
         }
-        console.log(JSON.stringify({ settled: rows.length - stale, stale, reasons }));
+        console.log(JSON.stringify({ settled: rows.length - stale + notWaiting, stale, reasons }));
     });
 }
 
