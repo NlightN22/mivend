@@ -15,6 +15,7 @@ const CANDIDATE = {
 };
 const RESET_SUBJECT = 'Forgotten password reset';
 const NEW_PASSWORD = 'Lifecycle-Pass-4567!';
+// The e2e locale is en, so the login page shows the English text.
 const WRONG_LOGIN_MESSAGE = 'Wrong username or password.';
 
 async function superadminGql<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
