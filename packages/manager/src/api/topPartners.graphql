@@ -1,0 +1,21 @@
+query OwnTopPartners($input: TopPartnersInput!) {
+    ownTopPartners(input: $input) {
+        state
+        months
+        partiallyVisible
+        unresolvedCurrencies
+        currencies {
+            currency
+            totalAmount
+            rankedCount
+            rows {
+                rank
+                partnerId
+                partnerNumber
+                partnerName
+                amount
+                monthly
+            }
+        }
+    }
+}

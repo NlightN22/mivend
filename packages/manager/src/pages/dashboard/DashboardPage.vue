@@ -18,6 +18,7 @@ import { REGISTRY_RIGHT } from '../../utils/counterpartyRegistry';
 import { useDashboard } from '../../composables/useDashboard';
 import SalesByMonthPanel from '../../components/dashboard/SalesByMonthPanel.vue';
 import PlanFactDailyPanel from '../../components/plan-fact-daily/PlanFactDailyPanel.vue';
+import TopPartnersPanel from '../../components/top-partners/TopPartnersPanel.vue';
 import SalesConcentrationPanel from '../../components/dashboard/SalesConcentrationPanel.vue';
 import OrderFrequencyPanel from '../../components/dashboard/OrderFrequencyPanel.vue';
 import RecentOrdersTable from '../../components/dashboard/RecentOrdersTable.vue';
@@ -169,6 +170,7 @@ onMounted(load);
             <div class="dashboard__left-stack">
                 <SalesByMonthPanel />
                 <PlanFactDailyPanel />
+                <TopPartnersPanel />
 
                 <SalesConcentrationPanel />
                 <OrderFrequencyPanel />

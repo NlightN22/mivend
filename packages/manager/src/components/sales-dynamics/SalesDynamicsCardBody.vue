@@ -11,6 +11,7 @@ import {
 import type { SalesDynamicsCard } from '../../api/salesDynamics';
 import { buildDynamicsChart, yearsLabel } from '../../api/salesDynamicsSeries';
 import { formatMoney, moneyTag } from '../../i18n/format';
+import { monthShort, monthTitle } from '../../i18n/formatMonth';
 import { formatAxisTick } from '../../i18n/formatAxis';
 import SalesDynamicsKpi from './SalesDynamicsKpi.vue';
 
@@ -32,21 +33,6 @@ const exact =
     (currency: string) =>
     (value: number): string =>
         formatMoney(value * 100, currency, { maximumFractionDigits: 0 });
-const monthParts = (m: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormatPart[] =>
-    new Intl.DateTimeFormat(moneyTag(), { ...options, timeZone: 'UTC' }).formatToParts(
-        new Date(`${m}T00:00:00Z`),
-    );
-const monthShort = (m: string): string =>
-    monthParts(m, { month: 'short' })
-        .find(p => p.type === 'month')
-        ?.value.replace(/\.$/, '') ?? m;
-const monthTitle = (m: string): string => {
-    const parts = monthParts(m, { month: 'long', year: 'numeric' });
-    const pick = (type: string): string => parts.find(p => p.type === type)?.value ?? '';
-    const month = pick('month');
-    return `${month.charAt(0).toLocaleUpperCase(moneyTag())}${month.slice(1)} ${pick('year')}`;
-};
-
 const charts = computed(() =>
     (props.card?.currencies ?? []).map(c => {
         const data = buildDynamicsChart(props.card?.months ?? [], c.series, props.period);
