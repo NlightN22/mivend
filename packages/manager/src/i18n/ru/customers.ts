@@ -376,6 +376,7 @@ const customers: typeof en = {
         kinds: {
             scan: 'Скан договора',
             'power-of-attorney-scan': 'Скан доверенности',
+            'supplementary-agreement': 'Дополнительное соглашение',
             other: 'Другое',
         },
     },

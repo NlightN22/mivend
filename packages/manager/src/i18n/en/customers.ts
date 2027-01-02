@@ -374,6 +374,7 @@ export default {
         kinds: {
             scan: 'Contract scan',
             'power-of-attorney-scan': 'Power of attorney scan',
+            'supplementary-agreement': 'Supplementary agreement',
             other: 'Other',
         },
     },
