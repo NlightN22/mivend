@@ -17,6 +17,8 @@ export interface EchoOrderMetricsServer {
     unitListRequests: Array<Record<string, unknown>>;
     // Every GetActiveUnitCount request, times left out.
     activeCountRequests: Array<Record<string, unknown>>;
+    // Every sales read that carried counterparty sets, times left out.
+    setReadRequests: Array<Record<string, unknown>>;
     stop: () => Promise<void>;
 }
 
@@ -119,6 +121,7 @@ export async function startEchoOrderMetricsServer(
             }>;
             // A set read answers one row per set whose net sales is the number of its counterparties.
             if (sets.length > 0) {
+                setReadRequests.push(asked);
                 const counted = (n: number): object => ({ ...zero, amount: `${n}.00` });
                 cb(null, {
                     rows: sets.map(set => ({
@@ -214,6 +217,7 @@ export async function startEchoOrderMetricsServer(
         'UNIT_STATE_NEW',
     ];
     const activeCountRequests: Array<Record<string, unknown>> = [];
+    const setReadRequests: Array<Record<string, unknown>> = [];
     server.addService(loaded.analytics.v1.CustomerBaseService.service, {
         // One row per set (its units being the ids of the set); with a split, three values per set: dim-a 2, dim-b 5 and none 1.
         GetActiveUnitCount: (
@@ -382,6 +386,7 @@ export async function startEchoOrderMetricsServer(
         address,
         unitListRequests,
         activeCountRequests,
+        setReadRequests,
         stop: () => {
             server.forceShutdown();
             return Promise.resolve();
