@@ -32,6 +32,7 @@ vi.mock('../../api/salesSlices', async importOriginal => ({
     ...sliceApi,
 }));
 
+import { AdminApiError } from '../../api/client';
 import { useSalesPlanKpiForm, type SalesPlanKpiForm } from '../../composables/useSalesPlanKpiForm';
 import { useAddSliceMembers, type AddSliceMembers } from '../../composables/useAddSliceMembers';
 import { useCreateSliceSet, type CreateSliceSetForm } from '../../composables/useCreateSliceSet';
@@ -149,10 +150,35 @@ describe('KPI form', () => {
         expect(kpiApi.createKpi).not.toHaveBeenCalled();
     });
 
+    it('requires a fact source for a money KPI before it sends anything', async () => {
+        const form: SalesPlanKpiForm = mount(() => useSalesPlanKpiForm(null));
+        await settle();
+        form.draft.value.name = 'Focus';
+        expect(await form.submit()).toBeNull();
+        expect(form.errors.value.factSource).toBe('factSourceRequired');
+        expect(kpiApi.createKpi).not.toHaveBeenCalled();
+        form.draft.value.factSource = 'turnover';
+        await form.submit();
+        expect(kpiApi.createKpi).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the server reason code of a refused save', async () => {
+        kpiApi.createKpi.mockRejectedValueOnce(
+            new AdminApiError('x', { code: 'KPI_FACT_SOURCE_REQUIRED' }),
+        );
+        const form: SalesPlanKpiForm = mount(() => useSalesPlanKpiForm(null));
+        await settle();
+        form.draft.value.name = 'Focus';
+        form.draft.value.factSource = 'turnover';
+        expect(await form.submit()).toBeNull();
+        expect(form.failureCode.value).toBe('KPI_FACT_SOURCE_REQUIRED');
+    });
+
     it('keeps one set per dimension and sends the choice with the draft', async () => {
         const form: SalesPlanKpiForm = mount(() => useSalesPlanKpiForm(null));
         await settle();
         form.draft.value.name = 'Focus';
+        form.draft.value.factSource = 'turnover';
         form.choose('brand', 'brands-a');
         form.choose('productGroup', 'groups-a');
         form.choose('brand', 'brands-b');

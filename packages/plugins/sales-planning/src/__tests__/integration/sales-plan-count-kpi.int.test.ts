@@ -117,7 +117,12 @@ describe('count KPI in a plan', () => {
 
     it('keeps its unit once defined', async () => {
         await expect(
-            kpis.update(f.ctx, code, { name: 'Active base', unit: 'money', additive: true }),
+            kpis.update(f.ctx, code, {
+                name: 'Active base',
+                unit: 'money',
+                additive: true,
+                factSource: 'turnover',
+            }),
         ).rejects.toThrow('does not change');
     });
 });

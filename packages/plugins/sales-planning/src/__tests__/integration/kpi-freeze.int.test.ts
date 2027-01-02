@@ -245,6 +245,7 @@ describe('slice set approval gate', () => {
             code: 'k-draft',
             name: 'K',
             additive: true,
+            factSource: 'turnover',
             filters: [{ setCode: 'draft-set' }],
         };
         await expect(kpis.create(ctx, input)).rejects.toThrow('awaiting approval');
@@ -273,6 +274,7 @@ describe('KPI definitions', () => {
                 code: 'two-brands',
                 name: 'Two',
                 additive: true,
+                factSource: 'turnover',
                 filters: [{ setCode: 'focus' }, { setCode: 'second' }],
             }),
         ).rejects.toThrow(/One slice set per dimension/);
@@ -307,9 +309,22 @@ describe('KPI definitions', () => {
             kpis.update(ctx, 'focus-turnover', {
                 name: 'x',
                 additive: true,
+                factSource: 'turnover',
                 supportedDimensions: ['brand'],
             }),
         ).rejects.toThrow(/Unknown KPI dimension/);
+        for (const factSource of [null, undefined, '', '  ']) {
+            await expect(
+                kpis.update(ctx, 'focus-turnover', { name: 'x', additive: true, factSource }),
+            ).rejects.toMatchObject({ extensions: { code: 'KPI_FACT_SOURCE_REQUIRED' } });
+        }
+        await expect(
+            kpis.update(ctx, 'focus-turnover', { name: 'x', additive: true, factSource: 'magic' }),
+        ).rejects.toMatchObject({ extensions: { code: 'KPI_FACT_SOURCE_UNSUPPORTED' } });
+        expect((await kpis.list(ctx, {})).find(k => k.code === 'focus-turnover')).toMatchObject({
+            definitionVersion: 3,
+            factSource: 'turnover',
+        });
         expect((await kpis.setActive(ctx, 'focus-turnover', false)).definitionVersion).toBe(4);
         expect((await kpis.list(ctx, {})).map(k => k.code)).not.toContain('focus-turnover');
         expect((await kpis.list(ctx, { includeInactive: true })).map(k => k.code)).toContain(
@@ -429,7 +444,7 @@ describe('freezing KPIs into a plan', () => {
             code: 'focus-turnover',
             name: 'Changed',
             additive: false,
-            factSource: null,
+            factSource: 'gross-profit',
             filters: [],
         });
         const after = (
@@ -495,12 +510,34 @@ describe('freezing KPIs into a plan', () => {
         expect(Object.keys(revised.snapshot?.kpis ?? {})).toEqual(['focus-turnover']);
     });
 
+    it('refuses to create a KPI without a fact source and stores nothing', async () => {
+        await expect(
+            kpis.create(ctx, { code: 'no-source', name: 'No source', additive: true }),
+        ).rejects.toMatchObject({ extensions: { code: 'KPI_FACT_SOURCE_REQUIRED' } });
+        await expect(
+            kpis.create(ctx, {
+                code: 'no-weight',
+                name: 'Weight',
+                additive: true,
+                unit: 'weight_kg',
+            }),
+        ).rejects.toMatchObject({ extensions: { code: 'KPI_FACT_SOURCE_REQUIRED' } });
+        await expect(
+            kpis.create(ctx, { code: 'bad', name: 'Bad', additive: true, factSource: 'magic' }),
+        ).rejects.toMatchObject({ extensions: { code: 'KPI_FACT_SOURCE_UNSUPPORTED' } });
+        const rows = await dataSource.query(
+            `SELECT code FROM sales_plan_metric WHERE code IN ('no-source', 'no-weight', 'bad')`,
+        );
+        expect(rows).toEqual([]);
+    });
+
     it('refuses an inactive KPI, one outside its window and a plan without KPIs', async () => {
         await focusKpi();
         await kpis.create(ctx, {
             code: 'seasonal',
             name: 'Seasonal',
             additive: true,
+            factSource: 'turnover',
             validFrom: d('2027-03-01'),
             validTo: d('2027-05-31'),
         });

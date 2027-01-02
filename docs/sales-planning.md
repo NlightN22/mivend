@@ -120,8 +120,8 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   `contentVersion`; renaming does not. An approval for an older `contentVersion` is `stale`. Plans already created keep what they
   froze. The migration marks every existing set approved. Each request has its own numeric `number` (`sales_slice_set_approval`).
 - **Approval of a KPI**: a money KPI goes up for approval only with the `turnover` or `gross-profit` fact source (the approval contract totals just these, by source, not by KPI code); otherwise its part is refused at submit with `PART_KPI_NOT_APPROVABLE` and shown disabled with the reason. Count and weight KPIs are not affected.
-- **KPI definition**: code, name, unit (`money`, `count`, see "Count KPIs", or `weight_kg`, see "Weight KPIs"; never changed after creation), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis; `gross-profit`: sales basis only,
-  null = no fact yet), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
+- **KPI definition**: code, name, unit (`money`, `count`, see "Count KPIs", or `weight_kg`, see "Weight KPIs"; never changed after creation), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis; `gross-profit`: sales basis only;
+  required: a KPI without a fact source is refused at create and update with `KPI_FACT_SOURCE_REQUIRED` (missing) or `KPI_FACT_SOURCE_UNSUPPORTED`; a count KPI gets `activeUnits` from its unit; the migration switched off the KPIs that had none, and a plan version frozen earlier keeps its snapshot, where the fact row still says `no fact source`), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
   `turnover` and `gross-profit` are KPIs like any other (gross profit has the `gross-profit` fact source, see "Gross profit fact (#459)").
 - **Product sets (#460, dimension `product`):** no members; dated include/exclude product rules of the shared shape
   (`docs/product-selection.md`, table `sales_slice_set_rule`, nothing materialized). Rules start and end on the first day of a
@@ -519,7 +519,7 @@ cannot return yet (gross profit) is shown as unavailable, not as zero.
 read their own figure from the analytics service (dimension counterparty manager or customer, for the plan basis); a
 department and head lines are the sum of the lines below them (managers, heads); a partner is the lowest level. Amounts of one currency only (the one
 with the largest total) are converted to minor units. Which metrics have a fact is data: `sales_plan_metric.factSource`
-names the analytics measure (`turnover`), null means none (gross profit). The period is counted in whole days of the
+names the analytics measure and is required on every KPI (old rows with none were switched off). The period is counted in whole days of the
 business time zone. A figure is `null`, never zero, when the service does not answer, when the caller lacks
 `ReadAnalytics`, and when the answer is limited to the caller's analytics scope and does not contain the key. Only the
 caller's visible lines get a row. `gap` is fact minus plan. The plan card adds the attainment (fact over plan, in percent) and, once the last day of the period is past, the word fulfilled (fact at least plan) or not fulfilled; both are read at view time, no verdict is stored (owner, 2026-12-30). In a plan without a territory the portal's fact panel opens a line
