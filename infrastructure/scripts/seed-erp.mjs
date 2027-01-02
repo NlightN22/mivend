@@ -439,6 +439,14 @@ function seedDemoErpUsers() {
     execSync(PSQL, { input: sql, stdio: ['pipe', 'inherit', 'inherit'] });
 }
 
+// Consumed by the Administrator lifecycle e2e; the department must map to a branch for an administrator to be created.
+function seedLifecycleCandidate() {
+    const sql = `INSERT INTO erp_user ("erpId", "fullName", email, "departmentId", "firstSeenAt", "lastSeenAt")
+        VALUES ('e2e-lifecycle-candidate', 'Lifecycle Candidate', 'lifecycle.candidate@mivend.dev', 'dept-sales', now(), now())
+        ON CONFLICT ("erpId") DO NOTHING;`;
+    execSync(PSQL, { input: sql, stdio: ['pipe', 'inherit', 'inherit'] });
+}
+
 // The employee-manager stream is Kafka-only; this row makes one visibility-group manager of department B report to the
 // head of department A, the shape of a head who owns a subordinate of another department. Harmless where those people do not exist.
 function seedVisibilityHierarchy() {
@@ -653,6 +661,7 @@ async function main() {
     seedPurchasePriceType();
     seedErpIdPriceType();
     seedDemoErpUsers();
+    seedLifecycleCandidate();
     seedVisibilityHierarchy();
     const priceTypeResult = await postBatch(
         `seed-price-types-${run}`,
