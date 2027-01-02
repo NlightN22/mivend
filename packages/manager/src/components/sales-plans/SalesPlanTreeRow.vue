@@ -119,7 +119,9 @@ function commit(field: Field): void {
                 >
             </div>
         </td>
-        <td class="sales-plan-row__num">{{ money(node.line.targetAmount) }}</td>
+        <td class="sales-plan-row__num">
+            {{ money(pinned() ? pinnedAmount : node.line.targetAmount) }}
+        </td>
         <td class="sales-plan-row__num">
             <MvInput
                 v-if="editing && node.line.proposable"

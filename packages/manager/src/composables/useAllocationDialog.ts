@@ -8,6 +8,7 @@ import {
 } from '../api/salesPlanAllocation';
 import { fetchSalesPlanLines, type SalesPlanLine } from '../api/salesPlans';
 import { parseMajorToMinor } from '../utils/salesPlanAmounts';
+import { parseKilograms } from '../utils/salesPlanWeight';
 
 export interface AllocationDialog {
     children: Ref<SalesPlanLine[]>;
@@ -32,7 +33,12 @@ export interface AllocationDialog {
 }
 
 // One dry run, then one write of exactly what the dry run showed; any change of input drops the preview.
-export function useAllocationDialog(versionId: string, parent: SalesPlanLine): AllocationDialog {
+export function useAllocationDialog(
+    versionId: string,
+    parent: SalesPlanLine,
+    weight = false,
+): AllocationDialog {
+    const parseAmount = weight ? parseKilograms : parseMajorToMinor;
     const children = ref<SalesPlanLine[]>([]);
     const method = ref<AllocationMethod>('weights');
     const reserve = ref('');
@@ -51,7 +57,7 @@ export function useAllocationDialog(versionId: string, parent: SalesPlanLine): A
 
     function input(): Parameters<typeof previewAllocation>[0] | null {
         const reserveText = reserve.value.trim();
-        const reserveAmount = reserveText === '' ? 0 : parseMajorToMinor(reserveText);
+        const reserveAmount = reserveText === '' ? 0 : parseAmount(reserveText);
         if (reserveAmount === null) return null;
         const figures = needsFigures.value
             ? children.value.map(child => {
@@ -60,7 +66,7 @@ export function useAllocationDialog(versionId: string, parent: SalesPlanLine): A
                       text === ''
                           ? 0
                           : method.value === 'manual'
-                            ? parseMajorToMinor(text)
+                            ? parseAmount(text)
                             : /^\d+$/.test(text)
                               ? Number(text)
                               : null;

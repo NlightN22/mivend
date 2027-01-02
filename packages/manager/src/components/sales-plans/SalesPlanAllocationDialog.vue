@@ -13,17 +13,21 @@ import {
     MvSkeleton,
 } from '@mivend/ui-kit';
 import { useAllocationDialog } from '../../composables/useAllocationDialog';
-import { useCurrency } from '../../composables/useCurrency';
+import { useLineAmounts } from '../../composables/useLineAmounts';
 import { ALLOCATION_METHODS } from '../../api/salesPlanAllocation';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
 import type { SalesPlanLine } from '../../api/salesPlans';
 
-const props = defineProps<{ versionId: string; parent: SalesPlanLine }>();
+const props = defineProps<{ versionId: string; parent: SalesPlanLine; weight?: boolean }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 
 const { t } = useI18n();
-const { formatMinorExact } = useCurrency();
-const dialog = useAllocationDialog(props.versionId, props.parent);
+const amounts = useLineAmounts(
+    () => false,
+    () => props.weight ?? false,
+);
+const formatMinorExact = amounts.show;
+const dialog = useAllocationDialog(props.versionId, props.parent, props.weight ?? false);
 onMounted(() => void dialog.load());
 
 const methodOptions = computed(() =>

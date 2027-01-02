@@ -26,6 +26,24 @@ beforeEach(() => {
 });
 
 describe('useAllocationDialog', () => {
+    it('reads typed figures and the reserve as kilograms for a weight KPI', async () => {
+        const dialog = useAllocationDialog('10', parent, true);
+        await dialog.load();
+        dialog.method.value = 'manual';
+        dialog.typed.value = { '2': '5,4', '3': '' };
+        dialog.reserve.value = '1';
+        await dialog.run();
+        expect(api.previewAllocation).toHaveBeenCalledWith(
+            expect.objectContaining({
+                reserveAmount: 1000,
+                figures: [
+                    { lineId: '2', value: 5400 },
+                    { lineId: '3', value: 0 },
+                ],
+            }),
+        );
+    });
+
     it('sends weights and the reserve in minor units, then applies the same request', async () => {
         const dialog = useAllocationDialog('10', parent);
         await dialog.load();

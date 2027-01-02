@@ -175,6 +175,7 @@ watch(
         v-if="allocationLine"
         :version-id="versionId"
         :parent="allocationLine"
+        :weight="weight"
         @close="allocationLine = null"
         @saved="onAllocated"
     />
