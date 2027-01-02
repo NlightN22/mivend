@@ -38,6 +38,11 @@ const periodMessage = computed(() =>
         ? t(`salesPlans.create.periodError.${form.periodProblem.value}`)
         : undefined,
 );
+const submitText = computed(() => {
+    const reason = form.submitReason.value;
+    if (!reason) return t('salesPlans.create.submitFailed');
+    return 'key' in reason ? t(reason.key) : reason.text;
+});
 </script>
 
 <template>
@@ -108,7 +113,7 @@ const periodMessage = computed(() =>
             </MvNotice>
             <SalesPlanOverlapNotice v-if="form.overlap.value" :overlap="form.overlap.value" />
             <MvNotice v-if="form.submitFailed.value" variant="warning">{{
-                t('salesPlans.create.submitFailed')
+                submitText
             }}</MvNotice>
 
             <div class="sales-plan-create__actions">

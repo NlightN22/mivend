@@ -196,6 +196,7 @@ describe('create sales plan form', () => {
         await settle();
         await form.submit();
         expect(form.submitFailed.value).toBe(true);
+        expect(form.submitReason.value).toEqual({ text: 'no' });
         expect(form.submitting.value).toBe(false);
         expect(push).not.toHaveBeenCalled();
     });
@@ -243,5 +244,18 @@ describe('create sales plan form', () => {
         form.to.value = '2026-12-31';
         await settle();
         expect(form.kpis.value.map(k => k.code)).toEqual(['turnover']);
+    });
+});
+
+describe('create plan refusal text', () => {
+    it('maps a known server refusal to a translated text and passes an unknown one as it came', async () => {
+        const { planErrorReason } = await import('../../utils/salesPlanError');
+        expect(planErrorReason(new Error('The model already has a plan for this month'))).toEqual({
+            key: 'salesPlans.create.errors.modelHasPlan',
+        });
+        expect(planErrorReason(new Error('Something specific'))).toEqual({
+            text: 'Something specific',
+        });
+        expect(planErrorReason('boom')).toBeNull();
     });
 });

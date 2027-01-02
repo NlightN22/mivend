@@ -18,6 +18,7 @@ import {
     type PeriodPreset,
     type PlanPeriod,
 } from '../utils/salesPlanPeriod';
+import { planErrorReason, type PlanErrorReason } from '../utils/salesPlanError';
 
 export interface CreateSalesPlanForm {
     departments: Ref<CreatableDepartment[]>;
@@ -44,6 +45,7 @@ export interface CreateSalesPlanForm {
     existing: ComputedRef<{ id: string | null } | null>;
     submitting: Ref<boolean>;
     submitFailed: Ref<boolean>;
+    submitReason: Ref<PlanErrorReason | null>;
     overlap: Ref<SalesPlanOverlap | null>;
     submit: () => Promise<void>;
 }
@@ -71,6 +73,7 @@ export function useCreateSalesPlan(
     const modelsFailed = ref(false);
     const submitting = ref(false);
     const submitFailed = ref(false);
+    const submitReason = ref<PlanErrorReason | null>(null);
     const overlap = ref<SalesPlanOverlap | null>(null);
     watch([preset, year, index, from, to], () => (overlap.value = null));
     const attempted = ref(false);
@@ -164,6 +167,7 @@ export function useCreateSalesPlan(
     async function submit(): Promise<void> {
         attempted.value = true;
         submitFailed.value = false;
+        submitReason.value = null;
         overlap.value = null;
         if (
             (territoryId === null && !departmentId.value) ||
@@ -190,6 +194,7 @@ export function useCreateSalesPlan(
             console.warn('[sales-plans] could not create the plan:', e);
             overlap.value = salesPlanOverlap(e);
             submitFailed.value = overlap.value === null;
+            if (overlap.value === null) submitReason.value = planErrorReason(e);
         } finally {
             submitting.value = false;
         }
@@ -218,6 +223,7 @@ export function useCreateSalesPlan(
         existing,
         submitting,
         submitFailed,
+        submitReason,
         overlap,
         submit,
     };

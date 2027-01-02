@@ -67,6 +67,12 @@ export default {
         kpisFailed: 'Could not load the KPIs. Reload the page.',
         submit: 'Create plan',
         submitFailed: 'The plan was not created. Check the values and try again.',
+        errors: {
+            modelHasPlan:
+                'The model already has a plan for this month. Open it or pick another month.',
+            departmentHasPlan:
+                'The department already has a plan for this period. Open it or pick another period.',
+        },
         preset: {
             month: 'Month',
             quarter: 'Quarter',

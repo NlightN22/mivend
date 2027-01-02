@@ -42,6 +42,11 @@ const suffixOf = (kpi: (typeof form.kpis.value)[number]): string =>
         points: t('salesPlanCount.pointsUnit'),
     });
 const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.includes(k.code)));
+const submitText = computed(() => {
+    const reason = form.submitReason.value;
+    if (!reason) return t('salesPlans.create.submitFailed');
+    return 'key' in reason ? t(reason.key) : reason.text;
+});
 </script>
 
 <template>
@@ -177,7 +182,7 @@ const chosen = computed(() => form.kpis.value.filter(k => form.kpiCodes.value.in
             </template>
 
             <MvNotice v-if="form.submitFailed.value" variant="warning">{{
-                t('salesPlans.create.submitFailed')
+                submitText
             }}</MvNotice>
             <div class="company-plan__actions">
                 <MvButton

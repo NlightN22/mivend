@@ -7,6 +7,7 @@ import { fetchKpis, kpiValidFor, type SalesPlanKpi } from '../api/salesPlanKpis'
 import { fetchPlanningModels } from '../api/planningModels';
 import { isSummableKpi, parseKpiAmount } from '../utils/salesPlanKpiAmount';
 import { presetPeriod, type PlanPeriod } from '../utils/salesPlanPeriod';
+import { planErrorReason, type PlanErrorReason } from '../utils/salesPlanError';
 
 export interface CompanyPlanForm {
     year: Ref<string>;
@@ -33,6 +34,7 @@ export interface CompanyPlanForm {
     linesError: ComputedRef<boolean>;
     submitting: Ref<boolean>;
     submitFailed: Ref<boolean>;
+    submitReason: Ref<PlanErrorReason | null>;
     submit: () => Promise<void>;
 }
 
@@ -74,6 +76,7 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
     const attempted = ref(false);
     const submitting = ref(false);
     const submitFailed = ref(false);
+    const submitReason = ref<PlanErrorReason | null>(null);
 
     const period = computed(() => {
         const y = Number(year.value);
@@ -141,6 +144,7 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
     async function submit(): Promise<void> {
         attempted.value = true;
         submitFailed.value = false;
+        submitReason.value = null;
         const written = lines();
         if (!period.value || !modelId.value || kpiCodes.value.length === 0) return;
         if (written === null || written.length === 0) return;
@@ -157,6 +161,7 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
         } catch (e) {
             console.warn('[sales-plans] could not create the company plan:', e);
             submitFailed.value = true;
+            submitReason.value = planErrorReason(e);
         } finally {
             submitting.value = false;
         }
@@ -184,6 +189,7 @@ export function useCreateCompanyPlan(now: Date = new Date()): CompanyPlanForm {
         linesError,
         submitting,
         submitFailed,
+        submitReason,
         submit,
     };
 }
