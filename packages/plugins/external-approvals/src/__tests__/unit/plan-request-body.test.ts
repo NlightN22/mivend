@@ -5,6 +5,7 @@ import {
     buildPlanRequestBody,
     gramsToKilograms,
     minorToDecimal,
+    moneyMetricOf,
     type PartFacts,
 } from '../../plan/plan-request-body';
 import { planPlanOutcome } from '../../plan/plan-request-sender.service';
@@ -213,6 +214,15 @@ describe('sales-plan.approval body of a money part by fact source', () => {
             );
             expect(approvalBodyViolations(body)).toEqual([]);
         }
+    });
+});
+
+describe('moneyMetricOf', () => {
+    it('knows only the own keys of the source map', () => {
+        expect(moneyMetricOf('turnover')).toBe('turnover');
+        expect(moneyMetricOf('constructor')).toBeNull();
+        expect(moneyMetricOf('toString')).toBeNull();
+        expect(moneyMetricOf(null)).toBeNull();
     });
 });
 

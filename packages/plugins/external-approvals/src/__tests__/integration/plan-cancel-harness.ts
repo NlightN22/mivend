@@ -164,8 +164,9 @@ export function usePlanCancelHarness(name: string): PlanCancelHarness {
         );
         const uuid = randomUUID();
         const { id: versionId } = await h.one<{ id: number }>(
-            `INSERT INTO sales_plan_version (uuid, "planId", "versionNumber", status, basis, "createdByAdministratorId")
-             VALUES ($1, $2, 1, 'approved', 'orders', '1') RETURNING id`,
+            `INSERT INTO sales_plan_version (uuid, "planId", "versionNumber", status, basis, "createdByAdministratorId", snapshot)
+             VALUES ($1, $2, 1, 'approved', 'orders', '1',
+                     '{"kpis":{"turnover":{"unit":"money","factSource":"turnover"}}}'::jsonb) RETURNING id`,
             [uuid, planId],
         );
         await h.dataSource.query(`UPDATE sales_plan SET "effectiveVersionId" = $1`, [versionId]);

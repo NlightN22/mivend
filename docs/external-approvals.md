@@ -327,7 +327,7 @@ sequence, one `pending` row per effective version) and, in the same transaction 
 Body: `documentId` the uuid of the effective plan version, `documentVersion` 1, 2, ... per request of that version,
 `documentNumber` the cancellation number, `initiator`, optional https `documentUrl`, `currency` only with a money total, and
 `salesPlanCancellation`: `number` (`<plan>-NN`), `period`, `department`, `scope` (kind `department`, or `company` for a company plan), `reason`, `totals`
-(the top lines of the `turnover` and `gross-profit` KPIs, plus `active-customers` when the version has exactly one count top line; omitted when none applies; `currency` only with a money total), `composition`
+(the money top lines by fact source, `turnover` and `gross-profit`, one total per metric, the first KPI of a metric wins and a KPI without such a source is skipped, plus `active-customers` when the version has exactly one count top line; omitted when none applies (the body then carries no `totals`); `currency` only with a money total), `composition`
 (`customerCount`: distinct partner lines (the field name is the published contract's); `productTerritoryCount`: territory plans only, from the frozen ranges), `planUrl`.
 
 Sender, retry and result routing are the plan part ones. `approved` cancels the version, clears `effectiveVersionId` and the

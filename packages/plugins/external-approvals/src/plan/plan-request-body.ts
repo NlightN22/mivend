@@ -97,12 +97,13 @@ export function gramsToKilograms(grams: number): string {
 
 export const PLAN_COMPANY_NO_TOTALS = 'PLAN_COMPANY_NO_TOTALS';
 
-// The only money measures the service knows.
-export const PLAN_MONEY_METRICS = ['turnover', 'gross-profit'] as const;
 export const PLAN_KPI_NOT_APPROVABLE = 'PLAN_KPI_NOT_APPROVABLE';
 
-const moneyMetricOf = (factSource: string | null): string | null =>
-    factSource === null ? null : (APPROVAL_METRIC_BY_SOURCE[factSource] ?? null);
+export const moneyMetricOf = (factSource: string | null): string | null =>
+    factSource !== null &&
+    Object.prototype.hasOwnProperty.call(APPROVAL_METRIC_BY_SOURCE, factSource)
+        ? APPROVAL_METRIC_BY_SOURCE[factSource]
+        : null;
 
 const countTotal = (count: number): { metric: string; amount: string } => ({
     metric: ACTIVE_CUSTOMERS_METRIC,

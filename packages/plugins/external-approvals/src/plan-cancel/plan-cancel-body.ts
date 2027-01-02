@@ -1,17 +1,10 @@
-import {
-    ACTIVE_CUSTOMERS_METRIC,
-    PLAN_MONEY_METRICS,
-    countToText,
-    minorToDecimal,
-} from '../plan/plan-request-body';
+import { ACTIVE_CUSTOMERS_METRIC, countToText, minorToDecimal } from '../plan/plan-request-body';
 import { distributionBody, type DistributionSize } from '../plan/distribution-plan-body';
 import type { DistributionBody } from '../plan/distribution-plan-body';
 import { documentNumberOf, httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 
 export const PLAN_CANCEL_TYPE = 'sales-plan.cancellation';
-// Other KPIs of a plan have no total in the service.
-export const CANCEL_TOTAL_METRICS = PLAN_MONEY_METRICS;
 
 export interface PlanCancelFacts {
     cancellationId: number;

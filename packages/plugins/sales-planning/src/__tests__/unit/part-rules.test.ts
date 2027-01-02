@@ -121,6 +121,7 @@ describe('KPI approvability of a part', () => {
         expect(partKpiApprovable(snapshot('weight_kg', null), line)).toBe(true);
         expect(partKpiApprovable(snapshot('money', null), line)).toBe(false);
         expect(partKpiApprovable(snapshot('money', 'sold-weight'), line)).toBe(false);
+        expect(partKpiApprovable(snapshot('money', 'constructor'), line)).toBe(false);
         expect(partKpiApprovable(null, line)).toBe(false);
         expect(partKpiApprovable(null, { kind: 'company', metric: 'k' })).toBe(true);
     });

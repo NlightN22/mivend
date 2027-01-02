@@ -64,7 +64,8 @@ describe('asking to cancel an approved plan', () => {
             }>(`SELECT "requestBody" FROM external_plan_cancel_request`);
             return requestBody.salesPlanCancellation.totals;
         };
-        const kpi = (unit: string): string => JSON.stringify({ unit });
+        const kpi = (unit: string): string =>
+            JSON.stringify({ unit, ...(unit === 'money' && { factSource: 'turnover' }) });
         await h.dataSource.query(
             `UPDATE sales_plan_version SET snapshot = jsonb_build_object('kpis',
                jsonb_build_object('turnover', $2::jsonb, 'acb-a', $3::jsonb, 'acb-b', $3::jsonb))
@@ -78,6 +79,39 @@ describe('asking to cancel an approved plan', () => {
         ]);
         await addCount('acb-b', 80);
         expect(await totals()).toEqual([{ metric: 'turnover', amount: '1000.00' }]);
+    });
+
+    it('totals a custom money KPI by its fact source, once per metric, and skips one without a source', async () => {
+        const s = await h.seedPlan();
+        const kpi = (factSource: string | null): string =>
+            JSON.stringify({ unit: 'money', factSource });
+        await h.dataSource.query(
+            `UPDATE sales_plan_version SET snapshot = jsonb_build_object('kpis', jsonb_build_object(
+               'turnover', $2::jsonb, 'custom-sales', $2::jsonb, 'custom-profit', $3::jsonb,
+               'no-source', $4::jsonb, 'constructor', $5::jsonb))
+             WHERE id = $1`,
+            [s.versionId, kpi('turnover'), kpi('gross-profit'), kpi(null), kpi('constructor')],
+        );
+        for (const [metric, amount] of [
+            ['custom-sales', 5],
+            ['custom-profit', 200],
+            ['no-source', 7],
+            ['constructor', 9],
+        ] as const) {
+            await h.dataSource.query(
+                `INSERT INTO sales_plan_line ("versionId", kind, "subjectId", metric, "targetAmount", amount)
+                 VALUES ($1, 'department', 'dept-1', $2, $3, $3)`,
+                [s.versionId, metric, amount],
+            );
+        }
+        await h.service.request(ctx, s.planId, 'Why');
+        const { requestBody } = await h.one<{
+            requestBody: { salesPlanCancellation: { totals: unknown } };
+        }>(`SELECT "requestBody" FROM external_plan_cancel_request`);
+        expect(requestBody.salesPlanCancellation.totals).toEqual([
+            { metric: 'turnover', amount: '1000.00' },
+            { metric: 'gross-profit', amount: '2.00' },
+        ]);
     });
 
     it('refuses a blank or long reason, a finished period, no active version and a foreign scope', async () => {

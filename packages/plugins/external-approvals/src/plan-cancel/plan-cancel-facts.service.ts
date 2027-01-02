@@ -5,7 +5,8 @@ import { planVersionNumber } from '@mivend/plugin-sales-planning';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 
 import { loadDistributionFacts } from '../plan/distribution-plan-facts';
-import { CANCEL_TOTAL_METRICS, type PlanCancelFacts } from './plan-cancel-body';
+import { moneyMetricOf } from '../plan/plan-request-body';
+import type { PlanCancelFacts } from './plan-cancel-body';
 
 type FactsRow = Omit<
     PlanCancelFacts,
@@ -45,9 +46,13 @@ const FACTS_SQL = `SELECT c.id AS "cancellationId", c.number AS "cancellationNum
     LEFT JOIN administrator a ON a.id::text = c."initiatorAdministratorId"
     WHERE c.id = $1`;
 
-const TOTALS_SQL = `SELECT metric, sum(amount)::text AS amount FROM sales_plan_line
-    WHERE "versionId" = $1 AND "parentLineId" IS NULL AND metric = ANY($2::text[])
-    GROUP BY metric ORDER BY metric DESC`;
+const TOTALS_SQL = `SELECT l.metric, v.snapshot->'kpis'->l.metric->>'factSource' AS "factSource",
+        sum(l.amount)::text AS amount
+    FROM sales_plan_line l JOIN sales_plan_version v ON v.id = l."versionId"
+    WHERE l."versionId" = $1 AND l."parentLineId" IS NULL
+      AND COALESCE(v.snapshot->'kpis'->l.metric->>'unit', 'money') = 'money'
+    GROUP BY l.metric, v.snapshot->'kpis'->l.metric->>'factSource' ORDER BY l.metric DESC`;
+const KPI_CEILING = 200;
 
 const COUNT_TOTALS_SQL = `SELECT l.amount::text AS amount FROM sales_plan_line l
     JOIN sales_plan_version v ON v.id = l."versionId"
@@ -80,13 +85,19 @@ export class PlanCancelFactsService {
                 activeCustomers: null,
             };
         }
-        const totals = await ctxQueryBounded<{ metric: string; amount: string }>(
-            this.connection,
-            ctx,
-            TOTALS_SQL,
-            [versionId, [...CANCEL_TOTAL_METRICS]],
-            CANCEL_TOTAL_METRICS.length,
-        );
+        const kpiTotals = await ctxQueryBounded<{
+            metric: string;
+            factSource: string | null;
+            amount: string;
+        }>(this.connection, ctx, TOTALS_SQL, [versionId], KPI_CEILING);
+        const totals: Array<{ metric: string; amountMinor: number }> = [];
+        for (const row of kpiTotals) {
+            const metric = moneyMetricOf(row.factSource);
+            // One total per metric: the first KPI of a metric speaks for the plan.
+            if (metric && !totals.some(total => total.metric === metric)) {
+                totals.push({ metric, amountMinor: Number(row.amount) });
+            }
+        }
         const counts = await ctxQueryBounded<{ amount: string }>(
             this.connection,
             ctx,
@@ -98,7 +109,7 @@ export class PlanCancelFactsService {
             ...facts,
             activeCustomers: counts.length === 1 ? Number(counts[0].amount) : null,
             ...common,
-            totals: totals.map(t => ({ metric: t.metric, amountMinor: Number(t.amount) })),
+            totals,
         };
     }
 }
