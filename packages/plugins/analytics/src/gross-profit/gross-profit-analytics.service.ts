@@ -9,7 +9,6 @@ import type { SliceCallBudget } from '../order-slices/order-slices.types';
 import { MAX_CALLS_PER_READ } from '../order-slices/order-slices.types';
 import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
 import { loggerCtx } from '../types';
-import { OrganizationSplitService, overGroups } from '../order-slices/organization-split.service';
 import { GrossProfitClient } from './gross-profit.client';
 import type { GrossProfitFilters, GrossProfitRow } from './gross-profit.types';
 
@@ -44,13 +43,13 @@ const add = (a: string | null, b: string | null): string | null =>
     a === null || b === null ? null : sumDecimals(a, b, 2);
 
 // Customer and product id lists above the per-call limit go in disjoint parts, so figures and counters add up exactly.
+// The call is always narrowed by customers, so it needs no split by organization groups (about 1 s a month).
 @Injectable()
 export class GrossProfitAnalyticsService {
     constructor(
         private readonly client: GrossProfitClient,
         private readonly scope: OrderAnalyticsScopeService,
         private readonly currencies: SalesCurrencyResolverService,
-        private readonly organizations: OrganizationSplitService,
     ) {}
 
     async query(ctx: RequestContext, input: GrossProfitInput): Promise<GrossProfitResult> {
@@ -63,23 +62,19 @@ export class GrossProfitAnalyticsService {
                 : input.counterpartyIds;
             if (customers.length === 0)
                 return { state: 'OK', rows: [], limitedToVisibleCustomers: limited };
-            const parts = await this.organizations.groups(ctx, input.organizationIds);
             const rows: GrossProfitRow[] = [];
             const products = chunk(input.productIds, MAX_FILTER_VALUES);
             for (const counterpartyIds of chunk(customers, MAX_FILTER_VALUES)) {
                 for (const productIds of products.length ? products : [[]]) {
                     this.spend(input.budget);
                     rows.push(
-                        ...(await overGroups(parts, organizationIds => {
-                            return this.client.getGrossProfit({
-                                ...input,
-                                organizationIds,
-                                counterpartyIds,
-                                productIds,
-                                granularity: 'NONE',
-                                dimension: 'COUNTERPARTY',
-                                timeZone: input.timeZone ?? '',
-                            });
+                        ...(await this.client.getGrossProfit({
+                            ...input,
+                            counterpartyIds,
+                            productIds,
+                            granularity: 'NONE',
+                            dimension: 'COUNTERPARTY',
+                            timeZone: input.timeZone ?? '',
                         })),
                     );
                 }

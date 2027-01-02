@@ -6,7 +6,6 @@ import { GrossProfitAnalyticsService } from '../../gross-profit/gross-profit-ana
 import type { GrossProfitInput } from '../../gross-profit/gross-profit-analytics.service';
 import { emptyGrossProfitFilters } from '../../gross-profit/gross-profit.types';
 import type { GrossProfitRow } from '../../gross-profit/gross-profit.types';
-import { OrganizationSplitService } from '../../order-slices/organization-split.service';
 import {
     newSliceCallBudget,
     MAX_SALES_CALLS_PER_READ,
@@ -23,7 +22,6 @@ const service = new GrossProfitAnalyticsService(
     { getGrossProfit } as never,
     { visibleCustomerErpIds } as never,
     { resolver } as never,
-    { groups: async (_c: unknown, named: string[]) => [named] } as never,
 );
 
 const input = (over: Partial<GrossProfitInput> = {}): GrossProfitInput => ({
@@ -208,55 +206,23 @@ describe('GrossProfitAnalyticsService merge', () => {
     });
 });
 
-describe('GrossProfitAnalyticsService organization groups', () => {
-    const split = new GrossProfitAnalyticsService(
-        { getGrossProfit } as never,
-        { visibleCustomerErpIds } as never,
-        { resolver } as never,
-        { groups: async () => [['o1', 'o2'], ['o3']] } as never,
-    );
-
-    it('calls per group, adds the figures and coverage, and fails closed on a part error', async () => {
-        const result = await split.query(ctx, input());
+describe('GrossProfitAnalyticsService organizations', () => {
+    it('sends the named organizations as they are and never splits an unnamed call', async () => {
+        await service.query(ctx, input({ organizationIds: ['o1', 'o2'] }));
+        await service.query(ctx, input());
 
         expect(getGrossProfit.mock.calls.map(c => c[0].organizationIds)).toEqual([
             ['o1', 'o2'],
-            ['o3'],
+            [],
         ]);
-        expect(result.rows).toHaveLength(1);
-        expect(result.rows[0].revenueNet).toBe('20.00');
-        expect(result.rows[0].coverage.linesTotal).toBe(4);
-
-        getGrossProfit.mockReset();
-        getGrossProfit.mockResolvedValueOnce([row()]).mockRejectedValueOnce(new Error('down'));
-        await expect(split.query(ctx, input())).rejects.toThrow('down');
     });
-});
 
-describe('GrossProfitAnalyticsService with 22 organizations on the real budget', () => {
-    const orgs = Array.from({ length: 22 }, (_, i) => ({
-        erpId: `o${String(i).padStart(2, '0')}`,
-    }));
-    const real = new GrossProfitAnalyticsService(
-        { getGrossProfit } as never,
-        { visibleCustomerErpIds } as never,
-        { resolver } as never,
-        new OrganizationSplitService({
-            getRepository: () => ({ find: async () => orgs }),
-        } as never),
-    );
+    it('spends one call of the sales budget per customer part, whatever the organization count', async () => {
+        const budget = newSliceCallBudget(MAX_SALES_CALLS_PER_READ);
+        const result = await service.query(ctx, input({ budget }));
 
-    it('counts one read, not one per group, and succeeds', async () => {
-        const result = await real.query(
-            ctx,
-            input({ budget: newSliceCallBudget(MAX_SALES_CALLS_PER_READ) }),
-        );
         expect(result.state).toBe('OK');
-        expect(getGrossProfit).toHaveBeenCalledTimes(8);
-    });
-
-    it('fails closed when one group fails', async () => {
-        getGrossProfit.mockResolvedValueOnce([row()]).mockRejectedValueOnce(new Error('down'));
-        await expect(real.query(ctx, input())).rejects.toThrow('down');
+        expect(getGrossProfit).toHaveBeenCalledTimes(1);
+        expect(budget.remaining).toBe(MAX_SALES_CALLS_PER_READ - 1);
     });
 });

@@ -286,8 +286,8 @@ not in the management currency and are mapped to null, coverage counts lines wit
 (`limitedToVisibleCustomers`), sent in parts of 1000 customers or product ids (disjoint, so figures and counters add up
 exactly), codes of one currency merged, `RESOURCE_EXHAUSTED` answers `TOO_LARGE`. The shared call budget of a read applies. The consumer is the sales
 plan fact (`docs/sales-planning.md`, "Gross profit fact (#459)"). Organizations are sent as the KPI names them (empty means
-all); an empty list is split in code into calls of 3 organizations from our own organization table, the budget counts logical calls, not organization groups (at most 12 groups, 36 organizations, else too large), and the parts add up; any part error fails the whole read.
-Since analytics v0.29.0 `gross_profit` is already net of the retro bonus; mivend never subtracts rebates itself, so a consumer must not subtract them a second time. Our organization table must list every organization the analytics service scans: a missing one is a silent undercount. Time: 8 groups run serially, about 56 s at 7 s a call, within the portal's 120 s wait (prod measured about 1 s a call).
+all); an empty list is sent as is, never split by organization: every call names its customers and a month over three of them answers in about 1 s on the integration contour (45 organizations there made the old split exceed its 36-organization cap and answer too large). The budget counts one call per customer part, window and selection part; any error fails the whole read.
+Since analytics v0.29.0 `gross_profit` is already net of the retro bonus; mivend never subtracts rebates itself, so a consumer must not subtract them a second time.
 
 ## Discounts and retro bonuses report (#504)
 
