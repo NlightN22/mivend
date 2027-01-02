@@ -293,7 +293,10 @@ describe('stop flags', () => {
             (await blocks.remove(as(3), Number(byHead.id), 'x').catch(e => e)).extensions.code,
         ).toBe('PARTNER_BLOCK_NOT_REMOVABLE');
         await blocks.remove(as(7, [SECURITY]), Number(byHead.id), 'security clears');
-        await blocks.remove(as(7, [SECURITY]), Number(bySecurity.id), 'own');
+        expect(
+            (await blocks.remove(as(9, [SECURITY]), Number(bySecurity.id), 'another security'))
+                .removedByLevel,
+        ).toBe('security');
         await expect(
             blocks.remove(as(7, [SECURITY]), Number(bySecurity.id), 'again'),
         ).rejects.toMatchObject({ extensions: { code: 'PARTNER_BLOCK_ALREADY_REMOVED' } });

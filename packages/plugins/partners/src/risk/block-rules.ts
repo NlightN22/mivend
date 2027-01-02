@@ -32,8 +32,8 @@ export interface RemoverFacts {
 // A higher level is never removed by a lower one; a peer outside the subtree is not removable.
 export function canRemoveBlock(block: BlockFacts, remover: RemoverFacts): boolean {
     if (remover.level === null) return false;
-    const own = block.setByAdministratorId === remover.administratorId;
-    if (remover.level === 'security') return block.level !== 'security' || own;
+    if (remover.level === 'security') return true;
     if (blockRank(block.level) > blockRank(remover.level)) return false;
+    const own = block.setByAdministratorId === remover.administratorId;
     return own || (remover.level === 'head' && remover.teamIds.has(block.setByAdministratorId));
 }

@@ -50,7 +50,7 @@ describe('removal matrix', () => {
         ['manager', 'x', 'security', true],
         ['head', 'x', 'security', true],
         ['security', 'me', 'security', true],
-        ['security', 'other', 'security', false],
+        ['security', 'other', 'security', true],
         ['manager', 'me', null, false],
     ])('block %s set by %s removed by %s = %s', (level, setter, remover, expected) => {
         expect(canRemoveBlock({ level, setByAdministratorId: setter }, actor(remover))).toBe(
