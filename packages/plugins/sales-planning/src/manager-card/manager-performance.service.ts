@@ -74,6 +74,8 @@ export class ManagerPerformanceService {
                 if (!figure || !line) continue;
                 const kpi = row.snapshot?.kpis?.[line.metric];
                 out.push({
+                    versionId,
+                    factSource: kpi?.factSource ?? null,
                     lineId: String(row.lineId),
                     planNumber: row.planNumber,
                     metric: line.metric,

@@ -1,6 +1,8 @@
 import type { FrozenKpi, FrozenSet } from '../types';
 
 export interface ManagerPerformanceRow {
+    versionId: number;
+    factSource: string | null;
     lineId: string;
     planNumber: string;
     metric: string;

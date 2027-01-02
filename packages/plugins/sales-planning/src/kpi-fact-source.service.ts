@@ -8,7 +8,7 @@ import {
 import type { SliceBasis, SliceCallBudget, SliceScope } from '@mivend/plugin-analytics';
 
 import type { FactAmountRow, FactTable } from './sales-plan-fact-calc';
-import { dominantCurrency, minorByDimension } from './sales-plan-fact-calc';
+import { decimalToMinor, dominantCurrency, minorByDimension } from './sales-plan-fact-calc';
 import type { FactFilterPlan } from './kpi-rules';
 import { businessTimeZone } from './sales-plan-period';
 import { customerFacts, managerSlices, splitSlices, withSelection } from './territory-range-split';
@@ -50,6 +50,16 @@ const SALES_DIMENSION = {
     organization: 'ORGANIZATION',
 } as const;
 
+interface DayAmountRow extends FactAmountRow {
+    day: string | null;
+}
+
+export interface DailyTable {
+    days: ReadonlyMap<string, ReadonlyMap<string, number>>;
+    complete: boolean;
+    currency: string | null;
+}
+
 // Customer figures, and the manager figures when managers were asked.
 export type LineTables = FactTable & { managers?: FactTable };
 
@@ -70,7 +80,49 @@ export class KpiFactSourceService {
         period: { from: Date; to: Date },
         filters: FactFilterPlan,
     ): Promise<FactTable | null> {
-        const common = { ...period, granularity: 'NONE' as const, timeZone: businessTimeZone() };
+        const read = await this.amounts(ctx, basis, by, period, filters, 'NONE');
+        if (!read) return null;
+        return {
+            values: minorByDimension(read.rows),
+            complete: read.complete,
+            currency: dominantCurrency(read.rows),
+        };
+    }
+
+    // The same figure as fetch, one amount per local day (minor units) for each dimension id.
+    async fetchDaily(
+        ctx: RequestContext,
+        basis: PlanBasis,
+        by: 'manager' | 'customer' | 'organization',
+        period: { from: Date; to: Date },
+        filters: FactFilterPlan,
+    ): Promise<DailyTable | null> {
+        const read = await this.amounts(ctx, basis, by, period, filters, 'DAY');
+        if (!read) return null;
+        const dominant = dominantCurrency(read.rows);
+        const days = new Map<string, Map<string, number>>();
+        for (const row of read.rows) {
+            const minor = decimalToMinor(row.amount);
+            if (row.currency !== dominant || minor === null || !row.day) continue;
+            const perDay = days.get(row.dimensionId) ?? new Map<string, number>();
+            perDay.set(row.day, (perDay.get(row.day) ?? 0) + minor);
+            days.set(row.dimensionId, perDay);
+        }
+        return { days, complete: read.complete, currency: dominant };
+    }
+
+    private async amounts(
+        ctx: RequestContext,
+        basis: PlanBasis,
+        by: 'manager' | 'customer' | 'organization',
+        period: { from: Date; to: Date },
+        filters: FactFilterPlan,
+        granularity: 'NONE' | 'DAY',
+    ): Promise<{ rows: DayAmountRow[]; complete: boolean } | null> {
+        const timeZone = businessTimeZone();
+        const common = { ...period, granularity, timeZone };
+        const day = (d: Date | null): string | null =>
+            d ? new Intl.DateTimeFormat('en-CA', { timeZone }).format(d) : null;
         if (basis === 'orders') {
             const result = await this.orders.query(ctx, {
                 ...common,
@@ -80,15 +132,14 @@ export class KpiFactSourceService {
                 groupFilters: filters.groupFilters,
             });
             if (result.state !== 'OK') return null;
-            const rows: FactAmountRow[] = result.rows.map(row => ({
-                dimensionId: row.dimensionId,
-                currency: row.currency,
-                amount: filters.lineMode ? row.productAmount : row.turnover,
-            }));
             return {
-                values: minorByDimension(rows),
+                rows: result.rows.map(row => ({
+                    dimensionId: row.dimensionId,
+                    currency: row.currency,
+                    amount: filters.lineMode ? row.productAmount : row.turnover,
+                    day: day(row.periodStart),
+                })),
                 complete: !result.limitedToVisibleCustomers,
-                currency: dominantCurrency(rows),
             };
         }
         const result = await this.sales.query(ctx, {
@@ -98,15 +149,14 @@ export class KpiFactSourceService {
             groupFilters: filters.groupFilters,
         });
         if (result.state !== 'OK') return null;
-        const rows: FactAmountRow[] = result.rows.map(row => ({
-            dimensionId: row.dimensionId,
-            currency: row.currency,
-            amount: row.netSales.amount,
-        }));
         return {
-            values: minorByDimension(rows),
+            rows: result.rows.map(row => ({
+                dimensionId: row.dimensionId,
+                currency: row.currency,
+                amount: row.netSales.amount,
+                day: day(row.periodStart),
+            })),
             complete: !result.limitedToVisibleCustomers,
-            currency: dominantCurrency(rows),
         };
     }
 

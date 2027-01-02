@@ -35,6 +35,8 @@ import { CompanyGapService } from './gap/company-gap.service';
 import { CompanyCountFactService } from './company-count-fact.service';
 import { ManagerPerformanceResolver } from './manager-card/manager-performance.resolver';
 import { ManagerPerformanceService } from './manager-card/manager-performance.service';
+import { PlanFactDailyResolver } from './plan-fact-daily/plan-fact-daily.resolver';
+import { PlanFactDailyService } from './plan-fact-daily/plan-fact-daily.service';
 import { PartnerTotalResolver } from './totals/partner-total.resolver';
 import { PartnerTotalService } from './totals/partner-total.service';
 import { SalesPlanCancellation } from './entities/sales-plan-cancellation.entity';
@@ -179,6 +181,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         CompanyCountFactService,
         CompanyAssignmentService,
         ManagerPerformanceService,
+        PlanFactDailyService,
         SalesPlanFrozenPartnersService,
         SalesPlanFrozenPairsService,
         KpiFactSourceService,
@@ -261,6 +264,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
             CompanyGapResolver,
             CompanyAssignmentResolver,
             ManagerPerformanceResolver,
+            PlanFactDailyResolver,
             SalesPlanFrozenResolver,
             CycleWindowResolver,
         ],

@@ -15783,6 +15783,11 @@ type Query {
   salesPlanFact(parentLineId: ID, versionId: ID!): SalesPlanFact!
 
   """
+  The caller's own turnover plan lines of the month (YYYY-MM) and the cumulative fact by day of the chosen one (the first when lineId is omitted).
+  """
+  salesPlanFactDaily(administratorId: ID!, lineId: ID, month: String!): SalesPlanFactDaily!
+
+  """
   Frozen (partner, product) pairs of product territories for the visible partners: the own range of a product plan, the carved-out part of a primary plan.
   """
   salesPlanFrozenPairs(options: SalesPlanFrozenPairListOptions, versionId: ID!): SalesPlanFrozenPairList!
@@ -18030,6 +18035,52 @@ type SalesPlanFact {
   basis: SalesPlanBasis!
   rows: [SalesPlanFactRow!]!
   versionId: ID!
+}
+
+"""
+The cumulative fact of one turnover plan line of the caller by day of the month, against its plan.
+"""
+type SalesPlanFactDaily {
+  """
+  The last day of the series (the business-zone today, cut to the month).
+  """
+  asOf: String!
+  days: [SalesPlanFactDailyPoint!]!
+
+  """
+  Minor units: the last cumulative value, equal to the month fact of the line.
+  """
+  fact: Money
+  lineId: ID
+  lines: [SalesPlanFactDailyLine!]!
+  month: String!
+
+  """Minor units."""
+  plan: Money
+
+  """
+  OK, NO_PLAN, FORBIDDEN, UNSUPPORTED, HIDDEN (customers outside the caller's scope) or UNAVAILABLE.
+  """
+  state: String!
+}
+
+"""A plan line selectable in the plan against fact of the month chart."""
+type SalesPlanFactDailyLine {
+  """Brand sets of the KPI; empty for a plain plan."""
+  brands: [String!]!
+  lineId: ID!
+  name: String!
+  planNumber: String!
+}
+
+type SalesPlanFactDailyPoint {
+  """
+  Cumulative fact from the first of the month to the end of this day, minor units.
+  """
+  cumulative: Money!
+
+  """Calendar day, YYYY-MM-DD."""
+  day: String!
 }
 
 type SalesPlanFactMonth {
