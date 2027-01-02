@@ -13,6 +13,8 @@ import { ID } from '@vendure/common/lib/shared-types';
 import { freeQuantity, ReservationAvailabilityService } from '@mivend/plugin-reservation';
 import { ctxQuery } from 'shared';
 
+import { lockModifyingOrder } from './modifying-order-locks';
+
 const loggerCtx = 'BranchStockLocationStrategy';
 
 // Branch is a soft grouping, not a Channel partition: MultiChannelStockLocationStrategy doesn't fit.
@@ -43,12 +45,33 @@ export class BranchStockLocationStrategy extends BaseStockLocationStrategy {
         return { stockOnHand: free, stockAllocated: 0 };
     }
 
+    async forRelease(
+        ctx: RequestContext,
+        stockLocations: StockLocation[],
+        orderLine: OrderLine,
+        quantity: number,
+    ): Promise<LocationWithQuantity[]> {
+        await lockModifyingOrder(this.connection, ctx, orderLine.id);
+        return super.forRelease(ctx, stockLocations, orderLine, quantity);
+    }
+
+    async forCancellation(
+        ctx: RequestContext,
+        stockLocations: StockLocation[],
+        orderLine: OrderLine,
+        quantity: number,
+    ): Promise<LocationWithQuantity[]> {
+        await lockModifyingOrder(this.connection, ctx, orderLine.id);
+        return super.forCancellation(ctx, stockLocations, orderLine, quantity);
+    }
+
     async forAllocation(
         ctx: RequestContext,
         stockLocations: StockLocation[],
         orderLine: OrderLine,
         quantity: number,
     ): Promise<LocationWithQuantity[]> {
+        await lockModifyingOrder(this.connection, ctx, orderLine.id);
         // Placement rejects an order with no resolvable branch before allocation (erp-order), so reaching here is a bug.
         // Never fall back to a non-branch-scoped StockLocation; throw instead.
         if (stockLocations.length === 0) {
