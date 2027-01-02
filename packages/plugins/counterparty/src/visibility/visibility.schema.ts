@@ -47,11 +47,6 @@ export const visibilitySchema: DocumentNode = gql`
         totalItems: Int!
     }
 
-    type UnsortedCounterpartyPage {
-        items: [Counterparty!]!
-        totalItems: Int!
-    }
-
     type PriceTypeGapCounterparty {
         id: ID!
         shortName: String!
@@ -85,7 +80,6 @@ export const visibilitySchema: DocumentNode = gql`
         ): VisibilityGrantPage!
         "Administrators the caller may pick in a grant: everyone for ManageAccessControl, else their team and granted managers."
         visibilityGrantCandidates: [VisibilityCandidate!]!
-        unsortedCounterparties(take: Int, skip: Int, search: String): UnsortedCounterpartyPage!
         unsortedAdministrators(take: Int, skip: Int): UnsortedAdministratorPage!
     }
 

@@ -148,6 +148,9 @@ import { partnerCreditTermGapApiExtensions } from './api/partner-credit-term-gap
 import { PartnerNotReadyWorklistResolver } from './partner-not-ready-worklist.resolver';
 import { PartnerNotReadyWorklistService } from './partner-not-ready-worklist.service';
 import { partnerNotReadyWorklistApiExtensions } from './api/partner-not-ready-worklist.schema';
+import { PartnerBranchlessWorklistResolver } from './partner-branchless-worklist.resolver';
+import { PartnerBranchlessWorklistService } from './partner-branchless-worklist.service';
+import { partnerBranchlessWorklistApiExtensions } from './api/partner-branchless-worklist.schema';
 import { PartnerTaxIdWorklistResolver } from './partner-tax-id-worklist.resolver';
 import { PartnerTaxIdWorklistService } from './partner-tax-id-worklist.service';
 import { partnerTaxIdWorklistApiExtensions } from './api/partner-tax-id-worklist.schema';
@@ -237,6 +240,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerTaxIdOverlapService,
         PartnerTaxIdWorklistService,
         PartnerNotReadyWorklistService,
+        PartnerBranchlessWorklistService,
         PartnerCreditTermGapWorklistService,
         ContractDefectListService,
         PartnerUnmanagedWorklistService,
@@ -364,6 +368,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerSitesApiExtensions,
             partnerTaxIdWorklistApiExtensions,
             partnerNotReadyWorklistApiExtensions,
+            partnerBranchlessWorklistApiExtensions,
             partnerCreditTermGapApiExtensions,
             contractDefectApiExtensions,
             partnerEquipmentApiExtensions,
@@ -390,6 +395,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerSiteResolver,
             PartnerTaxIdWorklistResolver,
             PartnerNotReadyWorklistResolver,
+            PartnerBranchlessWorklistResolver,
             PartnerCreditTermGapResolver,
             ContractDefectResolver,
             PartnerEquipmentResolver,

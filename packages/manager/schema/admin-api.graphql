@@ -615,6 +615,29 @@ input BranchSortParameter {
   updatedAt: SortOrder
 }
 
+"""
+An active counterparty no branch rule resolved: invisible to branch-scoped roles until a branch is assigned.
+"""
+type BranchlessCounterparty {
+  counterpartyId: ID!
+  erpId: String!
+  name: String!
+
+  """Current partner; null when the counterparty has none."""
+  partnerId: ID
+  partnerName: String!
+  partnerNumber: String!
+
+  """Responsible manager of the partner; empty when there is none."""
+  responsibleName: String!
+  taxId: String!
+}
+
+type BranchlessCounterpartyList {
+  items: [BranchlessCounterparty!]!
+  totalItems: Int!
+}
+
 type BulkBatch {
   appliedCount: Int!
   createdAt: DateTime!
@@ -15011,6 +15034,11 @@ type Query {
   counterpartiesWithUnlinkedManagers(options: CounterpartyListOptions = null): CounterpartyList!
 
   """
+  Active counterparties without a branch inside the caller's counterparty scope (ReadPartners and ReadCounterparty), by name, at most 50 per page. Assigned with setCounterpartyBranchOverride.
+  """
+  counterpartiesWithoutBranch(filter: CounterpartyFilterParameter, skip: Int, take: Int): BranchlessCounterpartyList!
+
+  """
   Counterparties without a valid tax id inside the caller's counterparty scope, at most 50 per page; filter is the counterparty filter builder (a group matches its whole subtree).
   """
   counterpartiesWithoutTaxId(filter: CounterpartyFilterParameter, skip: Int, take: Int): TaxIdDefectList!
@@ -16081,7 +16109,6 @@ type Query {
   twoFactorStatus: TwoFactorStatus!
   unassignedCounterpartyCount: Int!
   unsortedAdministrators(skip: Int, take: Int): UnsortedAdministratorPage!
-  unsortedCounterparties(search: String, skip: Int, take: Int): UnsortedCounterpartyPage!
 
   """
   Enabled variants and how many have no organization (cannot be ordered). Integration health.
@@ -21536,11 +21563,6 @@ type UnsortedAdministrator {
 
 type UnsortedAdministratorPage {
   items: [UnsortedAdministrator!]!
-  totalItems: Int!
-}
-
-type UnsortedCounterpartyPage {
-  items: [Counterparty!]!
   totalItems: Int!
 }
 

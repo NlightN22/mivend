@@ -74,20 +74,6 @@ mutation RevokeVisibilityGrant($id: ID!, $reason: String) {
     }
 }
 
-query UnsortedCounterparties($take: Int, $skip: Int, $search: String) {
-    unsortedCounterparties(take: $take, skip: $skip, search: $search) {
-        totalItems
-        items {
-            id
-            shortName
-            legalName
-            inn
-            assignedManagerId
-            departmentId
-        }
-    }
-}
-
 query UnsortedAdministrators($take: Int, $skip: Int) {
     unsortedAdministrators(take: $take, skip: $skip) {
         totalItems

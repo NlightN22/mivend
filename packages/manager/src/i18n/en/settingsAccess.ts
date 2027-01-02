@@ -262,8 +262,7 @@ export default {
     unsorted: {
         title: 'Unsorted',
         denied: "You don't have permission to see the unsorted list.",
-        info: 'These counterparties and administrators have no resolvable branch, so branch-scoped roles do not see them. Map their department under Departments to branch, or set a branch on the counterparty.',
-        counterpartiesPanel: 'Counterparties without a branch',
+        info: 'These administrators have no resolvable branch, so branch-scoped roles do not see them. Map their department under Departments to branch. Counterparties without a branch are sorted out on the Data quality page.',
         administratorsPanel: 'Administrators without a branch',
         loadFailed: 'Could not load the unsorted list',
         columns: {
@@ -271,14 +270,7 @@ export default {
             name: 'Name',
             department: 'ERP department',
             roles: 'Roles',
-            counterparty: 'Counterparty',
-            taxId: 'Tax id',
-            legalName: 'Legal name',
-            managerId: 'Manager id',
         },
-        filters: { counterparty: 'Name or tax id contains…' },
-        searchCounterparties: 'Search counterparties…',
-        emptyCounterparties: 'No unsorted counterparties',
         emptyAdministrators: 'No unsorted administrators',
     },
     roleDetail: {

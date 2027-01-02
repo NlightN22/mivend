@@ -99,6 +99,9 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<DefectRow>): void {
             </div>
         </template>
         <template v-if="$slots['toolbar-end']" #toolbar-end><slot name="toolbar-end" /></template>
+        <template v-if="$slots['cell-actions']" #cell-actions="{ data }">
+            <slot name="cell-actions" :row="data as DefectRow" />
+        </template>
         <template v-if="linkField" #[`cell-${linkField}`]="{ data }">
             <RouterLink :to="(data as DefectRow).href ?? ''">{{
                 (data as DefectRow)[linkField]

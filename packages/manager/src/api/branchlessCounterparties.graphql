@@ -1,0 +1,19 @@
+query BranchlessCounterpartiesPage($filter: CounterpartyFilterParameter, $take: Int, $skip: Int) {
+    counterpartiesWithoutBranch(filter: $filter, take: $take, skip: $skip) {
+        items {
+            counterpartyId
+            erpId
+            name
+            taxId
+            partnerId
+            partnerNumber
+            partnerName
+            responsibleName
+        }
+        totalItems
+    }
+}
+
+mutation SetCounterpartyBranchOverride($counterpartyId: ID!, $branchId: String) {
+    setCounterpartyBranchOverride(counterpartyId: $counterpartyId, branchId: $branchId)
+}

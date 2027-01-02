@@ -20,7 +20,13 @@ describe('visibleDefectTabs', () => {
             'hierarchy',
             'credit-terms',
             'contracts',
+            'branchless',
         ]);
+    });
+
+    it('offers the counterparties without a branch with the counterparty right', () => {
+        expect(visibleDefectTabs(p => p === 'ReadCounterparty')).toContain('branchless');
+        expect(visibleDefectTabs(p => p !== 'ReadCounterparty')).not.toContain('branchless');
     });
 
     it('offers the payment term gaps only with the credit right', () => {

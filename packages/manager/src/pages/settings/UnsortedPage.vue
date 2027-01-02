@@ -6,7 +6,6 @@ import { MvNotice, MvPanel } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import { useUnsorted } from '../../composables/useUnsorted';
 import UnsortedAdministratorsTable from '../../components/settings/UnsortedAdministratorsTable.vue';
-import UnsortedCounterpartiesTable from '../../components/settings/UnsortedCounterpartiesTable.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -16,15 +15,10 @@ const allowed =
 const u = useUnsorted();
 const administratorId = authStore.administrator?.id ?? 'anonymous';
 
-watch([u.counterpartyPage, u.counterpartyPageSize, u.counterpartySearch], () => {
-    void u.loadCounterparties();
-});
 watch([u.administratorPage, u.administratorPageSize], () => void u.loadAdministrators());
-watch([u.counterpartySearch, u.counterpartyPageSize], () => (u.counterpartyPage.value = 1));
 
 onMounted(() => {
     if (!allowed) return;
-    void u.loadCounterparties();
     void u.loadAdministrators();
 });
 </script>
@@ -46,21 +40,6 @@ onMounted(() => {
             {{ t('settingsAccess.unsorted.info') }}
         </MvNotice>
         <MvNotice v-if="u.error.value" variant="error">{{ u.error.value }}</MvNotice>
-
-        <MvPanel :title="t('settingsAccess.unsorted.counterpartiesPanel')">
-            <UnsortedCounterpartiesTable
-                :items="u.counterparties.value"
-                :loading="u.counterpartiesLoading.value"
-                :total-items="u.counterpartyTotal.value"
-                :page="u.counterpartyPage.value"
-                :page-size="u.counterpartyPageSize.value"
-                :search-filter="u.counterpartySearch.value"
-                :administrator-id="administratorId"
-                @update:search="u.counterpartySearch.value = $event"
-                @update:page="u.counterpartyPage.value = $event"
-                @update:page-size="u.counterpartyPageSize.value = $event"
-            />
-        </MvPanel>
 
         <MvPanel :title="t('settingsAccess.unsorted.administratorsPanel')">
             <UnsortedAdministratorsTable

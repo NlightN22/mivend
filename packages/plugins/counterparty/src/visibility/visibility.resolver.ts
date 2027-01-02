@@ -4,14 +4,12 @@ import { Allow, Ctx, Permission, RequestContext, Transaction } from '@vendure/co
 import { CustomPermission, UnsortedAdministratorService } from '@mivend/plugin-access-control';
 
 import { PriceTypeGapRow, PriceTypeGapService } from '../price-type-gap.service';
-import { UnsortedCounterpartyService } from './unsorted-counterparty.service';
 import {
     VisibilityGrantListArgs,
     VisibilityGrantQueryService,
     VisibilityGrantRow,
 } from './visibility-grant-query.service';
 import { VisibilityGrantService } from './visibility-grant.service';
-import { Counterparty } from '../entities/counterparty.entity';
 
 const MANAGE = CustomPermission.ManageVisibilityGrants.Permission;
 const MANAGE_ACCESS = CustomPermission.ManageAccessControl.Permission;
@@ -30,7 +28,6 @@ export class VisibilityResolver {
     constructor(
         private grants: VisibilityGrantService,
         private query: VisibilityGrantQueryService,
-        private counterpartiesService: UnsortedCounterpartyService,
         private administratorsService: UnsortedAdministratorService,
         private priceTypeGaps: PriceTypeGapService,
     ) {}
@@ -55,15 +52,6 @@ export class VisibilityResolver {
             firstName: a.firstName,
             lastName: a.lastName,
         }));
-    }
-
-    @Query()
-    @Allow(MANAGE, MANAGE_ACCESS)
-    unsortedCounterparties(
-        @Ctx() ctx: RequestContext,
-        @Args() args: { take?: number; skip?: number; search?: string },
-    ): Promise<PaginatedList<Counterparty>> {
-        return this.counterpartiesService.findPage(ctx, args);
     }
 
     @Query()

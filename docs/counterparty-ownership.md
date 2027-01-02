@@ -174,7 +174,7 @@ different sites can share a number across instances. Treat the number as unique 
 
 The manager portal entry "Partner data defects" (`/partners/defects`, `ReadPartners`) shows read-only worklists as tabs,
 each with its count: partners without a manager, portal users without a partner, and the counterparties without a valid tax id
-(`counterpartiesWithoutTaxId`, above). The old tax id page address redirects to the third tab. Nothing is written or blocked.
+(`counterpartiesWithoutTaxId`, above); the tab of counterparties without a branch is described in `docs/access-control.md` (#124). The old tax id page address redirects to the third tab. Nothing is written or blocked.
 
 `partnersWithoutManager(filter, take, skip)` (`ReadPartners`) lists live partners (not retired) with status `active` whose
 responsible manager is empty (null or blank; `isUnmanaged`, SQL twin `PARTNER_WITHOUT_MANAGER_SQL`), filtered by the

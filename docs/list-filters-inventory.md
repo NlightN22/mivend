@@ -251,7 +251,7 @@ These render `filterConfig` select/status widgets in the column header (MvColumn
 | DC1 | Customer documents tab | number | CustomerDocumentsDataTable.vue:64 | text | `search` ILIKE | KEEP | [ ] |
 | DC2 | Customer documents tab | type | :74-86 (+:105-125 live options) | status, `multiple:true` | `types: [String!]` list (documents/src/api/admin.schema.ts:28; documents.service.ts:111-113); no exclusion | CONVERT (UI only; "is not one of" would need server) | [ ] |
 | DC3 | Customer documents tab | status | :87-99 | status single | `status: String` (admin.schema.ts:32; documents.service.ts:116-118) | NEEDS-SERVER | [x] |
-| TX1-8 | text-only header search (KEEP, 8) | customerTeamColumns.ts:35, customerContractsColumns.ts:14, DepartmentBranchTable.vue:35, CategoryVisibilityCurationTable.vue:64, WarehouseCurationTable.vue:49, OrganizationsTable.vue:38, UnsortedCounterpartiesTable.vue:35, PriceTypeGapsTable.vue:40 | text | search | KEEP (free text by nature) | [ ] |
+| TX1-8 | text-only header search (KEEP, 7) | customerTeamColumns.ts:35, customerContractsColumns.ts:14, DepartmentBranchTable.vue:35, CategoryVisibilityCurationTable.vue:64, WarehouseCurationTable.vue:49, OrganizationsTable.vue:38, PriceTypeGapsTable.vue:40 | text | search | KEEP (free text by nature) | [ ] |
 
 ### 1.18 Analytics reports (builder, already multi, UI-only gap)
 Phase 1 (done): analytics reports use the picker: entity columns are in/notIn lookups, `orderStatus`/`shipmentScheme` are nullable local pickers with the order count as a muted hint. Server list `OrderAnalyticsEntityFilter {kind, values, exclude}` (conditionsToValueFilters :38-51). Both already multi in/notIn + Not specified, but render through static MvMultiSelect (no typeahead/top-10).

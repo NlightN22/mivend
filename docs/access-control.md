@@ -699,11 +699,18 @@ For a `department` scope the caller's own clients are part of the union too.
   same manager is refused race-free; revoke locks the row (`FOR UPDATE`), a second revoke is a no-op. Every grant
   and revoke is one `EntityVersion` entry (`VisibilityGrant`, actor, reason as the comment).
 - **API** (admin, `ManageVisibilityGrants` or `ManageAccessControl`): `visibilityGrants` (paginated, status and
-  name search), `grantManagerVisibility`, `revokeVisibilityGrant`, `unsortedCounterparties`,
-  `unsortedAdministrators`. Manager portal: Settings > "Visibility grants" and "Unsorted".
-- **Unsorted list**: counterparties with no `branchId` and live administrators with no `branchId` whose roles do
-  not already see everything. Ordinary branch-scoped roles do not see it. Assigning a branch override still goes
-  through `setCounterpartyBranchOverride` (audited, `ManageAccessControl`).
+  name search), `grantManagerVisibility`, `revokeVisibilityGrant`, `unsortedAdministrators`. Manager portal: Settings >
+  "Visibility grants" and "Unsorted" (administrators without a branch only).
+- **Unsorted list**: live administrators with no `branchId` whose roles do not already see everything.
+- **Counterparties without a branch (#124)**: a tab "Counterparties without a branch" of the Data quality page
+  (`/partners/defects?tab=branchless`, filters under the prefix `bl`). Query `counterpartiesWithoutBranch(filter, take,
+  skip)` (`ReadPartners` and `ReadCounterparty`): active counterparties with `branchId` null, one row each with the
+  current partner and the partner's responsible manager, inside the caller's counterparty scope (a counterparty the
+  caller cannot see is never listed), by name, at most 50 a page, the shared counterparty filter. The row action
+  picks a real branch from the branch list and calls `setCounterpartyBranchOverride` (`ManageAccessControl`; a holder
+  without it sees a disabled button with the reason); the override is journaled as a `Counterparty` version entry,
+  never overwritten by the automatic rule, and clearing it re-runs the rule. It replaces the old counterparties panel
+  and the query `unsortedCounterparties` of the Unsorted settings page.
 - Not replicated: grants live on the central instance; branch instances do not read them yet (tracked in #267).
 
 ### Reporting hierarchy is the axis for heads and managers (target, #445)

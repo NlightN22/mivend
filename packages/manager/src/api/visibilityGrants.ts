@@ -4,17 +4,13 @@ import {
     GrantManagerVisibilityDocument,
     RevokeVisibilityGrantDocument,
     UnsortedAdministratorsDocument,
-    UnsortedCounterpartiesDocument,
     VisibilityGrantPickersDocument,
     VisibilityGrantsDocument,
     type UnsortedAdministratorsQuery,
-    type UnsortedCounterpartiesQuery,
     type VisibilityGrantFieldsFragment,
 } from './generated/graphql';
 
 export type VisibilityGrantRow = VisibilityGrantFieldsFragment;
-export type UnsortedCounterpartyRow =
-    UnsortedCounterpartiesQuery['unsortedCounterparties']['items'][number];
 export type UnsortedAdministratorRow =
     UnsortedAdministratorsQuery['unsortedAdministrators']['items'][number];
 
@@ -74,16 +70,6 @@ export async function grantManagerVisibility(input: GrantInput): Promise<void> {
 
 export async function revokeVisibilityGrant(id: string, reason: string): Promise<void> {
     await adminApi(RevokeVisibilityGrantDocument, { id, reason: reason || undefined });
-}
-
-export async function fetchUnsortedCounterparties(
-    args: PageArgs & { search?: string },
-): Promise<Page<UnsortedCounterpartyRow>> {
-    const result = await adminApi(UnsortedCounterpartiesDocument, {
-        ...args,
-        search: args.search || undefined,
-    });
-    return result.unsortedCounterparties;
 }
 
 export async function fetchUnsortedAdministrators(
