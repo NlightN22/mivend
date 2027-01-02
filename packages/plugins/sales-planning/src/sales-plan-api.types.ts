@@ -93,6 +93,7 @@ export interface SalesPlanPartDto {
     kind: PlanPartKind;
     anchorSubjectId: string;
     anchorName: string | null;
+    metric: string;
     topLevel: boolean;
     revision: number;
     status: PlanPartStatus;

@@ -7,21 +7,45 @@ import {
     type SalesPlanPart,
     type SalesPlanStatus,
 } from '../../api/salesPlans';
+import type { VersionKpi } from '../../api/salesPlanKpis';
+import { useCurrency } from '../../composables/useCurrency';
+import { kpiUnitSuffix } from '../../utils/salesPlanKpiAmount';
+import { metricLabel } from '../../utils/salesPlanMetric';
 import { PART_HINTS, lacksRight } from '../../utils/salesPlanSubmission';
 
-defineProps<{ parts: SalesPlanPart[]; failed: boolean; busy: boolean }>();
+const props = defineProps<{
+    parts: SalesPlanPart[];
+    kpis: VersionKpi[];
+    failed: boolean;
+    busy: boolean;
+    errorKey?: string | null;
+}>();
 const emit = defineEmits<{ submit: [anchorLineId: string] }>();
 const { t } = useI18n();
+const { currencySymbol } = useCurrency();
+function kpiText(part: SalesPlanPart): string {
+    const kpi = props.kpis.find(k => k.code === part.metric);
+    if (!kpi) return part.metric;
+    const unit = kpiUnitSuffix(kpi, {
+        currency: currencySymbol(),
+        kg: t('salesPlanCount.kg'),
+        partners: t('salesPlanCount.partners'),
+        points: t('salesPlanCount.pointsUnit'),
+    });
+    return `${metricLabel(kpi.code, kpi.name)}, ${unit}`;
+}
 </script>
 
 <template>
     <MvPanel v-if="failed || parts.length" :title="t('salesPlans.parts.title')">
         <MvNotice v-if="failed" variant="warning">{{ t('salesPlans.parts.loadFailed') }}</MvNotice>
+        <MvNotice v-if="errorKey" variant="warning">{{ t(errorKey) }}</MvNotice>
         <ul class="sales-plan-parts">
             <li v-for="part in parts" :key="part.anchorLineId" class="sales-plan-parts__item">
                 <span class="sales-plan-parts__name"
                     >{{ t(`salesPlans.lines.kind.${part.kind}`) }} {{ part.anchorName }}</span
                 >
+                <span class="sales-plan-parts__kpi">{{ kpiText(part) }}</span>
                 <strong v-if="part.number">{{ part.number }}</strong>
                 <MvStatusBadge
                     :variant="SALES_PLAN_STATUS_VARIANT[part.status as SalesPlanStatus]"
@@ -54,16 +78,18 @@ const { t } = useI18n();
                         }}
                     </p>
                 </template>
-                <p
+                <template
                     v-else-if="
                         part.status !== 'submitted' &&
                         part.blockedReason &&
                         PART_HINTS.includes(part.blockedReason)
                     "
-                    class="sales-plan-parts__comment"
                 >
-                    {{ t(`salesPlans.parts.blocked.${part.blockedReason}`) }}
-                </p>
+                    <MvButton size="sm" disabled>{{ t('salesPlans.parts.send') }}</MvButton>
+                    <p class="sales-plan-parts__comment">
+                        {{ t(`salesPlans.parts.blocked.${part.blockedReason}`) }}
+                    </p>
+                </template>
                 <p v-if="part.returnComment" class="sales-plan-parts__comment">
                     {{ part.returnComment }}
                 </p>
@@ -91,6 +117,9 @@ const { t } = useI18n();
 .sales-plan-parts__name {
     min-width: 0;
     overflow-wrap: anywhere;
+}
+.sales-plan-parts__kpi {
+    color: var(--app-text-body2);
 }
 .sales-plan-parts__date {
     color: var(--app-text-grey);

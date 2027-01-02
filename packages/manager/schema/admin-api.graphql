@@ -18568,6 +18568,9 @@ type SalesPlanPart {
   id: ID
   kind: SalesPlanPartKind!
 
+  """The KPI code of the anchor line."""
+  metric: String!
+
   """
   Human number, <plan number>-<revision of the plan>-<ordinal, two digits or more>; null until the first submit.
   """

@@ -30,6 +30,8 @@ export const partsSdl = `
         kind: SalesPlanPartKind!
         anchorSubjectId: String!
         anchorName: String
+        "The KPI code of the anchor line."
+        metric: String!
         "The anchor is a top line of the version, so the whole-plan submit sends this part."
         topLevel: Boolean!
         "How many times the part went up; 0 for a draft nobody submitted."

@@ -25,6 +25,7 @@ import SalesPlanCancelAction from './SalesPlanCancelAction.vue';
 import SalesPlanCancellation from './SalesPlanCancellation.vue';
 import SalesPlanOverlapNotice from './SalesPlanOverlapNotice.vue';
 import type { SalesPlanOverlap } from '../../composables/salesPlanOverlap';
+import { ACTION_ERRORS } from '../../utils/salesPlanActionErrors';
 
 const props = defineProps<{
     card: SalesPlanCard;
@@ -73,23 +74,6 @@ const canRevise = computed(() => plan.value.canRevise && authStore.hasPermission
 // Only changing an approved version needs a reason; the others carry the earlier one over.
 const needsJustification = computed(() => status.value === 'approved');
 
-const ACTION_ERRORS: Record<string, string> = {
-    TOO_MANY_RANGE_CHANGES: 'salesPlans.rangeChanges.tooMany',
-    RANGE_CHANGES_NOT_ACKNOWLEDGED: 'salesPlans.rangeChanges.notAcknowledged',
-    COMPOSITION_CHANGED: 'salesPlans.composition.changed',
-    COMPOSITION_LOCKED: 'salesPlans.composition.locked',
-    PLAN_UNRECONCILED: 'salesAllocation.blocked.message',
-    PLAN_COMPANY_NO_TOTALS: 'salesKpis.companyNoTotals',
-    DISTRIBUTION_PLAN_NO_ORGANIZATION: 'salesKpis.distributionNoOrganization',
-    DISTRIBUTION_PLAN_SINGLE_KPI: 'salesKpis.distributionSingleKpi',
-    DISTRIBUTION_PLAN_TOTAL_TOO_LARGE: 'salesKpis.distributionTooLarge',
-    PLAN_REVISE_CANCELLATION_PENDING: 'salesPlans.cancellation.reviseBlocked',
-    PART_CHILDREN_NOT_APPROVED: 'salesPlans.parts.blocked.CHILDREN_NOT_APPROVED',
-    PART_EMPTY: 'salesPlans.parts.blocked.EMPTY',
-    PART_NO_TOTAL: 'salesPlans.parts.blocked.NO_TOTAL',
-    PART_KPI_NOT_APPROVABLE: 'salesPlans.parts.blocked.KPI_NOT_APPROVABLE',
-    PLAN_KPI_NOT_APPROVABLE: 'salesPlans.parts.blocked.KPI_NOT_APPROVABLE',
-};
 const actionErrorKey = computed(
     () => ACTION_ERRORS[props.actionErrorCode ?? ''] ?? 'salesPlans.card.actionFailed',
 );

@@ -21,6 +21,7 @@ export function partDto(input: {
         kind: partKindOf(line.kind) as SalesPlanPartDto['kind'],
         anchorSubjectId: line.subjectId,
         anchorName,
+        metric: line.metric,
         topLevel: line.parentLineId === null,
         revision: row?.revision ?? 0,
         status: row?.status ?? 'draft',

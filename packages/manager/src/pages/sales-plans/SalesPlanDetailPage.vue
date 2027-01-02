@@ -28,6 +28,7 @@ import SalesPlanKpiInfo from '../../components/sales-plans/SalesPlanKpiInfo.vue'
 import SalesPlanRangeChanges from '../../components/sales-plans/SalesPlanRangeChanges.vue';
 import SalesPlanChangeAnswers from '../../components/sales-plans/SalesPlanChangeAnswers.vue';
 import SalesPlanLineTree from '../../components/sales-plans/SalesPlanLineTree.vue';
+import { ACTION_ERRORS, PART_ACTION_ERRORS } from '../../utils/salesPlanActionErrors';
 import SalesPlanVersions from '../../components/sales-plans/SalesPlanVersions.vue';
 
 const { t } = useI18n();
@@ -96,6 +97,12 @@ const { metricChips, activeMetric, countMetric, weightMetric, pointsMetric } = u
     () => state.metric.value,
 );
 const { topLines, part } = usePlanPart();
+const partErrorKey = computed(() => {
+    const code = state.actionErrorCode.value ?? '';
+    return parts.shown.value.length > 0 && PART_ACTION_ERRORS.has(code)
+        ? ACTION_ERRORS[code]
+        : null;
+});
 </script>
 
 <template>
@@ -116,7 +123,7 @@ const { topLines, part } = usePlanPart();
             :card="state.card.value"
             :version="state.version.value"
             :busy="state.busy.value"
-            :action-error="state.actionError.value"
+            :action-error="state.actionError.value && !partErrorKey"
             :action-error-code="state.actionErrorCode.value"
             :action-overlap="state.actionOverlap.value"
             :part="part"
@@ -262,6 +269,8 @@ const { topLines, part } = usePlanPart();
 
             <SalesPlanParts
                 :parts="parts.shown.value"
+                :kpis="state.kpis.value"
+                :error-key="partErrorKey"
                 :failed="parts.failed.value"
                 :busy="state.busy.value"
                 @submit="id => state.submitPart(id, rangeChanges.ticked.value)"
