@@ -12,11 +12,12 @@ import {
     type SalesSliceDimension,
     type SliceSetOption,
 } from '../api/salesSlices';
+import { AdminApiError } from '../api/client';
 import { parseMajorToMinor } from '../utils/salesPlanAmounts';
 import { COUNT_UNIT } from '../utils/salesPlanCount';
 import { monthRangeError, type MonthRangeError } from '../utils/salesMonths';
 
-export type KpiFieldError = 'nameRequired' | 'badThreshold';
+export type KpiFieldError = 'nameRequired' | 'badThreshold' | 'factSourceRequired';
 
 export interface SalesPlanKpiForm {
     draft: Ref<KpiDraft>;
@@ -28,10 +29,12 @@ export interface SalesPlanKpiForm {
     errors: ComputedRef<{
         name: KpiFieldError | null;
         threshold: KpiFieldError | null;
+        factSource: KpiFieldError | null;
         range: MonthRangeError | null;
     }>;
     submitting: Ref<boolean>;
     failed: Ref<boolean>;
+    failureCode: Ref<string | null>;
     submit: () => Promise<SalesPlanKpi | null>;
 }
 
@@ -48,6 +51,9 @@ const BLANK: KpiDraft = {
     validToMonth: '',
 };
 
+const needsFactSource = (draft: KpiDraft): boolean =>
+    draft.unit === 'money' && draft.factSource === '';
+
 const badThreshold = (draft: KpiDraft): boolean =>
     draft.unit === COUNT_UNIT &&
     draft.threshold.trim() !== '' &&
@@ -60,6 +66,7 @@ export function useSalesPlanKpiForm(source: SalesPlanKpi | null): SalesPlanKpiFo
     const setsFailed = ref(false);
     const submitting = ref(false);
     const failed = ref(false);
+    const failureCode = ref<string | null>(null);
     const attempted = ref(false);
 
     onMounted(() => {
@@ -97,6 +104,10 @@ export function useSalesPlanKpiForm(source: SalesPlanKpi | null): SalesPlanKpiFo
     const errors = computed(() => ({
         name: attempted.value && draft.value.name.trim() === '' ? ('nameRequired' as const) : null,
         threshold: attempted.value && badThreshold(draft.value) ? ('badThreshold' as const) : null,
+        factSource:
+            attempted.value && needsFactSource(draft.value)
+                ? ('factSourceRequired' as const)
+                : null,
         range:
             attempted.value || draft.value.validFromMonth || draft.value.validToMonth
                 ? monthRangeError(draft.value.validFromMonth, draft.value.validToMonth, false)
@@ -106,14 +117,16 @@ export function useSalesPlanKpiForm(source: SalesPlanKpi | null): SalesPlanKpiFo
     async function submit(): Promise<SalesPlanKpi | null> {
         attempted.value = true;
         failed.value = false;
+        failureCode.value = null;
         const e = errors.value;
-        if (e.name || e.threshold || e.range) return null;
+        if (e.name || e.threshold || e.factSource || e.range) return null;
         submitting.value = true;
         try {
             return source ? await updateKpi(draft.value) : await createKpi(draft.value);
         } catch (err) {
             console.warn('[plan-kpis] could not save the KPI:', err);
             failed.value = true;
+            failureCode.value = err instanceof AdminApiError ? (err.code ?? null) : null;
             return null;
         } finally {
             submitting.value = false;
@@ -130,6 +143,7 @@ export function useSalesPlanKpiForm(source: SalesPlanKpi | null): SalesPlanKpiFo
         errors,
         submitting,
         failed,
+        failureCode,
         submit,
     };
 }

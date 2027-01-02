@@ -23,7 +23,7 @@ import { SLICE_DIMENSIONS } from '../../api/salesSlices';
 const props = defineProps<{ kpi: SalesPlanKpi | null }>();
 const emit = defineEmits<{ close: []; saved: [kpi: SalesPlanKpi] }>();
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const form = useSalesPlanKpiForm(props.kpi);
 
 const unitOptions = computed(() =>
@@ -44,6 +44,13 @@ const setOptions = (
 ];
 const message = (key: string | null): string | undefined =>
     key ? t(`salesKpis.kpis.form.errors.${key}`) : undefined;
+
+const failureMessage = computed(() => {
+    const code = form.failureCode.value;
+    return code && te(`salesKpis.kpis.form.serverErrors.${code}`)
+        ? t(`salesKpis.kpis.form.serverErrors.${code}`)
+        : t('salesKpis.kpis.form.failed');
+});
 
 async function submit(): Promise<void> {
     const saved = await form.submit();
@@ -107,7 +114,10 @@ async function submit(): Promise<void> {
                     v-model="form.draft.value.additive"
                     :label="t('salesKpis.kpis.form.additive')"
                 />
-                <MvFormField :label="t('salesKpis.kpis.form.factSource')">
+                <MvFormField
+                    :label="t('salesKpis.kpis.form.factSource')"
+                    :error="message(form.errors.value.factSource)"
+                >
                     <MvSelect v-model="form.draft.value.factSource" :options="factOptions" />
                     <p class="kpi-form__hint">{{ t('salesKpis.kpis.form.factSourceHint') }}</p>
                 </MvFormField>
@@ -150,9 +160,7 @@ async function submit(): Promise<void> {
                     <MvMonthField v-model="form.draft.value.validToMonth" />
                 </MvFormField>
             </div>
-            <MvNotice v-if="form.failed.value" variant="warning">{{
-                t('salesKpis.kpis.form.failed')
-            }}</MvNotice>
+            <MvNotice v-if="form.failed.value" variant="warning">{{ failureMessage }}</MvNotice>
             <div class="kpi-form__actions">
                 <MvButton variant="secondary" native-type="button" @click="emit('close')">{{
                     t('common.cancel')

@@ -1,4 +1,5 @@
 import { UserInputError } from '@vendure/core';
+import { GraphQLError } from 'graphql';
 
 import { ACTIVE_UNITS_SOURCE, COUNTING_UNITS, COUNT_UNIT, countParams } from './count-kpi';
 import { SUPPORTED_FACT_SOURCES, SUPPORTED_UNITS } from './kpi-rules';
@@ -24,12 +25,14 @@ export function measureOf(input: {
     if (!(SUPPORTED_UNITS as readonly string[]).includes(unit)) {
         throw new UserInputError(`Unknown KPI unit ${unit}`);
     }
-    const factSource = input.factSource ?? null;
+    const factSource = input.factSource?.trim() || null;
     if (
         factSource !== null &&
         !(SUPPORTED_FACT_SOURCES as readonly string[]).includes(factSource)
     ) {
-        throw new UserInputError(`Unknown fact source ${factSource}`);
+        throw new GraphQLError(`Unknown fact source ${factSource}`, {
+            extensions: { code: 'KPI_FACT_SOURCE_UNSUPPORTED' },
+        });
     }
     const threshold = input.countThresholdAmount ?? null;
     if (unit === COUNT_UNIT) {
@@ -46,6 +49,11 @@ export function measureOf(input: {
             factSource: ACTIVE_UNITS_SOURCE,
             countParams: countParams(threshold, countingUnit as KpiCountParams['countingUnit']),
         };
+    }
+    if (unit !== COUNT_UNIT && factSource === null) {
+        throw new GraphQLError('A KPI needs a fact source', {
+            extensions: { code: 'KPI_FACT_SOURCE_REQUIRED' },
+        });
     }
     if (unit === WEIGHT_UNIT && factSource !== null && factSource !== SOLD_WEIGHT_SOURCE) {
         throw new UserInputError('A weight KPI reads the sold weight');

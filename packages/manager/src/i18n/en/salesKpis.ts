@@ -160,16 +160,22 @@ export default {
             factSource: 'Fact source',
             factSourceHint:
                 'Turnover counts orders, or sales net of returns, by the plan basis. Gross profit counts only sales lines with a cost and needs a plan on the sales basis.',
-            noFactSource: 'No fact yet',
+            noFactSource: 'Choose a fact source',
             filters: 'Slices the KPI counts (one set per dimension)',
             noSet: 'Not filtered',
             setsFailed: 'Could not load the slice sets.',
             validFrom: 'Valid from month',
             validTo: 'Valid to month (empty = open)',
             failed: 'The KPI was not saved. Check the values and try again.',
+            serverErrors: {
+                KPI_FACT_SOURCE_REQUIRED: 'A KPI needs a fact source. Choose one and save again.',
+                KPI_FACT_SOURCE_UNSUPPORTED:
+                    'This fact source is not supported. Choose one from the list.',
+            },
             errors: {
                 nameRequired: 'Enter a name.',
                 badThreshold: 'Enter a positive amount or leave the field empty.',
+                factSourceRequired: 'Choose a fact source.',
             },
         },
     },
