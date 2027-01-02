@@ -82,3 +82,8 @@ export type {
     SalesDynamicsCardInput,
 } from './src/sales-dynamics-card/sales-dynamics-card.service';
 export { toGraphqlCard } from './src/sales-dynamics-card/sales-dynamics-card-graphql';
+export { SalesTopSetsService } from './src/sales-top-sets/sales-top-sets.service';
+export type {
+    SalesTopSetsCard,
+    SalesTopSetsInput,
+} from './src/sales-top-sets/sales-top-sets.service';

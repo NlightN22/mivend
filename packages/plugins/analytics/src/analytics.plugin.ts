@@ -45,6 +45,7 @@ import { SalesConcentrationClient } from './sales-concentration/sales-concentrat
 import { SalesConcentrationResolver } from './sales-concentration/sales-concentration.resolver';
 import { salesConcentrationSchema } from './sales-concentration/sales-concentration.schema';
 import { addConcentrationSettings } from './sales-concentration/sales-concentration-settings';
+import { SalesTopSetsService } from './sales-top-sets/sales-top-sets.service';
 import { SalesConcentrationService } from './sales-concentration/sales-concentration.service';
 import { OrderFrequencyClient } from './order-frequency/order-frequency.client';
 import { OrderFrequencyResolver } from './order-frequency/order-frequency.resolver';
@@ -93,6 +94,7 @@ import type { AnalyticsPluginOptions } from './types';
         SalesDynamicsCardService,
         SalesConcentrationClient,
         SalesConcentrationService,
+        SalesTopSetsService,
         OrderFrequencyClient,
         OrderFrequencyService,
     ],
@@ -107,6 +109,7 @@ import type { AnalyticsPluginOptions } from './types';
         SalesClientTotalsService,
         ClientTurnoverSeriesService,
         SalesDynamicsCardService,
+        SalesTopSetsService,
     ],
     adminApiExtensions: {
         schema: concatAST([

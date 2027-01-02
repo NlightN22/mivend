@@ -15399,6 +15399,11 @@ type Query {
 
   """Sales of every customer the caller may see, no brand split."""
   ownSalesDynamics(input: SalesDynamicsCardInput!): SalesDynamicsCard!
+
+  """
+  The caller's partners ranked by net sales over the window (ReadAnalytics and ReadPartners), one ranking per currency, attributed by the current partner of each counterparty.
+  """
+  ownTopPartners(input: TopPartnersInput!): TopPartners!
   partner(id: ID!): Partner
   partnerBlocks(partnerId: ID!, take: Int): PartnerBlockList!
 
@@ -21279,6 +21284,54 @@ type TextStructFieldConfig implements StructField {
   name: String!
   type: String!
   ui: JSON
+}
+
+type TopPartners {
+  currencies: [TopPartnersCurrency!]!
+
+  """First day of each month of the window."""
+  months: [String!]!
+
+  """
+  Some counterparties of a partner are outside the caller's visibility and are not counted.
+  """
+  partiallyVisible: Boolean!
+  state: OrderAnalyticsState!
+  unresolvedCurrencies: [String!]!
+}
+
+type TopPartnersCurrency {
+  currency: String!
+  rankedCount: Int!
+  rows: [TopPartnersRow!]!
+
+  """Net sales of every partner with positive net sales in this currency."""
+  totalAmount: String!
+}
+
+input TopPartnersInput {
+  """
+  Whole calendar months as UTC month starts: from is the first day of the first month, to the first day after the last.
+  """
+  from: DateTime!
+  timeZone: String
+  to: DateTime!
+}
+
+type TopPartnersRow {
+  """
+  Net sales of the whole window, by the partner the counterparty is linked to today.
+  """
+  amount: String!
+
+  """One amount per month of the window, 0.00 for a month without sales."""
+  monthly: [String!]!
+  partnerId: ID!
+  partnerName: String!
+  partnerNumber: String!
+
+  """1 is the largest."""
+  rank: Int!
 }
 
 type TradingPoint {

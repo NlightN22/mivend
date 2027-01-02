@@ -260,7 +260,7 @@ export class PartnerReadService {
     }
 
     // Retired partners stay out of every list; they are reachable only through their id.
-    private async baseQuery(
+    async baseQuery(
         ctx: RequestContext,
         scope: PartnerScope,
     ): Promise<SelectQueryBuilder<Partner>> {
