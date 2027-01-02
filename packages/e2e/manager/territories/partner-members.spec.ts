@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { E2E_COUNTERPARTY_ID } from '../../fixtures/seed';
+import { TERRITORY_PARTNERS } from '../../fixtures/seed-partners';
 import {
     addMember,
     createChannel,
@@ -9,6 +9,7 @@ import {
 } from '../../fixtures/territories/setup';
 
 const RUN = Date.now();
+const MEMBER_ERP_ID = TERRITORY_PARTNERS.members.counterparties[0].erpId;
 
 test.describe.serial('territory members are partners @on:manager-general-director', () => {
     let channelId: string | undefined;
@@ -18,7 +19,7 @@ test.describe.serial('territory members are partners @on:manager-general-directo
     test.beforeAll(async () => {
         channelId = await createChannel(`e2e-members-channel-${RUN}`);
         territoryId = await createTerritory(`e2e-members-territory-${RUN}`, channelId, 'primary');
-        counterpartyName = await addMember(territoryId, E2E_COUNTERPARTY_ID);
+        counterpartyName = await addMember(territoryId, MEMBER_ERP_ID);
     });
 
     test.afterAll(async () => {

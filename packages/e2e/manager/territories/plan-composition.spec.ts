@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-import { E2E_COUNTERPARTY_ID, E2E_OTHER_COUNTERPARTY_ID } from '../../fixtures/seed';
+import { E2E_OTHER_COUNTERPARTY_ID } from '../../fixtures/seed';
+import { TERRITORY_PARTNERS } from '../../fixtures/seed-partners';
 import {
     addMember,
     createChannel,
@@ -14,6 +15,7 @@ import {
 } from '../../fixtures/territories/setup';
 
 const RUN = Date.now();
+const FROZEN_ERP_ID = TERRITORY_PARTNERS.composition.counterparties[0].erpId;
 
 test.describe.serial('frozen composition of a territory plan @on:manager-general-director', () => {
     let channelId: string | undefined;
@@ -29,8 +31,8 @@ test.describe.serial('frozen composition of a territory plan @on:manager-general
             channelId,
             'primary',
         );
-        await addMember(territoryId, E2E_COUNTERPARTY_ID);
-        frozen = await partnerNameOf(E2E_COUNTERPARTY_ID);
+        await addMember(territoryId, FROZEN_ERP_ID);
+        frozen = await partnerNameOf(FROZEN_ERP_ID);
         kpi = await createTurnoverKpi(`E2E composition turnover ${RUN}`);
         plan = await createNextMonthPlan(territoryId, kpi);
         await addMember(territoryId, E2E_OTHER_COUNTERPARTY_ID);

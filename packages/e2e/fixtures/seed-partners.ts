@@ -41,6 +41,21 @@ export const HIERARCHY_PARTNERS = [1, 2, 3, 4, 5].map(n => ({
     name: `E2E Hierarchy Partner ${n}`,
     counterparties: [cp(`ph${n}`, `E2E Hierarchy Partner ${n} One`, `771000010${n}`)],
 }));
+// One partner per territory spec: a partner sits in one primary territory for good, so the specs never share one.
+export const TERRITORY_PARTNERS = {
+    members: {
+        name: 'E2E Territory Members Partner',
+        counterparties: [cp('tm', 'E2E Territory Members One', '7710000201')],
+    },
+    split: {
+        name: 'E2E Territory Split Partner',
+        counterparties: [cp('ts', 'E2E Territory Split One', '7710000202')],
+    },
+    composition: {
+        name: 'E2E Territory Composition Partner',
+        counterparties: [cp('tc', 'E2E Territory Composition One', '7710000203')],
+    },
+};
 export const SITE_OWNER = cp('so', 'E2E Partner Site Owner', '7710000006');
 export const TAX_DEFECT_SHORT = cp('td1', 'E2E Taxdefect Short', '77100');
 export const TAX_DEFECT_REPEAT = cp('td2', 'E2E Taxdefect Repeat', '1111111111');
@@ -113,6 +128,7 @@ const everyone = [
     ...PARTNER_OVERLAP_B.counterparties,
     ...PARTNER_EDITABLE.counterparties,
     ...HIERARCHY_PARTNERS.flatMap(p => p.counterparties),
+    ...Object.values(TERRITORY_PARTNERS).flatMap(p => p.counterparties),
     SITE_OWNER,
     TAX_DEFECT_SHORT,
     TAX_DEFECT_REPEAT,

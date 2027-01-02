@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { E2E_COUNTERPARTY_ID } from '../../fixtures/seed';
+import { TERRITORY_PARTNERS } from '../../fixtures/seed-partners';
 import {
     addMember,
     createChannel,
@@ -23,6 +23,7 @@ import {
 } from '../../fixtures/territories/split-sales';
 
 const RUN = Date.now();
+const SPLIT_ERP_ID = TERRITORY_PARTNERS.split.counterparties[0].erpId;
 const OIL = { id: 'e2e-prod-001', name: 'Engine Oil 5W-30' };
 const FILTER_ID = 'e2e-prod-002';
 const PRIMARY_PLAN_MINOR = 200000;
@@ -52,7 +53,7 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
         await linkPlanPeople();
         const now = new Date().toISOString();
         const line = (productId: string, amount: string, at = now) => ({
-            customerId: E2E_COUNTERPARTY_ID,
+            customerId: SPLIT_ERP_ID,
             productId,
             at,
             amount,
@@ -66,9 +67,9 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
         channelId = await createChannel(`e2e-split-channel-${RUN}`);
         const primary = await createTerritory(`e2e-split-primary-${RUN}`, channelId, 'primary');
         const product = await createTerritory(`e2e-split-product-${RUN}`, channelId, 'product');
-        await addMember(primary, E2E_COUNTERPARTY_ID);
-        partnerName = await partnerNameOf(E2E_COUNTERPARTY_ID);
-        await addMember(product, E2E_COUNTERPARTY_ID);
+        await addMember(primary, SPLIT_ERP_ID);
+        partnerName = await partnerNameOf(SPLIT_ERP_ID);
+        await addMember(product, SPLIT_ERP_ID);
         await assignManager(primary);
         await assignManager(product);
         await setProductNameRule(product, OIL.name);

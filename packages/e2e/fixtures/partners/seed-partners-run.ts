@@ -5,6 +5,7 @@ import {
     PARTNER_OVERLAP_A,
     PARTNER_OVERLAP_B,
     PARTNER_UNMANAGED,
+    TERRITORY_PARTNERS,
 } from '../seed-partners';
 import {
     createPartner,
@@ -23,6 +24,7 @@ export async function seedPartners(): Promise<void> {
         PARTNER_OVERLAP_B,
         PARTNER_EDITABLE,
         ...HIERARCHY_PARTNERS,
+        ...Object.values(TERRITORY_PARTNERS),
     ]) {
         const [first, ...rest] = seeded.counterparties;
         const id = await createPartner(first.erpId, seeded.name, manager);
