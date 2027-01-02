@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { formatDate } from '../../i18n/format';
 import { MvButton, MvDateTimeCell, MvNotice, MvPanel, MvStatusBadge } from '@mivend/ui-kit';
 import {
     blockLevelKey,
@@ -28,12 +29,8 @@ const canRisk = computed(() => auth.hasPermission('ManagePartnerRisk'));
 const canSet = computed(() => auth.hasPermission('SetPartnerBlock'));
 const canRemove = computed(() => auth.hasPermission('RemovePartnerBlock'));
 const activeBlocks = computed(() => state.blocks.value?.items.filter(b => b.active) ?? []);
-// The worse of the calculated and the expert level: a person may not go below it.
-const floor = computed<RiskLevel>(() => {
-    const order = ['low', 'medium', 'high'];
-    const inputs = [calculated.value, expert.value ?? 'low'];
-    return inputs.sort((a, b) => order.indexOf(b) - order.indexOf(a))[0] as RiskLevel;
-});
+// A person may lower down to the calculated level, never below it.
+const floor = computed<RiskLevel>(() => calculated.value);
 
 const raiseReason = computed(() => {
     if (!canRisk.value) return t('partners.risk.why.noRight');
@@ -45,6 +42,9 @@ const lowerReason = computed(() => {
         return t('partners.risk.why.securityRaise');
     return level.value === floor.value ? t('partners.risk.why.atFloor') : '';
 });
+const reasons = computed(() =>
+    [...new Set([raiseReason.value, lowerReason.value].filter(Boolean))].join(' '),
+);
 const setReason = computed(() => {
     if (!canSet.value) return t('partners.risk.why.noRight');
     return state.blocks.value?.mySetLevel ? '' : t('partners.risk.why.notInChain');
@@ -85,7 +85,9 @@ async function saved(): Promise<void> {
                         t(riskLevelKey(expert))
                     }}</MvStatusBadge>
                     <span class="risk__until">{{
-                        t('partners.risk.until', { date: state.risk.value?.expertUntil })
+                        t('partners.risk.until', {
+                            date: formatDate(state.risk.value?.expertUntil ?? ''),
+                        })
                     }}</span>
                 </div>
             </div>
@@ -108,7 +110,7 @@ async function saved(): Promise<void> {
                     @click="dialog = { mode: 'lower' }"
                     >{{ t('partners.risk.lower') }}</MvButton
                 >
-                <span v-if="raiseReason && lowerReason" class="risk__hint">{{ raiseReason }}</span>
+                <span v-if="reasons" class="risk__hint">{{ reasons }}</span>
             </div>
             <ol v-if="state.risk.value?.events.length" class="risk__list">
                 <li v-for="event in state.risk.value.events" :key="event.id">
@@ -116,7 +118,7 @@ async function saved(): Promise<void> {
                     · <strong>{{ t(riskEventKey(event.kind)) }}</strong> ·
                     {{ t(riskLevelKey(event.fromLevel)) }} → {{ t(riskLevelKey(event.toLevel)) }}
                     <span v-if="event.until">
-                        · {{ t('partners.risk.until', { date: event.until }) }}</span
+                        · {{ t('partners.risk.until', { date: formatDate(event.until) }) }}</span
                     >
                     · {{ t(riskSourceKey(event.source)) }}
                     <span v-if="event.actorName"> · {{ event.actorName }}</span>
