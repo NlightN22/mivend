@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-<style scoped > .mv-month-field {
+.mv-month-field {
     position: relative;
     display: block;
     width: 100%;

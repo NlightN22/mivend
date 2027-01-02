@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvFormField, MvInput, MvModal } from '@mivend/ui-kit';
+import { MvButton, MvFormField, MvModal, MvMonthField } from '@mivend/ui-kit';
 import { currentMonth, formatMonth } from '../../utils/salesMonths';
 import { endMonthError } from '../../utils/sliceMembers';
 import type { SliceMember } from '../../api/salesSlices';
@@ -34,7 +34,7 @@ function confirm(): void {
                 required
                 :error="attempted && error ? t(`salesKpis.members.end.errors.${error}`) : undefined"
             >
-                <MvInput v-model="month" type="month" :error="attempted && !!error" />
+                <MvMonthField v-model="month" :error="attempted && !!error" />
             </MvFormField>
             <p class="member-end__hint">{{ t('salesKpis.members.end.hint') }}</p>
             <div class="member-end__actions">

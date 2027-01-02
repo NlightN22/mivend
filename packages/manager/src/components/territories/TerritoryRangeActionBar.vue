@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvDateField, MvInput } from '@mivend/ui-kit';
+import { MvButton, MvDateField, MvMonthField } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
 import { isMonth, monthOf, monthStart } from '../../utils/salesMonths';
 
@@ -34,10 +34,8 @@ const pickMonth = (month: string): void => {
             <span class="range-actions__label">{{
                 t('territoryProduct.range.effectiveFrom')
             }}</span>
-            <MvInput
+            <MvMonthField
                 v-if="monthly"
-                type="month"
-                size="sm"
                 :min="earliestDay ? monthOf(earliestDay) : undefined"
                 :error="dateInvalid"
                 :aria-label="t('territoryProduct.range.effectiveFrom')"

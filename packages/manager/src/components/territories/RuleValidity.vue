@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvDateField, MvInput } from '@mivend/ui-kit';
+import { MvDateField, MvMonthField } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
 import { formatMonth, isMonth, lastMonthOfRule, ruleEndAfterMonth } from '../../utils/salesMonths';
 
@@ -23,10 +23,8 @@ function pickMonth(month: string): void {
         <span v-if="editing" class="rule-validity__caption">{{
             t(`territoryProduct.range.${monthly ? 'lastMonthOptional' : 'endDateOptional'}`)
         }}</span>
-        <MvInput
+        <MvMonthField
             v-if="editing && monthly"
-            type="month"
-            size="sm"
             :aria-label="t('territoryProduct.range.lastMonthOptional')"
             :model-value="modelValue ? lastMonthOfRule(modelValue) : ''"
             @update:model-value="pickMonth(String($event))"

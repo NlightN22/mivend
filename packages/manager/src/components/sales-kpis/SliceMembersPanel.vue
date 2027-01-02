@@ -5,13 +5,13 @@ import {
     MvAdvancedDataTable,
     MvButton,
     MvErrorState,
-    MvInput,
     MvNotice,
     MvStatusBadge,
     useDataTableState,
     type AdvancedDataTableColumn,
     type StatusBadgeVariant,
     MvEntityActionButton,
+    MvMonthField,
 } from '@mivend/ui-kit';
 import { tr } from '../../utils/lazyLabels';
 import { formatMonth } from '../../utils/salesMonths';
@@ -198,7 +198,7 @@ async function confirmEnd(month: string): Promise<void> {
         <template #toolbar-start>
             <label class="members-asof">
                 <span>{{ t('salesKpis.members.asOf') }}</span>
-                <MvInput v-model="card.asOfMonth.value" type="month" size="sm" />
+                <MvMonthField v-model="card.asOfMonth.value" />
             </label>
             <MvButton
                 v-if="card.asOfMonth.value"

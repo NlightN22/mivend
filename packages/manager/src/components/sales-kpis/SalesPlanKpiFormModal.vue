@@ -9,6 +9,7 @@ import {
     MvModal,
     MvNotice,
     MvSelect,
+    MvMonthField,
 } from '@mivend/ui-kit';
 import { useSalesPlanKpiForm } from '../../composables/useSalesPlanKpiForm';
 import {
@@ -140,14 +141,13 @@ async function submit(): Promise<void> {
                             : undefined
                     "
                 >
-                    <MvInput
+                    <MvMonthField
                         v-model="form.draft.value.validFromMonth"
-                        type="month"
                         :error="!!form.errors.value.range"
                     />
                 </MvFormField>
                 <MvFormField :label="t('salesKpis.kpis.form.validTo')">
-                    <MvInput v-model="form.draft.value.validToMonth" type="month" />
+                    <MvMonthField v-model="form.draft.value.validToMonth" />
                 </MvFormField>
             </div>
             <MvNotice v-if="form.failed.value" variant="warning">{{

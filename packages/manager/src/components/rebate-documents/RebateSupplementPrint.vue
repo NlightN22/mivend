@@ -7,10 +7,10 @@ import {
     MvDateTimeCell,
     formatDocumentNumber,
     MvErrorState,
-    MvInput,
     MvNotice,
     MvPanel,
     MvSkeleton,
+    MvMonthField,
 } from '@mivend/ui-kit';
 import { useRebateSupplementPrint } from '../../composables/useRebateSupplementPrint';
 import { currentMonth, formatMonth, isMonth } from '../../utils/salesMonths';
@@ -59,7 +59,7 @@ const KINDS: Record<string, string> = {
         <div v-if="canPrint && reportable" class="print__actions">
             <label class="print__month">
                 <span class="print__meta">{{ t('rebateDocuments.print.month') }}</span>
-                <MvInput v-model="month" type="month" data-testid="report-month" />
+                <MvMonthField v-model="month" data-testid="report-month" />
                 <span class="print__meta" data-testid="report-month-help">{{
                     t('rebateDocuments.print.monthHelp')
                 }}</span>

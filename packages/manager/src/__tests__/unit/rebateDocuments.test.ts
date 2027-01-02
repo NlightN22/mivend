@@ -190,7 +190,7 @@ describe('supplement print block', () => {
         expect(api.printRebateAnnex).toHaveBeenCalledWith(UUID);
         const button = wrapper.get('[data-testid="print-report"]');
         expect(button.attributes('disabled')).toBeDefined();
-        await wrapper.get('input[type="month"]').setValue('2025-02');
+        await wrapper.get('[data-testid="report-month"] input').setValue('022025');
         await button.trigger('click');
         await flushPromises();
         expect(api.printRebateReport).toHaveBeenCalledWith(UUID, '2025-02');
