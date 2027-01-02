@@ -1,0 +1,20 @@
+query SalesPlanFactDaily($administratorId: ID!, $month: String!, $lineId: ID) {
+    salesPlanFactDaily(administratorId: $administratorId, month: $month, lineId: $lineId) {
+        state
+        month
+        asOf
+        lineId
+        plan
+        fact
+        lines {
+            lineId
+            planNumber
+            name
+            brands
+        }
+        days {
+            day
+            cumulative
+        }
+    }
+}

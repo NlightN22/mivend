@@ -17,6 +17,7 @@ import { getDashboardKpiCards } from '../../api/dashboard-config';
 import { REGISTRY_RIGHT } from '../../utils/counterpartyRegistry';
 import { useDashboard } from '../../composables/useDashboard';
 import SalesByMonthPanel from '../../components/dashboard/SalesByMonthPanel.vue';
+import PlanFactDailyPanel from '../../components/plan-fact-daily/PlanFactDailyPanel.vue';
 import SalesConcentrationPanel from '../../components/dashboard/SalesConcentrationPanel.vue';
 import OrderFrequencyPanel from '../../components/dashboard/OrderFrequencyPanel.vue';
 import RecentOrdersTable from '../../components/dashboard/RecentOrdersTable.vue';
@@ -167,6 +168,7 @@ onMounted(load);
         <div v-if="data" class="dashboard__grid">
             <div class="dashboard__left-stack">
                 <SalesByMonthPanel />
+                <PlanFactDailyPanel />
 
                 <SalesConcentrationPanel />
                 <OrderFrequencyPanel />
