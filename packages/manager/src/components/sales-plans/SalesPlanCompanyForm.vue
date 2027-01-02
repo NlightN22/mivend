@@ -181,9 +181,7 @@ const submitText = computed(() => {
                 }}</MvNotice>
             </template>
 
-            <MvNotice v-if="form.submitFailed.value" variant="warning">{{
-                submitText
-            }}</MvNotice>
+            <MvNotice v-if="form.submitFailed.value" variant="warning">{{ submitText }}</MvNotice>
             <div class="company-plan__actions">
                 <MvButton
                     variant="secondary"
