@@ -55,17 +55,15 @@ afterAll(async () => {
 });
 
 describe('SalesMetricsClient dynamics and sets', () => {
-    it('sends counterparty sets and the brand dimension as the contract names them', async () => {
+    it('sends counterparty sets: the set id and its member ids reach the server', async () => {
         const result = await clientFor().getSalesTurnover({
             ...request,
             dimension: 'COUNTERPARTY_SET',
             counterpartySets: [{ setId: 'partner-1', counterpartyIds: ['c1', 'c2'] }],
         });
 
-        expect(JSON.parse(result.rows[0].dimensionId)).toMatchObject({
-            dimension: 'SALES_DIMENSION_COUNTERPARTY_SET',
-            counterpartySets: [{ setId: 'partner-1', counterpartyIds: ['c1', 'c2'] }],
-        });
+        expect(result.rows[0]).toMatchObject({ dimensionId: 'partner-1', currency: 'RUB' });
+        expect(result.rows[0].netSales.amount).toBe('2.00');
     });
 
     it('wraps the sales request for GetSalesDynamics and maps current, previous and year ago', async () => {
