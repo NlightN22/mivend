@@ -154,7 +154,7 @@ export function createGateway({ baseUrl, adminUser, adminPass }) {
                 } catch (error) {
                     errors.push({
                         index: run.start,
-                        message: `${run.type}: ${String(error.message ?? error)}`,
+                        message: `${run.type}: ${String(error.message ?? error)}${error.cause ? ` (cause: ${String(error.cause.code ?? error.cause.message ?? error.cause)})` : ''}`,
                     });
                 }
             }
