@@ -10,8 +10,8 @@ export interface PlanSubmission {
 // Reasons the owner of a part can act on; other reasons are plain state and not told.
 export const PART_HINTS = ['CHILDREN_NOT_APPROVED', 'EMPTY', 'NO_TOTAL'];
 
-// A draft part of somebody else: shown with a disabled button, a forbidden action is not hidden.
-export const NO_RIGHT_REASONS = ['NOT_OWNER', 'NOT_ANCHOR'];
+// A draft part the caller cannot send (somebody else's, or a KPI the approval cannot total): a disabled button, never hidden.
+export const NO_RIGHT_REASONS = ['NOT_OWNER', 'NOT_ANCHOR', 'KPI_NOT_APPROVABLE'];
 
 export const lacksRight = (part: SalesPlanPart): boolean =>
     part.status === 'draft' && NO_RIGHT_REASONS.includes(part.blockedReason ?? '');

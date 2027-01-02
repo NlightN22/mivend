@@ -206,6 +206,8 @@ export default {
             EMPTY: 'This part has no lines below its line.',
             NO_TOTAL: 'Set the amount of this line first.',
             NOT_OWNER: 'You cannot send this part: it belongs to another person.',
+            KPI_NOT_APPROVABLE:
+                'This money KPI has no turnover or gross profit fact source, so it cannot be sent for approval.',
         },
     },
     editor: {

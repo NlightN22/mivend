@@ -213,7 +213,7 @@ beforeEach(async () => {
         'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, department, employee_manager RESTART IDENTITY',
     );
     await dataSource.query(
-        `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
+        `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion", "factSource") VALUES ('turnover', 'Turnover', true, 1, 'turnover')`,
     );
     await dataSource.query(
         `INSERT INTO department ("erpId", name, "parentErpId", "isActive") VALUES
@@ -1021,6 +1021,27 @@ describe('submitting a part', () => {
             status: 'submitted',
             number: `${await planNumber()}-01-01`,
             submittedByAdministratorId: '9',
+        });
+    });
+
+    it('refuses a money KPI with no fact source before anything is stored or queued, and says why', async () => {
+        const { versionId } = await draft();
+        await dataSource.query(
+            `UPDATE sales_plan_version SET snapshot = jsonb_set(snapshot, '{kpis,turnover,factSource}', 'null')
+             WHERE id = $1`,
+            [versionId],
+        );
+        await expect(submitAs(scopes.manager, 'mgr-1')).rejects.toMatchObject({
+            extensions: { code: 'PART_KPI_NOT_APPROVABLE' },
+        });
+        expect(enqueued).toEqual([]);
+        expect(await partRow('mgr-1')).toBeUndefined();
+        scope = scopes.manager();
+        const listed = await parts.list(ctx, versionId, true);
+        expect(listed.find(part => part.anchorSubjectId === 'mgr-1')).toMatchObject({
+            canSubmit: false,
+            blockedReason: 'KPI_NOT_APPROVABLE',
+            status: 'draft',
         });
     });
 

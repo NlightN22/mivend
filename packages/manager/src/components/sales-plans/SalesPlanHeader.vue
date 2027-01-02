@@ -87,6 +87,8 @@ const ACTION_ERRORS: Record<string, string> = {
     PART_CHILDREN_NOT_APPROVED: 'salesPlans.parts.blocked.CHILDREN_NOT_APPROVED',
     PART_EMPTY: 'salesPlans.parts.blocked.EMPTY',
     PART_NO_TOTAL: 'salesPlans.parts.blocked.NO_TOTAL',
+    PART_KPI_NOT_APPROVABLE: 'salesPlans.parts.blocked.KPI_NOT_APPROVABLE',
+    PLAN_KPI_NOT_APPROVABLE: 'salesPlans.parts.blocked.KPI_NOT_APPROVABLE',
 };
 const actionErrorKey = computed(
     () => ACTION_ERRORS[props.actionErrorCode ?? ''] ?? 'salesPlans.card.actionFailed',

@@ -164,7 +164,7 @@ beforeAll(async () => {
     );
     await seedPlanningModels((sql, params) => dataSource.query(sql, params));
     await dataSource.query(
-        `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
+        `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion", "factSource") VALUES ('turnover', 'Turnover', true, 1, 'turnover')`,
     );
     await dataSource.query(
         `INSERT INTO department ("erpId", name, "parentErpId", "isActive") VALUES ('dept-1', 'Sales', NULL, true)`,

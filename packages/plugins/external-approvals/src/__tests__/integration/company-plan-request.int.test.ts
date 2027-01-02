@@ -81,8 +81,10 @@ beforeAll(async () => {
         [randomUUID()],
     );
     const versionId = await one(
-        `INSERT INTO sales_plan_version (uuid, "planId", "versionNumber", status, basis, "createdByAdministratorId")
-         VALUES ($1, $2, 1, 'draft', 'orders', '1') RETURNING id`,
+        `INSERT INTO sales_plan_version (uuid, "planId", "versionNumber", status, basis, "createdByAdministratorId", snapshot)
+         VALUES ($1, $2, 1, 'draft', 'orders', '1', '{"kpis":{
+             "turnover":{"unit":"money","factSource":"turnover"},
+             "gross-profit":{"unit":"money","factSource":"gross-profit"}}}'::jsonb) RETURNING id`,
         [randomUUID(), planId],
     );
     const line = (company: string, metric: string, amount: number): Promise<number> =>

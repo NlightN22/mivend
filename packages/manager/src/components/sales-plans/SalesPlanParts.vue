@@ -43,7 +43,15 @@ const { t } = useI18n();
                 <template v-else-if="lacksRight(part)">
                     <MvButton size="sm" disabled>{{ t('salesPlans.parts.send') }}</MvButton>
                     <p class="sales-plan-parts__comment">
-                        {{ t('salesPlans.parts.blocked.NOT_OWNER') }}
+                        {{
+                            t(
+                                `salesPlans.parts.blocked.${
+                                    part.blockedReason === 'KPI_NOT_APPROVABLE'
+                                        ? 'KPI_NOT_APPROVABLE'
+                                        : 'NOT_OWNER'
+                                }`,
+                            )
+                        }}
                     </p>
                 </template>
                 <p

@@ -53,6 +53,7 @@ export {
     type SliceSetDecisionResult,
 } from './src/slice-set-approval-decision.service';
 export { SalesSliceSetApproval } from './src/entities/sales-slice-set-approval.entity';
+export { APPROVAL_METRIC_BY_SOURCE } from './src/kpi-rules';
 export { setLockKey } from './src/slice-set.service';
 export { SalesSliceSet } from './src/entities/sales-slice-set.entity';
 export { SliceSetApprovalService } from './src/slice-set-approval.service';

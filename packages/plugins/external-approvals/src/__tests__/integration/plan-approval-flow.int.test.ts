@@ -123,8 +123,9 @@ async function submittedPart(submitter = '1', revision = 1): Promise<Seed> {
         [randomUUID()],
     );
     const [{ id: versionId }] = await dataSource.query(
-        `INSERT INTO sales_plan_version (uuid, "planId", "versionNumber", status, basis, "createdByAdministratorId", justification)
-         VALUES ($1, $2, 1, 'draft', 'orders', '1', 'Why') RETURNING id`,
+        `INSERT INTO sales_plan_version (uuid, "planId", "versionNumber", status, basis, "createdByAdministratorId", justification, snapshot)
+         VALUES ($1, $2, 1, 'draft', 'orders', '1', 'Why',
+                 '{"kpis":{"turnover":{"unit":"money","factSource":"turnover"}}}'::jsonb) RETURNING id`,
         [randomUUID(), planId],
     );
     const [{ id: lineId }] = await dataSource.query(

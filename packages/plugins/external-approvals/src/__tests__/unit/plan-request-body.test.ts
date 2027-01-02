@@ -29,6 +29,7 @@ const facts: PartFacts = {
     submitterErpId: 'head-1',
     currency: 'RUB',
     metric: 'turnover',
+    factSource: 'turnover',
     unit: 'money',
     amountMinor: 123_456_789,
 };
@@ -183,6 +184,38 @@ describe('planPlanOutcome', () => {
     });
 });
 
+describe('sales-plan.approval body of a money part by fact source', () => {
+    const custom = { ...facts, metric: 'custom-money-kpi' };
+
+    it.each([
+        ['turnover', 'turnover'],
+        ['gross-profit', 'gross-profit'],
+    ])('sends a custom KPI on the %s fact source as %s', (factSource, metric) => {
+        const body = buildPlanRequestBody({ ...custom, factSource }, options);
+        expect(body.salesPlan.totals).toEqual([{ metric, amount: '1234567.89' }]);
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it.each([null, 'activeUnits', 'sold-weight', 'unknown'])(
+        'refuses a money KPI with fact source %s before anything is sent',
+        factSource => {
+            expect(() => buildPlanRequestBody({ ...custom, factSource }, options)).toThrow(
+                expect.objectContaining({ extensions: { code: 'PLAN_KPI_NOT_APPROVABLE' } }),
+            );
+        },
+    );
+
+    it('leaves count and weight parts independent of the fact source', () => {
+        for (const unit of ['count', 'weight_kg']) {
+            const body = buildPlanRequestBody(
+                { ...custom, unit, factSource: null, amountMinor: 5 },
+                options,
+            );
+            expect(approvalBodyViolations(body)).toEqual([]);
+        }
+    });
+});
+
 describe('sales-plan.approval body of a company part', () => {
     const company: PartFacts = {
         ...facts,
@@ -191,10 +224,11 @@ describe('sales-plan.approval body of a company part', () => {
         departmentName: 'Alpha',
         subjectName: 'Alpha',
         companyTotals: [
-            { metric: 'turnover', unit: 'money', amountMinor: 100_000 },
-            { metric: 'gross-profit', unit: 'money', amountMinor: 2_500 },
-            { metric: 'turnover-brand', unit: 'money', amountMinor: 1 },
-            { metric: 'acb', unit: 'count', amountMinor: 12 },
+            { metric: 'turnover', factSource: 'turnover', unit: 'money', amountMinor: 100_000 },
+            { metric: 'profit', factSource: 'gross-profit', unit: 'money', amountMinor: 2_500 },
+            { metric: 'turnover-brand', factSource: 'turnover', unit: 'money', amountMinor: 1 },
+            { metric: 'no-source', factSource: null, unit: 'money', amountMinor: 7 },
+            { metric: 'acb', factSource: 'activeUnits', unit: 'count', amountMinor: 12 },
         ],
     };
 
@@ -212,8 +246,14 @@ describe('sales-plan.approval body of a company part', () => {
         });
     });
 
+    it('takes the first KPI of a metric and skips money KPIs with no fact source', () => {
+        const totals = buildPlanRequestBody(company, options).salesPlan.totals;
+        expect(totals.filter(total => total.metric === 'turnover')).toHaveLength(1);
+        expect(totals).toHaveLength(3);
+    });
+
     it('refuses a company that has no KPI the contract totals', () => {
-        const none = { ...company, companyTotals: [company.companyTotals![2]] };
+        const none = { ...company, companyTotals: [company.companyTotals![3]] };
         expect(() => buildPlanRequestBody(none, options)).toThrow(
             expect.objectContaining({ extensions: { code: 'PLAN_COMPANY_NO_TOTALS' } }),
         );

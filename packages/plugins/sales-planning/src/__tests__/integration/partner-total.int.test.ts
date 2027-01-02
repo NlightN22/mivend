@@ -223,7 +223,7 @@ describe('consolidated partner plan total', () => {
 
     it('does not add a plan frozen with another KPI definition', async () => {
         await plan(f.primary, JANUARY.from, JANUARY.to, 800);
-        await f.dataSource.query(`UPDATE "sales_plan_metric" SET "factSource" = 'turnover'`);
+        await f.dataSource.query(`UPDATE "sales_plan_metric" SET "factSource" = 'gross-profit'`);
 
         expect(states(await only(JANUARY))).toEqual(['primary:otherDefinition:800']);
     });

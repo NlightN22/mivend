@@ -9,6 +9,11 @@ export const SUPPORTED_FACT_SOURCES = [
     'gross-profit',
     'sold-weight',
 ] as const;
+// The money measures the approval contract totals, by the fact source of the KPI; other money KPIs cannot go up.
+export const APPROVAL_METRIC_BY_SOURCE: Readonly<Record<string, string>> = {
+    turnover: 'turnover',
+    'gross-profit': 'gross-profit',
+};
 export const SUPPORTED_UNITS = ['money', 'count', 'weight_kg'] as const;
 export const MAX_KPI_FILTERS = 5;
 

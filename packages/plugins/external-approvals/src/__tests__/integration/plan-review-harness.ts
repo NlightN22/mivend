@@ -100,7 +100,13 @@ export async function seedPlanReview(
             basis: 'orders',
             createdByAdministratorId: '1',
             acknowledgedRangeChanges: [],
-            snapshot: { method: 'manual', filters: {}, baseline: null, kpis: {}, sets: {} },
+            snapshot: {
+                method: 'manual',
+                filters: {},
+                baseline: null,
+                kpis: { turnover: { unit: 'money', factSource: 'turnover' } },
+                sets: {},
+            },
         }),
     );
     const plan = await dataSource.getRepository(SalesPlan).save(

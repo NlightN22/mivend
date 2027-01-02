@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { partKpiApprovable } from '../../part-kpi';
 import { lockedLines, partKindOf, submitBlock, type PartLine } from '../../part-rules';
 import type { PlanPartStatus } from '../../types';
 
@@ -98,6 +99,30 @@ describe('submitBlock', () => {
         expect(
             submitBlock({ ...base, anchorLineId: 3, statusOf: states({ 3: 'rejected' }) }),
         ).toBeNull();
+    });
+});
+
+describe('KPI approvability of a part', () => {
+    it('blocks an unapprovable money KPI after the ownership checks', () => {
+        const input = { ...base, anchorLineId: 3, approvable: false, statusOf: states({}) };
+        expect(submitBlock(input)).toBe('KPI_NOT_APPROVABLE');
+        expect(submitBlock({ ...input, owned: false })).toBe('NOT_OWNER');
+        expect(submitBlock({ ...input, statusOf: states({ 3: 'submitted' }) })).toBe('SUBMITTED');
+    });
+
+    const snapshot = (unit: string, factSource: string | null) =>
+        ({ kpis: { k: { unit, factSource } } }) as never;
+
+    it('approves turnover, gross profit, count, weight and company lines only', () => {
+        const line = { kind: 'manager', metric: 'k' };
+        expect(partKpiApprovable(snapshot('money', 'turnover'), line)).toBe(true);
+        expect(partKpiApprovable(snapshot('money', 'gross-profit'), line)).toBe(true);
+        expect(partKpiApprovable(snapshot('count', null), line)).toBe(true);
+        expect(partKpiApprovable(snapshot('weight_kg', null), line)).toBe(true);
+        expect(partKpiApprovable(snapshot('money', null), line)).toBe(false);
+        expect(partKpiApprovable(snapshot('money', 'sold-weight'), line)).toBe(false);
+        expect(partKpiApprovable(null, line)).toBe(false);
+        expect(partKpiApprovable(null, { kind: 'company', metric: 'k' })).toBe(true);
     });
 });
 

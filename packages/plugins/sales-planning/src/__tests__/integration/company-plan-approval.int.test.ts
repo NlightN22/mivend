@@ -27,7 +27,7 @@ const approve = async (partId: number): Promise<unknown> =>
 describe('approval of a company plan', () => {
     const twoKpis = async (): Promise<number> => {
         await f.dataSource.query(
-            `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('gross-profit', 'Gross profit', true, 1)`,
+            `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion", "factSource") VALUES ('gross-profit', 'Gross profit', true, 1, 'gross-profit')`,
         );
         return createCompanyPlan({
             kpiCodes: ['turnover', 'gross-profit'],

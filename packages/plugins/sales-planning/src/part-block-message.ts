@@ -10,6 +10,8 @@ export function blockMessage(block: SubmitBlock): string {
         APPROVED: 'The part is already approved',
         EMPTY: 'The part has no lines below its line',
         NO_TOTAL: 'The part has no total: set the amount of its line first',
+        KPI_NOT_APPROVABLE:
+            'The KPI of the part is money with no turnover or gross profit fact source and cannot be approved',
         CHILDREN_NOT_APPROVED: 'The parts below must be approved first',
     };
     return messages[block];

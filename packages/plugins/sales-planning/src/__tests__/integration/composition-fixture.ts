@@ -253,7 +253,7 @@ export async function createCompositionFixture(tag: string): Promise<Composition
                 `TRUNCATE ${ENTITIES.map(e => `"${dataSource.getMetadata(e).tableName}"`).join(', ')}, "administrator", "department", "product", "product_translation", "product_variant" RESTART IDENTITY CASCADE`,
             );
             await dataSource.query(
-                `INSERT INTO "sales_plan_metric" ("code", "name", "additive", "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
+                `INSERT INTO "sales_plan_metric" ("code", "name", "additive", "definitionVersion", "factSource") VALUES ('turnover', 'Turnover', true, 1, 'turnover')`,
             );
             const channel = await dataSource
                 .getRepository(SalesChannel)

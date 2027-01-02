@@ -186,6 +186,13 @@ async function draft(versionNumber: number): Promise<{ manager: number; top: num
             basis: 'orders',
             createdByAdministratorId: '1',
             acknowledgedRangeChanges: [],
+            snapshot: {
+                method: 'manual',
+                filters: {},
+                baseline: null,
+                kpis: { turnover: { unit: 'money', factSource: 'turnover' } as never },
+                sets: {},
+            },
         }),
     );
     const line = async (

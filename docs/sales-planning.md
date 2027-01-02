@@ -119,6 +119,7 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   again. Adding, ending or removing a member and changing product rules return an approved set to draft and bump its
   `contentVersion`; renaming does not. An approval for an older `contentVersion` is `stale`. Plans already created keep what they
   froze. The migration marks every existing set approved. Each request has its own numeric `number` (`sales_slice_set_approval`).
+- **Approval of a KPI**: a money KPI goes up for approval only with the `turnover` or `gross-profit` fact source (the approval contract totals just these, by source, not by KPI code); otherwise its part is refused at submit with `PART_KPI_NOT_APPROVABLE` and shown disabled with the reason. Count and weight KPIs are not affected.
 - **KPI definition**: code, name, unit (`money`, `count`, see "Count KPIs", or `weight_kg`, see "Weight KPIs"; never changed after creation), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis; `gross-profit`: sales basis only,
   null = no fact yet), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
   `turnover` and `gross-profit` are KPIs like any other (gross profit has the `gross-profit` fact source, see "Gross profit fact (#459)").

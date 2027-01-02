@@ -19,6 +19,7 @@ import { lineAccess } from './line-scope';
 import { allocationRefusal } from './allocation-errors';
 import { blockMessage, partBlockCode } from './part-block-message';
 import { partDto } from './part-dto';
+import { partKpiApprovable } from './part-kpi';
 import { partHasTotal } from './part-total';
 import { sharedAnchors, lockedLines, partKindOf, submitBlock, toPartLine } from './part-rules';
 import { AllocationReserveService } from './allocation-reserve.service';
@@ -111,6 +112,7 @@ export class SalesPlanPartService {
                       anchorLineId: line.id as number,
                       owned: view.access.owned.has(line.id as number),
                       versionIsDraft: view.version.status === 'draft',
+                      approvable: partKpiApprovable(view.version.snapshot, line),
                       statusOf,
                   })
                 : 'NOT_OWNER';
@@ -256,6 +258,10 @@ export class SalesPlanPartService {
             anchorLineId,
             owned: access.owned.has(anchorLineId),
             versionIsDraft: version.status === 'draft',
+            approvable: partKpiApprovable(
+                version.snapshot,
+                lines.find(line => line.id === anchorLineId) ?? { kind: '', metric: '' },
+            ),
             statusOf: id => byAnchor.get(id)?.status ?? null,
         });
         const existing = byAnchor.get(anchorLineId);

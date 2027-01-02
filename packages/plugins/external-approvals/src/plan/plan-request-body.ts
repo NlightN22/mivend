@@ -1,3 +1,4 @@
+import { APPROVAL_METRIC_BY_SOURCE } from '@mivend/plugin-sales-planning';
 import { GraphQLError } from 'graphql';
 
 import { documentNumberOf, httpsLink } from '../request-links';
@@ -25,6 +26,8 @@ export interface PartFacts {
     submitterErpId: string;
     currency: string;
     metric: string;
+    // Fact source frozen into the KPI; decides the money metric the service totals.
+    factSource: string | null;
     // count: the amount is a number of active customers, not minor units of money.
     unit: string;
     amountMinor: number;
@@ -36,6 +39,7 @@ export interface PartFacts {
 
 export interface CompanyTotalFact {
     metric: string;
+    factSource: string | null;
     unit: string;
     amountMinor: number;
 }
@@ -95,6 +99,10 @@ export const PLAN_COMPANY_NO_TOTALS = 'PLAN_COMPANY_NO_TOTALS';
 
 // The only money measures the service knows.
 export const PLAN_MONEY_METRICS = ['turnover', 'gross-profit'] as const;
+export const PLAN_KPI_NOT_APPROVABLE = 'PLAN_KPI_NOT_APPROVABLE';
+
+const moneyMetricOf = (factSource: string | null): string | null =>
+    factSource === null ? null : (APPROVAL_METRIC_BY_SOURCE[factSource] ?? null);
 
 const countTotal = (count: number): { metric: string; amount: string } => ({
     metric: ACTIVE_CUSTOMERS_METRIC,
@@ -105,10 +113,14 @@ const countTotal = (count: number): { metric: string; amount: string } => ({
 function companyTotalsOf(
     lines: readonly CompanyTotalFact[],
 ): Array<{ metric: string; amount: string }> {
-    const known: readonly string[] = PLAN_MONEY_METRICS;
-    const money = lines
-        .filter(line => line.unit !== 'count' && known.includes(line.metric))
-        .map(line => ({ metric: line.metric, amount: minorToDecimal(line.amountMinor) }));
+    const money: Array<{ metric: string; amount: string }> = [];
+    for (const line of lines) {
+        const metric = line.unit === 'money' ? moneyMetricOf(line.factSource) : null;
+        // The service takes one total per metric: the first KPI of a metric speaks for the company.
+        if (metric && !money.some(total => total.metric === metric)) {
+            money.push({ metric, amount: minorToDecimal(line.amountMinor) });
+        }
+    }
     const counts = lines.filter(line => line.unit === 'count');
     const totals = counts.length === 1 ? [...money, countTotal(counts[0].amountMinor)] : money;
     if (totals.length === 0) {
@@ -120,14 +132,27 @@ function companyTotalsOf(
     return totals;
 }
 
-// A weight part sends its own metric with no unit; the KPI code stays in the plan.
+// A part sends the metric the service knows, never the KPI code, which stays in the plan.
 function partTotal(facts: PartFacts): { metric: string; amount: string } {
     if (facts.unit === 'count') return countTotal(facts.amountMinor);
     if (facts.unit === WEIGHT_UNIT) {
         return { metric: WEIGHT_METRIC, amount: gramsToKilograms(facts.amountMinor) };
     }
-    return { metric: facts.metric, amount: minorToDecimal(facts.amountMinor) };
+    const metric = moneyMetricOf(facts.factSource);
+    if (!metric) {
+        throw new GraphQLError(
+            'A money KPI is sent for approval only with a turnover or gross profit fact source',
+            { extensions: { code: PLAN_KPI_NOT_APPROVABLE } },
+        );
+    }
+    return { metric, amount: minorToDecimal(facts.amountMinor) };
 }
+
+// A distribution part carries its own total, which distributionBody sets.
+const totalsOf = (facts: PartFacts): Array<{ metric: string; amount: string }> => {
+    if (facts.companyTotals) return companyTotalsOf(facts.companyTotals);
+    return facts.distribution ? [] : [partTotal(facts)];
+};
 
 // The initiator is the person who submits the part; the service resolves the approver from them.
 export function buildPlanRequestBody(
@@ -158,7 +183,7 @@ export function buildPlanRequestBody(
                 subjectName: (facts.subjectName?.trim() || departmentName).slice(0, 200),
             },
             department: { id: facts.departmentErpId, name: departmentName },
-            totals: facts.companyTotals ? companyTotalsOf(facts.companyTotals) : [partTotal(facts)],
+            totals: totalsOf(facts),
             ...(facts.distribution && distributionBody(facts.distribution)),
         },
     };

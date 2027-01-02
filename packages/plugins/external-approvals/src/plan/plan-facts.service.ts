@@ -23,6 +23,7 @@ const FACTS_SQL = `SELECT p.id AS "partId", p.uuid AS "partUuid", p.revision AS 
         CASE l.kind WHEN 'company' THEN org."legalName" WHEN 'department' THEN ad.name
              ELSE NULLIF(trim(concat(a."firstName", ' ', a."lastName")), '') END AS "subjectName",
         sub."customFieldsErpid" AS "submitterErpId", l.metric,
+        v.snapshot->'kpis'->l.metric->>'factSource' AS "factSource",
         COALESCE(v.snapshot->'kpis'->l.metric->>'unit', 'money') AS unit, l.amount AS "amountMinor",
         (SELECT "defaultCurrencyCode" FROM channel ORDER BY id LIMIT 1) AS currency
     FROM sales_plan_part p
@@ -38,6 +39,7 @@ const FACTS_SQL = `SELECT p.id AS "partId", p.uuid AS "partUuid", p.revision AS 
 
 // One line per KPI of the company (unique per version, company and KPI).
 const COMPANY_TOTALS_SQL = `SELECT l.metric, l.amount::text AS amount,
+        v.snapshot->'kpis'->l.metric->>'factSource' AS "factSource",
         COALESCE(v.snapshot->'kpis'->l.metric->>'unit', 'money') AS unit
     FROM sales_plan_line l JOIN sales_plan_version v ON v.id = l."versionId"
     WHERE l."versionId" = $1 AND l.kind = 'company' AND l."subjectId" = $2
@@ -82,7 +84,12 @@ export class PlanFactsService {
         versionId: number,
         companyErpId: string,
     ): Promise<CompanyTotalFact[]> {
-        const rows = await ctxQueryBounded<{ metric: string; amount: string; unit: string }>(
+        const rows = await ctxQueryBounded<{
+            metric: string;
+            amount: string;
+            unit: string;
+            factSource: string | null;
+        }>(
             this.connection,
             ctx,
             COMPANY_TOTALS_SQL,
@@ -92,6 +99,7 @@ export class PlanFactsService {
         return rows.map(line => ({
             metric: line.metric,
             unit: line.unit,
+            factSource: line.factSource,
             amountMinor: Number(line.amount),
         }));
     }

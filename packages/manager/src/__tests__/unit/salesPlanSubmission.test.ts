@@ -61,4 +61,12 @@ describe('planSubmission', () => {
         expect(lacksRight(approved)).toBe(false);
         expect(lacksRight(notDraft)).toBe(false);
     });
+
+    it('shows an unapprovable KPI as a disabled button with its reason', () => {
+        const blocked = {
+            ...part('draft', true, 0),
+            blockedReason: 'KPI_NOT_APPROVABLE',
+        } as SalesPlanPart;
+        expect(lacksRight(blocked)).toBe(true);
+    });
 });

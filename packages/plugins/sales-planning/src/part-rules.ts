@@ -27,6 +27,7 @@ export type SubmitBlock =
     | 'APPROVED'
     | 'EMPTY'
     | 'NO_TOTAL'
+    | 'KPI_NOT_APPROVABLE'
     | 'CHILDREN_NOT_APPROVED';
 
 export const partKindOf = (kind: PlanLineKind): PlanPartKind | null =>
@@ -99,6 +100,8 @@ export interface SubmitInput {
     anchorLineId: number;
     owned: boolean;
     versionIsDraft: boolean;
+    // False: a money KPI without a fact source the approval contract totals.
+    approvable?: boolean;
     statusOf: (lineId: number) => PlanPartStatus | null;
 }
 
@@ -111,6 +114,7 @@ export function submitBlock(input: SubmitInput): SubmitBlock | null {
     const own = input.statusOf(anchor.id);
     if (own === 'submitted') return 'SUBMITTED';
     if (own === 'approved') return 'APPROVED';
+    if (input.approvable === false) return 'KPI_NOT_APPROVABLE';
     // A company or distribution line is itself the content: nothing is planned below it.
     if (groupKey(anchor) !== null) return null;
     const below = subtree(input.lines, anchor.id, false);

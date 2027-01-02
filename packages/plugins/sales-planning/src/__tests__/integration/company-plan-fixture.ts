@@ -254,7 +254,7 @@ export function useCompanyFixture(): void {
             )[0].id,
         );
         await dataSource.query(
-            `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
+            `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion", "factSource") VALUES ('turnover', 'Turnover', true, 1, 'turnover')`,
         );
         await dataSource.query(
             `INSERT INTO organization_requisites ("erpId", "legalName", "isActive") VALUES
