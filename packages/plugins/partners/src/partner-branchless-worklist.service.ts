@@ -74,7 +74,7 @@ export class PartnerBranchlessWorklistService {
                 `(SELECT btrim(concat("a"."firstName", ' ', "a"."lastName")) FROM "administrator" "a" WHERE "a"."id"::text = ${owner})`,
                 'responsibleName',
             )
-            .orderBy('"c"."shortName"', 'ASC')
+            .orderBy(`COALESCE(NULLIF("c"."shortName", ''), "c"."legalName")`, 'ASC')
             .addOrderBy('"c"."id"', 'ASC')
             .offset(clampSkip(args.skip ?? undefined))
             .limit(take)
