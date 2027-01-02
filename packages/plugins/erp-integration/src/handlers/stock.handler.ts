@@ -70,7 +70,7 @@ export class StockStreamHandler implements InboundStreamHandler {
         }
 
         // Single read reused for the delta and the ATP write; safe while one worker sweeps the inbox (audit.72).
-        const stockOnHand = Math.round(quantity);
+        const stockOnHand = Math.floor(quantity);
         const current = await this.stockLevelService.getStockLevel(ctx, variantId, stockLocationId);
         const change = stockOnHand - current.stockOnHand;
         if (change !== 0) {
@@ -81,13 +81,13 @@ export class StockStreamHandler implements InboundStreamHandler {
                 change,
             );
         }
-        if (current.customFields?.erpAvailableQuantity !== Math.round(availableQuantity)) {
+        if (current.customFields?.erpAvailableQuantity !== Math.floor(availableQuantity)) {
             // Targeted update: saving `current` would write its stale stockOnHand back over the delta above.
             await this.connection
                 .getRepository(ctx, StockLevel)
                 .update(
                     { id: current.id },
-                    { customFields: { erpAvailableQuantity: Math.round(availableQuantity) } },
+                    { customFields: { erpAvailableQuantity: Math.floor(availableQuantity) } },
                 );
         }
         Logger.verbose(
