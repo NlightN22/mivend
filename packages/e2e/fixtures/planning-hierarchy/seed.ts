@@ -113,11 +113,17 @@ export async function seedHierarchy(run: string): Promise<Hierarchy> {
         ['three', []],
     ];
     const territories: Territory[] = [];
-    for (const [label, members] of layout) {
-        const name = `e2e-hierarchy-${label}-${run}`;
-        const id = await createTerritory(name, channelId, manager);
-        for (const erpId of members) await addMember(id, erpId);
-        territories.push({ id, name, partnerErpIds: members });
+    try {
+        for (const [label, members] of layout) {
+            const name = `e2e-hierarchy-${label}-${run}`;
+            const id = await createTerritory(name, channelId, manager);
+            for (const erpId of members) await addMember(id, erpId);
+            territories.push({ id, name, partnerErpIds: members });
+        }
+    } catch (error) {
+        // A failed seed leaves no active segment behind for the specs that expect none.
+        await removeSeed({ channelId, createdKpis });
+        throw error;
     }
     return {
         channelId,
@@ -128,7 +134,9 @@ export async function seedHierarchy(run: string): Promise<Hierarchy> {
     };
 }
 
-export async function removeSeed(seed?: Hierarchy): Promise<void> {
+export async function removeSeed(
+    seed?: Pick<Hierarchy, 'channelId' | 'createdKpis'>,
+): Promise<void> {
     if (!seed) return;
     for (const code of seed.createdKpis) await deactivateKpi(code);
     await deactivateChannel(seed.channelId);
